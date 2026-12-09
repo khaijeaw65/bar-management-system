@@ -1,12 +1,12 @@
 # Staff schedule + check-in + payroll lite — design
 
 > Spec-Anchored technical design (`docs/features/staff-schedule/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> **Draft 2026-11-15 (Cowork).** *As-is* and *Decisions* are evidence / approved sources only. Everything under *Contracts*, *Code map* and the schema tables is a **proposal** — each `P#` in *Open questions* needs Field's OK (DR-031 lock: exact columns per feature need Field's OK) before a brief cites it.
+> Drafted 2026-11-15 (Cowork). **P1–P3 rev 2 approved by Field in session, 2026-12-09** — briefs may cite *Contracts* and *Code map*; check-in brief waits for `expo-camera` approval + BRIEF-065.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | As-is mapped · To-be (Draft — proposals) |
+| **Status** | Confirmed — P1–P3 rev 2 approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan (+ staff app CD-23) |
 | **Changed by** | DR-031 (#10) |
 
@@ -14,7 +14,8 @@
 
 - None — new feature (Should tier). Staff exist: `staff_user` (`docs/schema.sql:138-152`), identities (`:154`), groups / policies (`:165-219`).
 - Push to staff phones exists: `staff_push_token` (`docs/schema.sql:593`) + push queue (`app/backend/src/modules/notifications/notifications.module.ts:30`).
-- Drawer pay-outs come from `shift-cash-close` (proposal); wages expense goes to `expenses-pnl` (proposal).
+- No cash drawer since `shift-cash-close` rev 2 (2026-12-09) — advances live in payroll; wages expense goes to `expenses-pnl` (approved 2026-12-09, source `payroll`).
+- Staff-app camera (`expo-camera`) is a new dependency proposed in BRIEF-077 (Draft) — not approved yet; push needs BRIEF-065 (not merged).
 - Mobile app tabs today: `orders`, `more` (`app/mobile/src/app/(tabs)/`).
 
 ## Decisions
@@ -25,7 +26,11 @@
 | Check-in = staff app scans a rotating QR (~30 s) on the POS; manager fallback logged | A photo of the QR stops working | GPS / PIN only | Topic 4b A1 |
 | Weekly roster + push reminder; no swap workflow | Small team | swap requests | Topic 4b A2 |
 | Missing check-out closed at shift close | Replaces the manual tick | auto at midnight | Topic 4b A4 |
-| Payroll lite: rate or salary + attendance + advances (drawer pay-out) → pay run → wages expense; owner only | Enough for small bars | tax / SSO / OT | Topic 4 E4 · DR-031 cut |
+| Payroll lite: rate or salary + attendance + advances → pay run → wages expense; owner only | Enough for small bars | tax / SSO / OT | Topic 4 E4 · DR-031 cut |
+| **Advances live in payroll (W1)** — `pay_advance`, deducted in the next pay run | No cash drawer any more | shift pay-out | Field, in session, 2026-12-09 |
+| **A day = a business day with a check-in (W4)**; monthly salary in full per period | No half-day / OT rules | hours-based | Field, in session, 2026-12-09 |
+| **Corrections with reason, logged (W5)** | Forgotten scans happen | no edits | Field, in session, 2026-12-09 |
+| Staff-app scan and push reminder stay as designed (W2, W3) | Field's choice | POS PIN / no push | Field, in session, 2026-12-09 |
 
 ## Assumed (external / runtime only)
 
@@ -54,19 +59,25 @@ sequenceDiagram
 
 Transaction boundary: one insert per check-in / out. Pay run = one transaction (lines + expense row).
 
-## Contracts (proposed — P1–P3)
+## Contracts (approved — P1–P3 rev 2, Field, in session, 2026-12-09)
 
-- **P1 schema:** `roster_shift (id, staff_id, date, start_time, end_time, note)` · `attendance (id, staff_id, business_date, in_at, out_at NULL, in_via 'qr'|'manager', out_via 'qr'|'manager'|'shift_close', recorded_by NULL)` · `pay_profile (staff_id, kind 'daily'|'monthly', rate, period 'weekly'|'biweekly'|'monthly')` · `pay_run (id, period_start, period_end, status 'draft'|'paid', paid_at)` + `pay_run_line (run_id, staff_id, days, base, bonus, advances, net)`; advances = `shift_cash_entry.staff_id` (shift-cash-close P1).
-- **P2 endpoints:** `GET/PUT /roster?week` (`staff:schedule`) · `GET /roster/me` · `GET /attendance/qr` (POS) · `POST /attendance/check-in|check-out` · `POST /attendance/manual` (manager) · `GET /attendance?from&to` (owner) · `GET/POST /pay-runs` · `POST /pay-runs/:id/paid` (`payroll`). Errors: `QR_EXPIRED 409` · `ALREADY_CHECKED_IN 409`.
-- **P3 permissions:** `staff:schedule` (owner / manager) · `payroll` (owner).
+- **P1 schema** (`trg_<table>_updated_at` on mutable tables):
+  - `roster_shift (id, staff_id, date, start_time, end_time, note NULL, audit columns)`
+  - `attendance (id, staff_id, business_date, in_at, out_at NULL, in_via 'qr'|'manager', out_via 'qr'|'manager'|'shift_close' NULL, recorded_by NULL, audit columns)` + `attendance_correction (id, attendance_id, field 'in_at'|'out_at', before, after, reason, corrected_by, corrected_at)` (W5)
+  - `pay_profile (staff_id PK, kind 'daily'|'monthly', rate NUMERIC(12,2), period 'weekly'|'biweekly'|'monthly')`
+  - `pay_advance (id, staff_id, amount NUMERIC(12,2), method 'transfer'|'cash', given_on DATE, note NULL, pay_run_id NULL, created_by, created_at)` — `pay_run_id` set when deducted (W1)
+  - `pay_run (id, period_start, period_end, status 'draft'|'paid', paid_at NULL, audit columns)` + `pay_run_line (run_id, staff_id, days, base, bonus, advances, net)`
+- **P2 endpoints:** `GET/PUT /roster?week` (`staff:schedule`) · `GET /roster/me` · `GET /attendance/qr` (POS) · `POST /attendance/check-in|check-out` (staff app) · `POST /attendance/manual` (manager) · `PATCH /attendance/:id` `{ inAt?, outAt?, reason }` (`staff:schedule`) · `GET /attendance?from&to` (owner) · `GET/POST /pay-advances` · `GET/POST /pay-runs` · `POST /pay-runs/:id/paid` (`payroll:manage`). Errors: `QR_EXPIRED 409` · `ALREADY_CHECKED_IN 409` · `PAY_RUN_PAID 409` · `VALIDATION_ERROR 400` (reason required).
+- **P3 permissions:** `staff:schedule` (Owner, Manager) · `payroll:manage` (Owner).
+- **Dependencies to clear before the check-in brief:** `expo-camera` (Guard: new package — approve in BRIEF-077 or its own DR) · staff-app push (BRIEF-065 merged).
 
-## Code map (proposed)
+## Code map
 
 | File | Owns |
 |---|---|
 | `modules/staff-time/application/roster.service.ts` | roster + reminder job |
 | `modules/staff-time/application/attendance.service.ts` | QR code, check-in / out |
-| `modules/staff-time/application/payroll.service.ts` | pay run → expense |
+| `modules/staff-time/application/payroll.service.ts` | advances, pay run → expense |
 | `app/mobile/src/app/check-in.tsx` | scan (CD-23) |
 | `app/frontend/src/app/pos/staff-time/**` | roster, attendance, pay runs |
 
@@ -90,9 +101,9 @@ Log `attendance.check_in/out` (staffId, via). No location data.
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Tables above | approve | staff-time brief |
-| P2 | Endpoints | approve | staff-time brief |
-| P3 | Permissions `staff:schedule`, `payroll` | approve | staff-time brief |
+| P1 | Tables above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P2 | Endpoints (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P3 | Permissions `staff:schedule`, `payroll:manage` | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 
 ## Not applicable
 

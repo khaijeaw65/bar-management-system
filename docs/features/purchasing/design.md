@@ -1,12 +1,12 @@
 # Purchasing — design
 
 > Spec-Anchored technical design (`docs/features/purchasing/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> **Draft 2026-11-15 (Cowork).** *As-is* and *Decisions* are evidence / approved sources only. Everything under *Contracts*, *Code map* and the schema tables is a **proposal** — each `P#` in *Open questions* needs Field's OK (DR-031 lock: exact columns per feature need Field's OK) before a brief cites it.
+> Drafted 2026-11-15 (Cowork). **P1–P3 rev 2 approved by Field in session, 2026-12-09** (incl. `client_key`, PO unsend, `PO_NOT_OPEN`, `restock_request` fulfilled on receive, stock port `receive` / `reverseReceive`) — briefs may cite *Contracts* and *Code map*.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | As-is mapped · To-be (Draft — proposals) |
+| **Status** | Confirmed — P1–P3 rev 2 approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** [ui.md](ui.md) |
 | **Changed by** | DR-031 (#2, #11) · CD-18 |
 
@@ -14,15 +14,21 @@
 
 - None — new feature. No supplier / PO / receipt tables in `docs/schema.sql` (domains 1–11, `:33-600`); no purchasing module under `app/backend/src/modules/`.
 - Stock side it writes to: `inventory_item.quantity_on_hand`, `cost_per_unit` (`docs/schema.sql:330-344`), `inventory_transaction` with `tx_type 'purchase'` (`:27, :353-363`) — schema only, not migrated (see `stock`).
-- Shift table exists in schema only (`docs/schema.sql:539-558`) — the "paid from drawer" pay-out needs `shift-cash-close`.
+- Shift table exists in schema only (`docs/schema.sql:539-558`) — not used by purchasing since D4 (2026-12-09).
 - Photos: S3 is reached only through `common/storage/StorageService` (DR-020; `app/backend/src/common/storage/`).
-- IAM: no `purchasing` permission in `IamCore.ts:57-76`.
+- IAM: no `purchasing:manage` permission in `IamCore.ts:57-76`.
 
 ## Decisions
 
 | Decision | Why | Instead of | Source |
 |---|---|---|---|
 | Two intake paths: PO (order → receive) and cash buy without PO | Matches how bars buy | PO only | Topic 3 P1 |
+| **No link to the cash drawer (D4):** a receipt records payment method (โอน / PromptPay · เงินสด) and paid / unpaid; it never creates a shift pay-out | Most bars pay suppliers by transfer; purchasing must not wait for `shift-cash-close` | "paid from drawer" → shift pay-out | Field, in session, 2026-12-09 |
+| **Receive never touches "ยังมีของ" claims (X1)** — they resolve only at the next เปิดของใหม่ or count | Same rule as `stock` L2 | resolve on receive (CD-18 §9) | Field, in session, 2026-12-09 |
+| **Average cost (X3, X4):** stored per base unit on `inventory_item.average_cost`, shown per container; `new = (q_old × avg_old + q_in × c_in) / (q_old + q_in)` when `q_old > 0`, else `new = c_in` | Negative stock (override path) would skew the weighted average | weight a negative quantity | Field, in session, 2026-12-09 |
+| **Unit conversion (X3):** `qty_base = qty_purchase × units_per_purchase × (container_size, or 1 when the item has no container)` — `units_per_purchase` counts containers when the item has one, base units otherwise | "1 ลัง = 12 ขวด" is how owners think | a per-item free formula | Field, in session, 2026-12-09 |
+| **Cancel receipt (D2):** allowed only while no later, non-cancelled receipt holds the same item; reverses stock and average cost with the inverse formula; otherwise use a stock adjustment | Reversing cost across later receipts gives a wrong average | free reversal | Field, in session, 2026-12-09 |
+| **Category C / untracked lines are expenses (D3):** no stock transaction, cost goes to P&L | C items are not counted but still cost money | skip them | Field, in session, 2026-12-09 |
 | No approval step; `purchasing` permission + audit log | Small team | approval flow | Topic 3 P2 |
 | Receive what arrived; PO closes with shortfall; no backorder | Simple | backorder tracking | Topic 3 P3 |
 | Weighted average cost updated on every receipt line | One cost method | FIFO | DR-031 locks · Topic 3 P7 |
@@ -44,32 +50,41 @@ sequenceDiagram
         participant BO as Back office
     end
     box Our backend
-        participant API as api (PurchasingService)
-        participant STK as StockService
-        participant SH as ShiftService
+        participant API as api (ReceiptService)
+        participant STK as StockService (port)
         participant DB as Postgres
     end
-    BO->>API: POST /purchasing/receipts (from PO or cash buy)
+    BO->>API: POST /purchasing/receipts (from PO or cash buy, clientKey)
     Note over API,DB: one transaction
     API->>DB: insert receipt + lines
-    API->>STK: receive(lines: qty in base units, unit cost)
-    STK->>DB: inventory_transaction(purchase, +qty) · quantity_on_hand · average_cost
-    API->>SH: payOut(amount) when paidFromDrawer
-    SH->>DB: shift_cash_entry(pay_out)
-    API->>DB: PO status → received / closed_short
+    API->>STK: receive(lines: base qty, unit cost per base unit)
+    STK->>DB: inventory_transaction(purchase, +qty) · quantity_on_hand · average_cost (X3/X4)
+    API->>DB: restock_request → fulfilled for received items · PO → received / closed_short
     API-->>BO: 201 Receipt
-    API->>STK: afterCommit → auto-restore 86'd items
+    API->>STK: afterCommit(changed items)
+    STK->>BO: menu.availability_changed when the derived out_of_stock flips (stock P3)
 ```
 
-Transaction boundary: steps 2–8 in one transaction; 10 after commit. `paidFromDrawer` with no open shift → `409 NO_OPEN_SHIFT` (CD-18 cash-buy·4).
+Transaction boundary: steps 2–6 in one transaction; 8–9 after commit. No shift, no override resolution (D4, X1). Failure: transaction fails → no receipt, no stock change; a retry with the same `clientKey` returns the first receipt.
 
-## Contracts (proposed — P1–P3)
+## Contracts (approved — P1–P3 rev 2, Field, in session, 2026-12-09)
 
-- **P1 schema:** `supplier (id, name, contact, line_id, phone, note, is_active)` · `purchase_order (id, supplier_id, po_no, status 'draft'|'sent'|'received'|'closed_short'|'cancelled', sent_at, note)` + `purchase_order_line (po_id, inventory_item_id, qty_purchase_units, expected_unit_cost)` · `stock_receipt (id, source 'po'|'cash_buy', po_id NULL, supplier_id NULL, received_at, total, paid BOOLEAN, due_date NULL, paid_at, photo_key NULL, paid_from_drawer BOOLEAN)` + `stock_receipt_line (receipt_id, inventory_item_id NULL, description, qty_purchase_units, qty_base_units, unit_cost, is_expense BOOLEAN)` (untracked lines → expense, `expenses-pnl`).
-- **P2 endpoints** (`purchasing`): `GET/POST/PATCH /purchasing/suppliers` · `GET /purchasing/reorder` · `POST /purchasing/reorder/po` (one draft PO per supplier) · `GET/POST/PATCH /purchasing/orders` · `POST /purchasing/orders/:id/send` (returns message text) · `POST /purchasing/receipts` · `POST /purchasing/receipts/:id/mark-paid` · photo upload via presigned POST (DR-020). Errors: `PO_NOT_SENT 409` · `NO_OPEN_SHIFT 409` · `VALIDATION_ERROR 400`.
-- **P3 permission:** `purchasing` (owner / manager).
+- **P1 schema** (every mutable table gets `trg_<table>_updated_at`, DR-023):
+  - `supplier (id, name UNIQUE among active, contact_name NULL, phone NULL, line_id NULL, credit_days INT NOT NULL DEFAULT 0, note NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE, audit columns)` — archived, never deleted.
+  - `purchase_order (id, po_no UNIQUE (PO-0001…), supplier_id, status 'draft'|'sent'|'received'|'closed_short'|'cancelled', sent_at NULL, note NULL, audit columns)` + `purchase_order_line (id, po_id, inventory_item_id, qty_purchase_units NUMERIC(12,3), expected_unit_cost NUMERIC(12,2) NULL)`.
+  - `stock_receipt (id, client_key UUID UNIQUE, source 'po'|'cash_buy', po_id NULL, supplier_id NULL, received_at, total NUMERIC(12,2), payment_method 'transfer'|'cash', paid BOOLEAN, due_date NULL, paid_at NULL, photo_key NULL, cancelled_at NULL, cancelled_by NULL, audit columns)` — no drawer link (D4).
+  - `stock_receipt_line (id, receipt_id, inventory_item_id NULL, description, qty_purchase_units NUMERIC(12,3) NULL, qty_base_units NUMERIC(12,3) NULL, line_total NUMERIC(12,2), unit_cost_base NUMERIC(12,4) NULL, is_expense BOOLEAN, over_ordered BOOLEAN)` — `is_expense` when no item or a category C item (D3).
+  - Reads / updates `restock_request` (schema file, owned by `stock`): open requests feed the reorder list; set `fulfilled` when a receipt holds the item.
+- **P2 endpoints** (`purchasing:manage`):
+  - Suppliers: `GET/POST/PATCH /purchasing/suppliers` · `POST /purchasing/suppliers/:id/archive`
+  - Reorder: `GET /purchasing/reorder` → items with `quantity_on_hand ≤ low_stock_threshold` ∪ open `restock_request`; `suggestedQty` = refill to threshold × 2, rounded up to the purchase unit, min 1 (CD-18 R2) · `POST /purchasing/reorder/po` `{ lines }` → one draft PO per default supplier; items without one come back in `unassigned`
+  - Orders: `GET/POST/PATCH /purchasing/orders` · `POST /purchasing/orders/:id/send` → `{ message }` and marks `sent` (copy = sent, CD-18 R3) · `POST /purchasing/orders/:id/unsend` (Toast undo) · `POST /purchasing/orders/:id/cancel`
+  - Receipts: `POST /purchasing/receipts` `{ clientKey, source, poId?, supplierId?, lines, paymentMethod, paid, dueDate?, photoKey? }` — a `draft` PO may be received (marks it sent); over-receive allowed, flagged `over_ordered`; all lines in full → `received`, else `closed_short` · `GET /purchasing/receipts?paid&from&to` (owner dashboard reads `paid=false`) · `POST /purchasing/receipts/:id/mark-paid` · `POST /purchasing/receipts/:id/cancel` (D2) · photo via presigned POST (`StorageService`, DR-020)
+  - Errors: `SUPPLIER_NAME_TAKEN 409` · `PO_NOT_OPEN 409` (receive / send on a received, closed or cancelled PO) · `RECEIPT_CANCEL_BLOCKED 409` (a later receipt holds the item — use a stock adjustment) · `VALIDATION_ERROR 400`. Dropped: `PO_NOT_SENT`, `NO_OPEN_SHIFT`.
+- **P3 permission:** `purchasing:manage` (Owner, Manager) — migration seeds the code + group grants.
+- **Stock port used** (exported by `stock`): `receive(lines)` · `reverseReceive(receiptId)` — purchasing never writes `inventory_item` itself.
 
-## Code map (proposed)
+## Code map
 
 ```text
 app/backend/src/modules/purchasing/
@@ -84,7 +99,7 @@ app/frontend/src/app/pos/stock/purchasing/
 |---|---|
 | `modules/purchasing/application/supplier.service.ts` | suppliers |
 | `modules/purchasing/application/purchase-order.service.ts` | drafts, send text, reorder → PO |
-| `modules/purchasing/application/receipt.service.ts` | receive / cash buy; calls stock + shift ports |
+| `modules/purchasing/application/receipt.service.ts` | receive / cash buy / cancel; calls the stock port only |
 | `modules/purchasing/application/po-message.ts` | Thai PO message builder (later reused by LINE OA) |
 | `contracts/src/schemas/purchasing.ts` | DTOs |
 | `app/frontend/src/app/pos/stock/purchasing/**` | CD-18 screens |
@@ -112,10 +127,10 @@ Log `receipt.saved` (receiptId, source, lineCount, total), `po.sent` (poId, supp
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Tables above | approve | purchasing brief |
-| P2 | Endpoints above | approve | purchasing brief |
-| P3 | Permission `purchasing` (owner / manager) | approve | purchasing brief |
-| — | CD-18 R1–R7 | answer in the purchasing brief session | purchasing UI brief |
+| P1 | Tables above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P2 | Endpoints above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P3 | Permission `purchasing:manage` (Owner, Manager) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| — | CD-18 R1–R7 | **Decided** — see requirements Q1 (Field, in session, 2026-12-09); CD-18 §9 "receive resolves claims" and "paid from drawer" wording to fix at its next revision | purchasing UI brief |
 
 ## Not applicable
 
