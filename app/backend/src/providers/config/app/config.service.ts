@@ -16,4 +16,8 @@ export class AppConfigService {
   public get frontendUrl(): string {
     return this.configService.getOrThrow('app.frontendUrl');
   }
+
+  public get demoLoginEnabled(): boolean {
+    return this.configService.getOrThrow('app.demoLoginEnabled');
+  }
 }
