@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-09 |
 | **Branch** | `feat/BRIEF-079-terraform-foundation` (worktree `.worktrees/BRIEF-079`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `92cff46` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48263109061 (success)
 
 ## Gates
 | Gate | Command | Exit | Result |
