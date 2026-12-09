@@ -36,7 +36,7 @@ Every line has a **Source**. Written 2026-11-15 from the approved interview note
 | R | Requirement | Source |
 |---|---|---|
 | R1 | M1 demand forecast: usage per stock item per day → reorder hint + busy level per night on the roster; inputs weekday, payday window, holidays, no-sale days, promo, event type, tickets sold | Field, interview, 2026-11-08 (notes Topic 8 M1 · DR-032) |
-| R2 | M2 anomaly: voids / comps, void after payment attempt, manual vs verified payments, cash over / short, loss per container, unmet "ยังมีของ" claims, tickets sold vs checked in → owner-only alert list, facts + "ควรตรวจสอบ"; may name staff; never a ranking or score | Field, interview, 2026-11-08 (notes Topic 8 M2 · DR-032) |
+| R2 | M2 anomaly: voids / comps, void after payment attempt, manual vs verified payments, hand-confirmed transfers left unticked at shift close, loss per container, unmet "ยังมีของ" claims, tickets sold vs checked in → owner-only alert list, facts + "ควรตรวจสอบ"; may name staff; never a ranking or score | Field, interview, 2026-11-08 (notes Topic 8 M2 · DR-032) · "cash over / short" replaced: shift close rev 2 dropped the cash drawer (DR-041, Field, in session, 2026-12-10) |
 | R3 | M4 ML health page (owner only): last run, status, each model's metrics vs its baseline | Field, interview, 2026-11-08 (notes Topic 8 M4 · DR-032) |
 | R4 | Sales summary = SQL report + Thai template text — no model | DR-032 |
 | R5 | No LLM anywhere; explanations are Thai templates filled from the numbers | DR-032 |

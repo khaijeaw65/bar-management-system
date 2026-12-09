@@ -53,7 +53,7 @@ Indexed in `docs/features/INVARIANTS.md`; enforcement in `design.md`.
 | I | Invariant | Why | Source |
 |---|---|---|---|
 | I-1 | A gateway transaction is applied once | No double settlement | FRD §7 · CLAUDE.md |
-| I-2 | A transfer slip can confirm only one payment | Slip reuse is the main fraud | DR-014 · BRIEF-025 |
+| I-2 | A transfer slip can confirm only one payment — across bills, reservation deposits / fees and ticket holds | Slip reuse is the main fraud | DR-014 · BRIEF-025 · DR-041 (Field, in session, 2026-12-10) |
 | I-3 | While a payment is pending, the bill cannot be voided / comped | Paid amount and bill must not diverge | FRD §7 |
 
 ## Acceptance criteria

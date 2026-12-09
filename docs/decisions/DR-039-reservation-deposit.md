@@ -7,6 +7,8 @@
 | **Brief / Feature** | `docs/features/events-reservations/` (R4, R10, R15, I-2) · touches `payments` (built) · `expenses-pnl` (other income) · amends DR-031 |
 | **Category** | Sensitive (payment) · Data (change to the built `payment` table) |
 
+> **Amended by DR-041 (2026-12-10):** `reservation_deposit` → `reservation_payment` (`kind 'deposit'|'fee'`), `payment.reservation_deposit_id` → `reservation_payment_id`, slip uniqueness → the `used_slip` ledger. The deposit flow below is otherwise unchanged.
+
 ## Context
 DR-031 locked table bookings as "no deposit" (interview, 2026-11-08). An advisor has now asked for an optional deposit. The bill is reduced by the deposit: if the bill is higher the guest pays the rest, and if it is lower the remainder is refunded. The owner also confirmed how bars work in practice: friends of the owner book without a deposit, and outside guests pay one.
 How the bill works today (`app/backend/src/modules/payment/application/bill.service.ts:16-47`): every `payment` belongs to a `visit` (`docs/schema.sql:455`, `visit_id NOT NULL`). `remaining` is the total of orders **not yet linked** to a payment through `payment_order`. It is not "total − paid". A checkout is one *attempt* with parts (`attempt_id`, `part_no`, `part_count`). Reused slips are rejected by `payment.slip_trans_ref UNIQUE`. A deposit is paid **before a visit exists**, so it cannot be a `payment` row at that point.

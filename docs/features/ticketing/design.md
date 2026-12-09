@@ -1,14 +1,14 @@
 # Ticketing — design
 
 > Spec-Anchored technical design (`docs/features/ticketing/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> Drafted 2026-11-15 (Cowork). **P1–P2 rev 2 approved by Field in session, 2026-12-09; Turnstile = DR-040 A** — briefs may cite *Contracts* and *Code map*.
+> Drafted 2026-11-15 (Cowork). **P1–P2 rev 2 approved by Field in session, 2026-12-09; Turnstile = DR-040 A; slip ledger = DR-041 A (2026-12-10)** — briefs may cite *Contracts* and *Code map*.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | Confirmed — P1–P2 rev 2 approved, DR-040 A approved (Field, in session, 2026-12-09) |
+| **Status** | Confirmed — P1–P2 rev 2 approved, DR-040 A approved (Field, in session, 2026-12-09) · DR-041 A (2026-12-10) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
-| **Changed by** | DR-031 (#9) |
+| **Changed by** | DR-031 (#9) · DR-040 · DR-041 |
 
 ## As-is
 
@@ -62,7 +62,7 @@ sequenceDiagram
     G->>API: POST /public/holds/:id/slip
     API->>SV: verify (outside transaction)
     Note over API,DB: one transaction
-    API->>DB: slip ref unique across payment / deposit / hold · re-check capacity if expired · tickets issued
+    API->>DB: used_slip insert (spent once, DR-041) · re-check capacity if expired · tickets issued
     POS->>API: POST /tickets/check-in {code}
     API->>DB: UPDATE … WHERE checked_in_at IS NULL
 ```
@@ -73,7 +73,7 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables):
   - `event` + `max_per_order INT NOT NULL DEFAULT 6`, `max_per_phone INT NOT NULL DEFAULT 10` (fields from `events-reservations` P1 otherwise).
-  - `ticket_hold (id, event_id, buyer_name, buyer_phone NULL, consent_at, qty, unit_price, amount, qr_payload, expires_at, status 'held'|'paid'|'rejected', slip_trans_ref UNIQUE NULL, slip_amount NULL, paid_at NULL, phone_purge_at, audit columns)`.
+  - `ticket_hold (id, event_id, buyer_name, buyer_phone NULL, consent_at, qty, unit_price, amount, qr_payload, expires_at, status 'held'|'paid'|'rejected', slip_trans_ref NULL (spent once via `used_slip`, DR-041), slip_amount NUMERIC(12,2) NULL, paid_at NULL, phone_purge_at, audit columns)`.
   - `ticket (id, event_id, hold_id, code_hash UNIQUE, short_code CHAR(6) UNIQUE per event, checked_in_at NULL, checked_in_by NULL)`.
 - **P2 endpoints:**
   - Public (rate-limited): `POST /public/events/:id/holds` · `POST /public/holds/:id/slip` · `GET /public/tickets/:token` (e-ticket page)
@@ -89,7 +89,7 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 |---|---|
 | `modules/events/application/ticket.service.ts` | holds, slip → issue, check-in, report |
 | `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter (shared with reservation requests, DR-040) |
-| `modules/payment/application/slip-ref.guard.ts` | slip ref unique across payment / deposit / hold (I-3) |
+| `modules/payment/application/slip-ledger.ts` | insert `used_slip` in the caller's transaction; primary-key violation → `SLIP_ALREADY_USED` (I-3, DR-041) |
 | `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + e-ticket |
 | `app/frontend/src/app/pos/events/door/**` | door check-in (code / search) |
 
@@ -106,7 +106,7 @@ Packages: none on npm (Turnstile = HTTPS call + script tag) — DR-040.
 |---|---|
 | I-1 | `UPDATE ticket SET checked_in_at … WHERE checked_in_at IS NULL` returning 0 rows → `TICKET_USED` — e2e: second check-in fails |
 | I-2 | capacity check under `SELECT … FOR UPDATE` on the event, counting `expires_at > now()` holds — e2e: parallel holds never exceed capacity |
-| I-3 | `slip-ref.guard` checks all three tables inside the issuing transaction — e2e: a slip used on a bill is rejected for a ticket |
+| I-3 | `used_slip` primary key, inserted inside the issuing transaction (DR-041) — e2e: a slip used on a bill is rejected for a ticket |
 
 ## Observability
 
