@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 1 · **Date** 2026-12-09 |
 | **Branch** | `feat/BRIEF-080-aws-edge-services` (worktree `.worktrees/BRIEF-080`) |
-| **Status** | **BLOCKED** — AC5, AC6, AC7 not run in a browser (see below). Everything else ran against the live stack. |
+| **Status** | Implemented — AC1–AC9 run against the live stack; AC5–AC7 were run by Field in their own browser / iPad (see below). |
 
 > Committed as S. After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in H).
 
@@ -25,13 +25,13 @@ No `app/` change → no pnpm gates. `pnpm install` was only needed for the pre-p
 | 2 | ✓ | `http://pos…/login` → `301`; `https://api…/api/health` → `{"status":"ok","db":"up"}`; `https://pos…/login` → `HTTP/2 200`, no `-k` |
 | 3 | ✓ | `curl -skI https://<alb_dns_name>/` → `404` |
 | 4 | ✓ | Browser pane: demo **owner** → `/pos/tables`, "ว่าง 14" (14 tables); switched to **manager** → in POS (one `403` "ไม่มีสิทธิ์ทำรายการนี้" toast on a resource the manager role lacks — app permission, not infra; not investigated); switched to **staff** → nav loses reports/settings. **No screenshot files saved** (the browser pane returns images, not files). |
-| 5 | **not run** | LINE login needs Field's own LINE account — an agent cannot sign in as Field. |
-| 6 | **not run** (partial) | Two-tab live order not exercised. Partial: `GET https://api…/socket.io/?EIO=4&transport=polling` with the POS origin → `200`, `access-control-allow-origin: https://pos.loftbar-pos.com`, handshake offers `upgrades:["websocket"]`. |
-| 7 | **not run** (partial) | Photo upload through the menu editor not exercised (no file picker in the pane). Partial: S3 preflight `OPTIONS` with `Origin: https://pos…` → `200` + `Access-Control-Allow-Origin: https://pos.loftbar-pos.com`; with `Origin: https://evil.example` → `403`. |
+| 5 | ✓ (Field) | Signed in with LINE as owner. First attempt failed because the LINE channel was not the new one; fixed in the LINE console by listing both callback URLs on the one channel (local + `https://api.loftbar-pos.com/api/auth/line/callback`) — no secret change, no `apply`, no ECS roll. Reported by Field; not verified by the agent (an agent cannot sign in as Field). |
+| 6 | ✓ (Field) | iPad on the POS, a phone scanned the customer QR and placed an order → live update and chime on the iPad. Reported by Field. Earlier failed attempts were test method, not infra: a **staff-entered** order does not chime by design (`isGuestOrder`: only `created_by = NULL`), the web POS asks for no browser-notification permission by design (in-page Web Audio chime + toast), and audio needs one tap first. Agent check: a `wss://api…/staff` connection with a demo-owner cookie and the POS origin connected through the ALB. |
+| 7 | ✓ (Field) | Menu editor: JPEG uploaded on an item and shown (Field's screenshot, in chat). Agent check: S3 preflight from `https://pos…` → 200 + `Access-Control-Allow-Origin: https://pos.loftbar-pos.com`; `https://evil.example` → 403. |
 | 8 | ✓ | `api` / `web` `runningCount` 1 / 1; both target groups `healthy`; task def ARM64, `DEMO_LOGIN_ENABLED=true`, `FRONTEND_URL=https://pos.loftbar-pos.com`; tasks have public IPs (api `52.221.245.81`, web `3.1.201.181`) and SG `bar-dev-app`; bucket CORS = `[["https://pos.loftbar-pos.com"],["POST","GET"]]` |
 | 9 | ✓ | `apply.sh plan-destroy` → "Plan: 0 to add, 0 to change, 66 to destroy" (not applied) |
 
-**Owner to do (to clear BLOCKED):** open `https://pos.loftbar-pos.com`, (5) sign in with LINE → owner; (6) two tabs, send an order in A, see it in B, DevTools console clean; (7) upload a JPEG on a menu item and reload. Screenshots → `.field-kit/proof/BRIEF-080/`.
+**Screenshots:** AC4 (demo owner, manager, staff) was exercised in the in-app browser, which returns images and not files; AC5–AC7 are Field's own. None are saved under `.field-kit/proof/BRIEF-080/` — the auditor should rely on Field's chat screenshot for AC7 and ask Field for AC5/AC6 if wanted.
 
 ## Run proof
 Images: `push-api.sh` + `push-web.sh` at `b53c765` (both `:b53c765` and `:dev`). `DOMAIN_NAME=loftbar-pos.com`. Cost per day for the full stack: **not measured** (no billing data in the session); `docs/infra.md` estimate ~$2.50/day.
