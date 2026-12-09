@@ -39,7 +39,7 @@ infra/terraform/scripts/apply.sh apply
 ```bash
 infra/terraform/scripts/push-api.sh
 ```
-Builds the **committed** tree at `HEAD` (`git archive`, so untracked files never enter the image) for `linux/arm64` and pushes `bar-dev-api:<git short sha>` and `bar-dev-api:dev`. Task definitions use `:dev`.
+Builds the **committed** tree at `HEAD` (`git archive`: uncommitted edits and new untracked files — e.g. a new migration — are not in the image; commit first) for `linux/arm64` and pushes `bar-dev-api:<git short sha>` and `bar-dev-api:dev`. Task definitions use `:dev`.
 
 ## Migrate and seed (one-off `ops` tasks)
 ```bash

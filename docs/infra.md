@@ -92,7 +92,7 @@ flowchart TD
         GHA["⚙️  GitHub Actions\nCI/CD"]
     end
 
-    CF["🧭  Route 53\npos.<domain> · api.<domain>\ndomain · DNS · ACM validation"]
+    R53["🧭  Route 53\npos.<domain> · api.<domain>\ndomain · DNS · ACM validation"]
 
     subgraph AWS["☁️  AWS Cloud"]
         ECR["📦  ECR\nweb · api · ml"]
@@ -118,8 +118,8 @@ flowchart TD
         end
     end
 
-    Users      -.->|DNS lookup| CF
-    GBPay      -.->|DNS lookup| CF
+    Users      -.->|DNS lookup| R53
+    GBPay      -.->|DNS lookup| R53
     Users      -->|HTTPS| IGW
     GBPay      -->|POST /webhooks/payment| IGW
     IGW        --> ALB
@@ -192,7 +192,7 @@ Destination     Target
 ---
 
 ## Terraform Rollout Plan
-**Timeline:** 9–20 Nov. **Files:** `infra/terraform/`.
+**Timeline:** BRIEF-079 (steps 0–6, 9) on 9 Dec · BRIEF-080 (7–8, 11) next · 8a / 10 later. **Files:** `infra/terraform/`.
 
 0. Bootstrap (once, outside the demo stack): S3 state bucket (versioned) — never destroyed by `terraform destroy`
 

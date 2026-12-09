@@ -76,7 +76,7 @@ aws logs get-log-events \
   --log-stream-name "$log_prefix/$container/$task_id" \
   --limit 100 \
   --query 'events[].message' \
-  --output json | jq -r '.[]' || echo "(no log stream)"
+  --output json | jq -r '.[]' || echo "run-task.sh: log tail failed (error above) — the exit code below still stands" >&2
 echo "---"
 
 if [[ -z "$exit_code" ]]; then
