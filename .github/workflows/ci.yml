@@ -109,7 +109,7 @@ jobs:
         with: { fetch-depth: 0 }
       - name: Acceptance lock
         run: bash scripts/field-kit/check-lock.sh
-      - name: Audit independence (clean context: a builder tool audits only as subagent / fresh session; runs once the audit report is on the branch)
+      - name: "Audit independence (clean context: a builder tool audits only as subagent / fresh session; runs once the audit report is on the branch)"
         run: bash scripts/field-kit/check-audit.sh
 
   ci:
