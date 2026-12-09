@@ -25,7 +25,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 [[ $# -gt 0 ]] || usage
-command_json="$(jq -cn '$ARGS.positional' --args "$@")"
+command_json="$(jq -cn '$ARGS.positional' --args -- "$@")"  # -- : command flags (e.g. -d) are not jq options
 
 tf_out() { terraform -chdir="$TF_DIR" output -raw "$1"; }
 cluster="$(tf_out cluster_name)"
