@@ -21,7 +21,7 @@ AI split (Field, 2026-10-09 · DR-030): agents write 100% of app code for both d
 | Frontend | Next.js 16 web app + HeroUI v3 + Tailwind v4 (DR-002) · axios + TanStack Query (DR-007) — no PWA |
 | Mobile | Expo (React Native) — staff surface only, same backend API (DR-009) |
 | Cache / queue / realtime | Redis (ElastiCache): ACL cache, session, BullMQ (`@nestjs/bullmq`), socket.io Redis adapter · NestJS WebSocket Gateway |
-| Auth | LINE SSO + JWT + refresh rotation |
+| Auth | LINE SSO + JWT + refresh rotation · Bearer for mobile (DR-005) |
 | Payment | PromptPay QR + GB Prime Pay webhook |
 | AI | Own ML: Python (pandas, scikit-learn, LightGBM) daily batch job → `ml_*` tables — **no LLM API** (DR-032) |
 | Infra | AWS ECS: `web` + `api` + `worker` services + `ml` scheduled task, one ALB (DR-033) · RDS · ElastiCache · S3 · ECR · Terraform for AWS + Cloudflare (`infra/terraform/`, DR-001) · DNS on Cloudflare — `docs/infra.md` |
