@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 1 · **Date** 2026-12-09 |
 | **Branch** | `feat/BRIEF-081-demo-login-flag` (worktree `.worktrees/BRIEF-081`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in H).
 
@@ -78,3 +78,5 @@ Screenshots in `.field-kit/proof/BRIEF-081/` (untracked): `before-login.png`, `a
 | 5 | ✅ | `LoginCard.test.tsx`, `StaffAccount.test.tsx` flag-unset production cases; image without arg | `.field-kit/proof/BRIEF-081/before-login.png` — /login with no demo section |
 | 6 | ✅ | flag-on production cases in both tests; Playwright run | `.field-kit/proof/BRIEF-081/after-login.png` — 3 demo buttons · `.field-kit/proof/BRIEF-081/after-pos-account-menu.png` — role-switch items |
 | 7 | ✅ | docker build with and without the arg, exit 0 | n/a |
+
+**Work commit:** `329b432d963224280918fb0091705651a969d7f8` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48275921877 (in progress at handoff) · CI on the red lock `be7a411`: https://github.com/khaijeaw65/bar-management-system/actions/runs/48274283066
