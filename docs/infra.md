@@ -1,7 +1,7 @@
 # Infrastructure Design — AI-Powered Bar Management System
 
-**Last updated:** 2026-11-15 — DR-033 (all workloads on ECS, Vercel dropped) + DR-032 (Python ML batch task, no LLM API)
-**Status:** Architecture locked. Implement 9–20 Nov via Terraform (DR-001 — AWS + Cloudflare only). Files: `infra/terraform/`.
+**Last updated:** 2026-12-09 — DR-037 (domain + DNS on Route 53, Cloudflare dropped) + BRIEF-079 (dev stack foundation). Earlier: DR-033 (all workloads on ECS, Vercel dropped), DR-032 (Python ML batch task, no LLM API)
+**Status:** Architecture locked. Built via Terraform (DR-001 — AWS only since DR-037) as one environment, `dev`: BRIEF-079 (network, data, ECR, ECS cluster) → BRIEF-080 (ALB, ACM, Route 53, services). Files: `infra/terraform/` — see *Dev stack (BRIEF-079)*.
 
 ## Workloads (DR-033)
 One ECS cluster, one ALB, four workloads — still one NestJS codebase (modular monolith), not microservices.
@@ -13,10 +13,10 @@ One ECS cluster, one ALB, four workloads — still one NestJS codebase (modular 
 | `worker` | same NestJS image, BullMQ processors only (`WORKER=1`, no HTTP) | service | 0.25 vCPU / 0.5 GB |
 | `ml` | Python image (`app/ml/`, DR-032) | scheduled task — EventBridge, daily after the 06:00 business-day cut-off | 0.5 vCPU / 1 GB, minutes per day |
 
-- **Routing:** host rules on one ALB — `pos.<domain>` → `web`, `api.<domain>` → `api`. Cloudflare proxies both (DNS + free WAF / DDoS); TLS Full (strict) to an ACM cert on the ALB. Same site → `lax` host-only cookies work.
+- **Routing:** host rules on one ALB — `pos.<domain>` → `web`, `api.<domain>` → `api`. Route 53 alias records point both names at the ALB (DR-037); TLS ends at the ALB with an ACM cert (DNS-validated in the same zone). No proxy in front, so no free WAF — the ALB has AWS Shield Standard only. Same site → `lax` host-only cookies work.
 - **`worker` → POS events:** `worker` emits through the existing `@socket.io/redis-adapter`; `api` delivers to sockets. Check this first in the worker-split brief — if it cannot emit without an HTTP server, raise a small DR (`@socket.io/redis-emitter`).
 - **`ml` DB role:** read app tables, write `ml_*` tables only.
-- **Rollout (smallest first):** `api` alone → `web` + host routing + Cloudflare → `worker` split → `ml` stub task (writes one `ml_model_run` row) until the models exist. Short on time → `worker` stays inside `api` behind a flag.
+- **Rollout (smallest first):** `api` alone → `web` + host routing + Route 53 → `worker` split → `ml` stub task (writes one `ml_model_run` row) until the models exist. Short on time → `worker` stays inside `api` behind a flag.
 
 ---
 
@@ -50,7 +50,7 @@ None of these apply to this project.
 ### Inbound (API calls, webhook)
 ```
 User / GB Prime Pay
-  → Cloudflare (pos.<domain> · api.<domain>)
+  → Route 53 resolves pos.<domain> · api.<domain> (alias → ALB)
   → Internet Gateway
   → ALB (HTTPS :443 → HTTP :8080, host rules)
   → Fargate `web` (Next.js) or `api` (NestJS) — SG: port 8080 from ALB only
@@ -92,7 +92,7 @@ flowchart TD
         GHA["⚙️  GitHub Actions\nCI/CD"]
     end
 
-    CF["☁️  Cloudflare\npos.<domain> · api.<domain>\nDNS · WAF · Turnstile"]
+    CF["🧭  Route 53\npos.<domain> · api.<domain>\ndomain · DNS · ACM validation"]
 
     subgraph AWS["☁️  AWS Cloud"]
         ECR["📦  ECR\nweb · api · ml"]
@@ -118,9 +118,11 @@ flowchart TD
         end
     end
 
-    Users      -->|HTTPS| CF
-    GBPay      -->|POST /webhooks/payment| CF
-    CF         --> IGW --> ALB
+    Users      -.->|DNS lookup| CF
+    GBPay      -.->|DNS lookup| CF
+    Users      -->|HTTPS| IGW
+    GBPay      -->|POST /webhooks/payment| IGW
+    IGW        --> ALB
     ALB        -->|pos.| WEB
     ALB        -->|api.| API
 
@@ -153,14 +155,21 @@ flowchart TD
 | Cache/Queue | ElastiCache cache.t4g.micro | ~$13 | ACL · Session · BullMQ · WS pub/sub |
 | Load Balancer | ALB (one, host rules) | ~$16 | `pos.` → web · `api.` → api · ACM cert |
 | Storage | S3 | ~$1 | Photos, receipts |
-| DNS / edge | Cloudflare | Free | DNS + WAF / DDoS (+ Turnstile for ticketing) · Route 53 rejected |
-| IaC | Terraform (`infra/terraform/`) | ~$0 | AWS + Cloudflare in one tool · state in S3 (native lock) |
+| DNS | Route 53 hosted zone + domain (DR-037) | ~$0.50 + domain (~$14/yr `.com`) | zone made by the domain purchase, outside the stack — `destroy` never touches it · no WAF |
+| IaC | Terraform (`infra/terraform/`) | ~$0 | AWS only · state in S3 (native lock, bootstrap bucket) |
 | CI/CD | GitHub Actions | Free | Build → push ECR → deploy ECS |
-| **Total** | | **~$73/mo** (while running) | |
+| **Total** | | **~$74/mo** (while running) | |
 
 ### Demo / Presentation strategy
-`terraform apply` → present (~2 hrs) → `terraform destroy`.
-Cost per session (~2 h): **~$0.20**. Use `skip_final_snapshot = true` on `aws_db_instance` to avoid lingering snapshot charges.
+The `dev` stack stays up 10–14 Dec and is destroyed after the exam (Field, 2026-12-09) — `apply.sh plan-destroy` shows nothing blocks it (`skip_final_snapshot`, ECR `force_delete`, S3 `force_destroy`). BRIEF-079 alone (RDS + Redis, no services yet) runs ~$1/day; the full stack ~$2.50/day.
+
+### Dev stack (BRIEF-079)
+- **One environment `dev`**, names prefixed `bar-dev-`, region `ap-southeast-1` (AZ a/b). One root module; the state bucket `bar-tfstate-<account_id>` comes from `infra/terraform/bootstrap/` (applied once, never destroyed). How to run: `infra/terraform/README.md`.
+- **Fargate ARM64** — images are built `linux/arm64` (Field's Mac is Apple Silicon; CI must build arm64 too). Task definitions use the moving tag `bar-dev-api:dev`; each push also tags the git short sha.
+- **Redis without TLS or AUTH** — `bull-connection.ts` drops `rediss://` TLS (BACKLOG BRIEF-013 S2), so in-transit encryption would break BullMQ. The `redis` SG admits only the `app` SG and the data subnets have no internet route.
+- **RDS `rds.force_ssl = 0`** (custom `postgres16` parameter group) — the `NODE_ENV=local` demo-history seed connects without SSL (the history CLI refuses `production`). The app itself runs `production` → SSL on.
+- **Secrets** — one Secrets Manager secret `bar-dev/app` (JSON: `JWT_ACCESS_SECRET` generated by Terraform; LINE, EasySlip, Expo, dev-owner keys from `app/backend/.env` at apply time). The DB password stays in the RDS-managed secret (7-day rotation; restart services after one if the stack outlives 14 Dec). ECS injects both through `secrets` / `valueFrom`; the task role (S3 bucket only) replaces access keys.
+- **Migrations and seeds** run as one-off `ops` tasks (`scripts/run-task.sh`) with the api image.
 
 ---
 
@@ -199,4 +208,4 @@ Resources to provision (in order):
 8a. EventBridge rule + ECS scheduled task (`ml`) + ML DB role (read app, write `ml_*`)
 9. Secrets Manager entries
 10. GitHub Actions OIDC role (for CI/CD — no long-lived keys)
-11. Cloudflare DNS records → ALB (`cloudflare` provider)
+11. Route 53 (DR-037): `data "aws_route53_zone"` (zone from the domain purchase) → ACM certificate + DNS validation records → alias records `pos.` / `api.` → ALB

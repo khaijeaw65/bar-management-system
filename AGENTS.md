@@ -24,7 +24,7 @@ AI split (Field, 2026-10-09 · DR-030): agents write 100% of app code for both d
 | Auth | LINE SSO + JWT + refresh rotation · Bearer for mobile (DR-005) |
 | Payment | PromptPay QR + GB Prime Pay webhook |
 | AI | Own ML: Python (pandas, scikit-learn, LightGBM) daily batch job → `ml_*` tables — **no LLM API** (DR-032) |
-| Infra | AWS ECS: `web` + `api` + `worker` services + `ml` scheduled task, one ALB (DR-033) · RDS · ElastiCache · S3 · ECR · Terraform for AWS + Cloudflare (`infra/terraform/`, DR-001) · DNS on Cloudflare — `docs/infra.md` |
+| Infra | AWS ECS: `web` + `api` + `worker` services + `ml` scheduled task, one ALB (DR-033) · RDS · ElastiCache · S3 · ECR · Terraform for AWS (`infra/terraform/`, DR-001) · domain + DNS on Route 53 (DR-037) — `docs/infra.md` |
 | CI / local | GitHub Actions · Docker Compose (Postgres + Redis) + ngrok · SonarQube Community (opt-in per brief) |
 
 Repo: `app/backend` (NestJS) · `app/frontend` (Next.js) · `app/mobile` (Expo, `@bar/mobile`) · `app/packages/contracts` (`@bar/contracts`) · `app/ml/` (Python, DR-032 — created by its first brief) · `docs/` · `infra/`.
