@@ -84,6 +84,7 @@ Packages: as in the app `package.json` files (no feature-specific additions).
 
 - Never inline permission checks in controllers.
 - Never log tokens, PINs or LINE ids.
+- Demo login is off in `production` unless the backend sets `DEMO_LOGIN_ENABLED=true` and the web image is built with `NEXT_PUBLIC_DEMO_LOGIN=enabled`; then all demo roles (owner, manager, staff) work as they do locally. Only the AWS dev stack sets them (DR-038).
 
 **Invariant enforcement**
 
