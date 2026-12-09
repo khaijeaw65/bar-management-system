@@ -120,16 +120,18 @@ export class AuthController {
   @ApiOperation({
     summary: 'Dev demo user login and fast role switch',
     description:
-      'Only available in non-production environments. Sets session cookies and returns ok.',
+      'Available outside production, or in production when `DEMO_LOGIN_ENABLED=true` (AWS dev stack, DR-038). Sets session cookies and returns ok.',
   })
   @ApiBody({ schema: zodToOpenApi(DemoLoginRequestSchema) })
   @ApiEnvelopedOk(AuthOkSchema)
-  @ApiNotFoundResponse({ description: 'Not found in production environment' })
+  @ApiNotFoundResponse({
+    description: 'Not found in production unless DEMO_LOGIN_ENABLED=true',
+  })
   public async demoLogin(
     @Body() body: unknown,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthOkResponse> {
-    this.assertNonProduction();
+    this.assertDemoLoginAllowed();
     const parsed = DemoLoginRequestSchema.parse(body);
     const result = await this.authService.demoLogin(parsed.role);
     this.writeCookies(res, result.accessToken, result.refreshToken);
@@ -139,7 +141,9 @@ export class AuthController {
   @Post('mobile/token')
   @Public()
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Exchange a mobile login code for a bearer token pair' })
+  @ApiOperation({
+    summary: 'Exchange a mobile login code for a bearer token pair',
+  })
   @ApiBody({ schema: zodToOpenApi(MobileTokenRequestSchema) })
   @ApiEnvelopedOk(MobileTokenResponseSchema)
   public mobileToken(@Body() body: unknown): Promise<MobileTokenResponse> {
@@ -155,7 +159,9 @@ export class AuthController {
   @ApiEnvelopedOk(MobileTokenResponseSchema)
   public mobileRefresh(@Body() body: unknown): Promise<MobileTokenResponse> {
     const parsed = MobileRefreshRequestSchema.parse(body);
-    return this.mobileTokens(this.authService.refreshMobile(parsed.refreshToken));
+    return this.mobileTokens(
+      this.authService.refreshMobile(parsed.refreshToken),
+    );
   }
 
   @Post('refresh')
@@ -208,8 +214,11 @@ export class AuthController {
     return this.authService.getCurrentStaffUser(user.sub);
   }
 
-  private assertNonProduction(): void {
-    if (this.appConfig.nodeEnv === 'production') {
+  private assertDemoLoginAllowed(): void {
+    if (
+      this.appConfig.nodeEnv === 'production' &&
+      !this.appConfig.demoLoginEnabled
+    ) {
       throw new NotFoundException();
     }
   }

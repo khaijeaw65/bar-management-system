@@ -645,7 +645,7 @@
   "paths": {
     "/api/auth/demo-login": {
       "post": {
-        "description": "Only available in non-production environments. Sets session cookies and returns ok.",
+        "description": "Available outside production, or in production when `DEMO_LOGIN_ENABLED=true` (AWS dev stack, DR-038). Sets session cookies and returns ok.",
         "operationId": "AuthController_demoLogin",
         "parameters": [],
         "requestBody": {
@@ -762,7 +762,7 @@
                 }
               }
             },
-            "description": "Not found in production environment\n\nResource not found"
+            "description": "Not found in production unless DEMO_LOGIN_ENABLED=true\n\nResource not found"
           },
           "409": {
             "content": {
