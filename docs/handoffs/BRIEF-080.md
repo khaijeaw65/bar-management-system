@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 1 · **Date** 2026-12-09 |
 | **Branch** | `feat/BRIEF-080-aws-edge-services` (worktree `.worktrees/BRIEF-080`) |
-| **Status** | Implemented — AC1–AC9 run against the live stack; AC5–AC7 were run by Field in their own browser / iPad (see below). |
+| **Status** | Audit PASS — AC1–AC9 run against the live stack; AC5–AC7 were run by Field in their own browser / iPad (see below). |
 
 > Committed as S. After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in H).
 
@@ -69,3 +69,5 @@ Work: no code or infra change — proof files only. Fix commit = the one that ca
   - `ac6-live-order.png` — Field's iPad: orders board with the new-order toast ("ออเดอร์ใหม่ T1") after a guest QR order from a phone; orders #0001–#0005 listed.
   - `ac7-menu-photo.png` — Field's screenshot: menu row "ลีโอ 4 ขวด + ถังน้ำแข็ง" showing its photo, ฿390.00.
 - AC5 / AC6 / AC7 files are Field's own captures (converted from `.jpg` to `.png` to match the brief names); AC4 is agent-captured.
+
+Work commit: 83dccab (audited S `e3dfc51` + fix round 1) · CI run: https://github.com/khaijeaw65/bar-management-system/actions/runs/48378209155 (success)
