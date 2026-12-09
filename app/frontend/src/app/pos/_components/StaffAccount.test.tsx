@@ -39,8 +39,9 @@ describe("StaffAccount", () => {
     expect(demoLoginSpy).toHaveBeenCalledWith("manager");
   });
 
-  it("omits role switch options in production builds", async () => {
+  it("omits role switch options in production builds without the demo flag", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_LOGIN", undefined);
 
     renderWithClient(<StaffAccount />);
 
@@ -51,6 +52,21 @@ describe("StaffAccount", () => {
     expect(screen.queryByRole("menuitem", { name: "สลับเป็น ผู้จัดการ" })).not.toBeInTheDocument();
     expect(screen.queryByRole("menuitem", { name: "สลับเป็น พนักงาน" })).not.toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "ออกจากระบบ" })).toBeInTheDocument();
+
+    vi.unstubAllEnvs();
+  });
+
+  it("shows role switch options in production builds with the demo flag", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_LOGIN", "enabled");
+
+    renderWithClient(<StaffAccount />);
+
+    await userEvent.click(screen.getByRole("button", { name: "บัญชี Field Demo" }));
+
+    expect(screen.getByRole("menuitem", { name: "สลับเป็น เจ้าของ" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "สลับเป็น ผู้จัดการ" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "สลับเป็น พนักงาน" })).toBeInTheDocument();
 
     vi.unstubAllEnvs();
   });

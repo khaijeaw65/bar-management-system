@@ -149,4 +149,73 @@ describe('Demo Login (e2e)', () => {
       });
     }
   });
+  describe('production switch (DEMO_LOGIN_ENABLED)', () => {
+    async function withConfig(
+      overrides: { nodeEnv: string; demoLoginEnabled: boolean },
+      run: () => Promise<void>,
+    ): Promise<void> {
+      for (const [key, value] of Object.entries(overrides)) {
+        Object.defineProperty(appConfig, key, { value, configurable: true });
+      }
+      try {
+        await run();
+      } finally {
+        for (const key of Object.keys(overrides)) {
+          Reflect.deleteProperty(appConfig, key);
+        }
+      }
+    }
+
+    it('returns 404 and no cookies in production when the flag is off', async () => {
+      await withConfig(
+        { nodeEnv: 'production', demoLoginEnabled: false },
+        async () => {
+          const res = await request(app.getHttpServer())
+            .post('/api/auth/demo-login')
+            .send({ role: 'owner' })
+            .expect(404);
+          expect(setCookieHeaders(res)).toEqual([]);
+        },
+      );
+    });
+
+    it.each([
+      { role: 'owner', name: 'Demo เจ้าของ', group: 'เจ้าของ' },
+      { role: 'manager', name: 'Demo ผู้จัดการ', group: 'ผู้จัดการ' },
+      { role: 'staff', name: 'Demo พนักงาน', group: 'พนักงาน' },
+    ])(
+      'logs in as demo $role in production when the flag is on',
+      async ({ role, name, group }) => {
+        await withConfig(
+          { nodeEnv: 'production', demoLoginEnabled: true },
+          async () => {
+            const res = await request(app.getHttpServer())
+              .post('/api/auth/demo-login')
+              .send({ role })
+              .expect(200);
+            expect(res.body.data).toEqual({ ok: true });
+            const cookies = setCookieHeaders(res);
+            const accessToken = cookieValue(cookies, 'access_token');
+            expect(accessToken).toBeTruthy();
+            expect(cookieValue(cookies, 'refresh_token')).toBeTruthy();
+
+            const meRes = await request(app.getHttpServer())
+              .get('/api/auth/me')
+              .set('Cookie', [`access_token=${accessToken}`])
+              .expect(200);
+            expect(meRes.body.data.displayName).toBe(name);
+
+            const permRes = await request(app.getHttpServer())
+              .get('/api/me/permissions')
+              .set('Cookie', [`access_token=${accessToken}`])
+              .expect(200);
+            const groups = permRes.body.data.groups.map(
+              (g: { name: string }) => g.name,
+            );
+            expect(groups).toContain(group);
+          },
+        );
+      },
+    );
+  });
 });

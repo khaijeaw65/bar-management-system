@@ -20,4 +20,36 @@ describe('appConfiguration', () => {
 
     expect(appConfiguration().port).toBe(3011);
   });
+
+  describe('DEMO_LOGIN_ENABLED', () => {
+    beforeEach(() => {
+      vi.stubEnv('NODE_ENV', 'test');
+      vi.stubEnv('PORT', '3001');
+      vi.stubEnv('FRONTEND_URL', 'http://localhost:3010');
+    });
+
+    it('rejects a value other than true or false, naming the key', () => {
+      vi.stubEnv('DEMO_LOGIN_ENABLED', 'yes');
+
+      expect(() => appConfiguration()).toThrow(/DEMO_LOGIN_ENABLED/);
+    });
+
+    it('is on only for true', () => {
+      vi.stubEnv('DEMO_LOGIN_ENABLED', 'true');
+
+      expect(appConfiguration().demoLoginEnabled).toBe(true);
+    });
+
+    it.each(['', 'false'])('is off when set to %j', (value) => {
+      vi.stubEnv('DEMO_LOGIN_ENABLED', value);
+
+      expect(appConfiguration().demoLoginEnabled).toBe(false);
+    });
+
+    it('is off when unset', () => {
+      vi.stubEnv('DEMO_LOGIN_ENABLED', undefined);
+
+      expect(appConfiguration().demoLoginEnabled).toBe(false);
+    });
+  });
 });
