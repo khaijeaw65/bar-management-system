@@ -155,8 +155,6 @@
   ],
   "draft_packs": [],
   "pending_merge": {
-    "docs/rules/backend.md": "project rules (DR-001..025) to fold into NEST-xx rule-ID format",
-    "docs/rules/frontend.md": "project rules (DR-002/004/007/018) to fold into FE-xx format",
     "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack"
   }
 }

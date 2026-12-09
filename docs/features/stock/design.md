@@ -1,12 +1,12 @@
 # Stock — design
 
 > Spec-Anchored technical design (`docs/features/stock/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> **Draft 2026-11-15 (Cowork).** *As-is* and *Decisions* are evidence / approved sources only. Everything under *Contracts*, *Code map* and the schema tables is a **proposal** — each `P#` in *Open questions* needs Field's OK (DR-031 lock: exact columns per feature need Field's OK) before a brief cites it.
+> Drafted 2026-11-15 (Cowork). **P1–P4 rev 2 approved by Field in session, 2026-11-22** (incl. the derived stock-driven 86, override resolution rule, per-ingredient override rows, `venue.loss_threshold_pct`, `DELETE` for history-less items, `void` → `cancel` / `waste`) — briefs may cite *Contracts* and *Code map*. DR-031 lock satisfied: exact columns approved by Field.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | As-is mapped · To-be (Draft — proposals) |
+| **Status** | Confirmed — P1–P4 rev 2 approved, Q1 decided (Field, in session, 2026-11-22) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** [ui.md](ui.md) |
 | **Changed by** | DR-031 (#1) · CD-16, CD-17 |
 
@@ -32,6 +32,10 @@
 | Auto-86 event + low-stock notification **after commit** | No event for a rolled-back order | emit inside the transaction | DR-031 transaction boundary |
 | Cost method = weighted average cost | Simple, standard | FIFO | DR-031 locks · Topic 3 P7 |
 | Receiving only through Purchasing | One path for cost | interim form | Topic 1 Q6 |
+| **Loss math (L1):** used = sold + comp + void after served (waste); void before made returns stock; missing = container size − used | A comped drink was poured — counting it as missing flags the bartender for nothing | exclude comps from used | Field, in session, 2026-11-22 (CD-16/17 re-audit) |
+| **Override resolution (L2):** a "ยังมีของ" claim becomes met / unmet only at the next เปิดของใหม่ of that item or the next count — never at receive | Receiving does not prove the claimed quantity existed (stock turns positive either way) | resolve on receive (CD-17 §9) | Field, in session, 2026-11-22 |
+| **Override lifetime (L3):** after "ยังมีของ" the item stays orderable until stock is back above 0 (receive, count or adjust); no re-86 on each order meanwhile | One tap per item, not per drink (I-1) | auto-86 again on every order | Field, in session, 2026-11-22 |
+| **Auto-restore (L4):** restoring lifts only a stock-driven 86, never a manual 86; any path that brings stock above 0 restores | A receive must not reopen a menu the owner closed on purpose | restore on receive only, or lift any 86 | Field, in session, 2026-11-22 |
 
 ## Assumed (external / runtime only)
 
@@ -66,25 +70,38 @@ sequenceDiagram
 
 Transaction boundary: steps 2–5 inside `OrderService.insert()`'s `@Transactional()`; steps 7–8 after commit. Failure: transaction fails → no order, no stock change. Lost auto-86 event → the next order re-checks stock on read.
 
-## Contracts (proposed — P1–P4)
+## Contracts (approved — P1–P4 rev 2, Field 2026-11-22: C1–C7 + L1–L4 folded in)
 
-- **P1 schema** (migration with the stock-items brief):
-  - `inventory_item` + `container_name`, `container_size NUMERIC(12,3)`, `yield_per_container NUMERIC(12,3)`, `auto_86_enabled BOOLEAN` (default true for unit / container, false for B), `default_supplier_id` (FK, from `purchasing`), `purchase_unit`, `units_per_purchase NUMERIC(12,3)`, `average_cost NUMERIC(12,4)` (replaces `cost_per_unit`), `is_active BOOLEAN`.
-  - `inv_tx_type` + `'cancel'`, `'waste'`, `'count'`, `'loss'`; `inventory_transaction` + `reason VARCHAR(50)`, `unit_cost_snapshot NUMERIC(12,4)`.
-  - New `container_open (id, inventory_item_id, opened_by, opened_at, sold_since_previous NUMERIC, expected_yield NUMERIC, missing NUMERIC, flagged BOOLEAN, undone_at)`.
-  - New `stock_override (id, inventory_item_id, staff_id, created_at, system_qty, claimed_qty NULL, status 'open'|'met'|'unmet', reviewed_by, reviewed_at)`.
-  - New `stock_count (id, counted_by, counted_at, confirmed_by)` + `stock_count_line (count_id, inventory_item_id, system_qty, counted_qty)`.
-- **P2 endpoints** (`inventory:manage` unless noted):
-  - `GET/POST/PATCH /stock/items` · `POST /stock/items/:id/archive`
-  - `PUT /menu/variants/:id/recipe` (`menu:write`) — lines `{ inventoryItemId, quantity }`
-  - `POST /stock/items/:id/open-container` (`stock:open_container` — staff default) · `POST /stock/container-opens/:id/undo` (5 s)
-  - `POST /menu/items/:id/stock-override` (`menu:toggle_availability`) → `{ claimedQty? }`
-  - `GET /stock/loss?from&to` · `POST /stock/adjustments` `{ itemId, delta, reason }` · `POST /stock/counts` + `POST /stock/counts/:id/confirm`
-  - Errors: `STOCK_ITEM_NAME_TAKEN 409` · `STOCK_ITEM_ARCHIVED 409` · `VALIDATION_ERROR 400` (reason required)
-- **P3 events:** `stock.low` (staff room) · reuse `menu.availability_changed` with `reason: 'out_of_stock'` (new `unavailableReason` value in `@bar/contracts`).
-- **P4 permissions:** `inventory:manage` (owner / manager) · `stock:open_container` (staff default).
+Inventory tables were never migrated (As-is), so P1 defines them clean — no data to move.
 
-## Code map (proposed)
+- **P1 schema** (one migration with the stock-items brief; every mutable table gets `trg_<table>_updated_at`, DR-023):
+  - `inventory_item`: `id`, `name` (unique among active), `category inv_category`, `unit` (base unit: `ml` · `piece` · `portion`), `container_name VARCHAR(50) NULL`, `container_size NUMERIC(12,3) NULL` (base units; NULL = no container), `quantity_on_hand NUMERIC(12,3) NOT NULL DEFAULT 0` (base units, may go negative), `low_stock_threshold NUMERIC(12,3) NULL` (base units), `auto_86_enabled BOOLEAN NOT NULL`, `default_supplier_id UUID NULL` (FK added by the purchasing brief), `purchase_unit VARCHAR(50) NULL`, `units_per_purchase NUMERIC(12,3) NULL`, `average_cost NUMERIC(12,4) NULL` (per base unit), `is_active BOOLEAN NOT NULL DEFAULT TRUE`, audit columns. Dropped from the schema file: `unit_type`, `cost_per_unit`. **No yield column** — yield is derived from `container_size` (C6).
+  - `menu_variant_ingredient`: as in the schema file + `UNIQUE (menu_item_variant_id, inventory_item_id)`.
+  - `inv_tx_type` = `'opening','purchase','usage','cancel','waste','adjustment','count','loss'` (`'void'` replaced by `cancel` / `waste`, L1; `'opening'` added, C5). `inventory_transaction` + `reason VARCHAR(50) NULL`, `unit_cost_snapshot NUMERIC(12,4) NULL`; append-only.
+  - `container_open (id, inventory_item_id, opened_by, opened_at, client_key UUID UNIQUE, container_size_snapshot, used_since_previous, missing, missing_pct, over_threshold BOOLEAN, sold_beyond BOOLEAN, undone_at NULL)` — `client_key` = idempotency for double taps (C7). *used* = sold + comp + void after served (L1).
+  - `loss_explanation (id, container_open_id, qty, reason, note NULL, created_by, created_at)` — "ตัดออกมีเหตุผล": moves part of a container's missing to explained, stock unchanged (C4).
+  - `stock_override (id, inventory_item_id, menu_item_id, staff_id, created_at, system_qty, claimed_qty NULL, cleared_at NULL, status 'open'|'met'|'unmet', unmet_qty NULL, resolved_by_type 'container_open'|'count' NULL, resolved_by_id NULL, checked_by NULL, checked_at NULL, check_note NULL)` — `cleared_at` set when stock is back above 0 (L3); `status` set only by the next container open or count (L2).
+  - `stock_count (id, status 'draft'|'submitted'|'confirmed', counted_by, submitted_at NULL, confirmed_by NULL, confirmed_at NULL)` + partial unique index: one `draft` per venue · `stock_count_line (count_id, inventory_item_id, counted_qty NULL, system_qty NULL)` — `system_qty` frozen at submit.
+  - `venue` + `loss_threshold_pct NUMERIC(5,2) NOT NULL DEFAULT 10` (requirements Q1 recommendation).
+- **P2 endpoints** — prefix `/inventory` (C2); permission `inventory:manage` unless noted:
+  - Items: `GET /inventory/items?category&status&q` · `POST /inventory/items` (+ one `opening` transaction; client key) · `PATCH /inventory/items/:id` · `POST /inventory/items/:id/archive` · `DELETE /inventory/items/:id` (only with no history, CD-16 R4)
+  - Recipe: `PUT /menu/variants/:id/ingredients` `{ lines: [{ inventoryItemId, quantity }] }` (`menu:write`)
+  - Open: `POST /inventory/items/:id/open` `{ clientKey }` → `{ previous: { used, size, missing, pct, overThreshold, soldBeyond } }` (`inventory:open_container`) · `DELETE /inventory/opens/:id` (same opener, ≤ 5 s)
+  - Loss: `GET /inventory/loss?from&to&flagged` · `GET /inventory/items/:id/loss?from&to` · `POST /inventory/opens/:id/explanations` `{ qty, reason, note? }` (C3)
+  - Adjust: `POST /inventory/items/:id/adjustments` `{ direction, qty, reason, note?, clientKey }`
+  - Override: `POST /inventory/overrides` `{ menuItemId, claimedQty? }` (`menu:toggle_availability` — one row per tracked ingredient at ≤ 0) · `GET /inventory/overrides?status` · `POST /inventory/overrides/:id/check` `{ note? }` (C3)
+  - Count: `PUT /inventory/counts/current` (draft) · `POST /inventory/counts/current/submit` → variance · `POST /inventory/counts/:id/confirm` (idempotent per id) (C3)
+  - History: `GET /inventory/transactions?itemId&type&cursor` (C3)
+  - Errors: `INVENTORY_ITEM_NAME_TAKEN 409` · `INVENTORY_ITEM_ARCHIVED 409` · `INVENTORY_UNIT_IN_USE 409` · `INVENTORY_ITEM_HAS_HISTORY 409` · `UNDO_WINDOW_EXPIRED 409` · `VALIDATION_ERROR 400` (reason / note required, explanation > missing, qty ≤ 0) · existing `ITEM_UNAVAILABLE` with reason `out_of_stock`
+- **P3 availability + events:**
+  - **Stock-driven 86 is derived, not stored:** a variant is `out_of_stock` when a tracked ingredient (category A/B, `auto_86_enabled`, `is_active`) has `quantity_on_hand ≤ 0` and no override with `cleared_at IS NULL`. An item is unavailable when every variant is. Manual 86 stays `menu_item.is_available` — so restoring never touches a manual 86 and happens on any path that lifts stock above 0 (L4 by construction).
+  - `UnavailableReasonSchema` + `'out_of_stock'` (`@bar/contracts`); manual `sold_out` wins when both apply.
+  - Order placement re-checks derived availability inside `OrderService.insert()` → `ITEM_UNAVAILABLE` (`out_of_stock`); waiting orders are never touched (I-1).
+  - **Override resolution (L2):** at the next container open of that item → `met` when that container's missing % ≤ the venue threshold, else `unmet` with `unmet_qty = min(claimed_qty, missing)`; at the next count → `unmet_qty = max(0, system_qty + claimed_qty − counted_qty)` capped at `claimed_qty` (0 → `met`). `unmet_qty` adds to หายรวม in the loss report.
+  - After commit: `menu.availability_changed` with `reason: 'out_of_stock'` when the derived state flips · `stock.low` to the staff room when an item crosses its threshold.
+- **P4 permissions** (migration seeds the codes + group grants): `inventory:manage` (Owner, Manager) · `inventory:open_container` (Staff, Manager — C1) · override reuses `menu:toggle_availability` · recipes reuse `menu:write`.
+
+## Code map
 
 ```text
 app/backend/src/modules/inventory/
@@ -100,8 +117,8 @@ app/frontend/src/app/pos/stock/
 |---|---|
 | `modules/inventory/application/stock-item.service.ts` | CRUD, archive, average cost read |
 | `modules/inventory/application/stock-deduction.service.ts` | recipe × qty → transactions; called inside `OrderService.insert()` |
-| `modules/inventory/application/stock-availability.service.ts` | after-commit low-stock / auto-86 / override |
-| `modules/inventory/application/container-open.service.ts` | open, undo, loss math |
+| `modules/inventory/application/stock-availability.service.ts` | derived `out_of_stock` per variant (exported port used by menu read + order placement), override create / clear, after-commit events |
+| `modules/inventory/application/container-open.service.ts` | open (client key), undo, loss math (L1), explanations, override resolution (L2) |
 | `modules/inventory/application/stock-count.service.ts` | blind count, variance, confirm |
 | `modules/inventory/infrastructure/http/*.controller.ts` | stock, recipe, loss, count routes |
 | `contracts/src/schemas/stock.ts` | DTOs + `StockLoss`, `ContainerOpen` |
@@ -132,11 +149,18 @@ Log `stock.deducted` (orderId, itemIds, deltas), `stock.override` (itemId, staff
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema additions above (columns, enum values, 3 new tables) | approve as listed; `item_type='recipe'` left as is (no migration of existing rows) | stock-items brief |
-| P2 | Endpoints above | approve | stock briefs |
-| P3 | `menu.availability_changed` gets `reason: 'out_of_stock'` | approve (one event, no second socket path) | sale-deduction brief |
-| P4 | Permissions `inventory:manage`, `stock:open_container` | approve; staff group gets `stock:open_container` | stock-items brief |
-| Q1 | CD-16 overview says "deducts on every **sent** order"; DR-031 locks deduction on order **placed** | follow DR-031 (placed); fix the CD-16 wording at the next canvas revision | sale-deduction brief |
+| P1 | Schema additions above (columns, enum values, 3 new tables) | approve as listed; `item_type='recipe'` left as is (no migration of existing rows) | **Approved** (rev 2) — Field, in session, 2026-11-22 |
+| P2 | Endpoints above | approve | **Approved** (rev 2) — Field, in session, 2026-11-22 |
+| P3 | Derived stock-driven 86 (not stored) + `UnavailableReason` `'out_of_stock'` on the existing `menu.availability_changed` | approve (one event, no second socket path; manual 86 untouched by design) | **Approved** (rev 2) — Field, in session, 2026-11-22 |
+| P4 | Permissions `inventory:manage`, `inventory:open_container` | approve; Staff + Manager groups get `inventory:open_container` | **Approved** (rev 2) — Field, in session, 2026-11-22 |
+| C1 | Permission name for เปิดของใหม่: CD-17 R3 `inventory:open_container` vs P4 `stock:open_container` | `inventory:open_container` (approved in CD-17, matches the module) | **Decided:** `inventory:open_container` — Field, in session, 2026-11-22 |
+| C2 | Route prefix: CD action tables `/inventory/*` vs P2 `/stock/*` (open / undo / recipe / override paths also differ) | `/inventory/*`; then align `ui.md` action tables to P2 | **Decided:** `/inventory/*`; ui.md aligned with P2 — Field, in session, 2026-11-22 |
+| C3 | P2 lacks endpoints CD-17 uses: explain loss, item loss detail, override list + check, count draft + submit, transaction history | add to P2 | **Decided:** added to P2 — Field, in session, 2026-11-22 |
+| C4 | P1 has no storage for "ตัดออกมีเหตุผล" (explain leaves stock unchanged, so not a transaction) | new `loss_explanation (container_open_id, qty, reason, note, created_by, created_at)` | **Decided:** `loss_explanation` in P1 — Field, in session, 2026-11-22 |
+| C5 | CD-16 writes an `opening` transaction; P1 enum lacks it | add `'opening'` to `inv_tx_type` | **Decided:** `opening` in P1 — Field, in session, 2026-11-22 |
+| C6 | P1 stores `yield_per_container`; CD-16 §9 says yield is derived, never typed | drop the column; derive from `container_size` | **Decided:** column dropped — Field, in session, 2026-11-22 |
+| C7 | `container_open` idempotency (two taps within seconds) — CD-17 leaves it to the brief | client key per tap on `POST …/open` (P2) | **Decided:** `client_key` in P1/P2 — Field, in session, 2026-11-22 |
+| Q1 | CD-16 overview says "deducts on every **sent** order"; DR-031 locks deduction on order **placed** | follow DR-031 (placed); fix the CD-16 wording at the next canvas revision | **Decided:** follow DR-031 (deduct on order placed); fix the CD-16 wording at its next revision — Field, in session, 2026-11-22 |
 
 ## Not applicable
 

@@ -21,7 +21,7 @@ AI split (Field, 2026-10-09 · DR-030): agents write 100% of app code for both d
 | Frontend | Next.js 16 web app + HeroUI v3 + Tailwind v4 (DR-002) · axios + TanStack Query (DR-007) — no PWA |
 | Mobile | Expo (React Native) — staff surface only, same backend API (DR-009) |
 | Cache / queue / realtime | Redis (ElastiCache): ACL cache, session, BullMQ (`@nestjs/bullmq`), socket.io Redis adapter · NestJS WebSocket Gateway |
-| Auth | LINE SSO + JWT + refresh rotation |
+| Auth | LINE SSO + JWT + refresh rotation · Bearer for mobile (DR-005) |
 | Payment | PromptPay QR + GB Prime Pay webhook |
 | AI | Own ML: Python (pandas, scikit-learn, LightGBM) daily batch job → `ml_*` tables — **no LLM API** (DR-032) |
 | Infra | AWS ECS: `web` + `api` + `worker` services + `ml` scheduled task, one ALB (DR-033) · RDS · ElastiCache · S3 · ECR · Terraform for AWS + Cloudflare (`infra/terraform/`, DR-001) · DNS on Cloudflare — `docs/infra.md` |
@@ -38,7 +38,7 @@ Repo: `app/backend` (NestJS) · `app/frontend` (Next.js) · `app/mobile` (Expo, 
 Editing `<app>/**` → read its rule file first, even if your tool did not load it. Workspace bans: `docs/rules/core.md`.
 
 ## Architecture (locked)
-- **One NestJS codebase, two ECS services** — `api` (REST + WebSocket Gateway + webhooks) and `worker` (same image, BullMQ processors only) — still a modular monolith (DR-033). **One Python ML batch job** — scheduled, writes `ml_*` tables, no API (DR-032). **One Next.js web app** — role surfaces by route (`/pos`, `/staff`, customer QR). **One Expo app** — staff mobile surface (login, tables/sessions, order taking + management, push, guest notes, bottle-keep check), no new endpoints. Modular monolith; extract services only if load demands it post-launch.
+- **One NestJS codebase, two ECS services** — `api` (REST + WebSocket Gateway + webhooks) and `worker` (same image, BullMQ processors only) — still a modular monolith (DR-033). **One Python ML batch job** — scheduled, writes `ml_*` tables, no API (DR-032). **One Next.js web app** — role surfaces by route (`/pos`, customer QR). **One Expo app** — staff mobile surface (login, tables/sessions, order taking + management, push, guest notes, bottle-keep check), no new endpoints. Modular monolith; extract services only if load demands it post-launch.
 - **IAM:** AWS-style most-permissive-wins (union of group + direct user policies), time-bound group membership (`valid_from` / `valid_until`), resolution cached in Redis and invalidated on any IAM change. Always `PermissionsGuard` — never inline permission checks in controllers.
 - **Identity:** provider-agnostic (`staff_user_identity`, `customer_identity` hold LINE credentials). Visit ≠ Customer: a visit is created on QR scan; `customer_id` is linked later only with PDPA consent.
 - **Modules:** `IamModule` wraps `PermissionsGuard` + Redis cache · `NotificationsModule` is injected by Order / Payment to emit WebSocket events (never import the gateway) · `PaymentModule` enqueues BullMQ jobs; a separate processor consumes — the HTTP controller never couples to it · all entities extend `BaseEntity` (`app/backend/src/common/`).
