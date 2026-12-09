@@ -31,7 +31,7 @@ No `app/` change → no pnpm gates. `pnpm install` was only needed for the pre-p
 | 8 | ✓ | `api` / `web` `runningCount` 1 / 1; both target groups `healthy`; task def ARM64, `DEMO_LOGIN_ENABLED=true`, `FRONTEND_URL=https://pos.loftbar-pos.com`; tasks have public IPs (api `52.221.245.81`, web `3.1.201.181`) and SG `bar-dev-app`; bucket CORS = `[["https://pos.loftbar-pos.com"],["POST","GET"]]` |
 | 9 | ✓ | `apply.sh plan-destroy` → "Plan: 0 to add, 0 to change, 66 to destroy" (not applied) |
 
-**Screenshots:** AC4 (demo owner, manager, staff) was exercised in the in-app browser, which returns images and not files; AC5–AC7 are Field's own. None are saved under `.field-kit/proof/BRIEF-080/` — the auditor should rely on Field's chat screenshot for AC7 and ask Field for AC5/AC6 if wanted.
+**Screenshots:** all five are in `.field-kit/proof/BRIEF-080/` (untracked; see *Fix round 1*).
 
 ## Run proof
 Images: `push-api.sh` + `push-web.sh` at `b53c765` (both `:b53c765` and `:dev`). `DOMAIN_NAME=loftbar-pos.com`. Cost per day for the full stack: **not measured** (no billing data in the session); `docs/infra.md` estimate ~$2.50/day.
@@ -59,3 +59,13 @@ Self-review (no subagent run): reviewer self · diff is Terraform + shell + docs
 ## Not touched / follow-ups
 - BullMQ runs inside `api` (no `worker` service) as the brief says.
 - The 403 toast for the demo manager is worth a look by the app owner.
+
+### Fix round 1 — audit finding #1 (screenshots)
+Work: no code or infra change — proof files only. Fix commit = the one that carries this section.
+- #1 [A4–A7, D2] ✓ proof folder `.field-kit/proof/BRIEF-080/` now holds:
+  - `ac4-demo-owner.png` — headless Chromium (Playwright) on the live site: demo owner login → `/pos/tables`, header "Demo เจ้าของ", 14 tables.
+  - `ac4-demo-staff.png` — same, demo staff: nav has tables / orders / payment / menu only (no reports or settings); T1 shows the open order left from the AC6 test.
+  - `ac5-line-owner.png` — Field's iPad: `pos.loftbar-pos.com` signed in with LINE as "Field" (owner nav: guests, reports, settings visible).
+  - `ac6-live-order.png` — Field's iPad: orders board with the new-order toast ("ออเดอร์ใหม่ T1") after a guest QR order from a phone; orders #0001–#0005 listed.
+  - `ac7-menu-photo.png` — Field's screenshot: menu row "ลีโอ 4 ขวด + ถังน้ำแข็ง" showing its photo, ฿390.00.
+- AC5 / AC6 / AC7 files are Field's own captures (converted from `.jpg` to `.png` to match the brief names); AC4 is agent-captured.
