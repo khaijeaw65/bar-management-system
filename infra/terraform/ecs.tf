@@ -1,16 +1,17 @@
 # ECS cluster, IAM roles, logs and the one-off `ops` task (migrations, seeds — run-task.sh).
-# BRIEF-080 adds the api/web services and reuses local.app_environment / local.app_secrets.
+# The api/web services (services.tf) and the ops task share local.app_environment / local.app_secrets.
 
 locals {
   ops_container_name = "api"
   log_stream_prefix  = "ops"
 
   # Non-secret app env (P9). No AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY: the SDK uses the task role.
-  # DR-038 (BRIEF-081) adds DEMO_LOGIN_ENABLED here.
+  # DEMO_LOGIN_ENABLED=true: demo-login endpoint on the AWS dev stack (DR-038, BRIEF-081).
   app_environment = [
     { name = "NODE_ENV", value = "production" },
     { name = "PORT", value = "8080" },
     { name = "OPENAPI_ENABLED", value = "true" },
+    { name = "DEMO_LOGIN_ENABLED", value = "true" },
     { name = "PGHOST", value = aws_db_instance.db.address }, # .address: .endpoint carries :port
     { name = "PGPORT", value = "5432" },
     { name = "PGUSER", value = aws_db_instance.db.username },

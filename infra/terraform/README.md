@@ -6,14 +6,15 @@ The AWS **dev** stack (one environment, prefix `bar-dev-`, `ap-southeast-1`). Te
 |---|---|---|
 | `bootstrap/` | S3 state bucket `bar-tfstate-<account_id>` — local state, applied once, never destroyed | BRIEF-079 |
 | `*.tf` (root) | VPC, subnets, SGs, RDS, Redis, app S3 bucket, ECR, Secrets Manager, ECS cluster + `ops` task | BRIEF-079 |
-| — | ALB, ACM, Route 53 records, `api` / `web` services | BRIEF-080 |
-| `scripts/` | `apply.sh` (Terraform with inputs), `push-api.sh` (image → ECR), `run-task.sh` (one-off ECS task) | BRIEF-079 |
+| `dns.tf` `alb.tf` `services.tf` | Route 53 zone (read), ACM certificate, ALB + host rules, `api` / `web` services, S3 CORS | BRIEF-080 |
+| `scripts/` | `apply.sh` (Terraform with inputs), `push-api.sh` / `push-web.sh` (image → ECR), `redeploy.sh` (new deployment), `run-task.sh` (one-off ECS task) | BRIEF-079 · 080 |
 
 ## Prerequisites
 - AWS CLI v2 profile `bar-dev` (IAM user `bar-dev-terraform`: `PowerUserAccess` + inline `bar-dev-iam` for `bar-dev-*` roles, or `AdministratorAccess`).
 - Terraform ≥ 1.11 (S3-native state lock), Docker (builds `linux/arm64`), `jq`, `git`.
 - `app/backend/.env` with `LINE_CHANNEL_ID`, `LINE_CHANNEL_SECRET`, `DEV_OWNER_LINE_SUBS` set (`EASYSLIP_API_KEY`, `EXPO_ACCESS_TOKEN` may be empty). The scripts never print these values.
-- The domain name (`DOMAIN_NAME`) — this stack only uses it as a string for `FRONTEND_URL` / `LINE_CALLBACK_URL`.
+- The domain name (`DOMAIN_NAME`) — a Route 53 domain whose hosted zone already exists (`loftbar-pos.com`): Terraform reads the zone, builds `pos.` / `api.` records and the ACM certificate on it, and never destroys it (DR-037).
+- LINE Developers console → the LINE Login channel → Callback URL must list `https://api.<domain>/api/auth/line/callback` (manual, once).
 
 ```bash
 export AWS_PROFILE=bar-dev AWS_REGION=ap-southeast-1
@@ -40,6 +41,13 @@ infra/terraform/scripts/apply.sh apply
 infra/terraform/scripts/push-api.sh
 ```
 Builds the **committed** tree at `HEAD` (`git archive`: uncommitted edits and new untracked files — e.g. a new migration — are not in the image; commit first) for `linux/arm64` and pushes `bar-dev-api:<git short sha>` and `bar-dev-api:dev`. Task definitions use `:dev`.
+
+## Push the web image, redeploy
+```bash
+DOMAIN_NAME=<domain> infra/terraform/scripts/push-web.sh     # NEXT_PUBLIC_API_URL=https://api.<domain>/api, demo login on
+infra/terraform/scripts/redeploy.sh api|web|all              # force-new-deployment of the :dev image, waits until stable
+```
+Order for a first apply: `push-api.sh` + `push-web.sh` → `apply.sh apply` (the services need the images). Later pushes need `redeploy.sh`, because the `:dev` tag moves but the task definition does not change. The stack is served at `https://pos.<domain>` (web) and `https://api.<domain>` (api); `terraform output` shows `pos_url`, `api_url`, `alb_dns_name`. BullMQ processors run inside `api` (no `worker` service yet).
 
 ## Migrate and seed (one-off `ops` tasks)
 ```bash

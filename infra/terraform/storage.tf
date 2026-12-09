@@ -1,5 +1,5 @@
 # App bucket (menu photos, DR-020): private, tmp/ uploads expire after 1 day.
-# CORS for the web origin comes with BRIEF-080.
+# CORS allows only the POS origin (SEC-6): browser presigned POST uploads and GET <img> reads.
 
 resource "aws_s3_bucket" "app" {
   bucket        = "${local.name}-app-${data.aws_caller_identity.current.account_id}"
@@ -39,5 +39,16 @@ resource "aws_s3_bucket_lifecycle_configuration" "app" {
     expiration {
       days = 1
     }
+  }
+}
+
+resource "aws_s3_bucket_cors_configuration" "app" {
+  bucket = aws_s3_bucket.app.id
+
+  cors_rule {
+    allowed_origins = ["https://pos.${var.domain_name}"]
+    allowed_methods = ["POST", "GET"]
+    allowed_headers = ["*"]
+    max_age_seconds = 3000
   }
 }

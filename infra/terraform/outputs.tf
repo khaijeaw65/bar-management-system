@@ -78,3 +78,31 @@ output "execution_role_arn" {
 output "task_role_arn" {
   value = aws_iam_role.task.arn
 }
+
+output "alb_dns_name" {
+  value = aws_lb.main.dns_name
+}
+
+output "pos_url" {
+  value = "https://pos.${var.domain_name}"
+}
+
+output "api_url" {
+  value = "https://api.${var.domain_name}"
+}
+
+output "api_service_name" {
+  value = aws_ecs_service.api.name
+}
+
+output "web_service_name" {
+  value = aws_ecs_service.web.name
+}
+
+output "api_target_group_arn" {
+  value = aws_lb_target_group.api.arn
+}
+
+output "web_target_group_arn" {
+  value = aws_lb_target_group.web.arn
+}

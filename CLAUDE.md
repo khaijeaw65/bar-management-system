@@ -44,7 +44,7 @@ Editing `<app>/**` → read its rule file first, even if your tool did not load 
 - **IAM:** AWS-style most-permissive-wins (union of group + direct user policies), time-bound group membership (`valid_from` / `valid_until`), resolution cached in Redis and invalidated on any IAM change. Always `PermissionsGuard` — never inline permission checks in controllers.
 - **Identity:** provider-agnostic (`staff_user_identity`, `customer_identity` hold LINE credentials). Visit ≠ Customer: a visit is created on QR scan; `customer_id` is linked later only with PDPA consent.
 - **Modules:** `IamModule` wraps `PermissionsGuard` + Redis cache · `NotificationsModule` is injected by Order / Payment to emit WebSocket events (never import the gateway) · `PaymentModule` enqueues BullMQ jobs; a separate processor consumes — the HTTP controller never couples to it · all entities extend `BaseEntity` (`app/backend/src/common/`).
-- **Deployment:** web, api, worker and ml all on one AWS ECS cluster behind one ALB (`pos.` / `api.` host rules, DR-033); IaC Terraform for AWS + Cloudflare. EKS is a stretch goal only after ECS is solid.
+- **Deployment:** web, api, worker and ml all on one AWS ECS cluster behind one ALB (`pos.` / `api.` host rules, DR-033); IaC Terraform for AWS, domain + DNS on Route 53 (DR-037). EKS is a stretch goal only after ECS is solid.
 
 ## Database rules
 - Mutable tables carry `created_by` / `updated_by` (FK → `staff_user`, set by the global `AuditSubscriber` via `@nestjs/cls`, registered once in `AppModule`) and `created_at` / `updated_at`. `updated_at` is set by the DB trigger `trg_<table>_updated_at` (DR-023) — app code never writes it; a migration that creates a table with `updated_at` attaches the trigger.
