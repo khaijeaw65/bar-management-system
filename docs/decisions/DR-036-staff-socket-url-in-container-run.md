@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved (B) |
 | **Raised by** | kj (Claude Code) · 2026-12-09 |
 | **Brief / Feature** | `BRIEF-078` (AC5, §2 Out: "any `src/` change in frontend") |
 | **Category** | Brief deviation |
@@ -44,6 +44,6 @@ none
 ---
 
 ## Decision — Field only
-**Decision:**
-**Why:**
-**Date:**
+**Decision:** Approved with change: B (fix `socket.ts` inside BRIEF-078), not C.
+**Why:** The localhost hardcode was only for the last local demo session; the socket should follow `NEXT_PUBLIC_API_URL` like REST and the customer socket. (Stated by Field in session 2026-12-09; recorded by kj.)
+**Date:** 2026-12-09
