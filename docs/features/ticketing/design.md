@@ -1,12 +1,12 @@
 # Ticketing — design
 
 > Spec-Anchored technical design (`docs/features/ticketing/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> **Draft 2026-11-15 (Cowork).** *As-is* and *Decisions* are evidence / approved sources only. Everything under *Contracts*, *Code map* and the schema tables is a **proposal** — each `P#` in *Open questions* needs Field's OK (DR-031 lock: exact columns per feature need Field's OK) before a brief cites it.
+> Drafted 2026-11-15 (Cowork). **P1–P2 rev 2 approved by Field in session, 2026-12-09; Turnstile = DR-040 A** — briefs may cite *Contracts* and *Code map*.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | As-is mapped · To-be (Draft — proposals) |
+| **Status** | Confirmed — P1–P2 rev 2 approved, DR-040 A approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
 | **Changed by** | DR-031 (#9) |
 
@@ -21,16 +21,19 @@
 
 | Decision | Why | Instead of | Source |
 |---|---|---|---|
-| Web-first: name + phone + qty → locked PromptPay → slip verify → e-ticket QR | No app install for guests | app-only | Topic 5 T1 |
-| 15-min hold, capacity, one price + optional early-bird, refunds manual | Simple | refunds in system | Topic 5 T1 |
-| Five anti-bot layers incl. Turnstile (new dependency → own DR) | Concert tickets attract bots | none | Topic 5 T1a · DR-031 |
-| Door scan one use only; fallback search | Copies fail | multi-use | Topic 5 T2 |
+| Web-first: name + phone + qty → locked PromptPay → slip verify → e-ticket QR + 6-char code | No app install for guests | app-only | Topic 5 T1 |
+| **Ticket money lives on `ticket_hold`, not `payment` (T1)** — QR, slip ref, paid time on the hold | Keeps DR-039 "every payment has a visit" | payment owned by a hold | Field, in session, 2026-12-09 |
+| **No expiry job (T3)** — capacity counts holds with `expires_at > now()`; a late slip issues tickets only if seats are free | No worker dependency, no stuck jobs | BullMQ release job | Field, in session, 2026-12-09 |
+| **Door check-in on the POS first (T4)** — 6-char code or name / phone search; staff-app scan later | No mobile dependency, no camera library | staff-app scan only | Field, in session, 2026-12-09 |
+| Five anti-bot layers; Turnstile via DR-040; caps per order 6 / per phone 10 (per event) | Concert tickets attract bots | none | Topic 5 T1a · Field, in session, 2026-12-09 (T6) |
+| Buyer phone purged 30 days after the event (shared purge job with `events-reservations`) | PDPA | keep | Field, in session, 2026-12-09 (T5) |
+| No waiting-room queue | Row lock gives correctness; traffic is small | virtual queue | Field, in session, 2026-12-09 |
 
 ## Assumed (external / runtime only)
 
 | Assumption | Who verifies | When |
 |---|---|---|
-| Cloudflare Turnstile free tier covers the volume; site key works on the public host | Field | Turnstile DR |
+| Cloudflare Turnstile free tier covers the volume; site key works on the public host | executor | DR-040 / first ticketing brief run proof |
 
 ## Flow
 
@@ -39,60 +42,71 @@ sequenceDiagram
     autonumber
     box Client
         participant G as Guest browser
-        participant S as Staff app
+        participant POS as POS (door)
     end
     box External
         participant T as Turnstile
+        participant SV as Slip verify (EasySlip)
     end
     box Our backend
         participant API as api (TicketService)
-        participant PAY as PaymentService
         participant DB as Postgres
-        participant JOB as worker
     end
     G->>T: challenge
-    G->>API: POST /public/events/:id/holds {name, phone, qty, turnstileToken}
+    G->>API: POST /public/events/:id/holds {name, phone, qty, consent, turnstileToken}
     API->>T: verify token (outside transaction)
     Note over API,DB: one transaction
-    API->>DB: lock event row · sold + held + qty ≤ capacity · caps per phone
-    API->>DB: insert hold (expires +15 min)
-    API->>PAY: create locked PromptPay (owner = hold)
+    API->>DB: lock event row · paid + unexpired holds + qty ≤ capacity · caps · no confirmed whole-bar booking
+    API->>DB: insert hold (expires +15 min, amount-locked QR payload)
     API-->>G: QR
-    JOB->>DB: expire hold at +15 min (release seats)
-    G->>API: slip verify → tickets issued (one per seat, signed code)
-    S->>API: POST /tickets/check-in {code} → valid / used / wrong event
+    G->>API: POST /public/holds/:id/slip
+    API->>SV: verify (outside transaction)
+    Note over API,DB: one transaction
+    API->>DB: slip ref unique across payment / deposit / hold · re-check capacity if expired · tickets issued
+    POS->>API: POST /tickets/check-in {code}
+    API->>DB: UPDATE … WHERE checked_in_at IS NULL
 ```
 
-Transaction boundary: capacity check + hold insert in one transaction with the event row locked; Turnstile and slip API calls stay outside.
+Transaction boundaries: hold (4–5) and issue (9) each with the event row locked; Turnstile and slip calls stay outside.
 
-## Contracts (proposed — P1–P3)
+## Contracts (approved — P1–P2 rev 2, Field, in session, 2026-12-09)
 
-- **P1 schema:** `ticket_hold (id, event_id, buyer_name, buyer_phone, qty, unit_price, expires_at, status 'held'|'paid'|'expired', payment_id)` · `ticket (id, event_id, hold_id, code_hash UNIQUE, checked_in_at NULL, checked_in_by NULL)`.
-- **P2 endpoints:** `POST /public/events/:id/holds` · `GET /public/tickets/:token` (e-ticket page) · `POST /tickets/check-in` (`ticket:check_in` staff) · `GET /tickets/search?q` · `GET /events/:id/tickets/report`. Errors: `SOLD_OUT 409` · `HOLD_LIMIT 429` · `BOT_CHECK_FAILED 403` · `TICKET_USED 409` · `TICKET_WRONG_EVENT 409`.
-- **P3 dependency:** Cloudflare Turnstile (server verify via HTTPS, no npm package needed server-side; widget script on the public page) — **own DR before the brief**.
+- **P1 schema** (`trg_<table>_updated_at` on mutable tables):
+  - `event` + `max_per_order INT NOT NULL DEFAULT 6`, `max_per_phone INT NOT NULL DEFAULT 10` (fields from `events-reservations` P1 otherwise).
+  - `ticket_hold (id, event_id, buyer_name, buyer_phone NULL, consent_at, qty, unit_price, amount, qr_payload, expires_at, status 'held'|'paid'|'rejected', slip_trans_ref UNIQUE NULL, slip_amount NULL, paid_at NULL, phone_purge_at, audit columns)`.
+  - `ticket (id, event_id, hold_id, code_hash UNIQUE, short_code CHAR(6) UNIQUE per event, checked_in_at NULL, checked_in_by NULL)`.
+- **P2 endpoints:**
+  - Public (rate-limited): `POST /public/events/:id/holds` · `POST /public/holds/:id/slip` · `GET /public/tickets/:token` (e-ticket page)
+  - Staff (`ticket:check_in`): `POST /tickets/check-in` `{ code }` · `GET /tickets/search?eventId&q`
+  - Owner (`event:manage`): `GET /events/:id/tickets/report`
+  - Errors: `SOLD_OUT 409` · `HOLD_LIMIT 429` · `BOT_CHECK_FAILED 403` · `SLIP_ALREADY_USED 409` · `HOLD_EXPIRED_SOLD_OUT 409` · `TICKET_USED 409` · `TICKET_WRONG_EVENT 409`
+- **P3 dependency:** Cloudflare Turnstile — DR-040.
+- **Permission:** `ticket:check_in` (Staff, Manager, Owner).
 
-## Code map (proposed)
+## Code map
 
 | File | Owns |
 |---|---|
-| `modules/events/application/ticket.service.ts` | holds, issue, check-in |
-| `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter |
-| `modules/events/infrastructure/queue/hold-expiry.processor.ts` | 15-min release (`worker`) |
+| `modules/events/application/ticket.service.ts` | holds, slip → issue, check-in, report |
+| `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter (shared with reservation requests, DR-040) |
+| `modules/payment/application/slip-ref.guard.ts` | slip ref unique across payment / deposit / hold (I-3) |
 | `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + e-ticket |
-| `app/mobile/src/app/tickets/scan.tsx` | door scan (staff app) |
+| `app/frontend/src/app/pos/events/door/**` | door check-in (code / search) |
 
-Packages: none on npm (Turnstile = HTTPS call + script tag) — confirm in the DR.
+Packages: none on npm (Turnstile = HTTPS call + script tag) — DR-040.
 
 ## Rules
 
-- Ticket codes are signed random tokens; only the hash is stored (like `guest_session.token_hash`, `docs/schema.sql:113`).
+- Ticket codes are signed random tokens; only the hash is stored (like `guest_session.token_hash`, `docs/schema.sql:113`); the 6-char code is for the door only.
+- Ticket money never creates a `payment` row (T1).
 
 **Invariant enforcement**
 
 | I | Enforced by |
 |---|---|
-| I-1 | `UPDATE ticket SET checked_in_at … WHERE checked_in_at IS NULL` returning 0 rows → `TICKET_USED` — e2e: second scan fails |
-| I-2 | capacity check under `SELECT … FOR UPDATE` on the event — e2e: parallel holds never exceed capacity |
+| I-1 | `UPDATE ticket SET checked_in_at … WHERE checked_in_at IS NULL` returning 0 rows → `TICKET_USED` — e2e: second check-in fails |
+| I-2 | capacity check under `SELECT … FOR UPDATE` on the event, counting `expires_at > now()` holds — e2e: parallel holds never exceed capacity |
+| I-3 | `slip-ref.guard` checks all three tables inside the issuing transaction — e2e: a slip used on a bill is rejected for a ticket |
 
 ## Observability
 
@@ -102,9 +116,9 @@ Log `ticket.hold` (eventId, qty), `ticket.check_in` (eventId, result). Buyer pho
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Tables above | approve | ticketing brief |
-| P2 | Endpoints + `ticket:check_in` | approve | ticketing brief |
-| P3 | Turnstile DR (DR-034 number is taken) | raise when ticketing starts | ticketing brief |
+| P1 | Tables above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P2 | Endpoints + `ticket:check_in` (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P3 | Turnstile | approve DR-040 | **Approved** via DR-040 A — Field, in session, 2026-12-09 |
 
 ## Not applicable
 

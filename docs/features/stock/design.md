@@ -120,6 +120,9 @@ app/frontend/src/app/pos/stock/
 | `modules/inventory/application/stock-availability.service.ts` | derived `out_of_stock` per variant (exported port used by menu read + order placement), override create / clear, after-commit events |
 | `modules/inventory/application/container-open.service.ts` | open (client key), undo, loss math (L1), explanations, override resolution (L2) |
 | `modules/inventory/application/stock-count.service.ts` | blind count, variance, confirm |
+| `modules/inventory/application/stock-receive.service.ts` | exported port for `purchasing`: `receive(lines)` (purchase transactions + average cost, purchasing design X3/X4) · `reverseReceive(receiptId)` (D2) — added Field, in session, 2026-12-09 |
+| `modules/inventory/application/restock-request.service.ts` | exported port for `shift-cash-close`: `requestRestock(itemIds, staffId)` → open `restock_request` rows; purchasing marks them fulfilled — added Field, in session, 2026-12-09 |
+| `modules/inventory/application/stock-cost.query.ts` | exported port for `expenses-pnl`: `costByBucket(from, to)` → sold · comp · waste · loss at frozen cost (expenses-pnl F2, F3) — added Field, in session, 2026-12-09 |
 | `modules/inventory/infrastructure/http/*.controller.ts` | stock, recipe, loss, count routes |
 | `contracts/src/schemas/stock.ts` | DTOs + `StockLoss`, `ContainerOpen` |
 | `app/frontend/src/app/pos/stock/**` | CD-16 / CD-17 screens |
