@@ -7,6 +7,7 @@ import type { DemoLoginRole } from "@bar/contracts";
 import { useMe } from "@/hooks/useMe";
 import { demoLogin, logout } from "@/lib/api/auth";
 import { markSessionCleared } from "@/lib/api/client";
+import { isDemoLoginVisible } from "@/lib/demo-login";
 
 const DEMO_ROLES: Array<{ role: DemoLoginRole; label: string }> = [
   { role: "owner", label: "สลับเป็น เจ้าของ" },
@@ -55,7 +56,7 @@ export function StaffAccount() {
         </Dropdown.Trigger>
         <Dropdown.Popover>
           <Dropdown.Menu>
-            {process.env.NODE_ENV !== "production" ? (
+            {isDemoLoginVisible() ? (
               <Dropdown.Section aria-label="สลับบทบาท (Demo)">
                 {DEMO_ROLES.map(({ role, label }) => (
                   <Dropdown.Item key={role} onAction={() => void switchRole(role)}>
