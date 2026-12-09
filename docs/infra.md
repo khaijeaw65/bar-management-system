@@ -4,14 +4,14 @@
 **Status:** Architecture locked. Built via Terraform (DR-001 — AWS only since DR-037) as one environment, `dev`: BRIEF-079 (network, data, ECR, ECS cluster) → BRIEF-080 (ALB, ACM, Route 53, services). Files: `infra/terraform/` — see *Dev stack (BRIEF-079 · 080)*.
 
 ## Workloads (DR-033)
-One ECS cluster, one ALB, four workloads — still one NestJS codebase (modular monolith), not microservices.
+One ECS cluster, one ALB, four workloads — still one NestJS codebase (modular monolith), not microservices. **Running today:** `web` + `api` (BRIEF-080); `worker` and `ml` are planned — BullMQ processors run inside `api` until the worker split (DR-033 fallback).
 
 | Workload | What | ECS type | Size |
 |---|---|---|---|
 | `web` | Next.js `output: "standalone"` image | service | 0.25 vCPU / 0.5 GB |
 | `api` | NestJS — REST + WebSocket Gateway + webhooks | service | 0.25 vCPU / 0.5 GB |
-| `worker` | same NestJS image, BullMQ processors only (`WORKER=1`, no HTTP) | service | 0.25 vCPU / 0.5 GB |
-| `ml` | Python image (`app/ml/`, DR-032) | scheduled task — EventBridge, daily after the 06:00 business-day cut-off | 0.5 vCPU / 1 GB, minutes per day |
+| `worker` *(planned)* | same NestJS image, BullMQ processors only (`WORKER=1`, no HTTP) | service | 0.25 vCPU / 0.5 GB |
+| `ml` *(planned)* | Python image (`app/ml/`, DR-032) | scheduled task — EventBridge, daily after the 06:00 business-day cut-off | 0.5 vCPU / 1 GB, minutes per day |
 
 - **Routing:** host rules on one ALB — `pos.<domain>` → `web`, `api.<domain>` → `api`. Route 53 alias records point both names at the ALB (DR-037); TLS ends at the ALB with an ACM cert (DNS-validated in the same zone). No proxy in front, so no free WAF — the ALB has AWS Shield Standard only. Same site → `lax` host-only cookies work.
 - **`worker` → POS events:** `worker` emits through the existing `@socket.io/redis-adapter`; `api` delivers to sockets. Check this first in the worker-split brief — if it cannot emit without an HTTP server, raise a small DR (`@socket.io/redis-emitter`).
@@ -76,6 +76,7 @@ GitHub Actions → docker push → ECR (web · api · ml images; worker = api im
 GitHub Actions → ecs update-service → ECS (on release tags only — merging never deploys)
 ECS → pull image from ECR (on task start)
 ```
+**Until BRIEF-082:** images are pushed from Field's laptop (`infra/terraform/scripts/push-api.sh` / `push-web.sh`, linux/arm64, tags `<sha>` + `dev`) and rolled out with `redeploy.sh` — from merged `main` only.
 
 ---
 
@@ -159,6 +160,8 @@ flowchart TD
 | IaC | Terraform (`infra/terraform/`) | ~$0 | AWS only · state in S3 (native lock, bootstrap bucket) |
 | CI/CD | GitHub Actions | Free | Build → push ECR → deploy ECS |
 | **Total** | | **~$74/mo** (while running) | |
+
+**Measured shape of the running dev stack (BRIEF-080):** `web` + `api` only (no `worker` / `ml` yet) ≈ **$2.50 / day** while up · domain `loftbar-pos.com` $16 / year + hosted zone $0.50 / month (card — credits do not cover domains).
 
 ### Demo / Presentation strategy
 The `dev` stack stays up 10–14 Dec and is destroyed after the exam (Field, 2026-12-09) — `apply.sh plan-destroy` shows nothing blocks it (`skip_final_snapshot`, ECR `force_delete`, S3 `force_destroy`). BRIEF-079 alone (RDS + Redis, no services yet) runs ~$1/day; the full stack ~$2.50/day.

@@ -22,12 +22,14 @@ Senior capstone project — DPU Computer Engineering (2 semesters, deadline Apri
 | Shared | `@bar/contracts` — shared enums, types, Zod schemas |
 | Data | PostgreSQL 16 · Redis 7 (permission cache, sessions, BullMQ, WebSocket pub/sub) |
 | Auth | LINE SSO + JWT + refresh token rotation |
-| Payment | PromptPay QR + webhook |
-| AI | OpenAI API |
-| Infra | AWS (ECS/ECR, RDS, S3, ElastiCache) + Cloudflare via Terraform · frontend on Vercel |
+| Payment | PromptPay QR (EasySlip slip verify; gateway webhook planned) |
+| AI | Own ML — Python batch job (pandas, scikit-learn, LightGBM) → `ml_*` tables, no LLM (DR-032) |
+| Infra | AWS — ECS Fargate `web` + `api` behind one ALB, RDS, ElastiCache, S3, ECR · Terraform (`infra/terraform/`) · domain + DNS on Route 53 (DR-033, DR-037) — [`docs/infra.md`](docs/infra.md) |
 | CI | GitHub Actions + local SonarQube |
 
 Architecture and stack are locked — see [`CLAUDE.md`](CLAUDE.md) and `docs/decisions/`.
+
+**Live dev stack:** `https://pos.loftbar-pos.com` (web) · `https://api.loftbar-pos.com` (api) — up for the S1 demo, destroyed afterwards. How to apply, push and redeploy: [`infra/terraform/README.md`](infra/terraform/README.md).
 
 ---
 
