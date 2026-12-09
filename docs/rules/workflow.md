@@ -222,10 +222,11 @@ Main is the only long-lived branch. Branch `feat/BRIEF-###-<slug>` (or `fix/…`
 |---|---|
 | PR opened / updated | CI on affected packages (no preview deploys — Vercel dropped, DR-033) |
 | Merge to `main` | CI only. Nothing deploys. |
-| Field pushes a tag `vX.Y.Z` | Deploy workflow: build `web` / `api` / `ml` images → ECR → update ECS services `web`, `api`, `worker` (+ `ml` task definition) |
-| Manual `workflow_dispatch` | Same deploy workflow — redeploy / rollback to an older tag |
+| Field pushes a tag `vX.Y.Z` | **Planned (BRIEF-082):** deploy workflow builds the `web` / `api` images (+ `ml` once it exists) → ECR → redeploys the ECS services (`worker` once it is split from `api`) |
+| Manual `workflow_dispatch` | **Planned (BRIEF-082):** same deploy workflow — redeploy / rollback to an older tag |
+| Until BRIEF-082 | Field deploys merged `main` from the laptop: `infra/terraform/scripts/push-api.sh` / `push-web.sh` → `redeploy.sh` (`infra/terraform/README.md`) |
 
-Only Field creates release tags (milestones, e.g. `v0.1.0` = core vertical end-to-end). Demo stack: `terraform apply` → present → `terraform destroy` (`docs/infra.md`). The deploy workflow is its own brief in the AWS setup (DR-033 rollout).
+Only Field creates release tags (milestones, e.g. `v0.1.0` = core vertical end-to-end). Dev stack (`docs/infra.md` *Dev stack*): kept up for a demo window, then `apply.sh plan-destroy` → `terraform destroy`; the bootstrap state bucket and the Route 53 zone stay. The deploy workflow is BRIEF-082.
 
 ## 8. Transition Rev 23 → Rev 24 (2026-11-15)
 - **Finish under Rev 23:** BRIEF-022, 059, 060, 062, 065, 900 (BRIEF-010 merged #129) — Cowork-seeded e2e (locked from the seed, never edited by the executor), no lock commit; CI `lock` skips them via `LEGACY_BRIEFS` in `ci.yml` (remove an ID when its PR merges). From today no branch commits `docs/state/**`: when a legacy branch merges `origin/main`, a modify/delete conflict there resolves by keeping it deleted (`git rm docs/state -r`), and its S..H stays audit + handoff only.
