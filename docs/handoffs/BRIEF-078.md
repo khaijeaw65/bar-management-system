@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 1 · **Date** 2026-12-09 |
 | **Branch** | `feat/BRIEF-078-container-images` (worktree `.worktrees/BRIEF-078`) |
-| **Status** | Implemented — awaiting audit (DR-036 Approved B by Field in session) |
+| **Status** | Audit PASS |
 
 Brief check: pass · 2026-12-09 (`scripts/field-kit/check-brief.sh` not present in repo — kit drift; ACs/steps/Read list walked by hand).
+
+**Work commit:** `41f39ea` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48225842023
 
 ## Gates
 | Gate | Command | Exit | Result |
