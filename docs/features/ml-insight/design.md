@@ -15,7 +15,7 @@
 - `ai_insight` + `ai_insight_kind` in schema only (`docs/schema.sql:560-571, :25`) for the dropped LLM design (DR-014 #11) — not migrated, no code. DR-032 removes them.
 - Reports already exist as SQL: `ReportsService` (`app/backend/src/modules/reports/application/reports.service.ts:33-62`) — the sales summary stays SQL + Thai template.
 - No `app/ml/` folder; no Python in the repo.
-- Anomaly inputs exist partly: voids / comps with approver (`order_item.cancel_kind`, `approved_by`, `docs/schema.sql:431-432`), payment confirmation (`payment_confirmed_via`, `:24`); loss / overrides / shift cash / tickets come from new modules.
+- Anomaly inputs exist partly: voids / comps with approver (`order_item.cancel_kind`, `approved_by`, `docs/schema.sql:431-432`), payment confirmation (`payment_confirmed_via`, `:24`); loss / overrides / shift hand-confirm counts (`shift.manual_count`, `manual_unchecked`) / tickets come from new modules.
 
 ## Decisions
 

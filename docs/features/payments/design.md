@@ -8,7 +8,7 @@
 | **Owner** | Field |
 | **Status** | Built (As-is mapped) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** [ui.md](ui.md) |
-| **Changed by** | BRIEF-013, BRIEF-024, BRIEF-025, BRIEF-033 · DR-014, DR-017, DR-018, DR-019, DR-027 |
+| **Changed by** | BRIEF-013, BRIEF-024, BRIEF-025, BRIEF-033 · DR-014, DR-017, DR-018, DR-019, DR-027 · DR-041 (planned) |
 
 ## As-is
 
@@ -94,13 +94,14 @@ Packages: as in the app `package.json` files (no feature-specific additions).
 
 - External calls (EasySlip, gateway) never inside a DB transaction.
 - Never log slip payloads or account numbers in full.
+- **Planned (DR-041):** every slip confirmation also inserts `used_slip (slip_trans_ref VARCHAR(100) PK, owner_type 'payment'|'reservation_payment'|'ticket_hold', owner_id UUID, used_at)` in the same transaction as the owner's status change; append-only. The table + back-fill from `payment.slip_trans_ref` land with the first deposit or ticket brief; `payment.slip_trans_ref UNIQUE` stays.
 
 **Invariant enforcement**
 
 | I | Enforced by |
 |---|---|
 | I-1 | `payment.gateway_tx_id UNIQUE` (`providers/database/migrations/1762200000000-Payments.ts:36`) |
-| I-2 | `payment.slip_trans_ref UNIQUE` (`1762200000000-Payments.ts:39`) + `PaymentService.verifySlip()` (`modules/payment/application/payment.service.ts:119`) |
+| I-2 | `payment.slip_trans_ref UNIQUE` (`1762200000000-Payments.ts:39`) + `PaymentService.verifySlip()` (`modules/payment/application/payment.service.ts:119`) · planned: `used_slip` PK across all slip owners (DR-041) |
 | I-3 | `modules/payment/application/payment-guard.ts:15` and `modules/order/application/order-adjustment.service.ts:98` → `409 PAYMENT_IN_FLIGHT` |
 
 - DR needed if: flow above changes · contracts above change · new dependency

@@ -7,7 +7,7 @@
 Production-grade bar management system for small-to-medium counter bars in Thailand — senior capstone (2 semesters, DPU Computer Engineering).
 Core flow: **QR guest ordering → kitchen/bar display → PromptPay payment → session close** — finish it end-to-end before adding breadth.
 Differentiators: bar-specific shop management (stock + loss, purchasing, shift close, P&L, compliance lock, events — DR-031), own ML models (forecast, anomaly, guest recommendations — DR-032, no LLM), bottle-keep, PromptPay QR + slip verify, real-time kitchen/bar display.
-Deadline: April 2027 · Advisor: อ.สนายุ จินตนาวรรณกุล · Full scope: `docs/FRD.md` · Schema: `docs/schema.sql` (38 tables, 10 domains), ERD `docs/erd.html`
+Deadline: April 2027 · Advisor: อ.สนายุ จินตนาวรรณกุล · Full scope: `docs/FRD.md` · Schema: `docs/schema.sql` (77 tables, 18 domains — 31 built, 38 approved, 8 proposed; DR-041), ERD `docs/erd.html` (generated from the schema)
 **Team:**
 - KJ — ณัฐวัฒน์ จิรกุลประดิษฐ์ (66210096) — project lead / backend · decision owner (Field)
 - Metee — เมธี สิริปาณสาร (630107030019) — frontend/web and mobile developer

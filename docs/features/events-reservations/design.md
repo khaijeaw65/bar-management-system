@@ -1,14 +1,14 @@
 # Events + reservations — design
 
 > Spec-Anchored technical design (`docs/features/events-reservations/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> Drafted 2026-11-15 (Cowork). **P1–P4 rev 2 approved by Field in session, 2026-12-09; deposit = DR-039 A** — briefs may cite *Contracts* and *Code map*.
+> Drafted 2026-11-15 (Cowork). **P1–P4 rev 2 approved by Field in session, 2026-12-09; deposit = DR-039 A; `reservation_payment` + `used_slip` = DR-041 A (2026-12-10)** — briefs may cite *Contracts* and *Code map*.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | Confirmed — P1–P4 rev 2 approved, DR-039 A approved (Field, in session, 2026-12-09) |
+| **Status** | Confirmed — P1–P4 rev 2 approved, DR-039 A approved (Field, in session, 2026-12-09) · DR-041 A (Field, in session, 2026-12-10) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
-| **Changed by** | DR-031 (#6) |
+| **Changed by** | DR-031 (#6) · DR-039 · DR-041 |
 
 ## As-is
 
@@ -29,6 +29,7 @@
 | **Deposit applied at checkout as a completed part of the attempt** (DR-039 A) | Keeps "every payment has a visit" and "remaining = uncovered orders" | visit-less payment | DR-039 |
 | Guest requests are only requests: staff / owner confirm; a pending request blocks nothing; only a **confirmed** whole-bar booking blocks | Bookings always need a human check | instant booking | Field, in session, 2026-12-09 (E1) |
 | Whole-bar fee: amount-locked PromptPay + slip; separate revenue (other income), not deducted | Rents the night | minimum spend | Topic 5 F1 · Field, in session, 2026-12-09 (M3) |
+| Deposit and whole-bar fee share one table `reservation_payment` (`kind`) | One QR / slip / record / refund path; the fee needs the same evidence as the deposit | `fee_*` columns on `reservation` | DR-041 |
 | Warnings are timers on the POS from the loaded bookings list — no server job | The POS is open all night; no worker dependency | BullMQ delayed jobs | Field, in session, 2026-12-09 (E3) |
 | Event report baseline = average of the last 4 same weekdays without an event, same time window | Fixed, repeatable number | free comparison | Field, in session, 2026-12-09 (E4) |
 | Event attribution = business date + event time window; orders are not tagged | No extra step for staff | tag orders | DR-031 locks |
@@ -58,9 +59,9 @@ sequenceDiagram
     G->>API: POST /public/reservation-requests (Turnstile token, consent)
     API->>DB: reservation(status requested)
     POS->>API: POST /reservations/:id/confirm {seats, depositAmount?}
-    API->>DB: lock the night's whole-bar row · overlap check (I-1) · status booked · reservation_deposit(pending)
+    API->>DB: lock the night's whole-bar row · overlap check (I-1) · status booked · reservation_payment(kind deposit, pending)
     POS->>API: POST /reservations/:id/deposit/qr → amount-locked QR · POST …/deposit/slip or …/deposit/record
-    API->>DB: reservation_deposit.status = paid (slip ref unique across payment + deposit)
+    API->>DB: used_slip insert + reservation_payment.status = paid (one transaction, DR-041)
     POS->>API: POST /reservations/:id/arrive
     Note over API,DB: one transaction
     API->>V: open visit(seat, guestLabel = name, headcount)
@@ -76,9 +77,9 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
   - `event (id, type 'ticketed'|'live'|'private', title, poster_key NULL, description, starts_at, ends_at, performer NULL, performer_fee NUMERIC(12,2) NULL, ticket_price NULL, capacity NULL, early_bird_price NULL, early_bird_until NULL, status 'draft'|'published'|'cancelled', reservation_id NULL, audit columns)` — `reservation_id` set for ③ private.
   - `venue_profile` (single row: name, address, map_url, hours_text, socials JSONB) · `venue` settings + `booking_show_before_min INT DEFAULT 60`, `deposit_per_head NUMERIC(12,2) NULL`.
-  - `reservation (id, scope 'seats'|'whole_bar', source 'staff'|'guest', starts_at, release_at NULL, ends_at NULL (whole bar), guest_name, guest_phone NULL, headcount, note NULL, consent_at NULL, status 'requested'|'booked'|'arrived'|'released'|'cancelled'|'declined', visit_id NULL, fee_amount NUMERIC(12,2) NULL, fee_status 'pending'|'paid'|'refunded'|'forfeited' NULL, phone_purge_at NULL, audit columns)` + `reservation_seat (reservation_id, table_seat_id)`.
-  - `reservation_deposit (id, reservation_id UNIQUE, amount, method 'promptpay'|'cash', status 'pending'|'paid'|'applied'|'refunded'|'forfeited', qr_payload NULL, slip_trans_ref UNIQUE NULL, confirmed_via, paid_at NULL, resolved_by NULL, resolved_note NULL, audit columns)` — DR-039.
-  - `payment` + `reservation_deposit_id UUID NULL` · new `payment_refund (id, payment_id, amount, method 'transfer'|'cash', note, created_by, created_at)` — DR-039.
+  - `reservation (id, scope 'seats'|'whole_bar', source 'staff'|'guest', starts_at, release_at NULL, ends_at NULL (whole bar), guest_name, guest_phone NULL, headcount, note NULL, consent_at NULL, status 'requested'|'booked'|'arrived'|'released'|'cancelled'|'declined', visit_id NULL, phone_purge_at NULL, audit columns)` + `reservation_seat (reservation_id, table_seat_id)`.
+  - `reservation_payment (id, reservation_id, kind 'deposit'|'fee', amount NUMERIC(12,2), method 'promptpay'|'cash', status 'pending'|'paid'|'applied'|'refunded'|'forfeited', qr_payload NULL, slip_trans_ref NULL, confirmed_via, paid_at NULL, resolved_by NULL, resolved_note NULL, audit columns)` + `UNIQUE (reservation_id, kind)` + `CHECK (status <> 'applied' OR kind = 'deposit')` — DR-039, DR-041 (was `reservation_deposit`; the fee lives here too). Slip spent once via `used_slip` (owned by `payments`, DR-041).
+  - `payment` + `reservation_payment_id UUID NULL` (deposit rows only) · new `payment_refund (id, payment_id, amount, method 'transfer'|'cash', note, created_by, created_at)` — DR-039.
 - **P2 endpoints:**
   - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile`
   - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
@@ -95,7 +96,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 |---|---|
 | `modules/events/application/event.service.ts` | events, CMS, report (E4 baseline) |
 | `modules/events/application/reservation.service.ts` | bookings, requests, confirm, arrive, cancel |
-| `modules/events/application/reservation-deposit.service.ts` | deposit + fee QR / slip / record / refund / forfeit |
+| `modules/events/application/reservation-payment.service.ts` | deposit + fee (`reservation_payment.kind`) QR / slip / record / refund / forfeit |
 | `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints + Turnstile check |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` | daily phone purge (I-3) |
 | `modules/payment/application/bill.service.ts` · checkout | apply deposit part (DR-039) |
@@ -107,8 +108,8 @@ Packages: none (Turnstile is a server-side HTTPS check).
 ## Rules
 
 - Public endpoints return no guest data and are rate-limited.
-- A deposit becomes a `payment` only as a completed part of a checkout attempt on the booking's visit (DR-039).
-- Slip references are unique across `payment` and `reservation_deposit`.
+- A deposit (`reservation_payment.kind = 'deposit'`) becomes a `payment` only as a completed part of a checkout attempt on the booking's visit (DR-039). A fee is never applied to a bill.
+- A slip is spent once across bills, reservation payments and ticket holds — `used_slip` primary key, inserted in the paying transaction (DR-041).
 
 **Invariant enforcement**
 
@@ -130,6 +131,7 @@ Log `reservation.created/arrived/cancelled` (id, scope). Guest phone never logge
 | P2 | Endpoints above (rev 2, incl. session-less public endpoints) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P3 | Deposit applied at checkout (DR-039 Option A) | approve DR-039 | **Approved** via DR-039 A — Field, in session, 2026-12-09 |
 | P4 | Permissions `event:manage`, `reservation:write` | approve | **Approved** — Field, in session, 2026-12-09 |
+| P5 | `reservation_payment` (deposit + fee) and the `used_slip` ledger | approve DR-041 | **Approved** via DR-041 A — Field, in session, 2026-12-10 |
 
 ## Not applicable
 
