@@ -46,3 +46,35 @@ output "ecr_api_url" {
 output "ecr_web_url" {
   value = aws_ecr_repository.app["web"].repository_url
 }
+
+output "cluster_name" {
+  value = aws_ecs_cluster.main.name
+}
+
+output "ops_task_definition" {
+  value = aws_ecs_task_definition.ops.family
+}
+
+output "ops_container_name" {
+  value = local.ops_container_name
+}
+
+output "log_group" {
+  value = aws_cloudwatch_log_group.ecs.name
+}
+
+output "log_stream_prefix" {
+  value = local.log_stream_prefix
+}
+
+output "app_secret_arn" {
+  value = aws_secretsmanager_secret.app.arn
+}
+
+output "execution_role_arn" {
+  value = aws_iam_role.execution.arn
+}
+
+output "task_role_arn" {
+  value = aws_iam_role.task.arn
+}
