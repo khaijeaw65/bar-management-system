@@ -2,7 +2,7 @@
 id: CD-16
 title: Back office — stock items · recipes · opening stock
 revision: 2
-status: approved   # R2–R7 accepted by Field 2026-11-15 · source snapshot pending (before stock brief)
+status: approved   # R2–R7 accepted by Field 2026-11-15 · snapshot taken (docs/features/stock/design-source/CD-16/, see §11)
 approved_by: Field
 approved_on: 2026-11-15
 canvas: https://claude.ai/artifact/6hAmmjP792i7PnqafPs4wY

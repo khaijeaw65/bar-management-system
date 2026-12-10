@@ -1,0 +1,61 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-09T14:40:00Z"
+  },
+  "title": "CD-16 Stock Items",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Overview.dc.html": { "x": -1840, "y": 0, "w": 1760, "h": 1100, "title": "CD-16/overview" },
+    "Journey1.dc.html": { "x": 0, "y": 0, "w": 7024, "h": 1100, "title": "CD-16/journey-1" },
+    "Main.dc.html": { "x": 0, "y": 1700, "w": 6640, "h": 976, "title": "CD-16/list · 1280" },
+    "ListMore.dc.html": { "x": 0, "y": 2796, "w": 3744, "h": 976, "title": "CD-16/list · ค้นหา · 1024 · สิทธิ์" },
+    "ListPhone.dc.html": { "x": 0, "y": 3892, "w": 2190, "h": 1020, "title": "CD-16/list · 390" },
+    "Screen.dc.html": { "x": 2270, "y": 3892, "w": 1280, "h": 800, "title": "Screen (shared · ทุกหน้าจอ)" },
+    "EditorDesk.dc.html": { "x": 0, "y": 5032, "w": 6640, "h": 976, "title": "CD-16/editor · 1280" },
+    "EditorDesk2.dc.html": { "x": 0, "y": 6128, "w": 6640, "h": 976, "title": "CD-16/editor · 1280 (ต่อ)" },
+    "EditorPhone.dc.html": { "x": 0, "y": 7224, "w": 1330, "h": 1660, "title": "CD-16/editor · 390" },
+    "RecipeDesk.dc.html": { "x": 0, "y": 9004, "w": 6640, "h": 976, "title": "CD-16/menu-recipe · 1280" },
+    "RecipePhone.dc.html": { "x": 0, "y": 10100, "w": 1760, "h": 1020, "title": "CD-16/menu-recipe · 390" },
+    "Flow.dc.html": { "x": 0, "y": 11540, "w": 2000, "h": 980, "title": "CD-16/flow" }
+  },
+  "order": [
+    "Overview.dc.html",
+    "Journey1.dc.html",
+    "Main.dc.html",
+    "ListMore.dc.html",
+    "ListPhone.dc.html",
+    "Screen.dc.html",
+    "EditorDesk.dc.html",
+    "EditorDesk2.dc.html",
+    "EditorPhone.dc.html",
+    "RecipeDesk.dc.html",
+    "RecipePhone.dc.html",
+    "Flow.dc.html"
+  ],
+  "notes": {
+    "cd16title": { "x": -1840, "y": -300, "text": "CD-16 · Journeys — หลังร้าน: รายการสต็อก + ตัดสต็อกในเมนู", "kind": "title1", "maxW": 8864 },
+    "statesTitle": { "x": 0, "y": 1400, "text": "States — ทุกสถานะของแต่ละหน้าจอ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)", "kind": "title1", "maxW": 6640 },
+    "flowTitle": { "x": 0, "y": 11240, "text": "Flow map — ภาพรวมทั้งฟีเจอร์", "kind": "title1", "maxW": 2000 },
+    "r1": { "x": -1840, "y": 1160, "w": 360, "fill": "green", "text": "R1 · Field ยืนยัน 9 พ.ย. (pain point)\nร้านเล็ก: เจ้าของนับเองแล้วลง POS · ร้านกลาง / ใหญ่: POS นับยอดขาย + พนักงานนับมือ ส่งยอดในกลุ่ม LINE → เจ้าของเทียบเอง · ผลที่ตามมา (สมมติฐาน): ยอดหายในแชท ไม่มีประวัติต่อรายการ รู้ช้าว่าของหาย" },
+    "r2": { "x": 6720, "y": 1700, "w": 360, "fill": "green", "text": "R2 · Field รับแล้ว 15 พ.ย. (D1)\nrail ใหม่ สต็อก (ไอคอน package) ใต้ เมนู · แท็บ รายการสต็อก · นับสต็อก / ของหาย (CD-17) · จัดซื้อ (CD-18) · เห็นเมื่อมี inventory:manage" },
+    "r3": { "x": 6720, "y": 5032, "w": 360, "fill": "green", "text": "R3 · Field รับแล้ว 15 พ.ย. → stock brief (30 พ.ย.)\ninventory_item ยังขาด: container_name · container_size · auto_86 · default_supplier_id · purchase_unit + per_purchase · avg_cost (แทน cost_per_unit) · is_active · item_type = recipe อาจไม่ต้องใช้แล้ว (ทุกเมนูมีสูตรได้) → ตัดสินใน brief ไม่ใช่ที่นี่" },
+    "r4": { "x": 6720, "y": 6128, "w": 360, "fill": "green", "text": "R4 · Field รับแล้ว 15 พ.ย.: ปิดใช้งาน แทน ลบ\nรายการที่มีประวัติ (ขาย / รับของ / นับ) ลบไม่ได้ เพื่อไม่ให้รายงานของหาย + P&L เพี้ยน · ปิดใช้งาน = ซ่อนจากรายการ ไม่ตัดสต็อก สูตรเดิมยังอยู่แต่มีเตือน (menu-recipe · 6) · รายการที่ยังไม่มีประวัติ ลบได้" },
+    "r5": { "x": 7120, "y": 5032, "w": 360, "fill": "green", "text": "R5 · Field รับแล้ว 15 พ.ย.: หน่วยของ เตือนเมื่อเหลือ\nของที่มีภาชนะ ตั้งเป็นภาชนะ (2 ขวด) · ไม่มีภาชนะ ตั้งเป็นหน่วยฐาน (20 ชิ้น) · เก็บในระบบเป็นหน่วยฐานเสมอ (1,400 ml)" },
+    "r6": { "x": 6720, "y": 9004, "w": 360, "fill": "green", "text": "R6 · Field รับแล้ว 15 พ.ย. (เพิ่มจาก brief)\nแสดง ต้นทุนวัตถุดิบ ≈ ฿78.74 · 30% ของราคา ใต้สูตรแต่ละตัวเลือก (ต้นทุนเฉลี่ย × จำนวน) — ใช้ข้อมูลที่มีอยู่แล้ว ช่วยเจ้าของตั้งราคา" },
+    "r7": { "x": 1840, "y": 10100, "w": 360, "fill": "green", "text": "R7 · Field รับแล้ว 15 พ.ย. · DS gap → session 5\nเลือกรายการสต็อก ต้องค้นหาได้ (HeroUI ComboBox / Autocomplete) · DS Select ยังค้นหาไม่ได้ → วาดเป็น Select เปิดอยู่ + ช่องค้นหา (menu-recipe · 2)" }
+  },
+  "designSystems": [
+    {
+      "title": "The Loft Bar Design System",
+      "namespace": "theloftbardesignsystem_99bbff",
+      "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+      "version": "1791561405-c72e",
+      "copiedAt": "2026-11-09T14:40:00Z"
+    }
+  ]
+}

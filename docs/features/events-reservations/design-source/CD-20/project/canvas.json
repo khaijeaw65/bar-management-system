@@ -1,0 +1,276 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T03:00:00Z"
+ },
+ "title": "CD-20 / CD-21 Events + reservations",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 940,
+   "title": "CD-20/21 overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 7024,
+   "h": 976,
+   "title": "CD-21/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1096,
+   "w": 1522,
+   "h": 3176,
+   "title": "CD-20/journey-2"
+  },
+  "Journey3.dc.html": {
+   "x": 0,
+   "y": 4392,
+   "w": 5608,
+   "h": 2596,
+   "title": "CD-20/journey-3"
+  },
+  "Journey4.dc.html": {
+   "x": 0,
+   "y": 7108,
+   "w": 4192,
+   "h": 1076,
+   "title": "CD-21/journey-4"
+  },
+  "Journey5.dc.html": {
+   "x": 0,
+   "y": 8304,
+   "w": 5608,
+   "h": 1076,
+   "title": "CD-21/journey-5"
+  },
+  "Public.dc.html": {
+   "x": 0,
+   "y": 9720,
+   "w": 6800,
+   "h": 2516,
+   "title": "CD-20/public"
+  },
+  "Public2.dc.html": {
+   "x": 0,
+   "y": 12356,
+   "w": 6800,
+   "h": 1496,
+   "title": "CD-20/public (ต่อ 2)"
+  },
+  "Public3.dc.html": {
+   "x": 0,
+   "y": 13972,
+   "w": 4928,
+   "h": 2476,
+   "title": "CD-20/public (ต่อ 3)"
+  },
+  "PublicPhone.dc.html": {
+   "x": 0,
+   "y": 16568,
+   "w": 2820,
+   "h": 3176,
+   "title": "CD-20/public · 390"
+  },
+  "Cms.dc.html": {
+   "x": 0,
+   "y": 19864,
+   "w": 6800,
+   "h": 1356,
+   "title": "CD-20/cms + report"
+  },
+  "Cms2.dc.html": {
+   "x": 0,
+   "y": 21340,
+   "w": 6800,
+   "h": 1496,
+   "title": "CD-20/cms + report (ต่อ 2)"
+  },
+  "Cms3.dc.html": {
+   "x": 0,
+   "y": 22956,
+   "w": 7014,
+   "h": 1576,
+   "title": "CD-20/cms + report (ต่อ 3)"
+  },
+  "Cms4.dc.html": {
+   "x": 0,
+   "y": 24652,
+   "w": 3148,
+   "h": 1696,
+   "title": "CD-20/cms + report (ต่อ 4)"
+  },
+  "Bookings.dc.html": {
+   "x": 0,
+   "y": 26468,
+   "w": 6800,
+   "h": 1136,
+   "title": "CD-21/bookings"
+  },
+  "Bookings2.dc.html": {
+   "x": 0,
+   "y": 27724,
+   "w": 6800,
+   "h": 1076,
+   "title": "CD-21/bookings (ต่อ 2)"
+  },
+  "Bookings3.dc.html": {
+   "x": 0,
+   "y": 28920,
+   "w": 6800,
+   "h": 1136,
+   "title": "CD-21/bookings (ต่อ 3)"
+  },
+  "Bookings4.dc.html": {
+   "x": 0,
+   "y": 30176,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-21/bookings (ต่อ 4)"
+  },
+  "Bookings5.dc.html": {
+   "x": 0,
+   "y": 31272,
+   "w": 6800,
+   "h": 1076,
+   "title": "CD-21/bookings (ต่อ 5)"
+  },
+  "Bookings6.dc.html": {
+   "x": 0,
+   "y": 32468,
+   "w": 7648,
+   "h": 1136,
+   "title": "CD-21/bookings (ต่อ 6)"
+  },
+  "Bookings7.dc.html": {
+   "x": 0,
+   "y": 33724,
+   "w": 2720,
+   "h": 1136,
+   "title": "CD-21/bookings (ต่อ 7)"
+  },
+  "Checkout.dc.html": {
+   "x": 0,
+   "y": 34980,
+   "w": 5184,
+   "h": 1076,
+   "title": "CD-21/checkout"
+  },
+  "PosPhone.dc.html": {
+   "x": 0,
+   "y": 36176,
+   "w": 4700,
+   "h": 1936,
+   "title": "CD-21/pos · 390"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 38452,
+   "w": 2000,
+   "h": 850,
+   "title": "CD-20/21 flow"
+  },
+  "Screen.dc.html": {
+   "x": 7848,
+   "y": 9720,
+   "w": 1280,
+   "h": 800,
+   "title": "Screen (shared · ทุกหน้าจอ)"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Journey3.dc.html",
+  "Journey4.dc.html",
+  "Journey5.dc.html",
+  "Public.dc.html",
+  "Public2.dc.html",
+  "Public3.dc.html",
+  "PublicPhone.dc.html",
+  "Cms.dc.html",
+  "Cms2.dc.html",
+  "Cms3.dc.html",
+  "Cms4.dc.html",
+  "Bookings.dc.html",
+  "Bookings2.dc.html",
+  "Bookings3.dc.html",
+  "Bookings4.dc.html",
+  "Bookings5.dc.html",
+  "Bookings6.dc.html",
+  "Bookings7.dc.html",
+  "Checkout.dc.html",
+  "PosPhone.dc.html",
+  "Flow.dc.html",
+  "Screen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-20 / CD-21 · Journeys — อีเวนต์ + การจอง",
+   "kind": "title1",
+   "maxW": 9488
+  },
+  "st": {
+   "x": 0,
+   "y": 9520,
+   "text": "States — ทุกสถานะ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)",
+   "kind": "title1",
+   "maxW": 7648
+  },
+  "ft": {
+   "x": 0,
+   "y": 38252,
+   "text": "Flow map — หน้าจอ → endpoint",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R1 · หน้าเว็บ = one-page ร้าน\nรูปปก · อีเวนต์ + โปสเตอร์ · แกลเลอรี · จอง · ติดต่อ · 20+ · ไม่มีโปรโมชัน / เมนูเครื่องดื่ม · คำขอเท่านั้น ไม่มีการจ่ายเงิน"
+  },
+  "r2": {
+   "x": -1400,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R2 · มัดจำ\nคำขอจากเว็บเติมค่าเริ่ม ฿100 × คน · จองโดยพนักงานเริ่ม ฿0 · QR ล็อกยอด / สลิป / บันทึกเอง · หักตอนชำระเงิน · บิลน้อยกว่า → แคชเชียร์คืนส่วนที่เหลือ"
+  },
+  "r3": {
+   "x": -960,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R3 · เตือนบน POS ไม่ดันหน้าจอ\nป้ายบนแถว + โต๊ะ (คำ + ไอคอน) · ตัวนับแถบบน → รายการ · Toast ทีละ 1 (+n) · ไม่ปล่อยโต๊ะเอง"
+  },
+  "r4": {
+   "x": -520,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R4 · เหมาร้าน\nเลื่อนเดือนได้ 6 เดือน · ยืนยันได้เมื่อจัดการการจองโต๊ะคืนนั้นครบ · คืน / ริบ = event:manage"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-12-10T03:00:00Z"
+  }
+ ]
+}

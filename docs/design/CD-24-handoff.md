@@ -2,10 +2,10 @@
 id: CD-24
 title: Staff schedule — roster · QR check-in · corrections · advances · pay runs · staff app
 revision: 5
-status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918228-c520 after render check · snapshot pending (CD session)
-approved_by: pending
+status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918228-c520 after render check · snapshot taken 2026-12-11 at 1796919768-898f (28 files; project/ files identical to approved)
+approved_by: Field
 canvas: https://claude.ai/artifact/BQ44NJAHCYpivBGoyZ8co6
-canvas_version: 1796918228-c520
+canvas_version: 1796919768-898f
 ds_version: 1791561405-c72e
 source: docs/features/staff-schedule/design-source/CD-24/   # created at approval
 surfaces: [web-pos, web-backoffice, mobile-staff]
@@ -74,3 +74,6 @@ PS1–PS7, PG1–PG3: `ui.md` (end of file).
 | F9 ✅ | Pay run 390 total row "รวมจ่าย ฿10,050.00" has no side padding (flush with the card edges) — same padding as the rows. | `app · 8` | Cowork render check, 2026-12-10 21:30 |
 | F10 ✅ | Roster 390 (`app · 7`): sub-label "6 กะ / สัปดา" is cut with no ellipsis and touches the first chip — show "6 กะ" on 390. | `app · 7` | Cowork render check, 2026-12-10 21:30 |
 | F11 ✅ | Toast top-right covers "เพิ่มกะ" on roster (ต่อ 2) · 6 — same rule as CD-20 F13 (bottom-right desk / bottom phone). | `ro (ต่อ 2) · 6` | Cowork render check, 2026-12-10 21:30 |
+
+## 14. Source snapshot
+Taken 2026-12-11 at canvas version `1796919768-898f` (approved as `1796918228-c520`, project/ files identical): `docs/features/staff-schedule/design-source/CD-24/` (28 files). SHA-256 inventory + drift note in `docs/features/staff-schedule/ui.md`.

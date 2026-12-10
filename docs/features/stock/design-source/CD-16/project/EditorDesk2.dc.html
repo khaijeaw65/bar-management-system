@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-16 แก้ไขรายการสต็อก 1280 ต่อ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/873b4332b4530deb49ddbeb6e61861c4"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 6640px; height: 976px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center; white-space: nowrap">STATES · ไม่ใช่ลำดับ</span>
+    <h1 style="margin: 0; font: var(--text-heading); white-space: nowrap">CD-16/editor · 1280 (ต่อ)</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">บันทึก → กลับรายการ + Toast (list · 390 · 5) · ชื่อซ้ำ = 409 ข้อมูลที่กรอกยังอยู่ · ปิดใช้งาน แทน ลบ (R4) · ออกตอนยังไม่บันทึก = ถามก่อน</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 1280px">6 · กำลังบันทึก — ปุ่มล็อก</div>
+      <div style="width: 1280px; height: 800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" screen="editor" state="saving" ring="" w="{{n1280}}" h="{{n800}}" hint-size="1280px,800px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 1280px">7 · ชื่อซ้ำ (409) — แก้ชื่อแล้วบันทึกใหม่</div>
+      <div style="width: 1280px; height: 800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" screen="editor" state="dup" ring="" w="{{n1280}}" h="{{n800}}" hint-size="1280px,800px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 1280px">8 · ออกโดยไม่บันทึก?</div>
+      <div style="width: 1280px; height: 800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" screen="editor" state="leave" ring="" w="{{n1280}}" h="{{n800}}" hint-size="1280px,800px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 1280px">9 · ปิดใช้งาน — บอกเมนูที่ใช้อยู่ก่อนยืนยัน (R4)</div>
+      <div style="width: 1280px; height: 800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" screen="editor" state="archive" ring="" w="{{n1280}}" h="{{n800}}" hint-size="1280px,800px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 1024px">10 · 1024×768 + ชื่อยาว — หัวข้อตัด … ช่องกรอกเห็นชื่อเต็ม</div>
+      <div style="width: 1024px; height: 768px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" screen="editor" state="long" ring="" w="{{n1024}}" h="{{n768}}" hint-size="1024px,768px"></dc-import></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":6640,"height":976}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark', n768: 768, n800: 800, n1024: 1024, n1280: 1280 };
+  }
+}
+</script>
+</body>
+</html>
