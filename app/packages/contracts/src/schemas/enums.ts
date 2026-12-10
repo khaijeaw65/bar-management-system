@@ -82,17 +82,18 @@ export const PaymentStatusReasonSchema = z.enum([
 ]);
 export type PaymentStatusReason = z.infer<typeof PaymentStatusReasonSchema>;
 
-export const AiInsightKindSchema = z.enum(['sales_summary', 'anomaly', 'menu']);
-export type AiInsightKind = z.infer<typeof AiInsightKindSchema>;
-
 export const InvCategorySchema = z.enum(['A', 'B', 'C']);
 export type InvCategory = z.infer<typeof InvCategorySchema>;
 
 export const InvTxTypeSchema = z.enum([
+  'opening',
   'purchase',
   'usage',
+  'cancel',
+  'waste',
   'adjustment',
-  'void',
+  'count',
+  'loss',
 ]);
 export type InvTxType = z.infer<typeof InvTxTypeSchema>;
 
@@ -131,7 +132,6 @@ export const schemaEnumBySqlName = {
   venue_payment_mode: VenuePaymentModeSchema,
   promptpay_id_type: PromptpayIdTypeSchema,
   payment_confirmed_via: PaymentConfirmedViaSchema,
-  ai_insight_kind: AiInsightKindSchema,
   inv_category: InvCategorySchema,
   inv_tx_type: InvTxTypeSchema,
   audit_action: AuditActionSchema,

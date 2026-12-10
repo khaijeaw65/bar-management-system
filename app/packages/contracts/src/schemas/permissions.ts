@@ -25,6 +25,8 @@ export const PERMISSION_CODES = [
   'venue:read_payment',
   'venue:update_payment',
   'staff:manage',
+  'inventory:manage',
+  'inventory:open_container',
 ] as const;
 
 export const PermissionCodeSchema = z.enum(PERMISSION_CODES);
