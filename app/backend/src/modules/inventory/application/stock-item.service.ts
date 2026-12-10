@@ -1,0 +1,131 @@
+import { Injectable } from '@nestjs/common';
+import { Transactional } from '@nestjs-cls/transactional';
+import type { CreateInventoryItem, InventoryItemListQuery, InventoryUnit, UpdateInventoryItem } from '@bar/contracts';
+import { ClsService } from 'nestjs-cls';
+import { DomainException } from '../../../common/domain-exception.js';
+import { IStockItemRepository } from '../domain/ports/stock-item.repository.port.js';
+import { StockItemNameTakenError } from '../domain/stock-item.errors.js';
+import type { IStockItem, IStockItemFields, IStockOpening } from '../domain/stock-item.types.js';
+
+@Injectable()
+export class StockItemService {
+  public constructor(
+    private readonly stockItemRepository: IStockItemRepository,
+    private readonly cls: ClsService,
+  ) {}
+
+  // The name clash is translated here, after the failed transaction has rolled back (TX-3).
+  public async create(input: CreateInventoryItem): Promise<IStockItem> {
+    try {
+      return await this.createWithOpening(input);
+    } catch (error) {
+      throw this.translateNameClash(error);
+    }
+  }
+
+  public async update(id: string, input: UpdateInventoryItem): Promise<IStockItem> {
+    try {
+      return await this.updateEditable(id, input);
+    } catch (error) {
+      throw this.translateNameClash(error);
+    }
+  }
+
+  @Transactional()
+  public async archive(id: string): Promise<IStockItem> {
+    const item = await this.getLockedItem(id);
+    return await this.deactivate(item);
+  }
+
+  public async list(query: InventoryItemListQuery): Promise<IStockItem[]> {
+    return await this.stockItemRepository.list(query);
+  }
+
+  // P-11: the item and its opening row commit together or not at all.
+  @Transactional()
+  private async createWithOpening(input: CreateInventoryItem): Promise<IStockItem> {
+    const opening = this.buildOpening(input);
+    const item = await this.stockItemRepository.insert(this.buildFields(input), opening);
+    await this.recordOpening(item.id, opening);
+    return item;
+  }
+
+  // The row lock holds the archived and unit checks true until the save (P-8 order: 404 → archived → unit → name).
+  @Transactional()
+  private async updateEditable(id: string, input: UpdateInventoryItem): Promise<IStockItem> {
+    const current = await this.getLockedItem(id);
+    this.verifyActive(current);
+    await this.verifyUnitChange(current, input.unit);
+    return await this.stockItemRepository.update(id, this.buildFields(input));
+  }
+
+  private buildOpening(input: CreateInventoryItem): IStockOpening | null {
+    const { openingQty, openingUnitCost } = input;
+    if (openingQty === undefined || Number(openingQty) <= 0) return null;
+    if (openingUnitCost === undefined || openingUnitCost === null) {
+      throw new DomainException('VALIDATION_ERROR', 'กรุณากรอกต้นทุนต่อหน่วยของยอดยกมา', 400);
+    }
+    return { quantity: openingQty, unitCost: openingUnitCost };
+  }
+
+  private buildFields(input: UpdateInventoryItem): IStockItemFields {
+    return {
+      name: input.name,
+      category: input.category,
+      unit: input.unit,
+      containerName: input.containerName,
+      containerSize: input.containerSize,
+      lowStockThreshold: input.lowStockThreshold,
+      auto86Enabled: input.auto86Enabled,
+      purchaseUnit: input.purchaseUnit,
+      unitsPerPurchase: input.unitsPerPurchase,
+    };
+  }
+
+  private async recordOpening(inventoryItemId: string, opening: IStockOpening | null): Promise<void> {
+    if (!opening) return;
+    await this.stockItemRepository.insertOpeningTransaction({
+      inventoryItemId,
+      quantity: opening.quantity,
+      unitCost: opening.unitCost,
+      actorId: this.actorId(),
+    });
+  }
+
+  private async getLockedItem(id: string): Promise<IStockItem> {
+    const item = await this.stockItemRepository.lockById(id);
+    if (!item) throw new DomainException('NOT_FOUND', 'ไม่พบรายการสต็อก', 404);
+    return item;
+  }
+
+  private verifyActive(item: IStockItem): void {
+    if (!item.isActive) throw new DomainException('INVENTORY_ITEM_ARCHIVED', 'รายการนี้ปิดใช้งานแล้ว', 409);
+  }
+
+  private async verifyUnitChange(item: IStockItem, unit: InventoryUnit): Promise<void> {
+    if (item.unit === unit) return;
+    if (await this.stockItemRepository.isUsedInRecipe(item.id)) {
+      throw new DomainException('INVENTORY_UNIT_IN_USE', 'เปลี่ยนหน่วยไม่ได้ — ใช้อยู่ในสูตรเมนู', 409);
+    }
+  }
+
+  // Archiving twice is safe: an archived item comes back as it is.
+  private async deactivate(item: IStockItem): Promise<IStockItem> {
+    if (!item.isActive) return item;
+    return await this.stockItemRepository.archive(item.id);
+  }
+
+  private translateNameClash(error: unknown): unknown {
+    if (error instanceof StockItemNameTakenError) {
+      return new DomainException('INVENTORY_ITEM_NAME_TAKEN', 'ชื่อนี้มีอยู่แล้ว', 409);
+    }
+    return error;
+  }
+
+  // inventory_transaction is not a BaseEntity, so AuditSubscriber does not stamp it (P-11).
+  private actorId(): string | null {
+    const userId: unknown = this.cls.get('userId');
+    if (typeof userId !== 'string' || userId.length === 0) return null;
+    return userId;
+  }
+}
