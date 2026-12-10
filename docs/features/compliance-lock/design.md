@@ -57,7 +57,7 @@ Transaction boundary: the check runs inside `OrderService.insert()` (server cloc
 
 ## Contracts (proposed — P1–P3)
 
-- **P1 schema:** `menu_item.is_alcohol BOOLEAN NOT NULL DEFAULT FALSE` · `modifier_option.is_alcohol BOOLEAN NOT NULL DEFAULT FALSE` · `venue.alcohol_sale_start TIME DEFAULT '11:00'`, `venue.alcohol_sale_end TIME DEFAULT '24:00'` · `no_sale_day (id, date, name, source 'preset'|'owner', active BOOLEAN)` · `menu_category.no_sale_day_only BOOLEAN DEFAULT FALSE`.
+- **P1 schema:** `menu_item.is_alcohol BOOLEAN NOT NULL DEFAULT FALSE` · `modifier_option.is_alcohol BOOLEAN NOT NULL DEFAULT FALSE` · `venue.alcohol_sale_start TIME DEFAULT '11:00'`, `venue.alcohol_sale_end TIME DEFAULT '24:00'` · `alcohol_ban_day (id, date UNIQUE, name, source 'preset'|'owner', active BOOLEAN, audit cols)` — preset rows from `app/ml/calendar/th_holidays_<year>.csv` · ~~`menu_category.no_sale_day_only`~~ dropped. **Approved by DR-044 (Field, 2026-12-11)**. P2 / P3 still describe the old hard lock — rewrite to reminder mode (`alcohol_locked` → tag only, guest-QR hide) before the compliance brief.
 - **P2 contracts:** `unavailableReason` + `'alcohol_locked'`; `GET /compliance/today` → `{ locked, reason: 'outside_hours'|'no_sale_day', until }`; `GET/POST/PATCH /compliance/no-sale-days` + `PATCH /venue/settings` sale hours (`venue:update`); `GET /menu/alcohol-review` (one-time list).
 - **P3 event:** `compliance.changed` at lock / unlock boundaries (worker schedules it) so open screens refresh.
 
@@ -90,7 +90,7 @@ Log `compliance.blocked` (path, itemId).
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema above | approve after K1 | compliance brief |
+| P1 | Schema above | **Approved — DR-044, 2026-12-11** (no K1 wait) | compliance brief |
 | P2 | `alcohol_locked` reason + endpoints | approve | compliance brief |
 | P3 | `compliance.changed` event from `worker` | approve | compliance brief |
 | K1 | Legal rules from the advisor | ask first | all compliance briefs |
