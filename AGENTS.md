@@ -22,7 +22,7 @@ AI split (Field, 2026-10-09 · DR-030): agents write 100% of app code for both d
 | Mobile | Expo (React Native) — staff surface only, same backend API (DR-009) |
 | Cache / queue / realtime | Redis (ElastiCache): ACL cache, session, BullMQ (`@nestjs/bullmq`), socket.io Redis adapter · NestJS WebSocket Gateway |
 | Auth | LINE SSO + JWT + refresh rotation · Bearer for mobile (DR-005) |
-| Payment | PromptPay QR + GB Prime Pay webhook |
+| Payment | PromptPay QR (amount-locked) + slip verify (EasySlip) — gateway reserved (DR-047) |
 | AI | Own ML: Python (pandas, scikit-learn, LightGBM) daily batch job → `ml_*` tables — **no LLM API** (DR-032) |
 | Infra | AWS ECS: `web` + `api` services, one ALB (DR-033) — `worker` service + `ml` scheduled task planned · RDS · ElastiCache · S3 · ECR · Terraform for AWS (`infra/terraform/`, DR-001) · domain + DNS on Route 53 (DR-037) — `docs/infra.md` |
 | CI / local | GitHub Actions · Docker Compose (Postgres + Redis) + ngrok · SonarQube Community (opt-in per brief) |
@@ -48,7 +48,7 @@ Editing `<app>/**` → read its rule file first, even if your tool did not load 
 - Mutable tables carry `created_by` / `updated_by` (FK → `staff_user`, set by the global `AuditSubscriber` via `@nestjs/cls`, registered once in `AppModule`) and `created_at` / `updated_at`. `updated_at` is set by the DB trigger `trg_<table>_updated_at` (DR-023) — app code never writes it; a migration that creates a table with `updated_at` attaches the trigger.
 - Services use `save()`, never `update()`, on audited entities. `audit_log` is append-only — never UPDATE or DELETE.
 - `order_item.unit_price_snapshot` and name snapshots (`item_name_snapshot`, `variant_name_snapshot`, `order_item_modifier.option_name_snapshot`) are frozen at order time (DR-022).
-- `gateway_tx_id` UNIQUE = payment idempotency key — check it before processing a webhook.
+- `gateway_tx_id` UNIQUE = payment idempotency key, reserved for a future gateway (DR-047) — check it before processing any webhook.
 
 ## Session start
 1. Identity: `.agent-local.json` in the main checkout. Read your local state `.field-kit/state/<id>-<kind>.md` (`<kind>` = `planning` or `BRIEF-###`; from a worktree: `../../.field-kit/state/`) and only the files it lists.
