@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P4 rev 2 approved, Q1 decided 2026-11-22 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Stock |
 | **UI** | [ui.md](ui.md) — from CD-16 + CD-17 rev 2 (approved, snapshot pending) · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | BRIEF-085 (slice ① stock items, Draft) — slices ①–⑨ in [design.md](design.md) *Slices* |
 | **Sources** | DR-031 #1 · `docs/research/2026-11-08-feature-interview-notes.md` Topic 1 · CD-16, CD-17 |
 
 ## Why / who

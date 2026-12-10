@@ -43,6 +43,9 @@ export const ErrorCodeSchema = z.enum([
   'PIN_LOCKED',
   'PIN_UNAVAILABLE',
   'VISIT_PAID',
+  'INVENTORY_ITEM_NAME_TAKEN',
+  'INVENTORY_ITEM_ARCHIVED',
+  'INVENTORY_UNIT_IN_USE',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
