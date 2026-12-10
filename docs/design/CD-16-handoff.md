@@ -35,7 +35,7 @@ All accepted by Field 2026-11-15 (stickies green).
 | R7 ✓ | **DS gap:** stock-item picker must be searchable (HeroUI ComboBox / Autocomplete); DS Select can't search → drawn as open Select. | Log for CD session 5 (DS gap-fill). |
 
 ## 1. Overview
-- **Goal:** owner sets up each stock item once (container, opening stock, cost) and links it to menu variants; the system deducts on every sent order and 86s the menu at 0.
+- **Goal:** owner sets up each stock item once (container, opening stock, cost) and links it to menu variants; the system deducts on every placed order and 86s the menu at 0.
 - **User + context:** owner / manager (`inventory:manage`) · Monday afternoon before opening, laptop or phone · set up once, edit rarely.
 - **Entry → exit:** rail สต็อก · เมนู › แก้ไขเมนู › ตัดสต็อก. Exit: saved → list; recipe applies to new orders only.
 - **Outcome:** one page per item; one line per ingredient; low / out and auto-86'd menus visible at a glance.
@@ -106,7 +106,7 @@ DS Tabs / Tag(count) / Badge(dot) / Input(suffix, prefix) / Select / Radio(descr
 - Base unit locked once any recipe uses the item.
 - Status: หมด = qty 0 · ใกล้หมด = qty ≤ threshold · else ปกติ; C = no status.
 - Auto-86 (locked, notes Topic 1 Q3): default on for A/container items, off for B; at 0 blocks new orders only.
-- Recipe: per variant; empty = not tracked; C lines shown, never deducted; applies to orders sent after save.
+- Recipe: per variant; empty = not tracked; C lines shown, never deducted; applies to orders placed after save.
 - **Standard questions:** filters single-select, "ทั้งหมด" always selectable · search trimmed, case-insensitive, substring on name · counts on chips don't change while searching (open — brief) · min size 1024 desk / 360 phone (390 drawn) · names truncate in table, full in inputs · icon-only buttons have `aria-label` · every value from API except fixed copy.
 - User-mindset: one primary action per screen ✓ · status never colour only ✓ · loss-making actions confirm (leave, archive) ✓ · task cost: new item ≈ 9 fields once; recipe line = 2 inputs.
 
@@ -117,4 +117,4 @@ DS Tabs / Tag(count) / Badge(dot) / Input(suffix, prefix) / Select / Radio(descr
 | 2 | 2026-11-15 | R2–R7 accepted, no canvas change except stickies → approved | Field |
 
 ## 11. Source snapshot
-Pending — take before the stock brief (30 Nov) per cd-template §6.
+Taken 2026-12-09 at canvas version `1794724290-2361`: `docs/features/stock/design-source/CD-16/`. SHA-256 inventory in `docs/features/stock/ui.md`.
