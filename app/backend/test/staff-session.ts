@@ -32,6 +32,15 @@ export function staffSession(
 }
 
 export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> {
+  await dataSource.query('DELETE FROM stock_count_line');
+  await dataSource.query('DELETE FROM stock_count');
+  await dataSource.query('DELETE FROM loss_explanation');
+  await dataSource.query('DELETE FROM stock_override');
+  await dataSource.query('DELETE FROM container_open');
+  await dataSource.query('DELETE FROM restock_request');
+  await dataSource.query('DELETE FROM inventory_transaction');
+  await dataSource.query('DELETE FROM menu_variant_ingredient');
+  await dataSource.query('DELETE FROM inventory_item');
   await dataSource.query('DELETE FROM payment_charge_item');
   await dataSource.query('DELETE FROM payment_order');
   await dataSource.query('DELETE FROM payment');

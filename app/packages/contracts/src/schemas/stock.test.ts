@@ -1,0 +1,131 @@
+import {
+  CreateInventoryItemSchema,
+  InventoryItemListQuerySchema,
+  InventoryItemSchema,
+  UpdateInventoryItemSchema,
+} from './stock.js';
+
+const bourbon = {
+  name: '  Bulleit Bourbon ',
+  category: 'A',
+  unit: 'ml',
+  containerName: 'ขวด',
+  containerSize: '700',
+  lowStockThreshold: '1400',
+  auto86Enabled: true,
+  purchaseUnit: 'ลัง',
+  unitsPerPurchase: '4200',
+  openingQty: '2800',
+  openingUnitCost: '1.2857',
+};
+
+const napkins = {
+  name: 'Napkins',
+  category: 'C',
+  unit: 'piece',
+  containerName: null,
+  containerSize: null,
+  lowStockThreshold: null,
+  auto86Enabled: false,
+  purchaseUnit: null,
+  unitsPerPurchase: null,
+};
+
+function paths(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[] }> } }): string[] {
+  return (result.error?.issues ?? []).map((issue) => issue.path.join('.'));
+}
+
+describe('CreateInventoryItemSchema', () => {
+  it('accepts an item with opening stock and trims the name', () => {
+    const parsed = CreateInventoryItemSchema.parse(bourbon);
+    expect(parsed.name).toBe('Bulleit Bourbon');
+    expect(parsed.openingQty).toBe('2800');
+  });
+
+  it('accepts an item with both opening fields omitted, or opening 0 with a null cost', () => {
+    const { openingQty: _qty, openingUnitCost: _cost, ...noOpening } = bourbon;
+    expect(CreateInventoryItemSchema.safeParse(noOpening).success).toBe(true);
+    expect(CreateInventoryItemSchema.safeParse({ ...noOpening, openingQty: '0', openingUnitCost: null }).success).toBe(true);
+    expect(CreateInventoryItemSchema.safeParse(napkins).success).toBe(true);
+  });
+
+  it.each([
+    ['1 empty name', { ...bourbon, name: '   ' }, 'name'],
+    ['2 container size 0', { ...bourbon, containerSize: '0' }, 'containerSize'],
+    ['3 name without size', { ...bourbon, containerSize: null }, 'containerSize'],
+    ['3 size without name', { ...bourbon, containerName: null }, 'containerSize'],
+    ['4 purchase unit without units', { ...bourbon, unitsPerPurchase: null }, 'unitsPerPurchase'],
+    ['4 units without purchase unit', { ...bourbon, purchaseUnit: null }, 'unitsPerPurchase'],
+    ['5 negative threshold', { ...bourbon, lowStockThreshold: '-1' }, 'lowStockThreshold'],
+    ['6 opening without cost', { ...bourbon, openingUnitCost: undefined }, 'openingUnitCost'],
+    ['7 cost with opening 0', { ...bourbon, openingQty: '0' }, 'openingUnitCost'],
+    ['7 cost without opening', { ...bourbon, openingQty: undefined }, 'openingUnitCost'],
+    ['8 C with opening', { ...napkins, openingQty: '10', openingUnitCost: '1' }, 'openingQty'],
+    ['8 C with threshold', { ...napkins, lowStockThreshold: '10' }, 'lowStockThreshold'],
+    ['8 C with auto-86', { ...napkins, auto86Enabled: true }, 'auto86Enabled'],
+  ])('rejects rule %s', (_label, body, path) => {
+    const result = CreateInventoryItemSchema.safeParse(body);
+    expect(result.success).toBe(false);
+    expect(paths(result)).toContain(path);
+  });
+
+  it('rejects too many decimals and requires auto86Enabled', () => {
+    expect(CreateInventoryItemSchema.safeParse({ ...bourbon, openingQty: '1.0001' }).success).toBe(false);
+    expect(CreateInventoryItemSchema.safeParse({ ...bourbon, openingUnitCost: '1.23456' }).success).toBe(false);
+    expect(paths(CreateInventoryItemSchema.safeParse({ ...bourbon, auto86Enabled: undefined }))).toContain('auto86Enabled');
+  });
+});
+
+describe('UpdateInventoryItemSchema', () => {
+  it('takes the whole form without the opening fields', () => {
+    const { openingQty: _qty, openingUnitCost: _cost, ...form } = bourbon;
+    const parsed = UpdateInventoryItemSchema.parse({ ...form, openingQty: '5' });
+    expect(parsed).not.toHaveProperty('openingQty');
+    expect(UpdateInventoryItemSchema.safeParse({ ...form, purchaseUnit: undefined }).success).toBe(false);
+  });
+
+  it('applies the pair and category C rules', () => {
+    expect(paths(UpdateInventoryItemSchema.safeParse({ ...napkins, auto86Enabled: true }))).toContain('auto86Enabled');
+    expect(paths(UpdateInventoryItemSchema.safeParse({ ...napkins, containerName: 'ถุง' }))).toContain('containerSize');
+  });
+});
+
+describe('InventoryItemSchema', () => {
+  it('accepts the DB scale and a null status for category C', () => {
+    const item = {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Napkins',
+      category: 'C',
+      unit: 'piece',
+      containerName: null,
+      containerSize: null,
+      quantityOnHand: '-2.000',
+      lowStockThreshold: null,
+      auto86Enabled: false,
+      purchaseUnit: null,
+      unitsPerPurchase: null,
+      averageCost: null,
+      isActive: true,
+      status: null,
+      createdAt: '2026-12-11T05:00:00.000Z',
+      updatedAt: '2026-12-11T05:00:00.000Z',
+    };
+    expect(InventoryItemSchema.safeParse(item).success).toBe(true);
+    expect(InventoryItemSchema.safeParse({ ...item, quantityOnHand: '2' }).success).toBe(false);
+  });
+});
+
+describe('InventoryItemListQuerySchema', () => {
+  it('accepts category, status=low and a trimmed q', () => {
+    expect(InventoryItemListQuerySchema.parse({ category: 'A', status: 'low', q: ' jam ' })).toEqual({
+      category: 'A',
+      status: 'low',
+      q: 'jam',
+    });
+  });
+
+  it('rejects an unknown category or status', () => {
+    expect(InventoryItemListQuerySchema.safeParse({ category: 'X' }).success).toBe(false);
+    expect(InventoryItemListQuerySchema.safeParse({ status: 'ok' }).success).toBe(false);
+  });
+});
