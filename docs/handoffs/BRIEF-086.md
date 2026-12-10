@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `fix/BRIEF-086-ci-lint-build-order` (worktree `.worktrees/BRIEF-086`) |
-| **Status** | Implemented — awaiting re-audit (A3 + merge diff). First audit (S `bc0844b`) was BLOCKED only on AC 3; BRIEF-085 has since merged and `main` is merged in (see *Merge of main*). |
+| **Status** | Audit PASS (Cowork, re-audit round 2 on S `29164fe`, 2026-12-11 — `docs/audits/BRIEF-086.md`). Round 1 on `bc0844b` was BLOCKED only on AC 3, cleared by merging `main` after BRIEF-085. |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `29164fe` (after merging `main`; first S was `bc0844b`, CI run 48666599011 red on `enums.test.ts` as expected) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48667548245
 
 
 ## Gates
