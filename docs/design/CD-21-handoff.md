@@ -2,12 +2,12 @@
 id: CD-21
 title: Reservations — POS bookings · deposit · arrive · checkout
 revision: 6
-status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918245-0493 after render check · snapshot pending (CD session)
-approved_by: pending
+status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918245-0493 after render check · snapshot taken 2026-12-11 at 1796921559-bcfd (41 files; project/ files identical to approved)
+approved_by: Field
 canvas: https://claude.ai/artifact/XwyBy6eRDTqJSo6jKq7rK8   # shared canvas CD-20 / CD-21
-canvas_version: 1796918245-0493
+canvas_version: 1796921559-bcfd
 ds_version: 1791561405-c72e
-source: docs/features/events-reservations/design-source/CD-20-21/   # created at approval
+source: docs/features/events-reservations/design-source/CD-20/   # created at approval
 surfaces: [web-pos]
 sizes: [1280x800, 1024x768, 390x844]
 drs: [DR-031, DR-034, DR-039, DR-040, DR-041]
@@ -61,3 +61,6 @@ PS1–PS9 answered (Field, 2026-12-10); PG1–PG4 in `ui.md` (end of file).
 
 ## 13. Field review (2026-12-10)
 Changes for the shared canvas are listed in `CD-20-handoff.md` §13. CD-21 boards: F1 ✅ checkout card · F5 ✅ warnings / counter / drawer / Toast · F6 ✅ action group · F8 ✅ whole-bar overlap dialog · F9 ✅ sub-tabs. Rev 4: F11 ✅ (badge text on rows · tiles · drawer) · F13 ✅ (toast bottom-right).
+
+## 14. Source snapshot
+Taken 2026-12-11 at canvas version `1796921559-bcfd` (approved as `1796918245-0493`, project/ files identical): `docs/features/events-reservations/design-source/CD-20/` (41 files). SHA-256 inventory + drift note in `docs/features/events-reservations/ui.md`.

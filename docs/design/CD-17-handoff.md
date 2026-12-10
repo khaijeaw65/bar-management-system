@@ -2,7 +2,7 @@
 id: CD-17
 title: Back office + POS — เปิดของใหม่ · loss report · override log · count · adjust
 revision: 2
-status: approved   # R2–R6 accepted by Field 2026-11-15 · source snapshot pending (before stock brief)
+status: approved   # R2–R6 accepted by Field 2026-11-15 · snapshot taken (docs/features/stock/design-source/CD-17/, see §11)
 approved_by: Field
 approved_on: 2026-11-15
 canvas: https://claude.ai/artifact/HhGhQQe3XrQWouuqAfVSjZ

@@ -1,0 +1,165 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T03:00:00Z"
+ },
+ "title": "CD-24 Staff schedule",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 940,
+   "title": "CD-24/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2938,
+   "h": 1176,
+   "title": "CD-24/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1296,
+   "w": 7024,
+   "h": 976,
+   "title": "CD-24/journey-2"
+  },
+  "Roster.dc.html": {
+   "x": 0,
+   "y": 2612,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-24/roster + check-in"
+  },
+  "Roster2.dc.html": {
+   "x": 0,
+   "y": 3708,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-24/roster + check-in (ต่อ 2)"
+  },
+  "Roster3.dc.html": {
+   "x": 0,
+   "y": 4804,
+   "w": 5184,
+   "h": 976,
+   "title": "CD-24/roster + check-in (ต่อ 3)"
+  },
+  "Pay.dc.html": {
+   "x": 0,
+   "y": 5900,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-24/attendance + pay"
+  },
+  "Pay2.dc.html": {
+   "x": 0,
+   "y": 6996,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-24/attendance + pay (ต่อ 2)"
+  },
+  "Pay3.dc.html": {
+   "x": 0,
+   "y": 8092,
+   "w": 6972,
+   "h": 1176,
+   "title": "CD-24/attendance + pay (ต่อ 3)"
+  },
+  "App.dc.html": {
+   "x": 0,
+   "y": 9388,
+   "w": 6110,
+   "h": 1276,
+   "title": "CD-24/staff app + phone"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 11004,
+   "w": 2000,
+   "h": 850,
+   "title": "CD-24/flow"
+  },
+  "Screen.dc.html": {
+   "x": 7224,
+   "y": 2612,
+   "w": 1280,
+   "h": 800,
+   "title": "Screen (shared · ทุกหน้าจอ)"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Roster.dc.html",
+  "Roster2.dc.html",
+  "Roster3.dc.html",
+  "Pay.dc.html",
+  "Pay2.dc.html",
+  "Pay3.dc.html",
+  "App.dc.html",
+  "Flow.dc.html",
+  "Screen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-24 · Journeys — ตารางงาน + เวลา + ค่าจ้าง",
+   "kind": "title1",
+   "maxW": 8864
+  },
+  "st": {
+   "x": 0,
+   "y": 2412,
+   "text": "States — ทุกสถานะ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)",
+   "kind": "title1",
+   "maxW": 7024
+  },
+  "ft": {
+   "x": 0,
+   "y": 10804,
+   "text": "Flow map — หน้าจอ → endpoint",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R1 · ไม่มีคะแนน\nบันทึกเวลาเป็นข้อเท็จจริงเพื่อจ่ายเงิน · ไม่มีป้าย มาสาย · ไม่มีอันดับ (R1, cut feature)"
+  },
+  "r2": {
+   "x": -1400,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R2 · แก้เวลา = เหตุผลบังคับ\nทุกการแก้ไขอยู่ในบันทึก: ใคร · เมื่อไร · ก่อน → หลัง · เหตุผล"
+  },
+  "r3": {
+   "x": -960,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R3 · รอบจ่าย\nวันคำนวณจากการเช็กอิน (แก้ที่บันทึกเวลา) · โบนัสแก้ได้ตอนร่าง · จ่ายแล้วล็อก → ค่าแรงใน P&L"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-12-10T03:00:00Z"
+  }
+ ]
+}

@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-17 หน้าจอของหาย และนับสต็อก</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/a09319ec18f2172ce50e3c746a482f86"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sf > *{flex:1 1 auto;display:flex;min-width:0}
+.rw{position:relative;border-radius:var(--r-btn)}
+.tg{position:absolute;z-index:3;top:-14px;right:-10px;min-width:28px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--text-on-accent);font:700 11px/22px var(--font-ui);text-align:center}
+.card{box-sizing:border-box;padding:16px;border-radius:var(--r-card);background:var(--surface-card);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;min-width:0}
+.lbl{font:var(--text-label);color:var(--text-muted)}
+.hint{font:var(--text-small);color:var(--text-faint)}
+.th{display:grid;align-items:center;background:var(--bg-sunken);font:var(--fw-semibold) 13px/1.4 var(--font-ui);color:var(--text-faint)}
+.th > div{padding:9px 12px}
+.tr{display:grid;align-items:center;border-top:1px solid var(--line-hairline);font:var(--text-body-md)}
+.tr > div{padding:8px 12px;min-width:0}
+.tbl{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface-card)}
+.num{font-variant-numeric:tabular-nums}
+.ph{font:var(--text-title);margin:0}
+.crumb{font:var(--text-small);color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:var(--r-btn);background:var(--surface-raised);font:var(--text-small);color:var(--text-muted)}
+.ta{box-sizing:border-box;width:100%;resize:none;padding:10px 12px;border-radius:var(--r-input);border:1px solid var(--line);background:var(--surface-input);color:var(--text-body);font:var(--text-body-md)}
+.ta.bad{border-color:var(--danger)}
+.err{display:flex;align-items:center;gap:6px;font:var(--text-small);color:var(--text-danger)}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+legend{padding:0;margin-bottom:8px;font:var(--text-label);color:var(--text-muted)}
+a{color:var(--text-accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" aria-label="{{a11y}}" style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; position: relative; overflow: hidden; isolation: isolate; background: var(--bg-app); color: var(--text-body); font-family: var(--font-ui); {{skin}}">
+  <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 88px; display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.PosRail" value="stock" badges="{{badges}}" items="{{railItems}}"></x-import></div>
+    <header style="position: absolute; left: 88px; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font: 700 13px/1 var(--font-ui); color: var(--text-accent); letter-spacing: 0.08em">THE LOFT BAR</span>
+        <span style="width: 1px; height: 20px; background: var(--line)"></span>
+        <span style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted)">เดอะ ลอฟท์ บาร์</span>
+      </div>
+      <div style="flex: 1 1 auto"></div>
+      <div style="display: flex; align-items: center; gap: 4px">
+        <span class="num" style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted); margin-right: 6px">{{clock}}</span>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.NotificationBell" count="{{zero}}" notifications="{{none}}"></x-import>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="sun" label="ธีมสว่าง"></x-import>
+        <button type="button" style="display: flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 4px 6px; border-radius: var(--r-btn); cursor: pointer">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Avatar" name="{{who}}" size="md" status="online"></x-import>
+          <span style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted)">{{who}}</span>
+        </button>
+      </div>
+    </header>
+  </sc-if>
+  <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+    <header style="position: absolute; left: 0; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)">
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="menu" label="เปิดเมนูนำทาง"></x-import>
+      <span style="flex: 1 1 auto; font: 700 13px/1 var(--font-ui); color: var(--text-accent); letter-spacing: 0.08em; margin-left: 4px">THE LOFT BAR</span>
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.NotificationBell" count="{{zero}}" notifications="{{none}}"></x-import>
+      <button type="button" aria-label="บัญชี {{who}}" style="display: flex; background: transparent; border: none; padding: 4px; border-radius: var(--r-btn); cursor: pointer"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Avatar" name="{{who}}" size="sm" status="online"></x-import></button>
+    </header>
+  </sc-if>
+
+  <div style="position: absolute; left: {{cl}}px; right: 0; top: 56px; bottom: 0; overflow: hidden; display: flex; flex-direction: column">
+
+    <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 0 0 auto; padding: {{navPad}}; display: flex; flex-direction: column; gap: 10px">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tabs" items="{{tabs}}" value="count"></x-import>
+        <div style="display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SegmentedControl" value="{{sub}}" options="{{subOpts}}" size="{{segSize}}"></x-import></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isLoss}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{L.error}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" title="โหลดรายงานของหายไม่สำเร็จ">ตรวจการเชื่อมต่อแล้วลองอีกครั้ง — ข้อมูลในระบบไม่หาย</x-import><div style="display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="rotate-cw">ลองอีกครั้ง</x-import></div></sc-if>
+      <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+        <sc-for list="{{L.periods}}" as="f" hint-placeholder-count="4"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tag" is-selected="{{f.sel}}" count="{{f.count}}">{{f.label}}</x-import></sc-for>
+        <div style="flex: 1 1 auto"></div>
+        <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}"><span class="hint">เกณฑ์ของหาย 10% · <a href="#">แก้ที่ ตั้งค่า</a></span></sc-if>
+      </div>
+      <sc-if value="{{L.tiles}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: {{L.tileCols}}; gap: 10px">
+          <sc-for list="{{L.stats}}" as="s" hint-placeholder-count="4"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatTile" label="{{s.label}}" value="{{s.value}}" delta="{{s.delta}}" tone="{{s.tone}}"></x-import></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{L.loading}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; grid-template-columns: {{L.tileCols}}; gap: 10px"><sc-for list="{{four}}" as="k" hint-placeholder-count="4"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" width="{{pct100}}" height="{{n88}}" radius="{{n12}}"></x-import></sc-for></div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.DataTable" columns="{{skCols}}" rows="{{none}}" loading="{{yes}}"></x-import>
+      </sc-if>
+      <sc-if value="{{L.tableDesk}}" hint-placeholder-val="{{ true }}">
+        <div class="tbl">
+          <div class="th" style="grid-template-columns: {{L.cols}}"><div>รายการ</div><div>เปิดใหม่</div><div style="text-align: right">ขายไป / ควรได้</div><div style="text-align: right">หายไม่ทราบเหตุ</div><div style="text-align: right">มูลค่า</div><div>ต้องดู</div><div></div></div>
+          <sc-for list="{{L.rows}}" as="r" hint-placeholder-count="5">
+            <div class="tr" style="grid-template-columns: {{L.cols}}; {{r.bg}}">
+              <div class="rw" style="display: flex; flex-direction: column; gap: 2px; {{r.ring}}"><span style="font: var(--text-body-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.name}}</span><span class="hint">{{r.meta}}</span><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tg">{{r.tag}}</span></sc-if></div>
+              <div class="num" style="color: var(--text-muted)">{{r.opened}}</div>
+              <div class="num" style="text-align: right">{{r.sold}}</div>
+              <div class="num" style="text-align: right; font: var(--text-body-strong); color: {{r.missColor}}">{{r.miss}}</div>
+              <div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font: var(--text-body-strong)">{{r.value}}</span><span class="hint">{{r.valueSub}}</span></div>
+              <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{r.flags}}" as="g" hint-placeholder-count="1"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{g.tone}}" size="sm" dot="{{yes}}">{{g.label}}</x-import></sc-for><sc-if value="{{r.noFlag}}" hint-placeholder-val="{{ false }}"><span class="hint">—</span></sc-if></div>
+              <div style="color: var(--text-faint); display: flex; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="chevron-right" size="sm"></x-import></div>
+            </div>
+          </sc-for>
+          <sc-if value="{{L.empty}}" hint-placeholder-val="{{ false }}"><div style="border-top: 1px solid var(--line-hairline); padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="font: var(--text-subhead)">ยังไม่มีการเปิดของใหม่ในช่วงนี้</div><div class="hint" style="max-width: 480px">ให้บาร์กด เปิดของใหม่ ที่รายการสต็อกทุกครั้งที่เปิดขวด ถัง หรือแพ็คใหม่ — ระบบจะเทียบกับยอดขายให้เอง</div></div></sc-if>
+        </div>
+      </sc-if>
+      <sc-if value="{{L.tablePhone}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{L.rows}}" as="r" hint-placeholder-count="5">
+            <div style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface-card)">
+              <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <span style="font: var(--text-body-strong)">{{r.name}}</span>
+                <span class="hint num">{{r.opened}} · ขาย {{r.sold}}</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px"><sc-for list="{{r.flags}}" as="g" hint-placeholder-count="1"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{g.tone}}" size="sm" dot="{{yes}}">{{g.label}}</x-import></sc-for></div>
+              </div>
+              <div style="flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span class="num" style="font: var(--text-body-strong); color: {{r.missColor}}">{{r.miss}}</span><span class="num hint">{{r.value}}</span></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isDetail}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
+      <div style="flex: 0 0 auto; padding: {{hPad}}; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-hairline)">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="chevron-left" label="กลับไปของหาย"></x-import>
+        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <nav aria-label="ตำแหน่งหน้า" class="crumb">ของหาย › {{D.name}}</nav>
+          <h1 class="ph">{{D.name}}</h1>
+        </div>
+        <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="sliders-horizontal">ปรับยอด</x-import></sc-if>
+      </div>
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 14px">
+        <div class="num" style="display: flex; flex-wrap: wrap; gap: 6px 16px; font: var(--text-body-md); color: var(--text-muted)"><span>{{D.period}}</span><span>{{D.sum1}}</span><span style="font: var(--text-body-strong); color: {{D.sumColor}}">{{D.sum2}}</span></div>
+        <sc-if value="{{D.hasAlert}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="warning" title="{{D.alertTitle}}">{{D.alertBody}}</x-import></sc-if>
+        <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+          <div class="tbl">
+            <div class="th" style="grid-template-columns: {{D.cols}}"><div>ภาชนะ</div><div>เปิดเมื่อ · โดย</div><div style="text-align: right">ขายไป</div><div style="text-align: right">หายไม่ทราบเหตุ</div><div>สัญญาณ / เหตุผล</div><div></div></div>
+            <sc-for list="{{D.rows}}" as="c" hint-placeholder-count="4">
+              <div class="tr" style="grid-template-columns: {{D.cols}}; {{c.bg}}">
+                <div style="font: var(--text-body-strong)">{{c.name}}</div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><span class="num">{{c.opened}}</span><span class="hint">{{c.until}}</span></div>
+                <div class="num" style="text-align: right">{{c.sold}}</div>
+                <div class="num" style="text-align: right; font: var(--text-body-strong); color: {{c.missColor}}">{{c.miss}}</div>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center"><sc-for list="{{c.flags}}" as="g" hint-placeholder-count="1"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{g.tone}}" size="sm" dot="{{yes}}">{{g.label}}</x-import></sc-for></div>
+                <div><sc-if value="{{c.canExplain}}" hint-placeholder-val="{{ false }}"><div class="rw" style="{{c.ring}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="message-square-plus">ใส่เหตุผล</x-import><sc-if value="{{c.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tg">{{c.tag}}</span></sc-if></div></sc-if></div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{D.rows}}" as="c" hint-placeholder-count="4">
+              <div class="card" style="gap: 6px; {{c.bg}}">
+                <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font: var(--text-body-strong)">{{c.name}}</span><span class="num" style="font: var(--text-body-strong); color: {{c.missColor}}">{{c.miss}}</span></div>
+                <span class="hint num">{{c.opened}} · {{c.until}} · ขาย {{c.sold}}</span>
+                <div style="display: flex; flex-wrap: wrap; gap: 4px; align-items: center"><sc-for list="{{c.flags}}" as="g" hint-placeholder-count="1"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{g.tone}}" size="sm" dot="{{yes}}">{{g.label}}</x-import></sc-for><sc-if value="{{c.canExplain}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="message-square-plus">ใส่เหตุผล</x-import></sc-if></div>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: {{D.footCols}}; gap: 12px">
+          <section class="card" aria-label="ไม่นับเป็นของหาย"><span class="lbl">ไม่นับเป็นของหาย</span><sc-for list="{{D.excluded}}" as="x" hint-placeholder-count="2"><span class="hint num">{{x}}</span></sc-for></section>
+          <section class="card" aria-label="ตัดออกมีเหตุผล"><span class="lbl">ตัดออกมีเหตุผล</span><sc-for list="{{D.explained}}" as="x" hint-placeholder-count="1"><span class="num" style="font: var(--text-small); color: var(--text-body)">{{x}}</span></sc-for><sc-if value="{{D.noExplained}}" hint-placeholder-val="{{ true }}"><span class="hint">ยังไม่มี — กด ใส่เหตุผล ที่ภาชนะที่รู้สาเหตุ</span></sc-if></section>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isOpen}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 12px">
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tabs" items="{{tabsBar}}" value="items"></x-import>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <div class="sf" style="max-width: 320px; flex: 1 1 auto; display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SearchField" placeholder="ค้นหารายการสต็อก" value=""></x-import></div>
+        <span style="display: inline-flex; align-items: center; gap: 6px; font: var(--text-small); color: var(--text-muted)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="eye" size="sm"></x-import>ดูอย่างเดียว · กด เปิดของใหม่ ได้ทุกครั้งที่เปิดขวด ถัง หรือแพ็คใหม่</span>
+      </div>
+      <div class="tbl">
+        <div class="th" style="grid-template-columns: {{O.cols}}"><div>ชื่อ</div><div style="text-align: right">คงเหลือ</div><div>ภาชนะที่เปิดอยู่</div><div></div></div>
+        <sc-for list="{{O.rows}}" as="r" hint-placeholder-count="7">
+          <div class="tr" style="grid-template-columns: {{O.cols}}; {{r.bg}}">
+            <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint">{{r.meta}}</span></div>
+            <div class="num" style="text-align: right; color: {{r.stockColor}}">{{r.stock}}</div>
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <sc-if value="{{r.hasBar}}" hint-placeholder-val="{{ true }}"><div style="height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; max-width: 260px"><div style="height: 6px; width: {{r.pct}}; background: {{r.barColor}}"></div></div></sc-if>
+              <span class="num" style="font: var(--text-small); color: {{r.openColor}}">{{r.open}}</span>
+            </div>
+            <div style="display: flex; justify-content: flex-end">
+              <sc-if value="{{r.canOpen}}" hint-placeholder-val="{{ true }}"><div class="rw" style="{{r.ring}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="package-open">เปิดของใหม่</x-import><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tg">{{r.tag}}</span></sc-if></div></sc-if>
+              <sc-if value="{{r.noOpen}}" hint-placeholder-val="{{ false }}"><span class="hint">{{r.noOpenText}}</span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isOverride}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <span class="hint">พนักงานกด ยังมีของ ตอนระบบปิดขายเพราะยอดเป็น 0 · ระบบตามดูจากการรับของหรือการนับครั้งถัดไป · ไม่ตรง = รวมใน ของหาย</span>
+      <sc-if value="{{V.has}}" hint-placeholder-val="{{ true }}">
+        <div class="tbl">
+          <div class="th" style="grid-template-columns: {{V.cols}}"><div>รายการ</div><div>ใคร · เมื่อ</div><div>ระบบ → บอกว่ามี</div><div>ผลตรวจ</div><div></div></div>
+          <sc-for list="{{V.rows}}" as="r" hint-placeholder-count="3">
+            <div class="tr" style="grid-template-columns: {{V.cols}}">
+              <div style="font: var(--text-body-strong)">{{r.name}}</div>
+              <div class="num" style="display: flex; flex-direction: column; gap: 2px"><span>{{r.who}}</span><span class="hint">{{r.when}}</span></div>
+              <div class="num">{{r.claim}}</div>
+              <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.tone}}" size="sm" dot="{{yes}}">{{r.status}}</x-import><span class="hint num">{{r.result}}</span></div>
+              <div style="display: flex; justify-content: flex-end"><sc-if value="{{r.canCheck}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="check">ตรวจแล้ว</x-import></sc-if><sc-if value="{{r.checked}}" hint-placeholder-val="{{ false }}"><span class="hint">{{r.checkedBy}}</span></sc-if></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{V.empty}}" hint-placeholder-val="{{ false }}"><div class="tbl" style="padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="font: var(--text-subhead)">ไม่มีรายการ ยังมีของ</div><div class="hint">ยังไม่มีใครกด ยังมีของ ในช่วงนี้ — ยอดในระบบตรงกับที่บาร์เห็น</div></div></sc-if>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isCount}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+          <h2 style="margin: 0; font: var(--text-subhead)">{{C.title}}</h2>
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{C.progTone}}" size="sm">{{C.progress}}</x-import>
+          <span class="hint">{{C.draftHint}}</span>
+        </div>
+        <sc-if value="{{C.hasAlert}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="{{C.alert.tone}}" title="{{C.alert.title}}">{{C.alert.body}}</x-import></sc-if>
+        <sc-if value="{{C.sheet}}" hint-placeholder-val="{{ true }}">
+          <div class="info"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="eye-off" size="sm"></x-import><span>นับแบบไม่เห็นยอดในระบบ — นับของจริงแล้วกรอก ยอดในระบบจะขึ้นหลังกด ส่งยอดนับ</span></div>
+          <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+            <div class="tbl">
+              <div class="th" style="grid-template-columns: {{C.cols}}"><div>รายการ</div><div>ภาชนะ</div><div>นับได้ (ภาชนะเต็ม)</div><div>เศษที่เปิดอยู่</div><div></div></div>
+              <sc-for list="{{C.rows}}" as="r" hint-placeholder-count="5">
+                <div class="tr" style="grid-template-columns: {{C.cols}}">
+                  <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint">{{r.cat}}</span></div>
+                  <div class="hint">{{r.cont}}</div>
+                  <div class="rw" style="{{r.ring}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.c}}" placeholder="—" suffix="{{r.cu}}" numeric="{{yes}}" aria-label="{{r.name}} นับได้"></x-import><sc-if value="{{r.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tg">{{r.tag}}</span></sc-if></div>
+                  <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.r}}" placeholder="—" suffix="{{r.ru}}" numeric="{{yes}}" error="{{r.err}}" aria-label="{{r.name}} เศษ"></x-import></div>
+                  <div style="display: flex; justify-content: center; color: {{r.doneColor}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="{{r.icon}}" size="sm"></x-import></div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{C.rows}}" as="r" hint-placeholder-count="5">
+                <div class="card" style="gap: 8px">
+                  <div style="display: flex; justify-content: space-between; gap: 8px; align-items: center"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint">{{r.cont}}</span></div>
+                  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.c}}" placeholder="—" suffix="{{r.cu}}" numeric="{{yes}}" aria-label="{{r.name}} นับได้"></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.r}}" placeholder="—" suffix="{{r.ru}}" numeric="{{yes}}" error="{{r.err}}" aria-label="{{r.name}} เศษ"></x-import></div>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+        </sc-if>
+        <sc-if value="{{C.variance}}" hint-placeholder-val="{{ false }}">
+          <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+            <div class="tbl">
+              <div class="th" style="grid-template-columns: {{C.vCols}}"><div>รายการ</div><div style="text-align: right">นับได้</div><div style="text-align: right">ในระบบ</div><div style="text-align: right">ต่าง</div><div style="text-align: right">มูลค่า</div></div>
+              <sc-for list="{{C.vrows}}" as="r" hint-placeholder-count="5">
+                <div class="tr" style="grid-template-columns: {{C.vCols}}; {{r.bg}}">
+                  <div style="font: var(--text-body-strong)">{{r.name}}</div>
+                  <div class="num" style="text-align: right">{{r.counted}}</div>
+                  <div class="num" style="text-align: right; color: var(--text-muted)">{{r.system}}</div>
+                  <div class="num" style="text-align: right; font: var(--text-body-strong); color: {{r.color}}">{{r.diff}}</div>
+                  <div class="num" style="text-align: right; color: {{r.color}}">{{r.value}}</div>
+                </div>
+              </sc-for>
+              <div class="tr" style="grid-template-columns: {{C.vCols}}; background: var(--bg-sunken)"><div style="font: var(--text-body-strong)">รวม 3 รายการที่ต่าง</div><div></div><div></div><div></div><div class="num" style="text-align: right; font: var(--text-body-strong); color: var(--text-danger)">−฿178.00</div></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 8px">
+              <sc-for list="{{C.vrows}}" as="r" hint-placeholder-count="5">
+                <div class="card" style="gap: 4px; {{r.bg}}"><div style="display: flex; justify-content: space-between; gap: 8px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="num" style="font: var(--text-body-strong); color: {{r.color}}">{{r.diff}}</span></div><span class="hint num">นับ {{r.counted}} · ระบบ {{r.system}} · {{r.value}}</span></div>
+              </sc-for>
+              <div class="card" style="flex-direction: row; justify-content: space-between"><span style="font: var(--text-body-strong)">รวม 3 รายการที่ต่าง</span><span class="num" style="font: var(--text-body-strong); color: var(--text-danger)">−฿178.00</span></div>
+            </div>
+          </sc-if>
+        </sc-if>
+      </div>
+      <div style="flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: {{fPad}}; border-top: 1px solid var(--line); background: var(--surface-bar)">
+        <span style="flex: {{noteFlex}}; display: flex; align-items: center; gap: 6px; font: var(--text-small); color: var(--text-faint)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="info" size="sm"></x-import>{{C.note}}</span>
+        <div style="flex: {{btnFlex}}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 300px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}" is-disabled="{{C.pending}}">{{C.second}}</x-import>
+          <div class="rw" style="{{rg.primary}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="check" is-pending="{{C.pending}}" is-disabled="{{C.primaryOff}}">{{C.primary}}</x-import><sc-if value="{{ht.primary}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.primary}}</span></sc-if></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isHistory}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+        <div class="sf" style="width: 260px; display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SearchField" placeholder="ค้นหารายการสต็อก" value="{{H.search}}"></x-import></div>
+        <sc-for list="{{H.types}}" as="f" hint-placeholder-count="7"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tag" is-selected="{{f.sel}}">{{f.label}}</x-import></sc-for>
+      </div>
+      <div class="tbl">
+        <div class="th" style="grid-template-columns: {{H.cols}}"><div>เวลา</div><div>รายการ</div><div>ประเภท</div><div style="text-align: right">จำนวน</div><div style="text-align: right">คงเหลือหลัง</div><div>โดย · อ้างอิง</div></div>
+        <sc-for list="{{H.rows}}" as="r" hint-placeholder-count="8">
+          <div class="tr" style="grid-template-columns: {{H.cols}}; {{r.bg}}">
+            <div class="num hint">{{r.at}}</div>
+            <div style="font: var(--text-body-strong)">{{r.item}}</div>
+            <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.tone}}" size="sm">{{r.type}}</x-import></div>
+            <div class="num" style="text-align: right; color: {{r.qtyColor}}">{{r.qty}}</div>
+            <div class="num" style="text-align: right; color: var(--text-muted)">{{r.after}}</div>
+            <div style="display: flex; flex-direction: column; gap: 2px"><span>{{r.by}}</span><span class="hint">{{r.ref}}</span></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isDenied}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; box-sizing: border-box; padding: 32px 28px 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+      <div style="width: 72px; height: 72px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--line); color: var(--text-muted); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="lock" size="lg"></x-import></div>
+      <h1 style="margin: 0; font: var(--text-heading)">ดูของหายไม่ได้</h1>
+      <p style="margin: 0; font: var(--text-body-md); color: var(--text-muted); max-width: 460px">ของหาย นับสต็อก และประวัติ ต้องใช้สิทธิ์ inventory:manage · บาร์กด เปิดของใหม่ ที่ รายการสต็อก ได้ตามปกติ</p>
+      <div style="margin-top: 6px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="package">ไปที่ รายการสต็อก</x-import></div>
+    </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{hasDrawer}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: {{cl}}px; right: 0; top: 56px; bottom: 0; z-index: 10; background: var(--scrim)"></div>
+    <aside role="dialog" aria-label="{{R.title}}" style="position: absolute; right: 0; top: {{drTop}}; bottom: 0; width: {{drW}}; z-index: 11; box-sizing: border-box; background: var(--surface-overlay); box-shadow: var(--shadow-sheet); border-left: 1px solid var(--line); border-radius: {{drRadius}}; display: flex; flex-direction: column">
+      <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 14px 12px 14px 20px; border-bottom: 1px solid var(--line-hairline)"><div style="flex: 1 1 auto; display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font: var(--text-title)">{{R.title}}</h2><span class="hint">{{R.sub}}</span></div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="x" label="ปิด"></x-import></div>
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+        <sc-if value="{{R.isAdjust}}" hint-placeholder-val="{{ false }}">
+          <fieldset><legend>ทิศทาง</legend><div style="display: flex; gap: 20px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Radio" is-selected="{{yes}}" label="ลด" name="dir"></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Radio" is-selected="{{no}}" label="เพิ่ม" name="dir"></x-import></div></fieldset>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: {{R.qCols}}; gap: 10px">
+          <sc-if value="{{R.isAdjust}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="จำนวน" value="{{R.qc}}" suffix="ขวด" numeric="{{yes}}"></x-import></sc-if>
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="{{R.qLabel}}" value="{{R.qr}}" suffix="ml" numeric="{{yes}}" error="{{R.qErr}}"></x-import>
+        </div>
+        <fieldset><legend>เหตุผล</legend>
+          <sc-for list="{{R.reasons}}" as="o" hint-placeholder-count="4"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Radio" is-selected="{{o.sel}}" label="{{o.label}}" name="reason"></x-import></sc-for>
+        </fieldset>
+        <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">{{R.noteLabel}}</span><textarea class="ta {{R.noteCls}}" rows="2" placeholder="เช่น ขวดหล่นตอนเปิด">{{R.note}}</textarea><sc-if value="{{R.noteErr}}" hint-placeholder-val="{{ false }}"><span class="err" role="alert"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="circle-alert" size="sm"></x-import>เลือก อื่น ๆ ต้องใส่หมายเหตุ</span></sc-if></label>
+        <div class="info num"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="arrow-right-left" size="sm"></x-import><span>{{R.effect}}</span></div>
+      </div>
+      <div style="flex: 0 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 12px 20px 20px; border-top: 1px solid var(--line)">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}" is-disabled="{{R.pending}}">ยกเลิก</x-import>
+        <div class="rw" style="{{rg.drSave}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="check" is-pending="{{R.pending}}">{{R.save}}</x-import><sc-if value="{{ht.drSave}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.drSave}}</span></sc-if></div>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{hasDlg}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="alertdialog" aria-label="ตรวจแล้ว ช้างดราฟต์" style="width: 460px; box-sizing: border-box; padding: 24px; border-radius: var(--r-card-lg); background: var(--surface-overlay); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: var(--text-title)">ตรวจแล้ว · ช้างดราฟต์</h2>
+        <p class="num" style="margin: 0; font: var(--text-body-md); color: var(--text-muted)">ต้น บอกว่ายังมี ~5,000 ml · นับได้ 1,200 ml · ขาด 3,800 ml (฿456.00) ยังนับรวมใน ของหาย</p>
+        <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">บันทึกผลตรวจ (ไม่บังคับ)</span><textarea class="ta" rows="3">ข้อต่อถังรั่ว แจ้งช่างแล้ว · คุยกับต้นแล้ว</textarea></label>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}">ยกเลิก</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="check">ตรวจแล้ว</x-import></div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; z-index: 30; {{toastPos}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Toast" tone="{{toast.tone}}" title="{{toast.title}}" action="{{toast.action}}" duration="{{zero}}">{{toast.body}}</x-import></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"device":{"editor":"enum","options":["desk","phone"],"default":"desk"},"screen":{"editor":"enum","options":["loss","detail","open","override","count","history","denied"],"default":"loss"},"state":{"editor":"text","default":"loaded"},"ring":{"editor":"text","default":""},"w":{"editor":"int","default":1280},"h":{"editor":"int","default":800},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const screen = p.screen ?? 'loss';
+    const st = p.state ?? 'loaded';
+    const desk = (p.device ?? 'desk') === 'desk', phone = !desk;
+    const w = p.w ?? (desk ? 1280 : 390), h = p.h ?? (desk ? 800 : 844);
+
+    // ring = "target:E#,target:E#" — journey boards only
+    const R0 = {};
+    String(p.ring ?? '').split(',').filter(Boolean).forEach((x) => { const i = x.lastIndexOf(':'); R0[x.slice(0, i)] = x.slice(i + 1); });
+    const RING = 'outline: 3px solid var(--accent); outline-offset: 3px;';
+    const rg = {}, tg = {}, ht = {};
+    ['primary', 'drSave'].forEach((k) => { rg[k] = R0[k] ? RING : ''; tg[k] = R0[k] || ''; ht[k] = !!R0[k]; });
+    const ringOf = (k) => ({ ring: R0[k] ? RING : '', hasTag: !!R0[k], tag: R0[k] || '' });
+    const F = (tone, label) => ({ tone, label });
+
+    // ---------- loss report (9–15 พ.ย., threshold 10 %) ----------
+    const lossRows = [
+      { name: 'ช้างดราฟต์', meta: 'A · ถัง 30,000 ml', opened: '1 ถัง', sold: '27,900 / 30,000 ml', miss: '2,100 ml · 7%', value: '฿708.00', valueSub: 'รวม ยังมีของ ไม่ตรง ฿456.00', flags: [ F('warning', 'ยังมีของ ไม่ตรง') ], k: 'row:chang' },
+      { name: 'Jameson', meta: 'A · ขวด 700 ml', opened: '3 ขวด', sold: '1,806 / 2,100 ml', miss: '294 ml · 14%', value: '฿327.60', valueSub: '฿1.11 / ml', flags: [ F('danger', 'เกินเกณฑ์') ], over: true, k: 'row:jameson' },
+      { name: 'หมูยอ', meta: 'A · แพ็ค 10 ชิ้น', opened: '3 แพ็ค', sold: '28 / 30 ชิ้น', miss: '2 ชิ้น · 7%', value: '฿24.00', valueSub: '', flags: [], k: 'row:moo' },
+      { name: 'น้ำเชื่อม', meta: 'B · ขวด 750 ml', opened: '1 ขวด', sold: '700 / 750 ml', miss: '50 ml · 7%', value: '฿8.00', valueSub: '', flags: [], k: 'row:syrup' },
+      { name: 'Jim Beam', meta: 'A · ขวด 700 ml', opened: '1 ขวด', sold: '1,050 / 700 ml', miss: '—', value: '—', valueSub: 'ขายเกิน 1 ขวด', flags: [ F('warning', 'อาจลืมกดเปิดของใหม่') ], k: 'row:jimbeam' }
+    ];
+    const rows = (st === 'flagged' ? lossRows.filter((r) => r.flags.length) : lossRows).map((r) => ({
+      ...r, noFlag: r.flags.length === 0, missColor: r.over ? 'var(--text-danger)' : 'var(--text-body)', bg: '', ...ringOf(r.k)
+    }));
+    const L = {
+      error: st === 'error', loading: st === 'loading', empty: st === 'empty',
+      tiles: !['error', 'loading', 'empty'].includes(st),
+      tableDesk: desk && !['error', 'loading'].includes(st), tablePhone: phone && !['error', 'loading', 'empty'].includes(st),
+      rows: st === 'empty' ? [] : rows,
+      tileCols: desk ? 'repeat(4, minmax(0, 1fr))' : 'repeat(2, minmax(0, 1fr))',
+      cols: 'minmax(0, 1fr) 100px 170px 150px 150px 200px 40px',
+      periods: [ { label: '7 วันล่าสุด', count: null, sel: st !== 'flagged' }, { label: 'เดือนนี้', count: null, sel: false }, { label: 'กำหนดเอง', count: null, sel: false }, { label: 'ต้องดู', count: 3, sel: st === 'flagged' } ],
+      stats: [
+        { label: 'หายรวม (ที่มูลค่าทุน)', value: '฿1,067.60', delta: '+30% จาก 7 วันก่อน', tone: 'down' },
+        { label: 'เกินเกณฑ์ 10%', value: '1 รายการ', delta: 'Jameson 14%', tone: 'neutral' },
+        { label: 'ต้องตรวจ', value: '2', delta: 'อาจลืมกด 1 · ยังมีของ ไม่ตรง 1', tone: 'neutral' },
+        { label: 'ตัดออกมีเหตุผล', value: '฿66.86', delta: 'ไม่นับเป็นของหาย', tone: 'neutral' }
+      ]
+    };
+    const skCols = [ { key: 'n', label: 'รายการ' }, { key: 'o', label: 'เปิดใหม่', width: 100 }, { key: 's', label: 'ขายไป / ควรได้', width: 170 }, { key: 'm', label: 'หายไม่ทราบเหตุ', width: 150 }, { key: 'v', label: 'มูลค่า', width: 150 }, { key: 'f', label: 'ต้องดู', width: 200 } ];
+
+    // ---------- item detail ----------
+    const explained = st === 'explained';
+    const JAM = {
+      name: 'Jameson', period: '9–15 พ.ย. · ขวด 700 ml · เกณฑ์ 10%',
+      sum1: 'เปิด 3 ขวด · ขายไป 1,806 ml',
+      sum2: explained ? 'หายไม่ทราบเหตุ 234 ml (11%) · ฿260.74' : 'หายไม่ทราบเหตุ 294 ml (14%) · ฿327.60', sumColor: 'var(--text-danger)',
+      hasAlert: false, alertTitle: '', alertBody: '',
+      rows: [
+        { name: 'ขวดที่ 1', opened: '8 พ.ย. 18:05 · ต้น', until: '→ เปิดถัดไป 10 พ.ย. 22:40', sold: '680 ml', miss: '20 ml · 3%', flags: [], canExplain: false },
+        { name: 'ขวดที่ 2', opened: '10 พ.ย. 22:40 · Beam', until: '→ 14 พ.ย. 23:10', sold: '616 ml', miss: '84 ml · 12%', flags: [ F('danger', 'เกินเกณฑ์') ], canExplain: true, over: true },
+        { name: 'ขวดที่ 3', opened: '14 พ.ย. 23:10 · ต้น', until: '→ 15 พ.ย. 19:02', sold: '510 ml', miss: explained ? '130 ml · 19%' : '190 ml · 27%', flags: explained ? [ F('danger', 'เกินเกณฑ์'), F('neutral', 'หก 60 ml') ] : [ F('danger', 'เกินเกณฑ์') ], canExplain: !explained, over: true, k: 'explain', hl: explained },
+        { name: 'ขวดที่เปิดอยู่', opened: '15 พ.ย. 19:02 · ต้น', until: 'ยังเปิดอยู่', sold: '120 ml', miss: '—', flags: [ F('neutral', 'กำลังใช้') ], canExplain: false }
+      ],
+      excluded: [ 'comp 1 แก้ว · 45 ml · 12 พ.ย. · Beam', 'void หลังเสิร์ฟ (ของเสีย) 0 แก้ว' ],
+      explained: explained ? [ 'ขวดที่ 3 · หก 60 ml · −฿66.86 · Beam 15 พ.ย. 14:30 · ขวดหล่นตอนเปิด' ] : []
+    };
+    const JIM = {
+      name: 'Jim Beam', period: '9–15 พ.ย. · ขวด 700 ml · เกณฑ์ 10%', sum1: 'เปิด 1 ขวด · ขายไป 1,050 ml', sum2: 'หาย คำนวณไม่ได้ — ขายเกิน 1 ขวด', sumColor: 'var(--text-warning)',
+      hasAlert: true, alertTitle: 'อาจลืมกด เปิดของใหม่', alertBody: 'ขายไป 1,050 ml หลังเปิดครั้งเดียว (ขวดละ 700 ml) — ระบบนับเป็น 2 ขวดให้แล้ว แต่คำนวณของหายของ 2 ขวดนี้ไม่ได้ · บอกบาร์ให้กดทุกครั้งที่เปิดขวด',
+      rows: [
+        { name: 'ขวดที่ 1 + ?', opened: '9 พ.ย. 20:15 · ต้น', until: '→ 14 พ.ย. 22:30 (ไม่มีการกดระหว่างนี้)', sold: '1,050 ml', miss: '—', flags: [ F('warning', 'อาจลืมกดเปิดของใหม่') ], canExplain: false },
+        { name: 'ขวดที่เปิดอยู่', opened: '14 พ.ย. 22:30 · ต้น', until: 'ยังเปิดอยู่', sold: '280 ml', miss: '—', flags: [ F('neutral', 'กำลังใช้') ], canExplain: false }
+      ],
+      excluded: [ 'comp 0 · void หลังเสิร์ฟ 0' ], explained: []
+    };
+    const d0 = (st === 'forgot') ? JIM : JAM;
+    const D = {
+      ...d0, noExplained: d0.explained.length === 0,
+      rows: d0.rows.map((c) => ({ ...c, missColor: c.over ? 'var(--text-danger)' : 'var(--text-body)', bg: c.hl ? 'background: var(--accent-soft);' : '', ...ringOf(c.k || '_') })),
+      cols: 'minmax(0, 0.8fr) minmax(0, 1.4fr) 110px 140px minmax(0, 1fr) 130px',
+      footCols: desk ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)'
+    };
+
+    // ---------- open container (POS, bartender) ----------
+    const opened = ['normal', 'warn', 'forgot2', 'undone'].includes(st);
+    const OR = [
+      { id: 'jameson', name: 'Jameson', meta: 'A · ขวด 700 ml', stock: '3 ขวด + 420 ml', sold: st === 'warn' ? 0 : 510, size: 700, unit: 'ml', cont: 'ขวด' },
+      { id: 'jimbeam', name: 'Jim Beam', meta: 'A · ขวด 700 ml', stock: '1 ขวด + 120 ml', sold: st === 'forgot2' ? 0 : 1050, size: 700, unit: 'ml', cont: 'ขวด' },
+      { id: 'chang', name: 'ช้างดราฟต์', meta: 'A · ถัง 30,000 ml', stock: '0 ถัง', sold: 30000, size: 30000, unit: 'ml', cont: 'ถัง', out: true },
+      { id: 'moo', name: 'หมูยอ', meta: 'A · แพ็ค 10 ชิ้น', stock: '2 แพ็ค + 6 ชิ้น', sold: st === 'normal' ? 0 : 9, size: 10, unit: 'ชิ้น', cont: 'แพ็ค' },
+      { id: 'syrup', name: 'น้ำเชื่อม', meta: 'B · ขวด 750 ml', stock: '4 ขวด + 300 ml', sold: 450, size: 750, unit: 'ml', cont: 'ขวด' },
+      { id: 'ice', name: 'น้ำแข็ง', meta: 'C · ไม่นับ', c: true },
+      { id: 'lime', name: 'มะนาว', meta: 'C · ไม่นับ', c: true }
+    ];
+    const fmt = (n) => Number(n).toLocaleString('en-US');
+    const justOpened = { normal: 'moo', warn: 'jameson', forgot2: 'jimbeam' }[st];
+    const O = {
+      cols: 'minmax(0, 1fr) 160px minmax(0, 1.2fr) 190px',
+      rows: OR.map((r) => {
+        if (r.c) return { name: r.name, meta: r.meta, stock: '—', stockColor: 'var(--text-faint)', hasBar: false, open: 'ไม่นับสต็อก', openColor: 'var(--text-faint)', pct: '0%', barColor: '', canOpen: false, noOpen: true, noOpenText: 'ไม่มีภาชนะ', bg: '', ring: '', hasTag: false, tag: '' };
+        const over = r.sold > r.size, fresh = r.id === justOpened;
+        const pct = Math.min(100, Math.round(r.sold / r.size * 100)) + '%';
+        return {
+          name: r.name, meta: r.meta, stock: r.stock, stockColor: r.out ? 'var(--text-danger)' : 'var(--text-body)', hasBar: !r.out,
+          open: r.out ? 'หมด — รอรับของ (ปิดขายอัตโนมัติอยู่)' : fresh ? r.cont + 'ใหม่ · ขายไป 0 / ' + fmt(r.size) + ' ' + r.unit : over ? 'ขายไป ' + fmt(r.sold) + ' / ' + fmt(r.size) + ' ' + r.unit + ' · เกิน 1 ' + r.cont : 'ขายไป ' + fmt(r.sold) + ' / ' + fmt(r.size) + ' ' + r.unit,
+          openColor: r.out ? 'var(--text-danger)' : over ? 'var(--text-warning)' : 'var(--text-muted)',
+          pct, barColor: over ? 'var(--warning)' : 'var(--accent)',
+          canOpen: !r.out, noOpen: !!r.out, noOpenText: '',
+          bg: fresh ? 'background: var(--accent-soft);' : '', ...ringOf('open:' + r.id)
+        };
+      })
+    };
+
+    // ---------- override (ยังมีของ) ----------
+    const V = {
+      has: st !== 'empty', empty: st === 'empty',
+      cols: 'minmax(0, 0.8fr) 170px minmax(0, 1fr) minmax(0, 1.3fr) 150px',
+      rows: [
+        { name: 'Bulleit Bourbon', who: 'Beam', when: '14 พ.ย. 23:58', claim: '0 → อีก 1 ขวด', tone: 'warning', status: 'รอตรวจ', result: 'รอรับของ หรือนับครั้งถัดไป', canCheck: true, checked: false, checkedBy: '' },
+        { name: 'ช้างดราฟต์', who: 'ต้น', when: '12 พ.ย. 21:40', claim: '0 → อีก ~5,000 ml', tone: 'danger', status: 'ไม่ตรง', result: 'นับได้ 1,200 ml · ขาด 3,800 ml · ฿456.00 (รวมในของหาย)', canCheck: true, checked: false, checkedBy: '' },
+        { name: 'หมูยอ', who: 'ต้น', when: '10 พ.ย. 20:15', claim: '0 → อีก 6 ชิ้น', tone: 'success', status: 'ตรงแล้ว', result: 'ขายได้ 6 ชิ้นก่อนรับของ 11 พ.ย.', canCheck: false, checked: true, checkedBy: 'ตรวจแล้ว · Beam 11 พ.ย.' }
+      ]
+    };
+
+    // ---------- count (blind) ----------
+    const CR = [
+      { name: 'Jameson', cat: 'A · นับแม่น', cont: 'ขวด 700 ml', cu: 'ขวด', ru: 'ml', c: '3', r: '300', k: 'cnt' },
+      { name: 'Jim Beam', cat: 'A · นับแม่น', cont: 'ขวด 700 ml', cu: 'ขวด', ru: 'ml', c: '1', r: '100' },
+      { name: 'ช้างดราฟต์', cat: 'A · นับแม่น', cont: 'ถัง 30,000 ml', cu: 'ถัง', ru: 'ml', c: '0', r: '0' },
+      { name: 'หมูยอ', cat: 'A · นับแม่น', cont: 'แพ็ค 10 ชิ้น', cu: 'แพ็ค', ru: 'ชิ้น', c: '2', r: '4' },
+      { name: 'น้ำเชื่อม', cat: 'B · คร่าว ๆ', cont: 'ขวด 750 ml', cu: 'ขวด', ru: 'ml', c: '4', r: '300' }
+    ];
+    const filled = { empty: 0, draft: 3, invalid: 4, full: 5 }[st] ?? 5;
+    const variance = ['variance', 'confirming'].includes(st);
+    const C = {
+      title: 'นับสต็อก · รอบ 15 พ.ย.', sheet: !variance, variance,
+      progress: variance ? 'ส่งแล้ว 5 / 5' : 'กรอกแล้ว ' + filled + ' / 5', progTone: filled === 5 || variance ? 'success' : 'neutral',
+      draftHint: st === 'empty' ? 'เริ่มรอบใหม่ · Beam' : 'บันทึกร่างอัตโนมัติ 14:20 · ทำต่อภายหลังได้',
+      hasAlert: st === 'invalid' || variance,
+      alert: st === 'invalid' ? { tone: 'danger', title: 'แก้ 1 จุดก่อนส่ง · ยังไม่ได้นับ 1 รายการ', body: 'เศษ Jameson ต้องน้อยกว่า 700 ml · รายการที่ไม่กรอก = ข้าม ไม่ปรับยอดรายการนั้น' } : { tone: 'info', title: 'ยอดในระบบ ณ เวลาส่ง 14:36', body: 'ยืนยันแล้วระบบปรับคงเหลือให้ตรงกับที่นับ · ส่วนต่างที่ขาดนับรวมใน ของหาย (นับขาด)' },
+      cols: 'minmax(0, 1fr) 140px 200px 200px 48px', vCols: 'minmax(0, 1fr) 170px 170px 170px 140px',
+      rows: CR.map((r, i) => {
+        const has = i < filled, bad = st === 'invalid' && i === 0;
+        return { ...r, c: has ? r.c : '', r: has ? (bad ? '800' : r.r) : '', err: bad ? 'น้อยกว่า 700' : '', icon: has ? 'circle-check' : 'circle-dashed', doneColor: has ? 'var(--success)' : 'var(--text-faint)', ...ringOf(r.k || '_') };
+      }),
+      vrows: [
+        { name: 'Jameson', counted: '3 ขวด + 300 ml', system: '3 ขวด + 420 ml', diff: '−120 ml · −5%', value: '−฿133.71', neg: true },
+        { name: 'Jim Beam', counted: '1 ขวด + 100 ml', system: '1 ขวด + 120 ml', diff: '−20 ml · −2%', value: '−฿20.29', neg: true },
+        { name: 'ช้างดราฟต์', counted: '0', system: '0', diff: 'ตรง', value: '—' },
+        { name: 'หมูยอ', counted: '2 แพ็ค + 4 ชิ้น', system: '2 แพ็ค + 6 ชิ้น', diff: '−2 ชิ้น · −8%', value: '−฿24.00', neg: true },
+        { name: 'น้ำเชื่อม', counted: '4 ขวด + 300 ml', system: '4 ขวด + 300 ml', diff: 'ตรง', value: '—' }
+      ].map((r) => ({ ...r, color: r.neg ? 'var(--text-danger)' : 'var(--text-muted)', bg: r.neg ? '' : '' })),
+      note: variance ? 'ยืนยัน = บันทึกการนับ 1 รายการต่อสินค้า (แก้ภายหลังด้วย ปรับยอด)' : 'ยังไม่เห็นยอดในระบบจนกว่าจะส่ง',
+      second: variance ? 'แก้ยอดนับ' : 'บันทึกร่าง',
+      primary: variance ? (st === 'confirming' ? 'กำลังปรับยอด…' : 'ยืนยันปรับยอด 3 รายการ') : 'ส่งยอดนับ',
+      pending: st === 'confirming', primaryOff: st === 'empty'
+    };
+
+    // ---------- history ----------
+    const HT = { sale: ['ขาย', 'neutral'], receive: ['รับของ', 'success'], open: ['เปิดของใหม่', 'accent'], adjust: ['ปรับยอด', 'warning'], count: ['นับ', 'new'], claim: ['ยังมีของ', 'making'] };
+    const H0 = [
+      { at: '15 พ.ย. 14:36', item: 'Jameson', t: 'count', qty: '−120 ml', after: '3 ขวด + 300 ml', by: 'Beam', ref: 'นับรอบ 15 พ.ย.', fresh: true },
+      { at: '15 พ.ย. 14:36', item: 'Jim Beam', t: 'count', qty: '−20 ml', after: '1 ขวด + 100 ml', by: 'Beam', ref: 'นับรอบ 15 พ.ย.', fresh: true },
+      { at: '15 พ.ย. 14:36', item: 'หมูยอ', t: 'count', qty: '−2 ชิ้น', after: '2 แพ็ค + 4 ชิ้น', by: 'Beam', ref: 'นับรอบ 15 พ.ย.', fresh: true },
+      { at: '15 พ.ย. 14:30', item: 'Jameson', t: 'adjust', qty: 'หก 60 ml', after: 'ไม่เปลี่ยน', by: 'Beam', ref: 'เหตุผลของหาย ขวดที่ 3' },
+      { at: '14 พ.ย. 23:58', item: 'Bulleit Bourbon', t: 'claim', qty: 'บอก อีก 1 ขวด', after: '0 ขวด', by: 'Beam', ref: 'ปิดขายอัตโนมัติ → ยังมีของ' },
+      { at: '14 พ.ย. 23:12', item: 'Jameson', t: 'sale', qty: '−45 ml', after: '3 ขวด + 465 ml', by: 'ต้น', ref: 'ไฮบอลมะนาวโซดา · T3' },
+      { at: '14 พ.ย. 23:10', item: 'Jameson', t: 'open', qty: 'หาย 190 ml', after: '3 ขวด + 510 ml', by: 'ต้น', ref: 'ขวดที่ 3' },
+      { at: '13 พ.ย. 16:20', item: 'น้ำเชื่อม', t: 'receive', qty: '+2 ขวด', after: '5 ขวด + 50 ml', by: 'Beam', ref: 'ซื้อหน้าร้าน · Makro' }
+    ];
+    const filt = st === 'filtered';
+    const H = {
+      search: filt ? 'Jameson' : '',
+      types: [ ['ทั้งหมด', !filt], ['ขาย', false], ['รับของ', false], ['เปิดของใหม่', false], ['ปรับยอด', false], ['นับ', false], ['ยังมีของ', false] ].map(([label, sel]) => ({ label, sel })),
+      cols: '130px minmax(0, 0.9fr) 130px 150px 160px minmax(0, 1fr)',
+      rows: (filt ? H0.filter((r) => r.item === 'Jameson') : H0).map((r) => ({ ...r, type: HT[r.t][0], tone: HT[r.t][1], qtyColor: r.qty.startsWith('+') ? 'var(--text-success)' : r.qty.startsWith('−') ? 'var(--text-body)' : 'var(--text-muted)', bg: r.fresh && st === 'done' ? 'background: var(--accent-soft);' : '' }))
+    };
+
+    // ---------- drawer (adjust / explain) ----------
+    const REASONS = (sel) => [ 'แตก / หก', 'หมดอายุ / เสีย', 'ใช้ภายใน / ชิม', 'อื่น ๆ (ต้องใส่หมายเหตุ)' ].map((label, i) => ({ label, sel: i === sel }));
+    const DR = {
+      adjust: { isAdjust: true, title: 'ปรับยอด · Jameson', sub: 'คงเหลือ 3 ขวด + 420 ml · ใช้กับของที่ยังไม่ได้เปิด เช่น ขวดแตกทั้งขวด', qc: '1', qr: '0', qLabel: 'เศษ', qErr: '', reasons: REASONS(0), noteLabel: 'หมายเหตุ (ไม่บังคับ)', note: 'ขวดใหม่ตกจากชั้น', noteErr: false, effect: 'คงเหลือ 3 ขวด + 420 ml → 2 ขวด + 420 ml · −฿780.00 · นับเป็น ตัดออกมีเหตุผล', save: 'บันทึก', pending: false },
+      explain: { isAdjust: false, title: 'ใส่เหตุผล · Jameson ขวดที่ 3', sub: 'หายไม่ทราบเหตุ 190 ml · 14 พ.ย. 23:10 → 15 พ.ย. 19:02', qr: '60', qLabel: 'จำนวนที่รู้สาเหตุ', qErr: '', reasons: REASONS(0), noteLabel: 'หมายเหตุ (ไม่บังคับ)', note: 'ขวดหล่นตอนเปิด', noteErr: false, effect: 'หายไม่ทราบเหตุ 190 → 130 ml · ฿66.86 ย้ายไป ตัดออกมีเหตุผล · คงเหลือไม่เปลี่ยน', save: 'บันทึกเหตุผล', pending: false },
+      explainBad: { isAdjust: false, title: 'ใส่เหตุผล · Jameson ขวดที่ 3', sub: 'หายไม่ทราบเหตุ 190 ml · 14 พ.ย. 23:10 → 15 พ.ย. 19:02', qr: '250', qLabel: 'จำนวนที่รู้สาเหตุ', qErr: 'ไม่เกิน 190 ml ที่หายในขวดนี้', reasons: REASONS(3), noteLabel: 'หมายเหตุ (บังคับ)', note: '', noteErr: true, effect: 'ยังบันทึกไม่ได้ — แก้ 2 จุด', save: 'บันทึกเหตุผล', pending: false },
+      explainPending: null
+    };
+    DR.explainPending = { ...DR.explain, pending: true, save: 'กำลังบันทึก…' };
+    const drawerKey = { drawer: 'explain', drawerBad: 'explainBad', drawerPending: 'explainPending', adjust: 'adjust' }[st];
+    const r0 = screen === 'detail' && drawerKey ? DR[drawerKey] : null;
+    const RD = r0 ? { ...r0, qCols: r0.isAdjust ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)', noteCls: r0.noteErr ? 'bad' : '' } : { ...DR.explain, qCols: 'minmax(0, 1fr)', noteCls: '' };
+
+    // ---------- toasts ----------
+    const UNDO = { label: 'เลิกทำ' }, NOACT = null; // DS Toast renders a label-less action object as a child (React #31) → pass null
+    const TOASTS = {
+      open: {
+        normal: { tone: 'success', title: 'เปิด หมูยอ แพ็คใหม่แล้ว', body: 'แพ็คก่อนขายไป 9 / 10 ชิ้น · หาย 1 ชิ้น (10%) อยู่ในเกณฑ์', action: UNDO },
+        warn: { tone: 'warning', title: 'เปิด Jameson ขวดใหม่ · หาย 27%', body: 'ขวดก่อนขายไป 510 / 700 ml · หาย 190 ml เกินเกณฑ์ 10% — เจ้าของจะเห็นใน ของหาย', action: UNDO },
+        forgot2: { tone: 'warning', title: 'Jim Beam ขายเกิน 1 ขวด', body: 'ขายไป 1,050 ml ตั้งแต่เปิดครั้งก่อน — อาจลืมกด เปิดของใหม่ · ระบบนับเป็น 2 ขวดให้แล้ว · ครั้งหน้ากดทุกครั้งที่เปิดขวด', action: UNDO },
+        undone: { tone: 'info', title: 'เลิกเปิด Jameson ขวดใหม่แล้ว', body: 'กลับไปนับขวดเดิม (ขายไป 510 / 700 ml)', action: NOACT },
+        error: { tone: 'error', title: 'เปิดของใหม่ไม่สำเร็จ', body: 'ยังไม่ได้บันทึก — กดอีกครั้ง', action: { label: 'ลองอีกครั้ง' } }
+      },
+      detail: { explained: { tone: 'success', title: 'บันทึกเหตุผลแล้ว', body: 'Jameson ขวดที่ 3 · หก 60 ml · หายไม่ทราบเหตุเหลือ 130 ml', action: NOACT } },
+      history: { done: { tone: 'success', title: 'ปรับยอดตามนับแล้ว', body: '3 รายการ · −฿178.00 · นับขาดรวมใน ของหาย', action: NOACT } }
+    };
+    const toast = (TOASTS[screen] || {})[st];
+
+    // ---------- shell ----------
+    const subOf = { loss: 'loss', detail: 'loss', override: 'override', count: 'count', history: 'history' };
+    const bartender = screen === 'open' || screen === 'denied';
+    const railAll = [ { value: 'tables', label: 'โต๊ะ', icon: 'grid-2x2' }, { value: 'orders', label: 'ออเดอร์', icon: 'receipt-text' }, { value: 'menu', label: 'เมนู', icon: 'book-open' }, { value: 'stock', label: 'สต็อก', icon: 'package' }, { value: 'reports', label: 'รายงาน', icon: 'chart-column' }, { value: 'settings', label: 'ตั้งค่า', icon: 'settings' } ];
+
+    return {
+      theme: p.theme ?? 'dark', w, h, desk, phone, cl: desk ? 88 : 0,
+      skin: desk ? '' : 'border-radius: 36px; border: 1px solid var(--line); box-shadow: var(--shadow-raised);',
+      a11y: 'CD-17 ' + screen + ' · ' + st,
+      who: bartender ? 'ต้น' : 'Beam', clock: bartender ? '19:02 น.' : '14:30 น.',
+      yes: true, no: false, zero: 0, none: [], four: [1, 2, 3, 4], n12: 12, n88: 88, pct100: '100%',
+      rg, tg, ht, badges: {},
+      railItems: bartender ? railAll.filter((r) => ['tables', 'orders', 'menu', 'stock'].includes(r.value)) : railAll,
+      tabs: desk ? [ { value: 'items', label: 'รายการสต็อก' }, { value: 'count', label: 'นับสต็อก / ของหาย' }, { value: 'buy', label: 'จัดซื้อ' } ] : [ { value: 'items', label: 'รายการ' }, { value: 'count', label: 'นับ / ของหาย' }, { value: 'buy', label: 'จัดซื้อ' } ],
+      tabsBar: [ { value: 'items', label: 'รายการสต็อก' } ],
+      sub: subOf[screen] || 'loss', segSize: desk ? 'md' : 'sm',
+      subOpts: [ { value: 'loss', label: 'ของหาย' }, { value: 'override', label: 'ยังมีของ (2)' }, { value: 'count', label: 'นับสต็อก' }, { value: 'history', label: 'ประวัติ' } ],
+      showNav: ['loss', 'override', 'count', 'history'].includes(screen),
+      navPad: desk ? '8px 24px 0' : '12px 16px 0', bodyPad: desk ? '12px 24px 20px' : '12px 16px', hPad: desk ? '12px 24px 12px 16px' : '10px 16px 10px 8px',
+      fPad: desk ? '12px 24px' : '12px 16px 20px', noteFlex: desk ? '1 1 auto' : '1 1 100%', btnFlex: desk ? '0 0 380px' : '1 1 100%',
+      isLoss: screen === 'loss', isDetail: screen === 'detail', isOpen: screen === 'open', isOverride: screen === 'override', isCount: screen === 'count', isHistory: screen === 'history', isDenied: screen === 'denied',
+      L, skCols, D, O, V, C, H, R: RD,
+      hasDrawer: !!r0, drTop: desk ? '56px' : '120px', drW: desk ? '480px' : '100%', drRadius: desk ? '0' : '20px 20px 0 0',
+      hasDlg: screen === 'override' && st === 'dialog',
+      hasToast: !!toast, toast: toast || { tone: 'info', title: '', body: '', action: NOACT },
+      toastPos: desk ? 'top: 72px; right: 16px; width: 400px;' : 'top: 68px; left: 12px; right: 12px;'
+    };
+  }
+}
+</script>
+</body>
+</html>

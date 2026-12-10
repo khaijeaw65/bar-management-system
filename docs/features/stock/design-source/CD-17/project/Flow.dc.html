@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-17 flow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/a09319ec18f2172ce50e3c746a482f86"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.n{flex:0 0 auto;min-width:140px;box-sizing:border-box;padding:12px 16px;border-radius:12px;background:var(--surface-card);border:1px solid var(--line);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:2px}
+.n b{font:var(--text-body-strong)}
+.n span{font:var(--text-small);color:var(--text-faint)}
+.n.ext{border-style:dashed;background:transparent;box-shadow:none}
+.n.end{border:1.5px solid var(--accent);background:var(--accent-soft)}
+.a{flex:1 1 auto;min-width:80px;display:flex;flex-direction:column;align-items:center;gap:4px;font:var(--text-small);color:var(--text-muted);text-align:center}
+.a::after{content:"";width:100%;height:2px;background:var(--line)}
+.a.back{color:var(--text-faint)}
+.a.back::after{background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+.row{display:flex;align-items:center;gap:12px}
+.lane{font:var(--text-label);color:var(--text-faint);margin-bottom:10px}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 2000px; height: 980px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 26px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center">FLOW MAP</span>
+    <h1 style="margin: 0; font: var(--text-heading)">CD-17/flow</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">เส้นทึบ = การกระทำ · เส้นประ = เวลาผ่าน / ทางเลี่ยง · กรอบเส้นประ = CD อื่น · กรอบสีส้ม = ผลลัพธ์</span>
+  </div>
+
+  <div>
+    <div class="lane">เปิดของใหม่ (บาร์ · POS)</div>
+    <div class="row">
+      <div class="n"><b>รายการสต็อก (บาร์)</b><span>open · 1</span></div>
+      <div class="a">เปิดของใหม่ (1 แตะ)</div>
+      <div class="n"><b>Toast ผลของภาชนะก่อน</b><span>open · 2–4</span></div>
+      <div class="a back">เลิกทำ ภายใน 5 วิ</div>
+      <div class="n"><b>กลับภาชนะเดิม</b><span>open · 5</span></div>
+      <div class="a back">ไม่สำเร็จ</div>
+      <div class="n"><b>กดอีกครั้ง</b><span>open · 6</span></div>
+    </div>
+    <div class="row" style="margin-top: 12px">
+      <div class="n ext"><b>แอปพนักงาน</b><span>CD-28 · API เดียวกัน</span></div>
+      <div class="a back">ภายหลัง</div>
+      <div class="n end"><b>บันทึกการเปิด + ตัดส่วนที่หาย</b><span>R2</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lane">ของหาย (เจ้าของ)</div>
+    <div class="row">
+      <div class="n"><b>ของหาย</b><span>loss</span></div>
+      <div class="a">แตะรายการ</div>
+      <div class="n"><b>รายละเอียดต่อภาชนะ</b><span>detail</span></div>
+      <div class="a">ใส่เหตุผล</div>
+      <div class="n"><b>Drawer เหตุผล</b><span>adjust · 2–3</span></div>
+      <div class="a">บันทึก</div>
+      <div class="n end"><b>ตัดออกมีเหตุผล</b><span>J1 · 5</span></div>
+    </div>
+    <div class="row" style="margin-top: 12px">
+      <div class="n"><b>รายละเอียด</b><span>detail</span></div>
+      <div class="a">ปรับยอด (ของยังไม่เปิด)</div>
+      <div class="n"><b>Drawer ปรับยอด</b><span>adjust · 1</span></div>
+      <div class="a">บันทึก</div>
+      <div class="n end"><b>คงเหลือเปลี่ยน + ประวัติ</b><span>history</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lane">ยังมีของ และนับสต็อก</div>
+    <div class="row">
+      <div class="n ext"><b>ปิดขายอัตโนมัติ → ยังมีของ</b><span>CD-04 / 14 / 28</span></div>
+      <div class="a">บันทึกคำบอก</div>
+      <div class="n"><b>ยังมีของ · รอตรวจ</b><span>override</span></div>
+      <div class="a back">รับของ / นับครั้งถัดไป</div>
+      <div class="n"><b>ตรง / ไม่ตรง</b><span>override · 1</span></div>
+      <div class="a">ตรวจแล้ว</div>
+      <div class="n end"><b>บันทึกผลตรวจ</b><span>override · 2</span></div>
+    </div>
+    <div class="row" style="margin-top: 12px">
+      <div class="n"><b>นับสต็อก (ไม่เห็นยอด)</b><span>count · 1–3</span></div>
+      <div class="a">ส่งยอดนับ</div>
+      <div class="n"><b>ส่วนต่าง</b><span>count · 4</span></div>
+      <div class="a back">แก้ยอดนับ</div>
+      <div class="n"><b>กลับไปแก้</b><span>count · 2</span></div>
+      <div class="a">ยืนยันปรับยอด</div>
+      <div class="n end"><b>ประวัติ + นับขาดใน ของหาย</b><span>J2 · 4</span></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":2000,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark' };
+  }
+}
+</script>
+</body>
+</html>

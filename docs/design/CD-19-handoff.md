@@ -2,11 +2,11 @@
 id: CD-19
 title: Shift close + reconciliation — open shift · close page · locked summary · history · owner review
 revision: 4
-status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918187-fcd0 after render check · snapshot pending (CD session)
-approved_by: pending
-approved_on: pending
+status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918187-fcd0 after render check · snapshot taken 2026-12-11 at 1796919596-3a14 (30 files; project/ files identical to approved)
+approved_by: Field
+approved_on: 2026-12-10
 canvas: https://claude.ai/artifact/1GCKTddv4CFdgBTY8hSQ5o
-canvas_version: 1796918187-fcd0
+canvas_version: 1796919596-3a14
 ds_version: 1791561405-c72e
 source: docs/features/shift-cash-close/design-source/CD-19/   # created at approval
 surfaces: [web-pos, web-backoffice]
@@ -87,7 +87,7 @@ Alert · Badge(dot) · Checkbox · Tag(count) · SegmentedControl · SearchField
 | 2 | 2026-12-10 | Field review: F1 close flow → vertical stepper (all states placed in a step, new ④ summary / skipped / just-closed frames) · F2 summary / history unchanged · R1 summary · history · review → back office (รายงาน › ประวัติกะ) · R2 `SHIFT_NOT_CLOSED` frame dropped · reviewer Must fix | Field, in session, 2026-12-10; design.md › Contract additions |
 
 ## 11. Source snapshot
-Pending Field's approval → `docs/features/shift-cash-close/design-source/CD-19/`.
+Taken 2026-12-11 at canvas version `1796919596-3a14` (approved as `1796918187-fcd0`, project/ files identical): `docs/features/shift-cash-close/design-source/CD-19/` (30 files). SHA-256 inventory + drift note in `docs/features/shift-cash-close/ui.md`.
 
 ## 12. Review result (2026-12-10)
 **Rev 2 (Field review round) — fresh subagent reviewer (sonnet, medium), from source, not rendered.**

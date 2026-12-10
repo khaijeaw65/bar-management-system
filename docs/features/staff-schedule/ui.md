@@ -5,10 +5,10 @@
 
 | | |
 |---|---|
-| **Design** | CD-24 rev 4 — **in-review** (Field review round 3 applied 2026-12-10; Field renders before approval) · canvas https://claude.ai/artifact/BQ44NJAHCYpivBGoyZ8co6 · version `1796908172-2b46` |
+| **Design** | CD-24 rev 5 — **approved · snapshot taken** · canvas https://claude.ai/artifact/BQ44NJAHCYpivBGoyZ8co6 · version `1796919768-898f` |
 | **Design system** | DS `1791561405-c72e` · web = HeroUI v3 · staff app = HeroUI Native (drawn with the same tokens) |
-| **Approved by** | pending — Field |
-| **Snapshot** | pending approval → `design-source/CD-24/` |
+| **Approved by** | Field, 2026-12-10 23:43 (in session, Cowork) on `1796918228-c520` after render check; snapshot taken 2026-12-11 from live `1796919768-898f` (project/ files identical) |
+| **Snapshot** | `design-source/CD-24/` — 28 files, SHA-256 below, taken at version `1796919768-898f` |
 | **Open for Field** | PS1–PS7 · PG1–PG3 (end of file) |
 
 ## Overview
@@ -85,4 +85,40 @@ No spec file was edited. Recommended option is drawn.
 | PG3 | Printable payslip | later |
 
 ## Design source snapshot
-Pending Field's approval.
+
+Taken 2026-12-11 from the approved canvas (artifact `543360be-40c4-4b81-bb6a-16ada94c5f75`, version `1796919768-898f`, DS `1791561405-c72e`, Claude Design, cd-template §6). Boards were read as text and never opened as HTML. Field approved version `1796918228-c520` (2026-12-10 23:43); the live version had moved only by a canvas-type update, and every `project/` file SHA-256 equals the approved version's (checked 2026-12-11 03:15). The `.dc.html` boards + `canvas.json` are byte copies of the artifact files (SHA-256 equal to the artifact's `list_files`). The DS bundle, fonts and tokens are byte-identical to the CD-18 snapshot. The Lucide UMD blob is the same 357796-byte file as CD-18's (SHA-256 `3411692820cb…2210e`), stored under this canvas's blob id.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `blobs/8f52df378da42d3336c329773023bada.js` | 357796 | `3411692820cb8d47543f69496aa25fd603a358f4498046f41c508a5a3342210e` |
+| `project/App.dc.html` | 9223 | `bc8fa9d5109c0c00f2b6a1b0284116b06bc5b99d417245b1a78b9b903d71a900` |
+| `project/Flow.dc.html` | 7328 | `3b123b08d6546a01890b62e5b72aedf8e815afd201cb557d16fb1d8f7baca624` |
+| `project/Journey1.dc.html` | 5008 | `70f003476c92e76b64ad91233adb5f82a43d10a14dea41bb565fd335afe76b53` |
+| `project/Journey2.dc.html` | 5937 | `8e58816b8f86f8183166142f1f015962049a94ed66c53970058f3cc9c7c1e49f` |
+| `project/Overview.dc.html` | 7365 | `3131cd0531bd085ee6089bbd34d02a355ff7bf5c61304513598aa7017a6572c9` |
+| `project/Pay.dc.html` | 4602 | `bcd72bf8d71c521d1488f50521442ceaa25bd40e89e3e381a027636158aa1216` |
+| `project/Pay2.dc.html` | 4629 | `e423cc78a6fb82208206c78ca5b13b6c0f9ee6e45005a6f39993998091b0ef2c` |
+| `project/Pay3.dc.html` | 5843 | `c93477127fb3826ede0ce6fc1d3e874ecd5d55a5bd21f757dcb1bc8232c2643b` |
+| `project/Roster.dc.html` | 4768 | `77ac4a28a94f8cba101c96f253f742da3252e32277ed50a3c0e2541cbb50d108` |
+| `project/Roster2.dc.html` | 4748 | `e9fbd6563c6126ef7a43fb6cffd63227102120f00fdf7f746818c7cd315b5ddf` |
+| `project/Roster3.dc.html` | 4194 | `db32fcdd95903eaf438acb029ae5ef22a8dfdd1039cc12b85784cac59d938bac` |
+| `project/Screen.dc.html` | 69902 | `ae3eeec710c8f78e52ede0e2243096fa81c6bd8711a05e8b6ba26048fa701bfc` |
+| `project/canvas.json` | 3721 | `62dad39410d5b3f64b55e64d818fa252b8ae5987fb81222b617e37bebfc85b1f` |
+| `project/ds/theloftbardesignsystem_99bbff/_ds_bundle.js` | 334785 | `8dabe62f5f9313829b05ac90564785a94d08e508abbe7b33727de87ec5d83aad` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-Bold.ttf` | 47480 | `0be544f347b3ab6382bdc2b555a783727a4858a3dc140670406924670967d916` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-Regular.ttf` | 47484 | `9acb585d8662ca4ed1b1cf5889dfa1393f8555103b3986e1ea1e3af4faef70bd` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-SemiBold.ttf` | 47552 | `2e0c06600ac07f9e22c9d360d3e3b37651af9aff9d2dd4b418ba9fd6856c51ea` |
+| `project/ds/theloftbardesignsystem_99bbff/styles.css` | 311 | `7866bbdf568cd66d45e96b2489b917076ee3e7ab42478f8ef7ef2d1b34f9bc1c` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/base.css` | 852 | `b0dca6d6222bca9864348d20f2d0522d9a428b6b9100d3bba4f434f5d2d917a6` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/colors.css` | 6613 | `99c03da4fee89686b67b4e1ea9a9895d1fa9ab5fdfff6ddb50eb1b4a484be8cf` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/elevation.css` | 1567 | `49d239c658fe4bec8642074191d22011eef872bcefd79f9e8df08120f0f1931e` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/fonts.css` | 691 | `8ab8369728a9af235c3998a3cad388d0c348d802f7e4a9a999cb95e48ce2b30d` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/heroui.css` | 1555 | `7a259174df15534fdab234363690592a165b829732d1724487cd1df4240989cb` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/motion.css` | 415 | `f722b6aff937e6950b8ba19ae2917327f202e3c1b9ebddfbbfde602c1d76b40e` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/radius.css` | 225 | `8a8fa95063c7b34da5520acae8c002430eb799e0b8c913c66a7af97bfb49ee85` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/spacing.css` | 445 | `636c636975a82e319862efceb54e5822da01937eabec0f0b5a1292169b002c52` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/typography.css` | 1727 | `9645fa74a5f12cbea4cfaa7613810ebe4f79db1c5a7b2d93eb5198eb52ec69e2` |
+
+**Dependency closure.** Boards reference only `./support.js` (editor runtime, not a file) · `ds/theloftbardesignsystem_99bbff/styles.css` (+ `tokens/*.css`, fonts) · the Lucide UMD blob · each other (`Screen` is imported by every board). All present above.
+
+**Repo drift.** Same DS bytes as the CD-18 / stock snapshots, so the 2026-12-09 `app/frontend/src/app/globals.css` comparison in `docs/features/stock/ui.md` (D1, D2) applies unchanged.

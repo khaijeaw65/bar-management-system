@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-16 รายการสต็อก 390</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/873b4332b4530deb49ddbeb6e61861c4"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 2190px; height: 1020px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center; white-space: nowrap">STATES · ไม่ใช่ลำดับ</span>
+    <h1 style="margin: 0; font: var(--text-heading); white-space: nowrap">CD-16/list · 390</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">การ์ดแทนตาราง (ชื่อ · หมวด + ภาชนะ · คงเหลือ · สถานะ) · ตัวกรองเลื่อนแนวนอน · แท็บชื่อสั้น</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">1 · โหลดแล้ว</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="list" state="loaded" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">2 · กำลังโหลด</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="list" state="loading" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">3 · ยังไม่มีรายการ</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="list" state="empty" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">4 · ตัวกรอง ใกล้หมด / หมด</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="list" state="filter" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">5 · บันทึกแล้ว — แถวใหม่ไฮไลต์ + Toast</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="list" state="added" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":2190,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark', n390: 390, n844: 844 };
+  }
+}
+</script>
+</body>
+</html>

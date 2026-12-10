@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-19 ภาพรวม</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/f4d8f02eb3ebd166606c87e00cdc64b0"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 1760px; height: 940px; box-sizing: border-box; padding: 56px 64px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 32px"><div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 40px"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 12px"><span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--text-body); color: var(--bg-app)">OVERVIEW</span><span style="font: var(--text-label); color: var(--text-faint)">CD-19 · rev 4 · POS: เปิดกะ + ปิดกะ (1280 / 1024 / 390) · หลังร้าน: สรุป · ประวัติ · ตรวจทาน · DR-031 โมดูล 4</span></div><h1 style="margin: 0; font: var(--fw-bold) 56px/1.15 var(--font-ui)">ปิดกะ + กระทบยอด</h1><div style="font: var(--fw-semibold) 24px/1.4 var(--font-ui); color: var(--text-muted); max-width: 1180px">ปิดร้านแล้วรู้ทันทีว่าเงินแต่ละช่องทางเท่าไหร่ โอนไหนยังไม่ได้ตรวจ บิลไหนค้าง ของอะไรต้องสั่ง — แล้วล็อกสรุปให้เจ้าของดูตอนเช้า</div></div><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 0 0 auto"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="new" size="md">รอ Field ตรวจ · in-review</x-import><span style="font: var(--text-small); color: var(--text-faint)">ui.md: docs/features/shift-cash-close/ui.md</span><span style="font: var(--text-small); color: var(--text-faint)">handoff: docs/design/CD-19-handoff.md</span></div></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ปัญหาที่แก้</div><div style="font: var(--text-subhead)">ปิดร้านแล้วไม่รู้ว่าเงินโอนจริงไหม</div><div style="font: var(--text-body-md); color: var(--text-muted)">โอนที่พนักงานกดยืนยันเอง (สลิปอ่านไม่ได้ / ระบบตรวจสลิปล่ม) ไม่มีใครตรวจซ้ำ · เจ้าของเห็นแค่ยอดรวม</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ผู้ใช้</div><div style="font: var(--text-subhead)">Beam (ผู้จัดการ · shift:manage) · เจ้าของ</div><div style="font: var(--text-body-md); color: var(--text-muted)">ตี 2 ที่ POS: ปิดกะทีละขั้น · เจ้าของดูสรุปและตรวจทานในหลังร้านบนโทรศัพท์ตอนเช้า (ไม่มี push)</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ผลลัพธ์</div><div style="font: var(--text-subhead)">ปิดได้ใน 2 นาที ไม่มีขั้นบังคับ</div><div style="font: var(--text-body-md); color: var(--text-muted)">ข้ามขั้นได้ — ขั้นที่ข้ามขึ้น ⚠ และขั้นสรุปบอกว่ายังค้างอะไร · ปิดแล้วสรุปล็อก</div></div></x-import></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ปิดกะ (POS)</div><div style="font: var(--text-subhead)">stepper 4 ขั้น</div><div style="font: var(--text-body-md); color: var(--text-muted)">① ยอดเงินกะนี้ (บิลค้างเตือนที่แถบขั้น) · ② ตรวจโอนที่ยืนยันเอง · ③ ของใกล้หมด · ④ สรุป + ปิดกะ · ปุ่ม ย้อนกลับ / ถัดไป ติดล่างขวา · ปิดกะ เฉพาะขั้น ④</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">หลังร้าน</div><div style="font: var(--text-subhead)">สรุป · ประวัติ · ตรวจทาน</div><div style="font: var(--text-body-md); color: var(--text-muted)">หน้าอ่านยาวหน้าเดียว ใช้บนโทรศัพท์ได้ · อยู่ใต้ รายงาน › ประวัติกะ</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">สถานะ</div><div style="font: var(--text-subhead)">rev 4 · Cowork render check (10 ธ.ค. 21:30)</div><div style="font: var(--text-body-md); color: var(--text-muted)">rev 2: F1–F2 · R1 หลังร้าน · R2 · rev 3: Should fix ครบ + D2 ข้อความไม่มีสิทธิ์ · rev 4: F3 ปิด div ของขั้นตอนปิดกะ (หน้าหลังร้าน / dialog แสดงครบ)</div></div></x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1760,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark' };
+  }
+}
+</script>
+</body>
+</html>

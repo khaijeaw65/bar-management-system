@@ -2,12 +2,12 @@
 id: CD-20
 title: Events — public page · event CMS · event report
 revision: 6
-status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918245-0493 after render check · snapshot pending (CD session)
-approved_by: pending
+status: approved   # Field approved 2026-12-10 23:43 (in session, Cowork) on 1796918245-0493 after render check · snapshot taken 2026-12-11 at 1796921559-bcfd (41 files; project/ files identical to approved)
+approved_by: Field
 canvas: https://claude.ai/artifact/XwyBy6eRDTqJSo6jKq7rK8   # shared canvas CD-20 / CD-21
-canvas_version: 1796918245-0493
+canvas_version: 1796921559-bcfd
 ds_version: 1791561405-c72e
-source: docs/features/events-reservations/design-source/CD-20-21/   # created at approval
+source: docs/features/events-reservations/design-source/CD-20/   # created at approval
 surfaces: [web-public, web-backoffice]
 sizes: [1280x800, 1024x768, 390x844]
 drs: [DR-031, DR-034, DR-039, DR-040, DR-041]
@@ -78,3 +78,6 @@ PS1–PS9 answered (Field, 2026-12-10); PG1–PG4 in `ui.md` (end of file).
 | F12 ✅ | Public site sample copy: hero tagline / about text say "ค็อกเทลคลาสสิก" — drop alcohol words from the sample (e.g. "บาร์เคาน์เตอร์เล็ก ๆ ในซอยอารีย์ · ดนตรีสดคืนพฤหัสถึงเสาร์") and add a hint under the CMS tagline / about fields: "ห้ามโฆษณาเครื่องดื่มแอลกอฮอล์บนหน้าเว็บ (พ.ร.บ.ควบคุมเครื่องดื่มแอลกอฮอล์ ม.32)" — keeps R18 consistent. | `public · *`, `cms · venue` | Cowork render check, 2026-12-10 |
 | F13 ✅ | Toast (top-right, 72 px) covers the page-head primary button "จองโต๊ะ" on bookings frames — move toasts below the page head or to bottom-right on POS. | `bookings · *`, journey-5 | Cowork render check, 2026-12-10 |
 | F14 ✅ | Small (optional): public · 390 footer "© THE LOFT BAR · 88/12 ซ.อารีย์ 4" runs past the right edge — wrap or drop the address on 390. | `public · 390 · 1` | Cowork render check, 2026-12-10 21:30 |
+
+## 14. Source snapshot
+Taken 2026-12-11 at canvas version `1796921559-bcfd` (approved as `1796918245-0493`, project/ files identical): `docs/features/events-reservations/design-source/CD-20/` (41 files). SHA-256 inventory + drift note in `docs/features/events-reservations/ui.md`.

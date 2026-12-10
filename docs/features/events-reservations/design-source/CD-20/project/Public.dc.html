@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-20/public</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/cdeb9b681bbb4c07218da8bde525951e"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 6800px; height: 2516px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px"><div style="display: flex; align-items: baseline; gap: 16px; height: 40px"><span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center; white-space: nowrap">STATES · ไม่ใช่ลำดับ</span><h1 style="margin: 0; font: var(--text-heading); white-space: nowrap">CD-20/public</h1><span style="font: var(--text-small); color: var(--text-muted)">หน้าเว็บร้าน one-page + ฟอร์ม: ไม่มีอีเวนต์ · ตรวจไม่ผ่าน · ยืนยันบอทไม่ผ่าน · วันเหมาร้าน · ส่งบ่อยเกิน · ยังไม่เปิดรับจอง · ปฏิทินเหมาร้าน 3 เดือน</span></div><div style="display: flex; gap: 80px; align-items: flex-start"><div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto"><div style="font: var(--text-label); color: var(--text-faint); width: 1280px">1 · หน้าเว็บร้าน (one-page)</div><div style="width: 1280px; height: 2340px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" surface="public" screen="pubHome" state="default" ring="" w="{{n1280}}" h="{{n2340}}" hint-size="1280px,2340px"></dc-import></div></div><div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto"><div style="font: var(--text-label); color: var(--text-faint); width: 1280px">2 · ไม่มีอีเวนต์</div><div style="width: 1280px; height: 1800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" surface="public" screen="pubHome" state="noEvents" ring="" w="{{n1280}}" h="{{n1800}}" hint-size="1280px,1800px"></dc-import></div></div><div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto"><div style="font: var(--text-label); color: var(--text-faint); width: 1280px">3 · ขอจองโต๊ะ</div><div style="width: 1280px; height: 1000px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" surface="public" screen="pubTable" state="default" ring="" w="{{n1280}}" h="{{n1000}}" hint-size="1280px,1000px"></dc-import></div></div><div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto"><div style="font: var(--text-label); color: var(--text-faint); width: 1280px">4 · ตรวจไม่ผ่าน (เบอร์ · ยินยอม)</div><div style="width: 1280px; height: 1000px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" surface="public" screen="pubTable" state="invalid" ring="" w="{{n1280}}" h="{{n1000}}" hint-size="1280px,1000px"></dc-import></div></div><div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto"><div style="font: var(--text-label); color: var(--text-faint); width: 1280px">5 · BOT_CHECK_FAILED</div><div style="width: 1280px; height: 1000px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate"><dc-import name="Screen" theme="{{theme}}" device="desk" surface="public" screen="pubTable" state="bot" ring="" w="{{n1280}}" h="{{n1000}}" hint-size="1280px,1000px"></dc-import></div></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":6800,"height":2516}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark', n800: 800, n1000: 1000, n1280: 1280, n1800: 1800, n2340: 2340 };
+  }
+}
+</script>
+</body>
+</html>

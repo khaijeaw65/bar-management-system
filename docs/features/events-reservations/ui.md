@@ -5,10 +5,10 @@
 
 | | |
 |---|---|
-| **Design** | CD-20 / CD-21 rev 4 — **in-review** (Field render check applied 2026-12-10; Field renders before approval) · canvas https://claude.ai/artifact/XwyBy6eRDTqJSo6jKq7rK8 · version `1796909316-48d3` |
+| **Design** | CD-20 / CD-21 rev 6 — **approved · snapshot taken** · canvas https://claude.ai/artifact/XwyBy6eRDTqJSo6jKq7rK8 · version `1796921559-bcfd` |
 | **Design system** | DS `1791561405-c72e` · web = HeroUI v3 (public page uses the same tokens) |
-| **Approved by** | pending — Field |
-| **Snapshot** | pending approval → `design-source/CD-20-21/` |
+| **Approved by** | Field, 2026-12-10 23:43 (in session, Cowork) on `1796918245-0493` after render check; snapshot taken 2026-12-11 from live `1796921559-bcfd` (project/ files identical) |
+| **Snapshot** | `design-source/CD-20/` — 41 files, SHA-256 below, taken at version `1796921559-bcfd` |
 | **Open for Field** | none — PS1–PS9 answered · PG2, PG4 remain (Design gaps) |
 
 ## Overview
@@ -115,4 +115,53 @@ No spec file was edited. Recommended option is drawn.
 | PG4 | Telling a guest their request was declined | staff tell by phone / chat (no notification channel) |
 
 ## Design source snapshot
-Pending Field's approval.
+
+Taken 2026-12-11 from the approved canvas (artifact `fa9ef37d-ade7-4c02-b6c9-c16ce7cd142f`, version `1796921559-bcfd`, DS `1791561405-c72e`, Claude Design, cd-template §6). Boards were read as text and never opened as HTML. Field approved version `1796918245-0493` (2026-12-10 23:43); the live version had moved only by a canvas-type update, and every `project/` file SHA-256 equals the approved version's (checked 2026-12-11 03:15). The `.dc.html` boards + `canvas.json` are byte copies of the artifact files (SHA-256 equal to the artifact's `list_files`). The DS bundle, fonts and tokens are byte-identical to the CD-18 snapshot. The Lucide UMD blob is the same 357796-byte file as CD-18's (SHA-256 `3411692820cb…2210e`), stored under this canvas's blob id.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `blobs/cdeb9b681bbb4c07218da8bde525951e.js` | 357796 | `3411692820cb8d47543f69496aa25fd603a358f4498046f41c508a5a3342210e` |
+| `project/Bookings.dc.html` | 4925 | `071cc05e0e5917dc5876362e97b4b1899f9fa270c1fafcb9e14434dafa6b1e4a` |
+| `project/Bookings2.dc.html` | 4797 | `69976cc03566deada1cfa24ed65f0acd760eebb294d389e582b877c0aa8f3ddb` |
+| `project/Bookings3.dc.html` | 4780 | `7ed1f5e498fb2100fd0995983d3b7e76aa83e5d7fe3e0d403c876e80f387bb7c` |
+| `project/Bookings4.dc.html` | 4745 | `e5bc88f53fd20f314cb730078e114509c54001b9292dc5ddbf07cc6c270a098a` |
+| `project/Bookings5.dc.html` | 4895 | `11ecd89e0143f64d651dd6095a64961de31023c69643123f53b662f1181ce127` |
+| `project/Bookings6.dc.html` | 5344 | `d17ecdded682600fcfad04e1644b5e8db85d73c8bfbdf510abe73af10460eb7e` |
+| `project/Bookings7.dc.html` | 3232 | `c09f645c355151e8276276ba972b49a0de4316ac419d5cbec5fdb2762d19171c` |
+| `project/Checkout.dc.html` | 4152 | `8b0edbbb5adc1e59042d61ba26c5614bbeb3345255d96379f23b2315c7ea43d7` |
+| `project/Cms.dc.html` | 4768 | `d2e34987916886d0a5fd1f02fc26598c2d221b7315a6931af9b6b93f1dffa4f5` |
+| `project/Cms2.dc.html` | 4861 | `f6d4934a09ba59065366623c7a78542df18784ae57b16499b5f9a98f63a4960d` |
+| `project/Cms3.dc.html` | 5342 | `88eeb24068108476e5743f16114b250426acfd42683450dbf78a74bc3f82b0bc` |
+| `project/Cms4.dc.html` | 4328 | `cc8798d0e72aab5c1a5fbcfd745557c9506dffb0048b83f4db6fb491f4bf5893` |
+| `project/Flow.dc.html` | 9249 | `e2f6624555c8c102a370b9ff1a67733a2248197db040dacf273f61ca66972b2a` |
+| `project/Journey1.dc.html` | 6152 | `17bec03a593965a529c56fc4aba67bc80c0e79733506d52fd16ac75e8d1bf7f8` |
+| `project/Journey2.dc.html` | 4231 | `82ea9e004802821a181c856a6e86e976a0c468646c3d45524ffe34c47b4c0933` |
+| `project/Journey3.dc.html` | 5298 | `d04ff2769c28a07517d0ad57b9f4ce24e2a697a2fef19e4b7101d73050951b90` |
+| `project/Journey4.dc.html` | 4264 | `926bd28272f04a43bf89f94c850cb6630a13e30b86a7ed10c6a136f013d6863c` |
+| `project/Journey5.dc.html` | 5096 | `0eb16abe06da001f5f12ad42cc8164d860172202e810533c27da8fc3eadf03c2` |
+| `project/Overview.dc.html` | 7924 | `964aace4dbeadde95710c289b91070404593be9cab43e9e86bb87167c1f27a29` |
+| `project/PosPhone.dc.html` | 7492 | `9d2072138120f686dd5bec868099e8a9222a90db27f2ab5bbac37e424ac4144e` |
+| `project/Public.dc.html` | 4798 | `99051186f6fb8f5bcea8e7c62301761e4425b5af69319ba1d129e632e28aa40d` |
+| `project/Public2.dc.html` | 4848 | `833dc03843f590d0b525c01a3caaf5b7d2752d57e9a8fde7c0335ede3bb89634` |
+| `project/Public3.dc.html` | 4322 | `59ffdc198fde548b9bbd99133f259521818a696808181bfbc49ae0f94741f05e` |
+| `project/PublicPhone.dc.html` | 5080 | `ac53478f12797f17cea6b16d0f2d7ece11946c56b9c2a0a105897db8a358e316` |
+| `project/Screen.dc.html` | 136129 | `dbe0826db07ce3646e536493750fafd51735087292eb7f60dd31308992537afb` |
+| `project/canvas.json` | 6202 | `0eaf528575b0254f2bc65edb0ed810463aa1dbb0d0b2725d2328aba85f53bba4` |
+| `project/ds/theloftbardesignsystem_99bbff/_ds_bundle.js` | 334785 | `8dabe62f5f9313829b05ac90564785a94d08e508abbe7b33727de87ec5d83aad` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-Bold.ttf` | 47480 | `0be544f347b3ab6382bdc2b555a783727a4858a3dc140670406924670967d916` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-Regular.ttf` | 47484 | `9acb585d8662ca4ed1b1cf5889dfa1393f8555103b3986e1ea1e3af4faef70bd` |
+| `project/ds/theloftbardesignsystem_99bbff/assets/fonts/NotoSansThai-SemiBold.ttf` | 47552 | `2e0c06600ac07f9e22c9d360d3e3b37651af9aff9d2dd4b418ba9fd6856c51ea` |
+| `project/ds/theloftbardesignsystem_99bbff/styles.css` | 311 | `7866bbdf568cd66d45e96b2489b917076ee3e7ab42478f8ef7ef2d1b34f9bc1c` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/base.css` | 852 | `b0dca6d6222bca9864348d20f2d0522d9a428b6b9100d3bba4f434f5d2d917a6` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/colors.css` | 6613 | `99c03da4fee89686b67b4e1ea9a9895d1fa9ab5fdfff6ddb50eb1b4a484be8cf` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/elevation.css` | 1567 | `49d239c658fe4bec8642074191d22011eef872bcefd79f9e8df08120f0f1931e` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/fonts.css` | 691 | `8ab8369728a9af235c3998a3cad388d0c348d802f7e4a9a999cb95e48ce2b30d` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/heroui.css` | 1555 | `7a259174df15534fdab234363690592a165b829732d1724487cd1df4240989cb` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/motion.css` | 415 | `f722b6aff937e6950b8ba19ae2917327f202e3c1b9ebddfbbfde602c1d76b40e` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/radius.css` | 225 | `8a8fa95063c7b34da5520acae8c002430eb799e0b8c913c66a7af97bfb49ee85` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/spacing.css` | 445 | `636c636975a82e319862efceb54e5822da01937eabec0f0b5a1292169b002c52` |
+| `project/ds/theloftbardesignsystem_99bbff/tokens/typography.css` | 1727 | `9645fa74a5f12cbea4cfaa7613810ebe4f79db1c5a7b2d93eb5198eb52ec69e2` |
+
+**Dependency closure.** Boards reference only `./support.js` (editor runtime, not a file) · `ds/theloftbardesignsystem_99bbff/styles.css` (+ `tokens/*.css`, fonts) · the Lucide UMD blob · each other (`Screen` is imported by every board). All present above.
+
+**Repo drift.** Same DS bytes as the CD-18 / stock snapshots, so the 2026-12-09 `app/frontend/src/app/globals.css` comparison in `docs/features/stock/ui.md` (D1, D2) applies unchanged.

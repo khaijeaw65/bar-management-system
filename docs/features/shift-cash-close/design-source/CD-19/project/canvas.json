@@ -1,0 +1,181 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T03:00:00Z"
+ },
+ "title": "CD-19 Shift cash close",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 940,
+   "title": "CD-19/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 7024,
+   "h": 976,
+   "title": "CD-19/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1096,
+   "w": 2048,
+   "h": 1676,
+   "title": "CD-19/journey-2"
+  },
+  "Open.dc.html": {
+   "x": 0,
+   "y": 3112,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-19/open · POS"
+  },
+  "Open2.dc.html": {
+   "x": 0,
+   "y": 4208,
+   "w": 1574,
+   "h": 1020,
+   "title": "CD-19/open · POS (ต่อ 2)"
+  },
+  "Close.dc.html": {
+   "x": 0,
+   "y": 5348,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-19/close · POS stepper"
+  },
+  "Close2.dc.html": {
+   "x": 0,
+   "y": 6444,
+   "w": 5440,
+   "h": 976,
+   "title": "CD-19/close · POS stepper (ต่อ 2)"
+  },
+  "CloseMore.dc.html": {
+   "x": 0,
+   "y": 7540,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-19/close (ต่อ)"
+  },
+  "CloseMore2.dc.html": {
+   "x": 0,
+   "y": 8636,
+   "w": 6880,
+   "h": 976,
+   "title": "CD-19/close (ต่อ) (ต่อ 2)"
+  },
+  "Closed.dc.html": {
+   "x": 0,
+   "y": 9732,
+   "w": 6800,
+   "h": 1176,
+   "title": "CD-19/closed · หลังร้าน"
+  },
+  "Closed2.dc.html": {
+   "x": 0,
+   "y": 11028,
+   "w": 1360,
+   "h": 976,
+   "title": "CD-19/closed · หลังร้าน (ต่อ 2)"
+  },
+  "Phone.dc.html": {
+   "x": 0,
+   "y": 12124,
+   "w": 2820,
+   "h": 1676,
+   "title": "CD-19/phone · 390"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 14140,
+   "w": 2000,
+   "h": 850,
+   "title": "CD-19/flow"
+  },
+  "Screen.dc.html": {
+   "x": 7224,
+   "y": 3112,
+   "w": 1280,
+   "h": 800,
+   "title": "Screen (shared · ทุกหน้าจอ)"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Open.dc.html",
+  "Open2.dc.html",
+  "Close.dc.html",
+  "Close2.dc.html",
+  "CloseMore.dc.html",
+  "CloseMore2.dc.html",
+  "Closed.dc.html",
+  "Closed2.dc.html",
+  "Phone.dc.html",
+  "Flow.dc.html",
+  "Screen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-19 · Journeys — ปิดกะทีละขั้น · เจ้าของตรวจทานในหลังร้าน",
+   "kind": "title1",
+   "maxW": 8864
+  },
+  "st": {
+   "x": 0,
+   "y": 2912,
+   "text": "States — ทุกสถานะ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)",
+   "kind": "title1",
+   "maxW": 7024
+  },
+  "ft": {
+   "x": 0,
+   "y": 13940,
+   "text": "Flow map — หน้าจอ → endpoint",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R1 · ปิดกะ = stepper 4 ขั้น ไม่บังคับ\nแถบขั้นซ้าย ✓ / ● / ⚠ · ขั้นเดียวต่อหน้า ไม่เลื่อนที่ 1280×800 · ข้ามได้ ขั้น ④ บอกว่ายังค้างอะไร · ปิดกะ เฉพาะขั้น ④"
+  },
+  "r2": {
+   "x": -1400,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R2 · ตรวจโอนที่ยืนยันเอง\nติ๊ก = ตรวจแล้ว (บันทึกทันที · ยกเลิกติ๊กได้ระหว่างกะ) · ไม่ติ๊กก็ปิดได้ → ขึ้น ยังไม่ตรวจ ในสรุปเจ้าของ"
+  },
+  "r3": {
+   "x": -960,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R3 · POS = เปิด + ปิดกะ เท่านั้น\nสรุป · ประวัติ · ตรวจทาน อยู่หลังร้าน (รายงาน › ประวัติกะ) อ่านยาวหน้าเดียว ใช้บนโทรศัพท์ได้"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-12-10T03:00:00Z"
+  }
+ ]
+}
