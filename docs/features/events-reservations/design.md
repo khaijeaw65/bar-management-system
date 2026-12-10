@@ -33,6 +33,9 @@
 | Warnings are timers on the POS from the loaded bookings list — no server job | The POS is open all night; no worker dependency | BullMQ delayed jobs | Field, in session, 2026-12-09 (E3) |
 | Event report baseline = average of the last 4 same weekdays without an event, same time window | Fixed, repeatable number | free comparison | Field, in session, 2026-12-09 (E4) |
 | Event attribution = business date + event time window; orders are not tagged | No extra step for staff | tag orders | DR-031 locks |
+| **Kind vs category (R19):** `kind` = fixed system enum (`ticketed` · `open` · `private`) drives behaviour; `event_category` = owner-editable label list | Owners name nights their own way; behaviour must stay predictable | editable types that change behaviour | Field, in session, 2026-12-10 (CD-20/21 review) |
+| **Public page = one-page venue site, photos, no promotions (R18, R21):** cover, event posters, gallery (≤ 8, `StorageService`, DR-020); no promotions and no public drink menu (alcohol advertising law, ABCA s.32 / 2025 amendment) | An outside guest decides from pictures, events and how to get there; drink promotions would be alcohol advertising | promotions strip / public menu | Field, in session, 2026-12-10 (CD-20/21 review) |
+| **Whole-bar calendar months (R20):** month navigation up to `booking_horizon_months` (default 6) | Parties are booked weeks ahead, often next month | current month only | Field, in session, 2026-12-10 (CD-20/21 review) |
 | No per-guest no-show count; guest phone deleted 30 days after the booking date | Privacy / PDPA | keep history | Topic 5 Privacy · Field, in session, 2026-12-09 |
 
 ## Assumed (external / runtime only)
@@ -75,20 +78,33 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 ## Contracts (approved — P1–P4 rev 2, Field, in session, 2026-12-09)
 
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
-  - `event (id, type 'ticketed'|'live'|'private', title, poster_key NULL, description, starts_at, ends_at, performer NULL, performer_fee NUMERIC(12,2) NULL, ticket_price NULL, capacity NULL, early_bird_price NULL, early_bird_until NULL, status 'draft'|'published'|'cancelled', reservation_id NULL, audit columns)` — `reservation_id` set for ③ private.
-  - `venue_profile` (single row: name, address, map_url, hours_text, socials JSONB) · `venue` settings + `booking_show_before_min INT DEFAULT 60`, `deposit_per_head NUMERIC(12,2) NULL`.
+  - `event (id, kind 'ticketed'|'open'|'private', category_id NULL, title, poster_key NULL, description, starts_at, ends_at, performer NULL, performer_fee NUMERIC(12,2) NULL, ticket_price NULL, capacity NULL, early_bird_price NULL, early_bird_until NULL, status 'draft'|'published'|'cancelled', reservation_id NULL, audit columns)` — `reservation_id` set for ③ private.
+  - `venue_profile` (single row: name, tagline, about_text, cover_photo_key NULL, address, map_url, phone NULL, line_oa_url NULL, email NULL, socials JSONB, hours JSONB (per weekday: open, close, closed), getting_here_note NULL, privacy_notice TEXT) + `venue_photo (id, photo_key, sort_order)` ≤ 8 · `event_category (id, name, sort_order, is_active)` seeded Live · DJ · ธีมไนท์ · ดูบอล · `venue` settings + `booking_show_before_min INT DEFAULT 60`, `deposit_per_head NUMERIC(12,2) NULL`, `booking_horizon_months INT DEFAULT 6`.
   - `reservation (id, scope 'seats'|'whole_bar', source 'staff'|'guest', starts_at, release_at NULL, ends_at NULL (whole bar), guest_name, guest_phone NULL, headcount, note NULL, consent_at NULL, status 'requested'|'booked'|'arrived'|'released'|'cancelled'|'declined', visit_id NULL, phone_purge_at NULL, audit columns)` + `reservation_seat (reservation_id, table_seat_id)`.
   - `reservation_payment (id, reservation_id, kind 'deposit'|'fee', amount NUMERIC(12,2), method 'promptpay'|'cash', status 'pending'|'paid'|'applied'|'refunded'|'forfeited', qr_payload NULL, slip_trans_ref NULL, confirmed_via, paid_at NULL, resolved_by NULL, resolved_note NULL, audit columns)` + `UNIQUE (reservation_id, kind)` + `CHECK (status <> 'applied' OR kind = 'deposit')` — DR-039, DR-041 (was `reservation_deposit`; the fee lives here too). Slip spent once via `used_slip` (owned by `payments`, DR-041).
   - `payment` + `reservation_payment_id UUID NULL` (deposit rows only) · new `payment_refund (id, payment_id, amount, method 'transfer'|'cash', note, created_by, created_at)` — DR-039.
 - **P2 endpoints:**
-  - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile`
-  - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
+  - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile` · `POST/DELETE /venue-profile/photos` · `GET/POST/PATCH /event-categories`
+  - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` (≤ horizon) · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
   - Reservations (`reservation:write`): `GET/POST/PATCH /reservations` · `POST /reservations/:id/{confirm|decline|arrive|extend|cancel}` · deposit: `POST /reservations/:id/deposit/qr` · `POST …/deposit/slip` · `POST …/deposit/record`
   - Owner actions (`event:manage`): confirm a whole-bar request with fee + deposit · `POST /reservations/:id/fee/qr|slip|record` · `POST /reservations/:id/deposit/refund|forfeit` · `POST /reservations/:id/fee/refund|forfeit`
-  - Errors: `RESERVATION_CONFLICT 409` (overlap with a confirmed whole-bar booking) · `RESERVATION_NOT_OPEN 409` · `DEPOSIT_ALREADY_APPLIED 409` · `SLIP_ALREADY_USED 409` (existing code) · `TURNSTILE_FAILED 400` · `VALIDATION_ERROR 400`
+  - Errors: `RESERVATION_CONFLICT 409` (overlap with a confirmed whole-bar booking) · `RESERVATION_NOT_OPEN 409` · `DEPOSIT_ALREADY_APPLIED 409` · `SLIP_ALREADY_USED 409` (existing code) · `BOT_CHECK_FAILED` 403` · `VALIDATION_ERROR 400`
 - **P3 payments (DR-039):** checkout applies an unapplied paid deposit as a completed part; refund of the remainder written to `payment_refund`.
 - **P4 permissions:** `event:manage` (Owner, Manager) · `reservation:write` (Staff, Manager, Owner).
 - **Jobs:** one daily purge of `guest_phone` where `phone_purge_at < now()` (I-3) — runs on `worker` (or inside `api` behind the DR-033 flag).
+
+### Contract additions — CD-20/21 spec answers (Field, in session, 2026-12-10)
+- Staff (`reservation:write`) may cancel a booking with a paid deposit; the deposit stays `paid` until an owner refunds or forfeits (PS1).
+- Remainder refund at checkout is recorded by the cashier (`reservation:write`); method + note required; written to `payment_refund` inside checkout (DR-039) (PS2).
+- Public request rate limit → 429 `RATE_LIMITED` + `Retry-After`; copy "ส่งคำขอบ่อยเกินไป" (PS3).
+- Ticketed event on a night with a confirmed whole-bar booking → `RESERVATION_CONFLICT` 409 on save / publish, checked again at ticket purchase (PS4).
+- Guest table request for a date with a confirmed whole bar → rejected at submit, `RESERVATION_CONFLICT` 409 (PS5).
+- Confirming a whole bar when table bookings exist that night: the confirm call returns 409 `RESERVATION_CONFLICT` with `overlapping[]`; the dialog lists them and the owner cancels or moves each, then confirms. No state ever breaks I-1 (PS6 — b-variant).
+- `GET /reservations` rows include `depositStatus`, `depositAmount`, `source`, `seats[]` (labels), `releaseAt` (PS7).
+- Performer fee counts as an expense on the event date while the event is published and not cancelled (`source = event`) (PS8).
+- Public event cards may link to the ticketing page ("ซื้อตั๋ว"); R17 covers reservations and deposits only (PS9).
+- `RESERVATION_NOT_OPEN` 409 carries `reason: 'beyond_horizon' | 'not_pending'` — public form: date past `booking_horizon_months` · POS: confirm / decline on a booking that is no longer pending; UI copy per reason (Field, in session, 2026-12-10).
+- POS nav: rail item "การจอง" with sub-tabs [การจอง] [อีเวนต์] [ตรวจตั๋ว]; venue profile / public page settings under ตั้งค่า (reviewer R1).
 
 ## Code map
 

@@ -24,7 +24,7 @@
 | Web-first: name + phone + qty → locked PromptPay → slip verify → e-ticket QR + 6-char code | No app install for guests | app-only | Topic 5 T1 |
 | **Ticket money lives on `ticket_hold`, not `payment` (T1)** — QR, slip ref, paid time on the hold | Keeps DR-039 "every payment has a visit" | payment owned by a hold | Field, in session, 2026-12-09 |
 | **No expiry job (T3)** — capacity counts holds with `expires_at > now()`; a late slip issues tickets only if seats are free | No worker dependency, no stuck jobs | BullMQ release job | Field, in session, 2026-12-09 |
-| **Door check-in on the POS first (T4)** — 6-char code or name / phone search; staff-app scan later | No mobile dependency, no camera library | staff-app scan only | Field, in session, 2026-12-09 |
+| **Door check-in (T4, rev 2026-12-10)** — staff app scans the e-ticket QR (`expo-camera`, DR-042) — primary; POS door page (6-char code or name / phone search) — fallback. QR = the 6-char code; same `POST /tickets/check-in { code }` | POS tablet stays at the counter; the typed path covers a camera / app failure | typing only (2026-12-09) · web camera scan (`qr-scanner`) | Field, in session, 2026-12-09 · scan: Field, in session, 2026-12-10 (DR-042 B) |
 | Five anti-bot layers; Turnstile via DR-040; caps per order 6 / per phone 10 (per event) | Concert tickets attract bots | none | Topic 5 T1a · Field, in session, 2026-12-09 (T6) |
 | Buyer phone purged 30 days after the event (shared purge job with `events-reservations`) | PDPA | keep | Field, in session, 2026-12-09 (T5) |
 | No waiting-room queue | Row lock gives correctness; traffic is small | virtual queue | Field, in session, 2026-12-09 |
@@ -83,6 +83,17 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 - **P3 dependency:** Cloudflare Turnstile — DR-040.
 - **Permission:** `ticket:check_in` (Staff, Manager, Owner).
 
+### Contract additions — CD-23 spec answers (Field, in session, 2026-12-10)
+- Failed bot check on any public form → 403 `BOT_CHECK_FAILED` (shared with reservation requests; `TURNSTILE_FAILED` retired) (PS1).
+- `HOLD_LIMIT` 409 body `{ reason: 'per_order' | 'per_phone' | 'rate', remaining }` (PS2).
+- Slip amount ≠ hold amount → reject; hold unchanged; copy "ยอดในสลิปไม่ตรง — ติดต่อร้าน" (PS3).
+- Unknown code at the door → 404 `TICKET_NOT_FOUND` (PS4).
+- Check-in response includes `otherUnused[]` (codes of the same hold not yet checked in) → "ใบถัดไป" on POS and staff app (PS5).
+- `SOLD_OUT` 409 body `{ available }` when fewer seats remain than asked; UI caps the quantity (PS6).
+- Buyer list in the report: `event:manage` only, phone last 4 digits (PS7).
+- Ticket code alphabet: A–Z and 2–9 without I, O, 0, 1 (32 symbols), 6 characters; input upper-cases (reviewer R1).
+- Sale settings (price, early bird, seats, max per order / phone) edited in the event editor via `PATCH /events/:id`; the report is read-only (CD-23 F5, CD-20 F7).
+
 ## Code map
 
 | File | Owns |
@@ -91,9 +102,11 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 | `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter (shared with reservation requests, DR-040) |
 | `modules/payment/application/slip-ledger.ts` | insert `used_slip` in the caller's transaction; primary-key violation → `SLIP_ALREADY_USED` (I-3, DR-041) |
 | `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + e-ticket |
-| `app/frontend/src/app/pos/events/door/**` | door check-in (code / search) |
+| `app/frontend/src/app/pos/events/door/**` | door check-in fallback (code / search) |
+| `app/mobile/app/(staff)/door/**` (exact route set by the brief) | door scan (QR → code) + typed-code fallback; same endpoint |
+| `app/frontend/src/app/(public)/events/[id]/tickets/**` e-ticket | shows a QR of each 6-char code next to the code |
 
-Packages: none on npm (Turnstile = HTTPS call + script tag) — DR-040.
+Packages: none on npm for Turnstile (HTTPS call + script tag) — DR-040 · `expo-camera` in `app/mobile` — DR-042 · e-ticket QR image: the brief picks an existing QR generator in the repo (PromptPay QR) — no new package without a DR.
 
 ## Rules
 

@@ -1,7 +1,7 @@
 # Staff schedule + check-in + payroll lite — design
 
 > Spec-Anchored technical design (`docs/features/staff-schedule/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> Drafted 2026-11-15 (Cowork). **P1–P3 rev 2 approved by Field in session, 2026-12-09** — briefs may cite *Contracts* and *Code map*; check-in brief waits for `expo-camera` approval + BRIEF-065.
+> Drafted 2026-11-15 (Cowork). **P1–P3 rev 2 approved by Field in session, 2026-12-09** — briefs may cite *Contracts* and *Code map*; check-in brief waits for BRIEF-065 (`expo-camera` approved for `app/mobile` via DR-042, 2026-12-10).
 
 | | |
 |---|---|
@@ -15,7 +15,7 @@
 - None — new feature (Should tier). Staff exist: `staff_user` (`docs/schema.sql:138-152`), identities (`:154`), groups / policies (`:165-219`).
 - Push to staff phones exists: `staff_push_token` (`docs/schema.sql:593`) + push queue (`app/backend/src/modules/notifications/notifications.module.ts:30`).
 - No cash drawer since `shift-cash-close` rev 2 (2026-12-09) — advances live in payroll; wages expense goes to `expenses-pnl` (approved 2026-12-09, source `payroll`).
-- Staff-app camera (`expo-camera`) is a new dependency proposed in BRIEF-077 (Draft) — not approved yet; push needs BRIEF-065 (not merged).
+- Staff-app camera (`expo-camera`): approved for `app/mobile` by DR-042 (ticket door scan, 2026-12-10) — whichever brief lands first adds it; push needs BRIEF-065 (not merged).
 - Mobile app tabs today: `orders`, `more` (`app/mobile/src/app/(tabs)/`).
 
 ## Decisions
@@ -64,12 +64,25 @@ Transaction boundary: one insert per check-in / out. Pay run = one transaction (
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables):
   - `roster_shift (id, staff_id, date, start_time, end_time, note NULL, audit columns)`
   - `attendance (id, staff_id, business_date, in_at, out_at NULL, in_via 'qr'|'manager', out_via 'qr'|'manager'|'shift_close' NULL, recorded_by NULL, audit columns)` + `attendance_correction (id, attendance_id, field 'in_at'|'out_at', before, after, reason, corrected_by, corrected_at)` (W5)
-  - `pay_profile (staff_id PK, kind 'daily'|'monthly', rate NUMERIC(12,2), period 'weekly'|'biweekly'|'monthly')`
+  - `pay_profile (staff_id PK, kind 'daily'|'monthly', rate NUMERIC(12,2), period 'weekly'|'semimonthly'|'monthly')  -- semimonthly = 1–15 / 16–end of month (CD-24 R2, Field, in session, 2026-12-10)`
   - `pay_advance (id, staff_id, amount NUMERIC(12,2), method 'transfer'|'cash', given_on DATE, note NULL, pay_run_id NULL, created_by, created_at)` — `pay_run_id` set when deducted (W1)
   - `pay_run (id, period_start, period_end, status 'draft'|'paid', paid_at NULL, audit columns)` + `pay_run_line (run_id, staff_id, days, base, bonus, advances, net)`
 - **P2 endpoints:** `GET/PUT /roster?week` (`staff:schedule`) · `GET /roster/me` · `GET /attendance/qr` (POS) · `POST /attendance/check-in|check-out` (staff app) · `POST /attendance/manual` (manager) · `PATCH /attendance/:id` `{ inAt?, outAt?, reason }` (`staff:schedule`) · `GET /attendance?from&to` (owner) · `GET/POST /pay-advances` · `GET/POST /pay-runs` · `POST /pay-runs/:id/paid` (`payroll:manage`). Errors: `QR_EXPIRED 409` · `ALREADY_CHECKED_IN 409` · `PAY_RUN_PAID 409` · `VALIDATION_ERROR 400` (reason required).
 - **P3 permissions:** `staff:schedule` (Owner, Manager) · `payroll:manage` (Owner).
-- **Dependencies to clear before the check-in brief:** `expo-camera` (Guard: new package — approve in BRIEF-077 or its own DR) · staff-app push (BRIEF-065 merged).
+- **Dependencies to clear before the check-in brief:** `expo-camera` — cleared by DR-042 · staff-app push (BRIEF-065 merged).
+
+### Contract additions — CD-24 spec answers (Field, in session, 2026-12-10)
+- Push reminder: 2 h before each shift (venue setting `shift_reminder_minutes`, default 120) + one push when the roster is saved (PS1).
+- Manager check-in: time = now, optional note, logged "by manager"; a wrong time is fixed only through a correction with a reason (PS2).
+- App: explicit เข้างาน / ออกงาน choice before scanning; server rejects a mismatch (`ALREADY_CHECKED_IN` / not checked in) (PS3).
+- Attendance visible to owner + `staff:schedule` (R4 amended) (PS4).
+- A draft pay run recalculates on open until paid; advances given after the draft count in it (PS5).
+- Pay profiles: sub-screen of รอบจ่าย, `payroll:manage`; `GET /pay-profiles` · `PUT /pay-profiles/:staffId` `{ kind, rate, period }`, audited (PS6, reviewer R1).
+- Staff see roster + today's status only, not their days or pay (PS7).
+- `pay_profile.period` = `weekly` | `semimonthly` | `monthly` (biweekly dropped) (reviewer R2).
+- POS QR board shows the QR + "เข้างานแล้ว n / m" only — no names, no times; manager check-in is done from the roster (reviewer R4).
+- Pay profile change applies to the open draft run(s) and every later run; paid runs never change; no `effective_from` column. Copy: "ใช้กับรอบร่างที่เปิดอยู่และรอบถัดไป · รอบที่จ่ายแล้วไม่เปลี่ยน" (Field, in session, 2026-12-10).
+- Overnight shift: end < start = next day, copy "เลิกงานวันถัดไป 02:00" · roster shows shift count per person · draw the QR load error frame.
 
 ## Code map
 
@@ -81,7 +94,7 @@ Transaction boundary: one insert per check-in / out. Pay run = one transaction (
 | `app/mobile/src/app/check-in.tsx` | scan (CD-23) |
 | `app/frontend/src/app/pos/staff-time/**` | roster, attendance, pay runs |
 
-Packages: none (QR scan reuses `expo-camera` from BRIEF-077 once approved there).
+Packages: none new (QR scan reuses `expo-camera`, approved by DR-042).
 
 ## Rules
 
