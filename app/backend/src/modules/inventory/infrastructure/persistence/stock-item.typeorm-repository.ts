@@ -18,12 +18,12 @@ export class StockItemTypeormRepository implements IStockItemRepository {
 
   public async insert(fields: IStockItemFields, opening: IStockOpening | null): Promise<IStockItem> {
     const row = this.items().create({
-      ...this.fieldColumns(fields),
       // P-1: no opening → the item starts empty with no cost yet.
       quantityOnHand: opening ? opening.quantity : '0',
       averageCost: opening ? opening.unitCost : null,
       isActive: true,
     });
+    this.applyFields(row, fields);
     const saved = await this.saveNamed(row);
     return await this.reread(saved.id);
   }
@@ -45,7 +45,7 @@ export class StockItemTypeormRepository implements IStockItemRepository {
 
   public async update(id: string, fields: IStockItemFields): Promise<IStockItem> {
     const row = await this.items().findOneOrFail({ where: { id } });
-    Object.assign(row, this.fieldColumns(fields));
+    this.applyFields(row, fields);
     await this.saveNamed(row);
     return await this.reread(id);
   }
@@ -88,18 +88,16 @@ export class StockItemTypeormRepository implements IStockItemRepository {
     return this.toStockItem(await this.items().findOneOrFail({ where: { id } }));
   }
 
-  private fieldColumns(fields: IStockItemFields): Partial<InventoryItemEntity> {
-    return {
-      name: fields.name,
-      category: fields.category,
-      unit: fields.unit,
-      containerName: fields.containerName,
-      containerSize: fields.containerSize,
-      lowStockThreshold: fields.lowStockThreshold,
-      auto86Enabled: fields.auto86Enabled,
-      purchaseUnit: fields.purchaseUnit,
-      unitsPerPurchase: fields.unitsPerPurchase,
-    };
+  private applyFields(row: InventoryItemEntity, fields: IStockItemFields): void {
+    row.name = fields.name;
+    row.category = fields.category;
+    row.unit = fields.unit;
+    row.containerName = fields.containerName;
+    row.containerSize = fields.containerSize;
+    row.lowStockThreshold = fields.lowStockThreshold;
+    row.auto86Enabled = fields.auto86Enabled;
+    row.purchaseUnit = fields.purchaseUnit;
+    row.unitsPerPurchase = fields.unitsPerPurchase;
   }
 
   private toStockItem(row: InventoryItemEntity): IStockItem {

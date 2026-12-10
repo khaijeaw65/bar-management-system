@@ -62,6 +62,7 @@ export class StockItemService {
   private buildOpening(input: CreateInventoryItem): IStockOpening | null {
     const { openingQty, openingUnitCost } = input;
     if (openingQty === undefined || Number(openingQty) <= 0) return null;
+    // The contract already refuses this pair (P-5 rule 6); kept as the service's own guard, which also narrows the type.
     if (openingUnitCost === undefined || openingUnitCost === null) {
       throw new DomainException('VALIDATION_ERROR', 'กรุณากรอกต้นทุนต่อหน่วยของยอดยกมา', 400);
     }

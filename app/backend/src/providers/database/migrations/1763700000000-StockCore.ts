@@ -8,9 +8,6 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
  */
 export class StockCore1763700000000 implements MigrationInterface {
   public async up(queryRunner: QueryRunner): Promise<void> {
-    // Existing venue rows take the default (MIG-2).
-    await queryRunner.query(`ALTER TABLE venue ADD COLUMN loss_threshold_pct NUMERIC(5,2) NOT NULL DEFAULT 10`);
-
     await queryRunner.query(
       `INSERT INTO permission (resource, action) VALUES ('inventory', 'manage'), ('inventory', 'open_container')
        ON CONFLICT (resource, action) DO NOTHING`,
@@ -28,6 +25,9 @@ export class StockCore1763700000000 implements MigrationInterface {
        JOIN permission perm ON perm.resource = 'inventory' AND perm.action = grant_row.action
        ON CONFLICT (policy_id, permission_id) DO NOTHING`,
     );
+
+    // Existing venue rows take the default (MIG-2).
+    await queryRunner.query(`ALTER TABLE venue ADD COLUMN loss_threshold_pct NUMERIC(5,2) NOT NULL DEFAULT 10`);
 
     await queryRunner.query(`CREATE TYPE inv_category AS ENUM ('A', 'B', 'C')`);
     await queryRunner.query(
@@ -205,8 +205,12 @@ export class StockCore1763700000000 implements MigrationInterface {
 
     await queryRunner.query(
       `DELETE FROM policy_permission
-       WHERE permission_id IN (SELECT id FROM permission WHERE resource = 'inventory')`,
+       WHERE permission_id IN (
+         SELECT id FROM permission WHERE resource = 'inventory' AND action IN ('manage', 'open_container')
+       )`,
     );
-    await queryRunner.query(`DELETE FROM permission WHERE resource = 'inventory'`);
+    await queryRunner.query(
+      `DELETE FROM permission WHERE resource = 'inventory' AND action IN ('manage', 'open_container')`,
+    );
   }
 }

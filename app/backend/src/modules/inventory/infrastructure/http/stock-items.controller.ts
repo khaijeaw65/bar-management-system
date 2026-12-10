@@ -2,7 +2,6 @@ import { Body, Controller, Get, Headers, HttpCode, HttpStatus, Param, Patch, Pos
 import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   CreateInventoryItemSchema,
-  InvCategorySchema,
   InventoryItemListQuerySchema,
   InventoryItemListSchema,
   InventoryItemSchema,
@@ -41,9 +40,9 @@ export class StockItemsController {
       `${staffAccess('inventory:manage')} Ordered by name, at most 500 rows, no cursor. ` +
       '`status=low` = low or out (category C never). `q`: case-insensitive substring on the name.',
   })
-  @ApiQuery({ name: 'category', required: false, schema: zodToOpenApi(InvCategorySchema) })
-  @ApiQuery({ name: 'status', required: false, schema: { type: 'string', enum: ['low'] } })
-  @ApiQuery({ name: 'q', required: false, schema: { type: 'string', maxLength: 200 } })
+  @ApiQuery({ name: 'category', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.category) })
+  @ApiQuery({ name: 'status', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.status) })
+  @ApiQuery({ name: 'q', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.q) })
   @ApiEnvelopedOk(InventoryItemListSchema)
   public async list(@Query() query: unknown): Promise<InventoryItemList> {
     const items = await this.stockItemService.list(InventoryItemListQuerySchema.parse(query));
