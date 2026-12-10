@@ -47,9 +47,9 @@ None of these apply to this project.
 
 ## Traffic Flows
 
-### Inbound (API calls, webhook)
+### Inbound (API calls)
 ```
-User / GB Prime Pay
+User  (no payment gateway webhook — DR-047; slip checks go out to EasySlip)
   → Route 53 resolves pos.<domain> · api.<domain> (alias → ALB)
   → Internet Gateway
   → ALB (HTTPS :443 → HTTP :8080, host rules)
@@ -87,7 +87,6 @@ flowchart TD
 
     subgraph EXT["🌐  Internet"]
         Users(["👥  Guests · Staff · Owner"])
-        GBPay["💳  GB Prime Pay\nWebhook"]
         Slip["🧾  EasySlip\nslip verify"]
         LINE["📱  LINE SSO"]
         GHA["⚙️  GitHub Actions\nCI/CD"]
@@ -120,9 +119,7 @@ flowchart TD
     end
 
     Users      -.->|DNS lookup| R53
-    GBPay      -.->|DNS lookup| R53
     Users      -->|HTTPS| IGW
-    GBPay      -->|POST /webhooks/payment| IGW
     IGW        --> ALB
     ALB        -->|pos.| WEB
     ALB        -->|api.| API

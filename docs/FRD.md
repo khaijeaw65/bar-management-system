@@ -259,7 +259,7 @@ Cancelled items stay **visible on the bill, struck through / marked cancelled**,
 ## 7. Payment
 
 ### Payment modes (DR-014) — one confirmation interface, chosen per venue
-- **Gateway webhook** — locked-amount QR from the gateway, confirmed by the gateway webhook. GB Prime Pay first (demo); Omise as a later adapter. Cost ~1.65–2.5% per sale.
+- ~~**Gateway webhook**~~ — **dropped (DR-047, 2026-12-11)**: gateways need a registered business and charge per sale; slip verify below covers fake slips. Schema keeps `payment_mode 'gateway'` / `gateway_tx_id` reserved for future work.
 - **Normal way** (most small bars) — money goes to the **owner's / bar's own PromptPay**. The app generates an **amount-locked PromptPay QR** (EMVCo Thai QR with the bill amount — free, built on the server from the locked amount). Guests may also pay with the bar's static QR or by PromptPay ID. **Staff scan the slip's verification QR** → slip-verification API (EasySlip first adapter) → paid automatically with evidence stored. Our own checks: slip reference unique (no reuse), receiver = venue PromptPay, amount ≥ bill. API down / no slip QR → manual confirm + reason (today's practice).
 - Replaces today's habit of screenshotting the guest's slip without checking it with the bank. Gate (8 Nov) = normal way with manual confirm.
 
@@ -270,12 +270,12 @@ Cancelled items stay **visible on the bill, struck through / marked cancelled**,
 - At POS — customer comes to the counter to check out.
 
 **HOW (confirmation):**
-- **Auto (webhook)** — locked-amount PromptPay QR, confirmed by the **payment gateway/bank**, not by a human eyeballing a slip. → **headline feature.**
+- **Slip verify** — amount-locked PromptPay QR; staff scan the slip and the **bank** confirms it (EasySlip): reference unique, receiver = venue, amount ≥ bill — not a human eyeballing a slip. → **headline feature** (DR-047). Gateway webhook auto-confirm = future work.
 - **Manual** — staff marks paid after customer shows payment evidence. Realistic fallback; what real bars commonly do.
 - **Cash** — staff marks paid + reason code.
 
-### Why webhook auto-confirm is the differentiator (not gold-plating)
-Both real bars observed rely on **manual slip verification** (staff looks at a payment screenshot → closes tab). This is vulnerable to **fake payment slips** — a known fraud vector in Thailand. Webhook auto-confirm fixes it: the tab only closes when the **bank confirms money actually arrived**, which can't be faked. This is a genuine, defensible improvement over existing practice — good thesis point.
+### Why bank-checked slip verify is the differentiator (not gold-plating)
+Both real bars observed rely on **manual slip verification** (staff looks at a payment screenshot → closes tab). This is vulnerable to **fake payment slips** — a known fraud vector in Thailand. Slip verify fixes it without a gateway: the tab only settles when the **bank confirms the transfer reached the venue's account for at least the bill**, and a slip can be used once (DR-041). Gateway webhook auto-confirm was considered and dropped (DR-047: business registration + per-sale fee). This is a genuine, defensible improvement over existing practice — good thesis point.
 
 ### Split options
 > **Deferred (DR-019, 2026-10-22):** split-equal is out of Phase 1 core — checkout is merge only. Counter seats still pay separately by design (§3). The text below is kept as the target for a later phase.
@@ -292,7 +292,7 @@ A payment attempt **locks the amount** for that attempt. While a payment is pend
 - **Idle warning is suppressed** — payment activity resets the idle timer (no auto-close exists since DR-014).
 - **Comp/void of items in that bill is blocked** — must cancel/regenerate the payment first (prevents the paid amount and the bill diverging).
 - **Time-based price changes (happy hour boundary) do not alter the locked amount** — the frozen amount stands for that attempt; new prices apply to later orders or a regenerated QR.
-- **Manual mark vs late webhook:** if staff marks a session paid manually and the real webhook arrives afterward for an already-settled session, the webhook is **ignored and logged** — no double settlement.
+- ~~**Manual mark vs late webhook**~~ — no webhook since DR-047; a slip already used is refused (DR-041).
 
 ### Other
 - **Payment settlement ≠ session closure.** "Payment confirmed" means the payment transaction is successfully settled (bank webhook, manual mark, or cash). The **session stays open** until staff explicitly closes it. "Pay only after you've finished" is the bar norm — tab stays open until the customer leaves / staff closes (see §3 session lifecycle).
