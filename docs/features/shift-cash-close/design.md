@@ -74,6 +74,16 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
 - **P3 permission:** `shift:manage` (Owner, Manager) — one code; the checklist step runs on the manager's POS screen during close. `shift:cash` dropped with the drawer.
 - **Stock port used:** `requestRestock(itemIds, staffId)` → open `restock_request` rows (owned by `stock`).
 
+### Contract additions — CD-19 spec answers (Field, in session, 2026-12-10)
+- Shift label = open time + business date ("กะ 18:00 · 9 ธ.ค."); no name / type column (PS1).
+- Hand-confirmed item in `GET /shifts/current` and `GET /shifts/:id`: `{ paymentId, tableLabel, amount, confirmedByName, confirmedAt, reason, checked?: { by, at, note } }` (PS2).
+- `DELETE /shifts/current/payments/:paymentId/check` — un-tick while the shift is open (PS3).
+- `shift:manage` holders also read low stock (`GET /inventory/items?status=low`); `requestRestock` skips items with an open request and returns them as `alreadyRequested` (PS4). Checklist rows start unticked (PS7).
+- `POST /shifts` `{ note? }` · `POST /shifts/:id/review` `{ note? }`; repeat review = 200, no change (PS5).
+- `GET /shifts/current` adds `staffStillIn[]` (`name`, `checkedInAt`) when staff-schedule is on, omitted otherwise (PS6).
+- Owner sees the closed summary in the back office on a phone; no push at close (PS8).
+- Surfaces: POS = open + close only; summary · history · review live in the back office (reviewer R1). `SHIFT_NOT_CLOSED` stays an API error; no frame drawn (R2).
+
 ## Code map
 
 | File | Owns |

@@ -25,7 +25,7 @@ Built on The Loft Bar Design System (real DS components; dark/light Theme tweak)
 | # | Item | Recommendation |
 |---|---|---|
 | R1 ✓ | Pain point = CD-16 R1; Q1 เปิดของใหม่ also on POS (Field 15 Nov). | Done. |
-| R2 ✓ | **Loss math + 3 different actions.** Missing = container size − sold between this open and the next (comps / voids-before-made excluded; void after served = waste, not missing). Tapping เปิดของใหม่ books the missing amount off stock at once. **ใส่เหตุผล** (closed container) moves a known part to "ตัดออกมีเหตุผล" — stock unchanged. **ปรับยอด** (unopened stock, e.g. a whole bottle broke) changes stock. Count shortfall + unmet "ยังมีของ" claims add to หายรวม. | Accept — keeps stock honest without double counting. |
+| R2 ✓ | **Loss math + 3 different actions.** Missing = container size − used between this open and the next, where used = sold + comp + void after served (a void before made returns stock) — stock design L1. Tapping เปิดของใหม่ books the missing amount off stock at once. **ใส่เหตุผล** (closed container) moves a known part to "ตัดออกมีเหตุผล" — stock unchanged. **ปรับยอด** (unopened stock, e.g. a whole bottle broke) changes stock. Count shortfall + unmet "ยังมีของ" claims add to หายรวม. | Accept — keeps stock honest without double counting. |
 | R3 ✓ | **New IAM permission `inventory:open_container`** (bartender group): read-only stock list + เปิดของใหม่ button. Everything else stays `inventory:manage`. IAM/seed change → stock brief Pre-decided item. | Accept. |
 | R4 ✓ | **Wrong tap after the 5 s undo:** no delete from the bar (audit). Owner sees the odd container in detail (low sold, flag) and fixes with ปรับยอด if needed. | Accept. |
 | R5 ✓ | **ยังมีของ = own sub-tab with count** (brief D5 said a section inside ของหาย). Easier to see; doesn't push the loss table down. Unmet qty still in หายรวม. | Accept. |
@@ -100,11 +100,11 @@ CD-16 shell. Sub-nav = DS SegmentedControl under Tabs. Loss stat tiles = DS Stat
 Tabs · SegmentedControl · Tag(count) · StatTile · Badge(dot) · Input(suffix) · Radio · Alert · Toast(action) · Skeleton · DataTable(loading) → HeroUI v3 Tabs · Tabs/ButtonGroup · Chip · custom StatTile (DS §6) · Chip · Input · RadioGroup · Alert · Toast · Skeleton · Table. Drawer + alert dialog drawn from tokens (DS gap, same as CD-12 R8).
 
 ## 9. Behaviour rules
-- Loss math and action semantics: R2. Threshold = venue setting (default 10 %, CD-21); flag when missing % > threshold.
+- Loss math and action semantics: R2. Threshold = venue setting (default 10 %, back-office settings); flag when missing % > threshold.
 - Sold beyond one container since last open → system assumes one extra container, no loss computed for those containers, flag "อาจลืมกดเปิดของใหม่".
 - Undo window 5 s (Toast action); after that, R4.
 - Count: system qty frozen at submit; rows left blank are skipped; confirm writes only rows with a difference; one open draft per venue.
-- Override status: รอตรวจ → ตรงแล้ว / ไม่ตรง automatically from the next receive or count; ตรวจแล้ว is the owner's acknowledgement only.
+- Override status: รอตรวจ → ตรงแล้ว / ไม่ตรง automatically from the next เปิดของใหม่ or count — receiving never resolves a claim (CD-18 rev 2, X1); ตรวจแล้ว is the owner's acknowledgement only.
 - **Standard questions:** period chips single-select ("ต้องดู" = filter, count shows rows); history search trimmed, substring, case-insensitive, Escape clears query only · min sizes 1024 / 390 · names truncate in tables · icon-only buttons have `aria-label` · status never colour only (every Badge has a word).
 - User-mindset: bar = 1 tap, no dialog (undo instead) ✓ · every error says how to fix ✓ · blind count stated on screen ✓.
 
@@ -115,4 +115,4 @@ Tabs · SegmentedControl · Tag(count) · StatTile · Badge(dot) · Input(suffix
 | 2 | 2026-11-15 | Fix: Toast without action crashed 3 boards (React #31) → pass `action` null · R2–R6 accepted → approved | Field |
 
 ## 11. Source snapshot
-Pending — take before the stock brief (30 Nov) per cd-template §6.
+Taken 2026-12-09 at canvas version `1794728931-f584`: `docs/features/stock/design-source/CD-17/`. SHA-256 inventory in `docs/features/stock/ui.md`.

@@ -44,3 +44,6 @@ Option A. It is the interview's choice, costs nothing, and works with any DNS (o
 **Decision:** Approved: A — Cloudflare Turnstile on every public write endpoint, verified before any transaction, fail closed; rate limits and caps stay.
 **Why:** free, usually invisible, works with any DNS, no npm package; rate limits alone miss rotating IPs.
 **Date:** 2026-12-09 · recorded by Cowork on Field's explicit instruction in session ("DR-037 -> A" — raised as DR-037, renumbered to DR-040 on 2026-12-09 after a number clash with main)
+
+
+> **Note (Field, in session, 2026-12-10, CD-23 PS1):** both public forms (reservation requests and ticket holds) return one shared error `BOT_CHECK_FAILED` 403 on a failed check; `TURNSTILE_FAILED` is retired. Decision unchanged.
