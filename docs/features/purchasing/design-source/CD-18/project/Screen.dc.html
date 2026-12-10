@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-18 หน้าจอจัดซื้อ</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/1e78c1baad4ca80bc58e3d10a8ec7c71"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.sf > *{flex:1 1 auto;display:flex;min-width:0}
+.rw{position:relative;border-radius:var(--r-btn)}
+.tg{position:absolute;z-index:3;top:-14px;right:-10px;min-width:28px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--text-on-accent);font:700 11px/22px var(--font-ui);text-align:center}
+.card{box-sizing:border-box;padding:16px;border-radius:var(--r-card);background:var(--surface-card);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px;min-width:0}
+.ch{font:var(--text-subhead);display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ch small{font:var(--text-small);color:var(--text-faint)}
+.lbl{font:var(--text-label);color:var(--text-muted)}
+.hint{font:var(--text-small);color:var(--text-faint)}
+.th{display:grid;align-items:center;background:var(--bg-sunken);font:var(--fw-semibold) 13px/1.4 var(--font-ui);color:var(--text-faint)}
+.th > div{padding:9px 12px}
+.tr{display:grid;align-items:center;border-top:1px solid var(--line-hairline);font:var(--text-body-md)}
+.tr > div{padding:8px 12px;min-width:0}
+.tbl{border:1px solid var(--line);border-radius:var(--r-card);overflow:hidden;background:var(--surface-card)}
+.num{font-variant-numeric:tabular-nums}
+.ph{font:var(--text-title);margin:0}
+.crumb{font:var(--text-small);color:var(--text-faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:var(--r-btn);background:var(--surface-raised);font:var(--text-small);color:var(--text-muted)}
+.ta{box-sizing:border-box;width:100%;resize:none;padding:10px 12px;border-radius:var(--r-input);border:1px solid var(--line);background:var(--surface-input);color:var(--text-body);font:var(--text-body-md)}
+.msg{box-sizing:border-box;padding:14px 16px;border-radius:var(--r-card);background:var(--bg-sunken);border:1px solid var(--line);font:var(--text-body-md);white-space:pre-line;color:var(--text-body)}
+.drop{box-sizing:border-box;height:88px;border:1.5px dashed var(--line-strong);border-radius:var(--r-card);background:var(--bg-sunken);color:var(--text-muted);display:flex;align-items:center;justify-content:center;gap:8px;font:var(--text-small);cursor:pointer;font-family:var(--font-ui)}
+.drop.bad{border-color:var(--danger);background:var(--danger-bg);color:var(--danger-fg)}
+.err{display:flex;align-items:center;gap:6px;font:var(--text-small);color:var(--text-danger)}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;min-width:0}
+legend{padding:0;margin-bottom:8px;font:var(--text-label);color:var(--text-muted)}
+a{color:var(--text-accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" aria-label="{{a11y}}" style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; position: relative; overflow: hidden; isolation: isolate; background: var(--bg-app); color: var(--text-body); font-family: var(--font-ui); {{skin}}">
+  <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 88px; display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.PosRail" value="stock" badges="{{badges}}" items="{{railItems}}"></x-import></div>
+    <header style="position: absolute; left: 88px; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 24px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <span style="font: 700 13px/1 var(--font-ui); color: var(--text-accent); letter-spacing: 0.08em">THE LOFT BAR</span>
+        <span style="width: 1px; height: 20px; background: var(--line)"></span>
+        <span style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted)">เดอะ ลอฟท์ บาร์</span>
+      </div>
+      <div style="flex: 1 1 auto"></div>
+      <div style="display: flex; align-items: center; gap: 4px">
+        <span class="num" style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted); margin-right: 6px">{{clock}}</span>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.NotificationBell" count="{{zero}}" notifications="{{none}}"></x-import>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="sun" label="ธีมสว่าง"></x-import>
+        <button type="button" style="display: flex; align-items: center; gap: 6px; background: transparent; border: none; padding: 4px 6px; border-radius: var(--r-btn); cursor: pointer">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Avatar" name="{{who}}" size="md" status="online"></x-import>
+          <span style="font: var(--fw-semibold) var(--fs-small)/1 var(--font-ui); color: var(--text-muted)">{{who}}</span>
+        </button>
+      </div>
+    </header>
+  </sc-if>
+  <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+    <header style="position: absolute; left: 0; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 6px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)">
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="menu" label="เปิดเมนูนำทาง"></x-import>
+      <span style="flex: 1 1 auto; font: 700 13px/1 var(--font-ui); color: var(--text-accent); letter-spacing: 0.08em; margin-left: 4px">THE LOFT BAR</span>
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.NotificationBell" count="{{zero}}" notifications="{{none}}"></x-import>
+      <button type="button" aria-label="บัญชี {{who}}" style="display: flex; background: transparent; border: none; padding: 4px; border-radius: var(--r-btn); cursor: pointer"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Avatar" name="{{who}}" size="sm" status="online"></x-import></button>
+    </header>
+  </sc-if>
+
+  <div style="position: absolute; left: {{cl}}px; right: 0; top: 56px; bottom: 0; overflow: hidden; display: flex; flex-direction: column">
+
+    <sc-if value="{{showNav}}" hint-placeholder-val="{{ true }}">
+      <div style="flex: 0 0 auto; padding: {{navPad}}; display: flex; flex-direction: column; gap: 10px">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tabs" items="{{tabs}}" value="buy"></x-import>
+        <div style="display: flex; overflow: hidden"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SegmentedControl" value="{{sub}}" options="{{subOpts}}" size="{{segSize}}"></x-import></div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{showPageHead}}" hint-placeholder-val="{{ false }}">
+      <div style="flex: 0 0 auto; padding: {{hPad}}; display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line-hairline)">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="chevron-left" label="ย้อนกลับ"></x-import>
+        <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <nav aria-label="ตำแหน่งหน้า" class="crumb">{{page.crumb}}</nav>
+          <h1 class="ph" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{page.title}}</h1>
+        </div>
+        <sc-if value="{{page.hasBadge}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{page.badgeTone}}" size="sm" dot="{{yes}}">{{page.badge}}</x-import></sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isReorder}}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{RO.error}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" title="โหลดรายการต้องสั่งไม่สำเร็จ">ตรวจการเชื่อมต่อแล้วลองอีกครั้ง</x-import><div style="display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="rotate-cw">ลองอีกครั้ง</x-import></div></sc-if>
+      <sc-if value="{{RO.bar}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+          <span class="hint" style="flex: 1 1 260px">รวมจาก ของที่ถึงเกณฑ์เตือน (ใกล้หมด / หมด) + ที่พนักงานแจ้งขอสั่ง (แอป / เช็กลิสต์ปิดกะ) — จำนวนแนะนำแก้ได้ (R2)</span>
+          <div class="rw" style="{{rg.create}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" icon-left="file-plus" is-pending="{{RO.pending}}">{{RO.createLabel}}</x-import><sc-if value="{{ht.create}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.create}}</span></sc-if></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{RO.loading}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.DataTable" columns="{{skCols}}" rows="{{none}}" loading="{{yes}}"></x-import></sc-if>
+      <sc-if value="{{RO.empty}}" hint-placeholder-val="{{ false }}"><div class="tbl" style="padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="font: var(--text-subhead)">ไม่มีของต้องสั่ง</div><div class="hint" style="max-width: 460px">ทุกรายการยังเหนือเกณฑ์เตือน และยังไม่มีใครแจ้งของใกล้หมด · สั่งเองได้ที่ ใบสั่งซื้อ › สร้างใบใหม่</div></div></sc-if>
+      <sc-for list="{{RO.groups}}" as="g" hint-placeholder-count="3">
+        <section class="card" aria-label="{{g.name}}" style="gap: 8px; padding: 12px 14px">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+            <span style="font: var(--text-body-strong)">{{g.name}}</span>
+            <span class="hint">{{g.terms}}</span>
+            <div style="flex: 1 1 auto"></div>
+            <sc-if value="{{g.noSup}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="store">ซื้อหน้าร้าน</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="truck">ตั้งผู้ขาย</x-import></sc-if>
+            <span class="num" style="font: var(--text-body-strong)">{{g.total}}</span>
+          </div>
+          <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+            <div class="th" style="grid-template-columns: {{RO.cols}}; border-radius: 8px"><div></div><div>รายการ</div><div>เหลือ</div><div>ที่มา</div><div>สั่ง</div><div style="text-align: right">≈ ราคา</div></div>
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+              <div class="tr" style="grid-template-columns: {{RO.cols}}">
+                <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Checkbox" is-selected="{{r.on}}" aria-label="สั่ง {{r.name}}"></x-import></div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint">{{r.meta}}</span></div>
+                <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap"><span class="num">{{r.left}}</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.stTone}}" size="sm" dot="{{yes}}">{{r.st}}</x-import></div>
+                <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-small)">{{r.src}}</span><span class="hint">{{r.srcSub}}</span></div>
+                <div style="max-width: 150px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.qty}}" suffix="{{r.unit}}" numeric="{{yes}}" aria-label="จำนวนสั่ง {{r.name}}"></x-import></div>
+                <div class="num" style="text-align: right">{{r.price}}</div>
+              </div>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{phone}}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line-hairline)">
+                <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Checkbox" is-selected="{{r.on}}" aria-label="สั่ง {{r.name}}"></x-import>
+                <div style="flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint num">{{r.left}} · {{r.src}}</span></div>
+                <div style="width: 112px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.qty}}" suffix="{{r.unit}}" numeric="{{yes}}" aria-label="จำนวนสั่ง {{r.name}}"></x-import></div>
+              </div>
+            </sc-for>
+          </sc-if>
+        </section>
+      </sc-for>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isPoList}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+        <sc-for list="{{PL.filters}}" as="f" hint-placeholder-count="5"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tag" is-selected="{{f.sel}}" count="{{f.count}}">{{f.label}}</x-import></sc-for>
+        <div style="flex: 1 1 auto"></div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="sm" icon-left="plus">สร้างใบสั่งซื้อ</x-import>
+      </div>
+      <div class="tbl">
+        <div class="th" style="grid-template-columns: {{PL.cols}}"><div>เลขที่</div><div>ผู้ขาย</div><div>สถานะ</div><div>รายการ</div><div style="text-align: right">ยอด</div><div>วันที่</div><div></div></div>
+        <sc-for list="{{PL.rows}}" as="r" hint-placeholder-count="5">
+          <div class="tr" style="grid-template-columns: {{PL.cols}}; {{r.bg}}">
+            <div class="num" style="font: var(--text-body-strong)">{{r.no}}</div>
+            <div>{{r.sup}}</div>
+            <div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.tone}}" size="sm" dot="{{yes}}">{{r.status}}</x-import><span class="hint">{{r.statusSub}}</span></div>
+            <div class="hint" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.items}}</div>
+            <div class="num" style="text-align: right; font: var(--text-body-strong)">{{r.total}}</div>
+            <div class="num hint">{{r.date}}</div>
+            <div style="color: var(--text-faint); display: flex; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="chevron-right" size="sm"></x-import></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isPoEdit}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{PE.invalid}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" title="ยังส่งไม่ได้ — แก้ 1 จุด">จำนวน Bulleit Bourbon ต้องมากกว่า 0 (หรือลบบรรทัดนี้)</x-import></sc-if>
+        <div class="info"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="truck" size="sm"></x-import><span>เจริญผล ลิคเคอร์ · คุณเอ็ม · LINE @charoenphol-sales · เครดิต 30 วัน</span></div>
+        <div class="tbl">
+          <div class="th" style="grid-template-columns: {{PE.cols}}"><div>รายการ</div><div>จำนวน</div><div>= สต็อก</div><div>ราคา / หน่วยซื้อ</div><div style="text-align: right">รวม</div><div></div></div>
+          <sc-for list="{{PE.rows}}" as="r" hint-placeholder-count="3">
+            <div class="tr" style="grid-template-columns: {{PE.cols}}">
+              <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-body-strong)">{{r.name}}</span><span class="hint">{{r.meta}}</span></div>
+              <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.qty}}" suffix="{{r.unit}}" numeric="{{yes}}" error="{{r.err}}" aria-label="จำนวน {{r.name}}"></x-import></div>
+              <div class="hint num">{{r.eq}}</div>
+              <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.cost}}" prefix="฿" numeric="{{yes}}" aria-label="ราคา {{r.name}}"></x-import></div>
+              <div class="num" style="text-align: right">{{r.total}}</div>
+              <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="trash-2" label="ลบบรรทัด"></x-import></div>
+            </div>
+          </sc-for>
+          <div class="tr" style="grid-template-columns: {{PE.cols}}; background: var(--bg-sunken)"><div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="plus">เพิ่มรายการ</x-import></div><div></div><div></div><div class="hint" style="text-align: right">รวม</div><div class="num" style="text-align: right; font: var(--text-body-strong)">{{PE.total}}</div><div></div></div>
+        </div>
+        <div style="display: grid; grid-template-columns: {{PE.footCols}}; gap: 12px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="ขอให้ส่งภายใน" value="อังคาร 18 พ.ย."></x-import>
+          <label style="display: flex; flex-direction: column; gap: 6px"><span class="lbl">ข้อความถึงผู้ขาย (ไม่บังคับ)</span><textarea class="ta" rows="2">ส่งก่อน 16:00 นะครับ</textarea></label>
+        </div>
+      </div>
+      <div style="flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: {{fPad}}; border-top: 1px solid var(--line); background: var(--surface-bar)">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="trash-2">ลบร่าง</x-import>
+        <span style="flex: {{noteFlex}}" class="hint">ราคาตั้งต้นจากการรับของครั้งล่าสุด · ราคาจริงกรอกตอนรับของ</span>
+        <div style="flex: {{btnFlex}}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 300px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}">บันทึกร่าง</x-import>
+          <div class="rw" style="{{rg.send}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="send">ส่งใบสั่งซื้อ</x-import><sc-if value="{{ht.send}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.send}}</span></sc-if></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isReceive}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column">
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 14px">
+        <sc-if value="{{RC.hasAlert}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="{{RC.alert.tone}}" title="{{RC.alert.title}}">{{RC.alert.body}}</x-import></sc-if>
+        <sc-if value="{{RC.cash}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; grid-template-columns: {{RC.headCols}}; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 4px"><span style="font: var(--text-label); color: var(--text-muted)">ร้าน (ผู้ขาย)</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Select" value="{{RC.shop}}" options="{{shopOpts}}" is-open="{{no}}" aria-label="ร้าน (ผู้ขาย)"></x-import><span class="hint">เลือกจากผู้ขายที่มีอยู่ หรือ + เพิ่มร้านใหม่ (เครดิต 0 วัน) · ไม่เลือกก็ได้</span></div>
+            <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="วันที่" value="16 พ.ย. 2569"></x-import>
+          </div>
+        </sc-if>
+        <div style="display: grid; grid-template-columns: {{RC.cols}}; gap: 14px; align-items: start">
+          <div class="tbl">
+            <sc-if value="{{desk}}" hint-placeholder-val="{{ true }}">
+              <div class="th" style="grid-template-columns: {{RC.lCols}}"><div>รายการ</div><div>{{RC.h2}}</div><div>{{RC.h3}}</div><div>{{RC.h4}}</div><div style="text-align: right">รวม</div></div>
+            </sc-if>
+            <sc-for list="{{RC.rows}}" as="r" hint-placeholder-count="3">
+              <div class="tr" style="grid-template-columns: {{RC.lCols}}; {{r.bg}}">
+                <div style="display: flex; flex-direction: column; gap: 4px">
+                  <sc-if value="{{r.pick}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Select" value="{{r.sel}}" options="{{cashOpts}}" is-open="{{no}}" aria-label="รายการ"></x-import></sc-if>
+                  <sc-if value="{{r.fixed}}" hint-placeholder-val="{{ true }}"><span style="font: var(--text-body-strong)">{{r.name}}</span></sc-if>
+                  <span class="hint">{{r.meta}}</span>
+                </div>
+                <div><sc-if value="{{r.isExp}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.desc}}" aria-label="รายละเอียดค่าใช้จ่าย"></x-import></sc-if><sc-if value="{{r.notExp}}" hint-placeholder-val="{{ true }}"><span class="num">{{r.ordered}}</span></sc-if></div>
+                <div><sc-if value="{{r.notExp}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.got}}" suffix="{{r.unit}}" numeric="{{yes}}" error="{{r.gotErr}}" aria-label="ได้รับ {{r.name}}"></x-import></sc-if></div>
+                <div style="display: flex; flex-direction: column; gap: 4px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" value="{{r.cost}}" prefix="฿" numeric="{{yes}}" error="{{r.costErr}}" aria-label="ราคา {{r.name}}"></x-import><sc-if value="{{r.hasDelta}}" hint-placeholder-val="{{ false }}"><span class="hint" style="color: var(--text-warning)">{{r.delta}}</span></sc-if></div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><span class="num" style="font: var(--text-body-strong)">{{r.total}}</span><sc-if value="{{r.hasFlag}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.flagTone}}" size="sm" dot="{{yes}}">{{r.flag}}</x-import></sc-if></div>
+              </div>
+            </sc-for>
+            <sc-if value="{{RC.cash}}" hint-placeholder-val="{{ false }}"><div class="tr" style="grid-template-columns: {{RC.lCols}}"><div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="plus">เพิ่มบรรทัด</x-import></div></div></sc-if>
+            <div class="tr" style="grid-template-columns: {{RC.lCols}}; background: var(--bg-sunken)"><div class="hint">{{RC.sumNote}}</div><div></div><div></div><div class="hint" style="text-align: right">รวม</div><div class="num" style="text-align: right; font: var(--text-body-strong)">{{RC.total}}</div></div>
+          </div>
+          <section class="card" aria-label="การจ่ายเงิน">
+            <div class="ch">การจ่ายเงิน</div>
+            <fieldset><legend>สถานะ</legend>
+              <sc-for list="{{RC.pay}}" as="o" hint-placeholder-count="3"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Radio" is-selected="{{o.sel}}" label="{{o.label}}" description="{{o.desc}}" name="pay"></x-import></sc-for>
+            </fieldset>
+            <fieldset><legend>วิธีจ่าย</legend>
+              <sc-for list="{{RC.method}}" as="o" hint-placeholder-count="2"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Radio" is-selected="{{o.sel}}" label="{{o.label}}" description="{{o.desc}}" name="method"></x-import></sc-for>
+            </fieldset>
+            <sc-if value="{{RC.showDue}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="ครบกำหนดจ่าย" value="{{RC.due}}" error="{{RC.dueErr}}"></x-import></sc-if>
+            <span class="lbl">รูปใบส่งของ / ใบเสร็จ (ไม่บังคับ)</span>
+            <sc-if value="{{RC.photoEmpty}}" hint-placeholder-val="{{ true }}"><button type="button" class="drop"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="camera" size="md"></x-import>ถ่าย / เลือกรูป · JPG/PNG ≤ 5 MB</button></sc-if>
+            <sc-if value="{{RC.photoDone}}" hint-placeholder-val="{{ false }}"><div class="info"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="image" size="sm"></x-import><span style="flex: 1 1 auto">receipt-1611.jpg · 1.2 MB</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="x">ลบ</x-import></div></sc-if>
+            <sc-if value="{{RC.photoErr}}" hint-placeholder-val="{{ false }}"><button type="button" class="drop bad"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="image-off" size="md"></x-import>อัปโหลดไม่สำเร็จ · ไฟล์ต้องเป็น JPG/PNG ≤ 5 MB · เลือกใหม่</button></sc-if>
+            <div class="info num"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="arrow-right-left" size="sm"></x-import><span style="white-space: pre-line">{{RC.effect}}</span></div>
+          </section>
+        </div>
+      </div>
+      <div style="flex: 0 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: {{fPad}}; border-top: 1px solid var(--line); background: var(--surface-bar)">
+        <span style="flex: {{noteFlex}}; display: flex; align-items: center; gap: 6px; font: var(--text-small); color: var(--text-faint)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="info" size="sm"></x-import>{{RC.note}}</span>
+        <div style="flex: {{btnFlex}}; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; min-width: 300px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}" is-disabled="{{RC.pending}}">ยกเลิก</x-import>
+          <div class="rw" style="{{rg.save}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="check" is-pending="{{RC.pending}}">{{RC.save}}</x-import><sc-if value="{{ht.save}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.save}}</span></sc-if></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isReceipts}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <sc-if value="{{RP.has}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{RP.stats}}" as="s" hint-placeholder-count="3"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatTile" label="{{s.label}}" value="{{s.value}}" delta="{{s.delta}}" tone="{{s.tone}}"></x-import></sc-for>
+        </div>
+      </sc-if>
+      <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap">
+        <sc-for list="{{RP.filters}}" as="f" hint-placeholder-count="4"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Tag" is-selected="{{f.sel}}" count="{{f.count}}">{{f.label}}</x-import></sc-for>
+        <div style="flex: 1 1 auto"></div>
+        <div class="rw" style="{{rg.cash}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="sm" icon-left="store">ซื้อหน้าร้าน</x-import><sc-if value="{{ht.cash}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.cash}}</span></sc-if></div>
+      </div>
+      <sc-if value="{{RP.has}}" hint-placeholder-val="{{ true }}">
+        <div class="tbl">
+          <div class="th" style="grid-template-columns: {{RP.cols}}"><div>วันที่</div><div>ที่มา</div><div>ผู้ขาย / ร้าน</div><div style="text-align: right">ยอด</div><div>การจ่าย</div><div></div></div>
+          <sc-for list="{{RP.rows}}" as="r" hint-placeholder-count="5">
+            <div class="tr" style="grid-template-columns: {{RP.cols}}; {{r.bg}}">
+              <div class="num hint">{{r.date}}</div>
+              <div class="num" style="font: var(--text-body-strong)">{{r.src}}</div>
+              <div>{{r.who}}</div>
+              <div class="num" style="text-align: right; font: var(--text-body-strong)">{{r.total}}</div>
+              <div style="display: flex; flex-direction: column; gap: 2px; align-items: flex-start"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="{{r.tone}}" size="sm" dot="{{yes}}">{{r.pay}}</x-import><span class="hint">{{r.paySub}}</span></div>
+              <div style="display: flex; justify-content: flex-end; align-items: center; gap: 6px"><sc-if value="{{r.unpaid}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="banknote">จ่ายแล้ว</x-import></sc-if><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="ban" label="ยกเลิกใบรับ {{r.src}}"></x-import></div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{RP.empty}}" hint-placeholder-val="{{ false }}"><div class="tbl" style="padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center"><div style="font: var(--text-subhead)">ยังไม่มีการรับของ</div><div class="hint">รับของจากใบสั่งซื้อ หรือบันทึก ซื้อหน้าร้าน — ต้นทุนจริงจะเข้าสต็อกและ P&amp;L</div></div></sc-if>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isSuppliers}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; min-height: 0; box-sizing: border-box; padding: {{bodyPad}}; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; gap: 10px; align-items: center">
+        <div class="sf" style="width: 300px; display: flex"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SearchField" placeholder="ค้นหาผู้ขาย" value=""></x-import></div>
+        <div style="flex: 1 1 auto"></div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="sm" icon-left="plus">เพิ่มผู้ขาย</x-import>
+      </div>
+      <div class="tbl">
+        <div class="th" style="grid-template-columns: {{SP.cols}}"><div>ผู้ขาย</div><div>ติดต่อ</div><div>เงื่อนไข</div><div>ส่งรายการ</div><div style="text-align: right">ค้างจ่าย</div><div></div></div>
+        <sc-for list="{{SP.rows}}" as="r" hint-placeholder-count="3">
+          <div class="tr" style="grid-template-columns: {{SP.cols}}; {{r.bg}}">
+            <div style="font: var(--text-body-strong)">{{r.name}}</div>
+            <div style="display: flex; flex-direction: column; gap: 2px"><span>{{r.contact}}</span><span class="hint">{{r.line}}</span></div>
+            <div>{{r.terms}}</div>
+            <div class="hint" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.items}}</div>
+            <div class="num" style="text-align: right; color: {{r.oweColor}}">{{r.owe}}</div>
+            <div style="color: var(--text-faint); display: flex; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="chevron-right" size="sm"></x-import></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{isDenied}}" hint-placeholder-val="{{ false }}">
+    <div style="flex: 1 1 auto; box-sizing: border-box; padding: 32px 28px 80px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center">
+      <div style="width: 72px; height: 72px; border-radius: 999px; background: var(--surface-raised); border: 1px solid var(--line); color: var(--text-muted); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="lock" size="lg"></x-import></div>
+      <h1 style="margin: 0; font: var(--text-heading)">ไม่มีสิทธิ์จัดซื้อ</h1>
+      <p style="margin: 0; font: var(--text-body-md); color: var(--text-muted); max-width: 460px">จัดซื้อ รับของ และผู้ขาย ต้องใช้สิทธิ์ purchasing:manage · บาร์แจ้งของใกล้หมดได้ที่ รายการสต็อก หรือแอปพนักงาน</p>
+      <div style="margin-top: 6px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="package">ไปที่ รายการสต็อก</x-import></div>
+    </div>
+    </sc-if>
+  </div>
+
+  <sc-if value="{{hasSend}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: {{sendAlign}}; justify-content: center; padding: {{sendPad}}">
+      <div role="dialog" aria-label="ส่งใบสั่งซื้อ" style="width: {{sendW}}; box-sizing: border-box; padding: 22px; border-radius: {{sendRadius}}; background: var(--surface-overlay); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px"><h2 style="margin: 0; flex: 1 1 auto; font: var(--text-title)">ส่ง PO-0012 ถึง เจริญผล ลิคเคอร์</h2><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="x" label="ปิด"></x-import></div>
+        <div class="msg">{{SD.msg}}</div>
+        <span class="hint">{{SD.hint}}</span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}" icon-left="{{SD.secondIcon}}">{{SD.second}}</x-import>
+          <div class="rw" style="{{rg.copy}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="{{SD.primaryIcon}}">{{SD.primary}}</x-import><sc-if value="{{ht.copy}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.copy}}</span></sc-if></div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasPaid}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="dialog" aria-label="บันทึกจ่ายเงิน" style="width: 460px; box-sizing: border-box; padding: 24px; border-radius: var(--r-card-lg); background: var(--surface-overlay); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: var(--text-title)">บันทึกจ่ายเงิน</h2>
+        <p class="num" style="margin: 0; font: var(--text-body-md); color: var(--text-muted)">PO-0008 · ช้างทอง ดิสทริบิวชั่น · ฿7,200.00 · เลยกำหนด 7 วัน</p>
+        <div class="info"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="landmark" size="sm"></x-import><span>วิธีจ่ายตามใบรับ: โอน / PromptPay — แก้ไม่ได้ (ใบรับแก้ได้เฉพาะวันที่จ่าย)</span></div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="วันที่จ่าย" value="18 พ.ย. 2569"></x-import>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}">ยกเลิก</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="check">บันทึกจ่ายแล้ว</x-import></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasCancel}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="dialog" aria-label="ยกเลิกใบรับ" style="width: 480px; box-sizing: border-box; padding: 24px; border-radius: var(--r-card-lg); background: var(--surface-overlay); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: var(--text-title)">ยกเลิกใบรับ PO-0012?</h2>
+        <p class="num" style="margin: 0; font: var(--text-body-md); color: var(--text-muted)">เจริญผล ลิคเคอร์ · ฿18,000.00 · รับ 18 พ.ย.</p>
+        <div class="info num"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="arrow-right-left" size="sm"></x-import><span style="white-space: pre-line">Jim Beam −12 ขวด · ต้นทุนเฉลี่ย ฿719.13 → ฿710.00 / ขวด
+Jameson −12 ขวด · ต้นทุนเฉลี่ยคงที่ ฿780.00
+ใบรับนี้ถูกทำเครื่องหมาย ยกเลิก — ประวัติยังอยู่ในรายการรับของ</span></div>
+        <p style="margin: 0; font: var(--text-small); color: var(--text-muted)">ยกเลิกได้ถ้าไม่มีใบรับที่ใหม่กว่ารับของรายการเดียวกัน (D2)</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}">ไม่ยกเลิก</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="danger" size="md" block="{{yes}}" icon-left="ban">ยกเลิกใบรับ</x-import></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasCancelBlocked}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center; padding: 24px">
+      <div role="dialog" aria-label="ยกเลิกใบรับไม่ได้" style="width: 480px; box-sizing: border-box; padding: 24px; border-radius: var(--r-card-lg); background: var(--surface-overlay); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column; gap: 12px">
+        <h2 style="margin: 0; font: var(--text-title)">ยกเลิกใบรับ PO-0010 ไม่ได้</h2>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" title="มีใบรับที่ใหม่กว่ารับของรายการเดียวกัน">PO-0012 (18 พ.ย.) รับ Jim Beam และ Jameson ไปแล้ว — ถ้าย้อนใบเก่า ต้นทุนเฉลี่ยของใบใหม่จะผิด</x-import>
+        <p style="margin: 0; font: var(--text-small); color: var(--text-muted)">แก้ด้วย ปรับยอดสต็อก พร้อมเหตุผล (สต็อก › ของหาย › ปรับยอด) หรือยกเลิกใบรับ PO-0012 ก่อน</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}">ปิด</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" block="{{yes}}" icon-left="sliders-horizontal">ไปที่ปรับยอดสต็อก</x-import></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{hasDrawer}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: {{cl}}px; right: 0; top: 56px; bottom: 0; z-index: 10; background: var(--scrim)"></div>
+    <aside role="dialog" aria-label="แก้ไขผู้ขาย" style="position: absolute; right: 0; top: 56px; bottom: 0; width: 480px; z-index: 11; box-sizing: border-box; background: var(--surface-overlay); box-shadow: var(--shadow-sheet); border-left: 1px solid var(--line); display: flex; flex-direction: column">
+      <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 14px 12px 14px 20px; border-bottom: 1px solid var(--line-hairline)"><h2 style="margin: 0; flex: 1 1 auto; font: var(--text-title)">แก้ไขผู้ขาย</h2><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="x" label="ปิด"></x-import></div>
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 20px; display: flex; flex-direction: column; gap: 14px">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="ชื่อผู้ขาย" value="เจริญผล ลิคเคอร์"></x-import>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="ผู้ติดต่อ" value="คุณเอ็ม"></x-import>
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="LINE ID" value="@charoenphol-sales"></x-import>
+        </div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="โทร (ไม่บังคับ)" value="" placeholder="0X-XXX-XXXX"></x-import>
+        <div style="display: flex; flex-direction: column; gap: 4px"><div style="max-width: 220px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Input" label="เครดิต (วัน)" value="30" suffix="วัน" numeric="{{yes}}"></x-import></div><span class="hint">0 = จ่ายตอนส่ง · ครบกำหนด = วันรับของ + จำนวนวัน · ใบรับของผู้ขายนี้เริ่มที่ ยังไม่จ่าย ถ้ามีเครดิต</span></div>
+        <span class="lbl">ส่งรายการ (จากผู้ขายประจำของรายการสต็อก)</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="sm">Jameson</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="sm">Jim Beam</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="sm">Bulleit Bourbon</x-import></div>
+      </div>
+      <div style="flex: 0 0 auto; display: flex; align-items: center; gap: 10px; padding: 12px 20px 20px; border-top: 1px solid var(--line)">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="sm" icon-left="archive">ปิดใช้งาน</x-import>
+        <div style="flex: 1 1 auto"></div>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md">ยกเลิก</x-import>
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="md" icon-left="check">บันทึก</x-import>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; z-index: 30; {{toastPos}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Toast" tone="{{toast.tone}}" title="{{toast.title}}" action="{{toast.action}}" duration="{{zero}}">{{toast.body}}</x-import></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"device":{"editor":"enum","options":["desk","phone"],"default":"desk"},"screen":{"editor":"enum","options":["reorder","po","poEdit","receive","cash","receipts","suppliers","denied"],"default":"reorder"},"state":{"editor":"text","default":"loaded"},"ring":{"editor":"text","default":""},"w":{"editor":"int","default":1280},"h":{"editor":"int","default":800},"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const screen = p.screen ?? 'reorder';
+    const st = p.state ?? 'loaded';
+    const desk = (p.device ?? 'desk') === 'desk', phone = !desk;
+    const w = p.w ?? (desk ? 1280 : 390), h = p.h ?? (desk ? 800 : 844);
+
+    // ring = "target:E#,target:E#" — journey boards only
+    const R0 = {};
+    String(p.ring ?? '').split(',').filter(Boolean).forEach((x) => { const i = x.lastIndexOf(':'); R0[x.slice(0, i)] = x.slice(i + 1); });
+    const RING = 'outline: 3px solid var(--accent); outline-offset: 3px;';
+    const rg = {}, tg = {}, ht = {};
+    ['create', 'send', 'copy', 'save', 'cash'].forEach((k) => { rg[k] = R0[k] ? RING : ''; tg[k] = R0[k] || ''; ht[k] = !!R0[k]; });
+    const NOACT = null; // DS Toast renders a label-less action object as a child (React #31) → pass null
+
+    // ---------- reorder (ต้องสั่ง) ----------
+    const row = (o) => ({ on: true, ...o });
+    const groups = [
+      { name: 'เจริญผล ลิคเคอร์', terms: 'เครดิต 30 วัน · LINE คุณเอ็ม', total: '≈ ฿23,280.00', noSup: false, rows: [
+        row({ name: 'Jim Beam', meta: 'ลัง = 12 ขวด', left: '1 ขวด + 100 ml', st: 'ใกล้หมด', stTone: 'warning', src: 'ระบบ', srcSub: 'เตือนที่ 2 ขวด', qty: '1', unit: 'ลัง', price: '฿8,520.00' }),
+        row({ name: 'Bulleit Bourbon', meta: 'ลัง = 6 ขวด', left: '0 ขวด', st: 'หมด', stTone: 'danger', src: 'ระบบ', srcSub: 'เตือนที่ 1 ลัง', qty: '1', unit: 'ลัง', price: '฿5,400.00' }),
+        row({ name: 'Jameson', meta: 'ลัง = 12 ขวด', left: '3 ขวด + 300 ml', st: 'ปกติ', stTone: 'neutral', src: 'พนักงานแจ้ง', srcSub: 'ต้น 14 พ.ย. 23:40 · "เหลือขวดเดียวบนชั้น"', qty: '1', unit: 'ลัง', price: '฿9,360.00' })
+      ] },
+      { name: 'ช้างทอง ดิสทริบิวชั่น', terms: 'เครดิต 7 วัน', total: '≈ ฿7,200.00', noSup: false, rows: [
+        row({ name: 'ช้างดราฟต์', meta: 'ถัง 30 L', left: '0 ถัง', st: 'หมด · ปิดขายอยู่', stTone: 'danger', src: 'ระบบ', srcSub: 'เตือนที่ 1 ถัง', qty: '2', unit: 'ถัง', price: '฿7,200.00' })
+      ] },
+      { name: 'ยังไม่มีผู้ขายประจำ', terms: 'ซื้อหน้าร้าน หรือ ตั้งผู้ขาย', total: '≈ ฿360.00', noSup: true, rows: [
+        row({ name: 'หมูยอ', meta: 'แพ็ค 10 ชิ้น', left: '2 แพ็ค + 4 ชิ้น', st: 'ใกล้หมด', stTone: 'warning', src: 'พนักงานแจ้ง', srcSub: 'เช็กลิสต์ปิดกะ · Beam 14 พ.ย.', qty: '3', unit: 'แพ็ค', price: '฿360.00', on: false })
+      ] }
+    ];
+    const created = st === 'created';
+    const RO = {
+      error: st === 'error', loading: st === 'loading', empty: st === 'empty', pending: st === 'creating',
+      bar: !['error', 'loading', 'empty', 'created'].includes(st),
+      createLabel: st === 'creating' ? 'กำลังสร้าง…' : 'สร้างใบสั่งซื้อ 2 ใบ',
+      groups: ['error', 'loading', 'empty'].includes(st) ? [] : created ? groups.slice(2) : groups,
+      cols: '44px minmax(0, 1fr) 210px minmax(0, 1fr) 150px 120px'
+    };
+    const skCols = [ { key: 'n', label: 'รายการ' }, { key: 'l', label: 'เหลือ', width: 210 }, { key: 's', label: 'ที่มา' }, { key: 'q', label: 'สั่ง', width: 150 }, { key: 'p', label: '≈ ราคา', align: 'right', width: 120 } ];
+
+    // ---------- PO list ----------
+    const PL = {
+      cols: '110px minmax(0, 1fr) 170px minmax(0, 1.2fr) 130px 110px 40px',
+      filters: [ { label: 'ทั้งหมด', count: 5, sel: true }, { label: 'ร่าง', count: 2, sel: false }, { label: 'ส่งแล้ว', count: 1, sel: false }, { label: 'รับแล้ว', count: 1, sel: false }, { label: 'ยกเลิก', count: 1, sel: false } ],
+      rows: [
+        { no: 'PO-0012', sup: 'เจริญผล ลิคเคอร์', tone: st === 'sent' ? 'accent' : 'neutral', status: st === 'sent' ? 'ส่งแล้ว' : 'ร่าง', statusSub: st === 'sent' ? 'คัดลอก 15 พ.ย. 15:24' : 'จาก ต้องสั่ง', items: 'Jim Beam · Bulleit Bourbon · Jameson', total: '฿23,280.00', date: '15 พ.ย.', bg: created || st === 'sent' ? 'background: var(--accent-soft);' : '' },
+        { no: 'PO-0013', sup: 'ช้างทอง ดิสทริบิวชั่น', tone: 'neutral', status: 'ร่าง', statusSub: 'จาก ต้องสั่ง', items: 'ช้างดราฟต์ 2 ถัง', total: '฿7,200.00', date: '15 พ.ย.', bg: created ? 'background: var(--accent-soft);' : '' },
+        { no: 'PO-0011', sup: 'ช้างทอง ดิสทริบิวชั่น', tone: 'accent', status: 'ส่งแล้ว', statusSub: 'คัดลอก 13 พ.ย.', items: 'ช้างดราฟต์ 2 ถัง', total: '฿7,200.00', date: '13 พ.ย.', bg: '' },
+        { no: 'PO-0010', sup: 'เจริญผล ลิคเคอร์', tone: 'warning', status: 'รับแล้ว · ขาด 1', statusSub: 'ขาด Jim Beam 1 ลัง', items: 'Jameson · Jim Beam', total: '฿17,880.00', date: '10 พ.ย.', bg: '' },
+        { no: 'PO-0009', sup: 'เจริญผล ลิคเคอร์', tone: 'void', status: 'ยกเลิก', statusSub: 'Beam 8 พ.ย.', items: 'Jameson', total: '฿9,360.00', date: '8 พ.ย.', bg: '' }
+      ]
+    };
+
+    // ---------- PO editor ----------
+    const peInvalid = st === 'invalid';
+    const PE = {
+      invalid: peInvalid,
+      cols: 'minmax(0, 1fr) 150px 120px 170px 130px 48px', footCols: desk ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)',
+      total: peInvalid ? '฿17,880.00' : '฿23,280.00',
+      rows: [
+        { name: 'Jim Beam', meta: 'ครั้งก่อน ฿8,520.00 / ลัง', qty: '1', unit: 'ลัง', eq: '= 12 ขวด', cost: '8,520.00', total: '฿8,520.00', err: '' },
+        { name: 'Bulleit Bourbon', meta: 'ครั้งก่อน ฿5,400.00 / ลัง', qty: peInvalid ? '0' : '1', unit: 'ลัง', eq: peInvalid ? '= 0 ขวด' : '= 6 ขวด', cost: '5,400.00', total: peInvalid ? '฿0.00' : '฿5,400.00', err: peInvalid ? 'มากกว่า 0' : '' },
+        { name: 'Jameson', meta: 'ครั้งก่อน ฿9,360.00 / ลัง', qty: '1', unit: 'ลัง', eq: '= 12 ขวด', cost: '9,360.00', total: '฿9,360.00', err: '' }
+      ]
+    };
+
+    // ---------- send sheet ----------
+    const MSG = 'สวัสดีครับ คุณเอ็ม\nเดอะ ลอฟท์ บาร์ ขอสั่งของครับ (PO-0012 · 15 พ.ย.)\n• Jim Beam 700 ml — 1 ลัง (12 ขวด)\n• Bulleit Bourbon 700 ml — 1 ลัง (6 ขวด)\n• Jameson 700 ml — 1 ลัง (12 ขวด)\nขอให้ส่งภายใน อังคาร 18 พ.ย. ก่อน 16:00 นะครับ\nขอบคุณครับ — Beam';
+    const oa = st === 'sendOa';
+    const SD = oa
+      ? { msg: MSG + '\n\n[ปุ่มในแชท: รับทราบ]', hint: 'ร้านเปิด LINE OA แล้ว (ตั้งค่าภายหลัง) · ส่งตรงถึง LINE ของผู้ขาย · ผู้ขายกด รับทราบ แล้วสถานะขึ้นที่นี่', primary: 'ส่งทาง LINE OA', primaryIcon: 'send', second: 'คัดลอกข้อความ', secondIcon: 'copy' }
+      : { msg: MSG, hint: 'คัดลอกแล้ววางในแชท LINE ของคุณเอ็ม (@charoenphol-sales) · กดแล้ว PO เป็น ส่งแล้ว (เลิกทำได้ · R3)', primary: 'คัดลอกข้อความ', primaryIcon: 'copy', second: 'แชร์…', secondIcon: 'share-2' };
+
+    // ---------- receive / cash buy ----------
+    const PAY = (sel, cash) => [ { label: 'ยังไม่จ่าย', desc: cash ? 'ใส่วันครบกำหนด' : 'เครดิต 30 วันของผู้ขายนี้ · ครบกำหนด = วันรับของ + 30 วัน' }, { label: 'จ่ายแล้ว', desc: '' } ].map((o, i) => ({ ...o, sel: i === sel }));
+    const METH = (sel) => [ { label: 'โอน / PromptPay', desc: '' }, { label: 'เงินสด', desc: '' } ].map((o, i) => ({ ...o, sel: i === sel }));
+    const L = (o) => ({ bg: '', pick: false, fixed: true, isExp: false, notExp: true, desc: '', gotErr: '', costErr: '', hasDelta: false, delta: '', hasFlag: false, flag: '', flagTone: 'neutral', ...o });
+    const RCV = {
+      default: { rows: [
+        L({ name: 'Jim Beam', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '8,520.00', total: '฿8,520.00', hasFlag: true, flag: 'ครบ', flagTone: 'success' }),
+        L({ name: 'Bulleit Bourbon', meta: 'ลัง = 6 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '5,400.00', total: '฿5,400.00', hasFlag: true, flag: 'ครบ', flagTone: 'success' }),
+        L({ name: 'Jameson', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '9,360.00', total: '฿9,360.00', hasFlag: true, flag: 'ครบ', flagTone: 'success' })
+      ], total: '฿23,280.00', pay: PAY(0), due: '18 ธ.ค. 2569', effect: 'Jim Beam +12 ขวด · Bulleit +6 ขวด (เปิดขายอัตโนมัติ) · Jameson +12 ขวด\nต้นทุนเฉลี่ยคำนวณใหม่ · PO-0012 ปิด' },
+      shortfall: { rows: [
+        L({ name: 'Jim Beam', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '8,640.00', total: '฿8,640.00', hasDelta: true, delta: '+฿120.00 จากครั้งก่อน', hasFlag: true, flag: 'ครบ', flagTone: 'success' }),
+        L({ name: 'Bulleit Bourbon', meta: 'ลัง = 6 ขวด', ordered: '1 ลัง', got: '0', unit: 'ลัง', cost: '5,400.00', total: '฿0.00', hasFlag: true, flag: 'ขาด 1 ลัง', flagTone: 'warning', bg: 'background: var(--warning-bg);' }),
+        L({ name: 'Jameson', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '9,360.00', total: '฿9,360.00', hasFlag: true, flag: 'ครบ', flagTone: 'success' })
+      ], total: '฿18,000.00', pay: PAY(0), due: '18 ธ.ค. 2569', photo: 'done',
+        effect: 'Jim Beam +12 ขวด · ต้นทุนเฉลี่ย ฿710.00 → ฿719.13 / ขวด\nJameson +12 ขวด · ต้นทุนเฉลี่ยคงที่ ฿780.00\nBulleit ยังหมด · ยังมีของ (Beam 14 พ.ย.) ยังรอตรวจ — ตรวจตอนเปิดของใหม่ / นับครั้งถัดไป ไม่ใช่ตอนรับของ\nPO-0012 ปิด · ขาด 1 ลัง (ไม่ตามต่อ · P3)' },
+      invalid: { alert: { tone: 'danger', title: 'ยังบันทึกไม่ได้ — แก้ 2 จุด', body: 'ราคา Jameson ว่าง · ยังไม่จ่าย ต้องมีวันครบกำหนด' }, rows: [
+        L({ name: 'Jim Beam', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '2', unit: 'ลัง', cost: '8,640.00', total: '฿17,280.00', hasFlag: true, flag: 'เกินที่สั่ง 1 ลัง', flagTone: 'warning' }),
+        L({ name: 'Bulleit Bourbon', meta: 'ลัง = 6 ขวด', ordered: '1 ลัง', got: '0', unit: 'ลัง', cost: '5,400.00', total: '฿0.00', hasFlag: true, flag: 'ขาด 1 ลัง', flagTone: 'warning' }),
+        L({ name: 'Jameson', meta: 'ลัง = 12 ขวด', ordered: '1 ลัง', got: '1', unit: 'ลัง', cost: '', costErr: 'ใส่ราคา', total: '—' })
+      ], total: '฿17,280.00', pay: PAY(0), due: '', dueErr: 'เลือกวันที่', effect: 'แก้ 2 จุดก่อน แล้วระบบจะคำนวณคงเหลือและต้นทุนให้' }
+    };
+    RCV.saving = { ...RCV.shortfall, pending: true };
+    const cashRows = [
+      L({ pick: true, fixed: false, sel: 'moo', meta: 'แพ็ค 10 ชิ้น · ครั้งก่อน ฿120.00', ordered: '', got: '3', unit: 'แพ็ค', cost: '360.00', total: '฿360.00' }),
+      L({ pick: true, fixed: false, sel: 'syrup', meta: 'ขวด 750 ml', ordered: '', got: '2', unit: 'ขวด', cost: '240.00', total: '฿240.00' }),
+      L({ pick: true, fixed: false, sel: 'exp', meta: 'ค่าใช้จ่าย · วัตถุดิบสิ้นเปลือง (CD-22)', isExp: true, notExp: false, desc: 'น้ำแข็ง 2 ถุง', cost: '120.00', total: '฿120.00' })
+    ];
+    const CASH = {
+      empty: { cash: true, shop: '', rows: [ L({ pick: true, fixed: false, sel: '', meta: 'เลือกรายการสต็อก หรือ ค่าใช้จ่าย', got: '', unit: '', cost: '', total: '—' }) ], total: '฿0.00', pay: PAY(1, true), effect: 'ยังไม่มีบรรทัด' },
+      filled: { cash: true, shop: 'makro', rows: cashRows, total: '฿720.00', pay: PAY(1, true), photo: 'done', effect: 'หมูยอ +3 แพ็ค · น้ำเชื่อม +2 ขวด\nน้ำแข็ง ฿120.00 → ค่าใช้จ่ายเดือนนี้\nจ่ายแล้ว · เงินสด ฿720.00 · ไม่ผูกกับลิ้นชักเงินสด' },
+      photoErr: { cash: true, shop: 'makro', rows: cashRows, total: '฿720.00', pay: PAY(1, true), photo: 'err', effect: 'บันทึกได้โดยไม่มีรูป — รูปไม่บังคับ' },
+      invalid: { cash: true, shop: 'makro', rows: [ cashRows[0], cashRows[1], L({ pick: true, fixed: false, sel: 'exp', meta: 'ค่าใช้จ่าย · วัตถุดิบสิ้นเปลือง (CD-22)', isExp: true, notExp: false, desc: 'น้ำแข็ง 2 ถุง', cost: '', costErr: 'ใส่ราคา', total: '—' }) ], total: '฿600.00', pay: PAY(1, true), photo: 'done', alert: { tone: 'danger', title: 'ยังบันทึกไม่ได้ — แก้ 1 จุด', body: 'บรรทัดค่าใช้จ่าย น้ำแข็ง 2 ถุง ยังไม่ใส่ราคา' }, effect: 'แก้ 1 จุดก่อน แล้วระบบจะคำนวณต้นทุนให้' }
+    };
+    const rc0 = screen === 'cash' ? (CASH[st] || CASH.filled) : (RCV[st] || RCV.default);
+    const isCash = screen === 'cash';
+    const RC = {
+      cash: isCash, rows: rc0.rows, total: rc0.total, pay: rc0.pay, shop: rc0.shop || '',
+      hasAlert: !!rc0.alert, alert: rc0.alert || { tone: 'info', title: '', body: '' },
+      showDue: rc0.pay[0].sel, method: METH(isCash ? 1 : 0), due: rc0.due || '', dueErr: rc0.dueErr || '',
+      photoEmpty: !rc0.photo, photoDone: rc0.photo === 'done', photoErr: rc0.photo === 'err',
+      effect: rc0.effect, pending: !!rc0.pending, save: rc0.pending ? 'กำลังบันทึก…' : isCash ? 'บันทึกซื้อหน้าร้าน' : 'บันทึกรับของ',
+      cols: desk ? 'minmax(0, 1.7fr) minmax(0, 1fr)' : 'minmax(0, 1fr)', headCols: desk ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
+      lCols: desk ? (isCash ? 'minmax(0, 1.3fr) minmax(0, 1fr) 130px 150px 100px' : 'minmax(0, 1fr) 80px 130px 160px 110px') : 'minmax(0, 1fr)',
+      h2: isCash ? 'รายละเอียด' : 'สั่ง', h3: isCash ? 'จำนวน' : 'ได้รับ', h4: isCash ? 'ราคารวม' : 'ราคา / หน่วยซื้อ',
+      sumNote: isCash ? 'ค่าใช้จ่าย ไม่เข้าสต็อก' : 'ส่วนที่ขาดไม่ตามต่อ (P3)',
+      note: isCash ? 'ซื้อหน้าร้านไม่ต้องมีใบสั่งซื้อ · ใบเสร็จนี้ลงต้นทุนและ P&L ทันที' : 'บันทึกแล้วแก้ไม่ได้ — ผิดให้ ยกเลิกใบรับ แล้วบันทึกใหม่ — ยกเลิกได้ถ้าไม่มีใบรับที่ใหม่กว่ารับของรายการเดียวกัน (R4, D2)'
+    };
+    const shopOpts = [ { value: 'makro', label: 'แม็คโคร สาขาลาดพร้าว' }, { value: 'market', label: 'ตลาดสี่มุมเมือง' }, { value: 'chang', label: 'ช้างทอง ดิสทริบิวชั่น' }, { value: 'new', label: '+ เพิ่มร้านใหม่' } ];
+    const cashOpts = [ { value: 'moo', label: 'หมูยอ · แพ็ค' }, { value: 'syrup', label: 'น้ำเชื่อม · ขวด' }, { value: 'jameson', label: 'Jameson · ขวด' }, { value: 'exp', label: 'ค่าใช้จ่าย (ไม่นับสต็อก)' } ];
+
+    // ---------- receipts ----------
+    const unpaidOnly = st === 'unpaid';
+    const RP0 = [
+      { date: '18 พ.ย.', src: 'PO-0012', who: 'เจริญผล ลิคเคอร์', total: '฿18,000.00', tone: 'warning', pay: 'ค้างจ่าย', paySub: 'ครบกำหนด 18 ธ.ค.', unpaid: true, fresh: st === 'received' },
+      { date: '16 พ.ย.', src: 'ซื้อหน้าร้าน', who: 'แม็คโคร สาขาลาดพร้าว', total: '฿720.00', tone: 'success', pay: 'จ่ายแล้ว', paySub: 'เงินสด · 16 พ.ย.', unpaid: false, fresh: st === 'cashSaved' },
+      { date: '4 พ.ย.', src: 'PO-0008', who: 'ช้างทอง ดิสทริบิวชั่น', total: '฿7,200.00', tone: 'danger', pay: 'เลยกำหนด 7 วัน', paySub: 'ครบกำหนด 11 พ.ย.', unpaid: true },
+      { date: '10 พ.ย.', src: 'PO-0010', who: 'เจริญผล ลิคเคอร์', total: '฿17,880.00', tone: 'success', pay: 'จ่ายแล้ว', paySub: 'โอน / PromptPay · 12 พ.ย.', unpaid: false }
+    ];
+    const RP = {
+      has: st !== 'empty', empty: st === 'empty',
+      cols: '90px 140px minmax(0, 1fr) 140px 200px 170px',
+      stats: [ { label: 'ค้างจ่าย', value: '฿25,200.00', delta: '2 ใบ', tone: 'neutral' }, { label: 'เลยกำหนด', value: '฿7,200.00', delta: 'ช้างทอง · 7 วัน', tone: 'down' }, { label: 'ซื้อเดือนนี้', value: '฿43,800.00', delta: 'ลง P&L (CD-22)', tone: 'neutral' } ],
+      filters: [ { label: 'ทั้งหมด', count: 4, sel: !unpaidOnly }, { label: 'ค้างจ่าย', count: 2, sel: unpaidOnly }, { label: 'เลยกำหนด', count: 1, sel: false }, { label: 'จ่ายแล้ว', count: 2, sel: false } ],
+      rows: (unpaidOnly ? RP0.filter((r) => r.unpaid) : RP0).map((r) => ({ ...r, bg: r.fresh ? 'background: var(--accent-soft);' : '' }))
+    };
+
+    // ---------- suppliers ----------
+    const SP = {
+      cols: 'minmax(0, 1fr) 210px 150px minmax(0, 1fr) 130px 40px',
+      rows: [
+        { name: 'เจริญผล ลิคเคอร์', contact: 'คุณเอ็ม', line: 'LINE @charoenphol-sales', terms: 'เครดิต 30 วัน', items: 'Jameson · Jim Beam · Bulleit Bourbon', owe: '฿18,000.00', oweColor: 'var(--text-body)', bg: st === 'drawer' ? 'background: var(--accent-soft);' : '' },
+        { name: 'ช้างทอง ดิสทริบิวชั่น', contact: 'คุณนก', line: 'LINE @changthong-keg', terms: 'เครดิต 7 วัน', items: 'ช้างดราฟต์', owe: '฿7,200.00 · เลยกำหนด', oweColor: 'var(--text-danger)', bg: '' },
+        { name: 'ตลาดสดหน้าซอย', contact: '—', line: 'ไม่มี LINE', terms: 'เงินสด', items: '— (ซื้อหน้าร้าน)', owe: '—', oweColor: 'var(--text-faint)', bg: '' }
+      ]
+    };
+
+    // ---------- page heads ----------
+    const PAGES = {
+      poEdit: { crumb: 'จัดซื้อ › ใบสั่งซื้อ › PO-0012', title: 'PO-0012 · เจริญผล ลิคเคอร์', hasBadge: true, badge: 'ร่าง', badgeTone: 'neutral' },
+      receive: { crumb: 'จัดซื้อ › ใบสั่งซื้อ › PO-0012 › รับของ', title: 'รับของ · PO-0012', hasBadge: true, badge: 'ส่งแล้ว 15 พ.ย.', badgeTone: 'accent' },
+      cash: { crumb: 'จัดซื้อ › รับของ / ใบเสร็จ › ซื้อหน้าร้าน', title: 'ซื้อหน้าร้าน', hasBadge: false, badge: '', badgeTone: 'neutral' }
+    };
+    const page = PAGES[screen] || PAGES.cash;
+
+    // ---------- toasts ----------
+    const TOASTS = {
+      reorder: { created: { tone: 'success', title: 'สร้างร่างใบสั่งซื้อ 2 ใบ', body: 'PO-0012 เจริญผล ลิคเคอร์ · PO-0013 ช้างทอง — ตรวจแล้วกด ส่ง', action: { label: 'ดูใบสั่งซื้อ' } } },
+      po: { sent: { tone: 'success', title: 'คัดลอกแล้ว · PO-0012 ส่งแล้ว', body: 'วางในแชท LINE ของคุณเอ็มได้เลย', action: { label: 'เลิกทำ' } } },
+      receipts: { received: { tone: 'success', title: 'รับของแล้ว · PO-0012 ปิด', body: 'Jim Beam +12 · Jameson +12 · ขาด Bulleit 1 ลัง · ค้างจ่าย ฿18,000.00 ครบกำหนด 18 ธ.ค.', action: NOACT }, cashSaved: { tone: 'success', title: 'บันทึกซื้อหน้าร้านแล้ว', body: '฿720.00 · จ่ายแล้ว เงินสด · น้ำแข็งลงค่าใช้จ่าย', action: NOACT } }
+    };
+    const toast = (TOASTS[screen] || {})[st];
+
+    // ---------- shell ----------
+    const subOf = { reorder: 'reorder', po: 'po', receipts: 'receipts', suppliers: 'suppliers' };
+    const railAll = [ { value: 'tables', label: 'โต๊ะ', icon: 'grid-2x2' }, { value: 'orders', label: 'ออเดอร์', icon: 'receipt-text' }, { value: 'menu', label: 'เมนู', icon: 'book-open' }, { value: 'stock', label: 'สต็อก', icon: 'package' }, { value: 'reports', label: 'รายงาน', icon: 'chart-column' }, { value: 'settings', label: 'ตั้งค่า', icon: 'settings' } ];
+    const sendSt = ['send', 'sendOa'].includes(st) && screen === 'poEdit';
+
+    return {
+      theme: p.theme ?? 'dark', w, h, desk, phone, cl: desk ? 88 : 0,
+      skin: desk ? '' : 'border-radius: 36px; border: 1px solid var(--line); box-shadow: var(--shadow-raised);',
+      a11y: 'CD-18 ' + screen + ' · ' + st,
+      who: screen === 'denied' ? 'ต้น' : 'Beam', clock: screen === 'cash' ? '16:40 น.' : '15:20 น.',
+      yes: true, no: false, zero: 0, none: [],
+      rg, tg, ht, badges: {}, railItems: railAll,
+      tabs: desk ? [ { value: 'items', label: 'รายการสต็อก' }, { value: 'count', label: 'นับสต็อก / ของหาย' }, { value: 'buy', label: 'จัดซื้อ' } ] : [ { value: 'items', label: 'รายการ' }, { value: 'count', label: 'นับ / ของหาย' }, { value: 'buy', label: 'จัดซื้อ' } ],
+      sub: subOf[screen] || 'reorder', segSize: desk ? 'md' : 'sm',
+      subOpts: desk ? [ { value: 'reorder', label: 'ต้องสั่ง (5)' }, { value: 'po', label: 'ใบสั่งซื้อ' }, { value: 'receipts', label: 'รับของ / ใบเสร็จ' }, { value: 'suppliers', label: 'ผู้ขาย' } ] : [ { value: 'reorder', label: 'ต้องสั่ง' }, { value: 'po', label: 'PO' }, { value: 'receipts', label: 'ใบเสร็จ' }, { value: 'suppliers', label: 'ผู้ขาย' } ],
+      showNav: ['reorder', 'po', 'receipts', 'suppliers'].includes(screen),
+      showPageHead: ['poEdit', 'receive', 'cash'].includes(screen), page,
+      navPad: desk ? '8px 24px 0' : '12px 16px 0', bodyPad: desk ? '12px 24px 20px' : '12px 16px', hPad: desk ? '12px 24px 12px 16px' : '10px 16px 10px 8px',
+      fPad: desk ? '12px 24px' : '12px 16px 20px', noteFlex: desk ? '1 1 auto' : '1 1 100%', btnFlex: desk ? '0 0 380px' : '1 1 100%',
+      isReorder: screen === 'reorder', isPoList: screen === 'po', isPoEdit: screen === 'poEdit', isReceive: screen === 'receive' || screen === 'cash', isReceipts: screen === 'receipts', isSuppliers: screen === 'suppliers', isDenied: screen === 'denied',
+      RO, skCols, PL, PE, SD, RC, cashOpts, shopOpts, RP, SP,
+      hasSend: sendSt, sendAlign: desk ? 'center' : 'flex-end', sendPad: desk ? '24px' : '0', sendW: desk ? '560px' : '100%', sendRadius: desk ? 'var(--r-card-lg)' : '20px 20px 0 0',
+      hasPaid: screen === 'receipts' && st === 'markPaid',
+      hasCancel: screen === 'receipts' && st === 'cancel',
+      hasCancelBlocked: screen === 'receipts' && st === 'cancelBlocked',
+      hasDrawer: screen === 'suppliers' && st === 'drawer',
+      hasToast: !!toast, toast: toast || { tone: 'info', title: '', body: '', action: NOACT },
+      toastPos: desk ? 'top: 72px; right: 16px; width: 400px;' : 'top: 68px; left: 12px; right: 12px;'
+    };
+  }
+}
+</script>
+</body>
+</html>

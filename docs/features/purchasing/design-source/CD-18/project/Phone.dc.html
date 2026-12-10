@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-18 มือถือ 390</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/1e78c1baad4ca80bc58e3d10a8ec7c71"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 1760px; height: 1020px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <div style="display: flex; align-items: baseline; gap: 16px">
+      <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center; white-space: nowrap">STATES · ไม่ใช่ลำดับ</span>
+      <h1 style="margin: 0; font: var(--text-heading); white-space: nowrap">CD-18/phone · 390</h1>
+    </div>
+    <span style="font: var(--text-small); color: var(--text-muted)">รับของที่หน้าร้านจากมือถือ · ซื้อหน้าร้านหลังกลับจากตลาด · แผ่นส่งข้อความเป็น bottom sheet · ตารางเรียงเป็นบรรทัดต่อช่อง</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">1 · ต้องสั่ง</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="reorder" state="loaded" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">2 · ส่งใบสั่งซื้อ — คัดลอก / แชร์</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="poEdit" state="send" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">3 · รับของ PO-0012</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="receive" state="shortfall" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; flex: 0 0 auto">
+      <div style="font: var(--text-label); color: var(--text-faint); max-width: 390px">4 · ซื้อหน้าร้าน</div>
+      <div style="width: 390px; height: 844px; "><dc-import name="Screen" theme="{{theme}}" device="phone" screen="cash" state="filled" ring="" w="{{n390}}" h="{{n844}}" hint-size="390px,844px"></dc-import></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1760,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark', n390: 390, n844: 844 };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-23 ภาพรวม</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/78112bca6f16d59b5ac5b20f39feb3d5"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 1760px; height: 940px; box-sizing: border-box; padding: 56px 64px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 32px"><div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 40px"><div style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; align-items: center; gap: 12px"><span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--text-body); color: var(--bg-app)">OVERVIEW</span><span style="font: var(--text-label); color: var(--text-faint)">CD-23 · rev 3 · หน้าเว็บ (390 / 1280) + POS ประตู (1280 / 1024 / 390) + หลังร้าน · DR-040 Turnstile · DR-041</span></div><h1 style="margin: 0; font: var(--fw-bold) 56px/1.15 var(--font-ui)">ขายตั๋ว + ตรวจตั๋วที่ประตู</h1><div style="font: var(--fw-semibold) 24px/1.4 var(--font-ui); color: var(--text-muted); max-width: 1180px">ลูกค้าซื้อจากมือถือ: ชื่อ เบอร์ จำนวน → ถือที่ 15 นาที → QR → สลิป → ตั๋ว QR + รหัส 6 ตัว · ประตูพิมพ์รหัสบน POS · เจ้าของเห็นขาย vs เข้างาน</div></div><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 0 0 auto"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="new" size="md">รอ Field ตรวจ · in-review</x-import><span style="font: var(--text-small); color: var(--text-faint)">ui.md: docs/features/ticketing/ui.md</span><span style="font: var(--text-small); color: var(--text-faint)">handoff: docs/design/CD-23-handoff.md</span></div></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ปัญหาที่แก้</div><div style="font: var(--text-subhead)">ขายตั๋วผ่านแชท ตรวจด้วยรายชื่อกระดาษ</div><div style="font: var(--text-body-md); color: var(--text-muted)">โอนแล้วส่งสลิปทางแชท · จดชื่อในกระดาษ · ประตูช้า ตั๋วซ้ำตรวจไม่ได้</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ผู้ใช้</div><div style="font: var(--text-subhead)">ลูกค้า (มือถือ) · พนักงานประตู (ticket:check_in) · เจ้าของ (event:manage)</div><div style="font: var(--text-body-md); color: var(--text-muted)">ลูกค้าไม่ต้องลงแอป · ประตูสแกน QR ด้วยแอปพนักงาน (อื่นๆ › ตรวจตั๋ว) · POS เป็นทางสำรอง</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ผลลัพธ์</div><div style="font: var(--text-subhead)">ใช้ครั้งเดียว ขายไม่เกินที่นั่ง</div><div style="font: var(--text-body-md); color: var(--text-muted)">ที่นั่ง = ตั๋วที่จ่ายแล้ว + การถือที่ที่ยังไม่หมดเวลา · สลิปช้าออกตั๋วได้ถ้ายังมีที่ · ไม่มีคิวรอ</div></div></x-import></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">กันบอท 5 ชั้น</div><div style="font: var(--text-subhead)">Turnstile · rate limit · cap · หมดเวลา · สลิป</div><div style="font: var(--text-body-md); color: var(--text-muted)">สูงสุด 6 ใบต่อครั้ง · 10 ใบต่อเบอร์ต่องาน (ตั้งต่ออีเวนต์)</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">ข้อมูลส่วนบุคคล</div><div style="font: var(--text-subhead)">ลบเบอร์ 30 วันหลังงาน</div><div style="font: var(--text-body-md); color: var(--text-muted)">ยินยอมก่อนถือที่ · รายงานแสดงเบอร์แค่ 4 ตัวท้าย</div></div></x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px"><div style="display: flex; flex-direction: column; gap: 10px"><div style="font: var(--text-label); color: var(--text-faint)">สถานะ</div><div style="font: var(--text-subhead)">rev 3 · Field review รอบ 2 (10 ธ.ค. 18:59)</div><div style="font: var(--text-body-md); color: var(--text-muted)">rev 2: F1–F7 · rev 3: เหลือ n ใบ ชัดเจน · ป้ายประตู 390 · ไม่มีสิทธิ์ในแอป + D2 · ปุ่มย้อนกลับในแอป · รายงาน โหลด / error</div></div></x-import></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1760,"height":940}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark' };
+  }
+}
+</script>
+</body>
+</html>
