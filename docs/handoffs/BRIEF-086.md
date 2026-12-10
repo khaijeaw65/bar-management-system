@@ -4,9 +4,10 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `fix/BRIEF-086-ci-lint-build-order` (worktree `.worktrees/BRIEF-086`) |
-| **Status** | BLOCKED — only on AC 3 (`ci` green on S), which cannot be green until BRIEF-085 (PR #150) merges and fixes `main`'s `enums.test.ts` red. Everything else is done and green. |
+| **Status** | Implemented — awaiting re-audit (A3 + merge diff). First audit (S `bc0844b`) was BLOCKED only on AC 3; BRIEF-085 has since merged and `main` is merged in (see *Merge of main*). |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
 
 ## Gates
 From clean caches, per §5 (Rev 3): `rm -rf app/packages/contracts/dist app/mobile/.expo/cache/eslint` then the command below. `--no-verify` was not used.
@@ -82,3 +83,10 @@ app/packages/contracts/dist/index.js
 - **Files outside the code map:** none (`turbo.json`, DEFECT-016 status rows at the seed, this handoff).
 - **Out-of-scope defects found:** none new. The local `main` checkout has a stale mobile `node_modules` (brief §2 Out); `pnpm install` fixes it.
 - **Living docs updated / env keys / migrations to run:** none.
+
+### Merge of main — new S (audit option (a))
+- PR #150 (BRIEF-085) merged to `main` as `9d11837`, 2026-12-11. It fixes `enums.test.ts` (BRIEF-085 P-17).
+- `git fetch && git merge origin/main` → merge commit `baa67af`, no conflicts. `main` touches no BRIEF-086 file (`turbo.json`, DEFECT-016, brief, handoff).
+- Gates re-run from clean caches (§5 command): exit 0, **13 / 13 tasks green**. Tests: contracts 167 · backend 321 · frontend 371 · mobile 48. 0 `import/no-unresolved`. Command 1 still prints `["@bar/contracts#build"]`.
+- AC 3: the CI run on the new S is linked in the *Work commit* line above.
+- Re-audit scope (per the audit's option (a)): A3 and the merge diff only.
