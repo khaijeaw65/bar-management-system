@@ -77,6 +77,8 @@ Inventory tables were never migrated (As-is), so P1 defines them clean — no da
 - **P1 schema** (one migration with the stock-items brief; every mutable table gets `trg_<table>_updated_at`, DR-023):
   - `inventory_item`: `id`, `name` (unique among active), `category inv_category`, `unit` (base unit: `ml` · `piece` · `portion`), `container_name VARCHAR(50) NULL`, `container_size NUMERIC(12,3) NULL` (base units; NULL = no container), `quantity_on_hand NUMERIC(12,3) NOT NULL DEFAULT 0` (base units, may go negative), `low_stock_threshold NUMERIC(12,3) NULL` (base units), `auto_86_enabled BOOLEAN NOT NULL`, `default_supplier_id UUID NULL` (FK added by the purchasing brief), `purchase_unit VARCHAR(50) NULL`, `units_per_purchase NUMERIC(12,3) NULL`, `average_cost NUMERIC(12,4) NULL` (per base unit), `is_active BOOLEAN NOT NULL DEFAULT TRUE`, audit columns. Dropped from the schema file: `unit_type`, `cost_per_unit`. **No yield column** — yield is derived from `container_size` (C6).
   - `menu_variant_ingredient`: as in the schema file + `UNIQUE (menu_item_variant_id, inventory_item_id)`.
+  - `restock_request`: created in the same migration (table + trigger only; logic ships with shift-cash-close) — Field, in session, 2026-12-11 (BRIEF-085 Q4).
+  - **Opening row (C5):** written only when opening stock > 0, with a required cost per base unit (→ `average_cost`, `unit_cost_snapshot`) — Field, in session, 2026-12-11 (BRIEF-085 Q2). No hard delete (NEST-50): archive is the only removal — Field, in session, 2026-12-11.
   - `inv_tx_type` = `'opening','purchase','usage','cancel','waste','adjustment','count','loss'` (`'void'` replaced by `cancel` / `waste`, L1; `'opening'` added, C5). `inventory_transaction` + `reason VARCHAR(50) NULL`, `unit_cost_snapshot NUMERIC(12,4) NULL`; append-only.
   - `container_open (id, inventory_item_id, opened_by, opened_at, client_key UUID UNIQUE, container_size_snapshot, used_since_previous, missing, missing_pct, over_threshold BOOLEAN, sold_beyond BOOLEAN, undone_at NULL)` — `client_key` = idempotency for double taps (C7). *used* = sold + comp + void after served (L1).
   - `loss_explanation (id, container_open_id, qty, reason, note NULL, created_by, created_at)` — "ตัดออกมีเหตุผล": moves part of a container's missing to explained, stock unchanged (C4).
@@ -84,7 +86,7 @@ Inventory tables were never migrated (As-is), so P1 defines them clean — no da
   - `stock_count (id, status 'draft'|'submitted'|'confirmed', counted_by, submitted_at NULL, confirmed_by NULL, confirmed_at NULL)` + partial unique index: one `draft` per venue · `stock_count_line (count_id, inventory_item_id, counted_qty NULL, system_qty NULL)` — `system_qty` frozen at submit.
   - `venue` + `loss_threshold_pct NUMERIC(5,2) NOT NULL DEFAULT 10` (requirements Q1 recommendation).
 - **P2 endpoints** — prefix `/inventory` (C2); permission `inventory:manage` unless noted:
-  - Items: `GET /inventory/items?category&status&q` · `POST /inventory/items` (+ one `opening` transaction; client key) · `PATCH /inventory/items/:id` · `POST /inventory/items/:id/archive` · `DELETE /inventory/items/:id` (only with no history, CD-16 R4)
+  - Items: `GET /inventory/items?category&status&q` · `POST /inventory/items` (+ one `opening` transaction; client key) · `PATCH /inventory/items/:id` · `POST /inventory/items/:id/archive` (`DELETE` dropped — NEST-50, Field, in session, 2026-12-11)
   - Recipe: `PUT /menu/variants/:id/ingredients` `{ lines: [{ inventoryItemId, quantity }] }` (`menu:write`)
   - Open: `POST /inventory/items/:id/open` `{ clientKey }` → `{ previous: { used, size, missing, pct, overThreshold, soldBeyond } }` (`inventory:open_container`) · `DELETE /inventory/opens/:id` (same opener, ≤ 5 s)
   - Loss: `GET /inventory/loss?from&to&flagged` · `GET /inventory/items/:id/loss?from&to` · `POST /inventory/opens/:id/explanations` `{ qty, reason, note? }` (C3)
@@ -92,14 +94,14 @@ Inventory tables were never migrated (As-is), so P1 defines them clean — no da
   - Override: `POST /inventory/overrides` `{ menuItemId, claimedQty? }` (`menu:toggle_availability` — one row per tracked ingredient at ≤ 0) · `GET /inventory/overrides?status` · `POST /inventory/overrides/:id/check` `{ note? }` (C3)
   - Count: `PUT /inventory/counts/current` (draft) · `POST /inventory/counts/current/submit` → variance · `POST /inventory/counts/:id/confirm` (idempotent per id) (C3)
   - History: `GET /inventory/transactions?itemId&type&cursor` (C3)
-  - Errors: `INVENTORY_ITEM_NAME_TAKEN 409` · `INVENTORY_ITEM_ARCHIVED 409` · `INVENTORY_UNIT_IN_USE 409` · `INVENTORY_ITEM_HAS_HISTORY 409` · `UNDO_WINDOW_EXPIRED 409` · `VALIDATION_ERROR 400` (reason / note required, explanation > missing, qty ≤ 0) · existing `ITEM_UNAVAILABLE` with reason `out_of_stock`
+  - Errors: `INVENTORY_ITEM_NAME_TAKEN 409` · `INVENTORY_ITEM_ARCHIVED 409` · `INVENTORY_UNIT_IN_USE 409` · `UNDO_WINDOW_EXPIRED 409` · `VALIDATION_ERROR 400` (reason / note required, explanation > missing, qty ≤ 0) · existing `ITEM_UNAVAILABLE` with reason `out_of_stock`
 - **P3 availability + events:**
   - **Stock-driven 86 is derived, not stored:** a variant is `out_of_stock` when a tracked ingredient (category A/B, `auto_86_enabled`, `is_active`) has `quantity_on_hand ≤ 0` and no override with `cleared_at IS NULL`. An item is unavailable when every variant is. Manual 86 stays `menu_item.is_available` — so restoring never touches a manual 86 and happens on any path that lifts stock above 0 (L4 by construction).
   - `UnavailableReasonSchema` + `'out_of_stock'` (`@bar/contracts`); manual `sold_out` wins when both apply.
   - Order placement re-checks derived availability inside `OrderService.insert()` → `ITEM_UNAVAILABLE` (`out_of_stock`); waiting orders are never touched (I-1).
   - **Override resolution (L2):** at the next container open of that item → `met` when that container's missing % ≤ the venue threshold, else `unmet` with `unmet_qty = min(claimed_qty, missing)`; at the next count → `unmet_qty = max(0, system_qty + claimed_qty − counted_qty)` capped at `claimed_qty` (0 → `met`). `unmet_qty` adds to หายรวม in the loss report.
   - After commit: `menu.availability_changed` with `reason: 'out_of_stock'` when the derived state flips · `stock.low` to the staff room when an item crosses its threshold.
-- **P4 permissions** (migration seeds the codes + group grants): `inventory:manage` (Owner, Manager) · `inventory:open_container` (Staff, Manager — C1) · override reuses `menu:toggle_availability` · recipes reuse `menu:write`.
+- **P4 permissions** (migration seeds the codes + group grants): `inventory:manage` (Owner, Manager) · `inventory:open_container` (Owner, Staff, Manager — C1; Owner added Field, in session, 2026-12-11, BRIEF-085 Q3) · override reuses `menu:toggle_availability` · recipes reuse `menu:write`.
 
 ## Code map
 
@@ -115,7 +117,8 @@ app/frontend/src/app/pos/stock/
 
 | File | Owns |
 |---|---|
-| `modules/inventory/application/stock-item.service.ts` | CRUD, archive, average cost read |
+| `modules/inventory/application/stock-item.service.ts` | create, edit, archive, list, average cost read (port `domain/ports/stock-item.repository.port.ts`, NEST-02) |
+| `modules/inventory/infrastructure/persistence/menu-variant-ingredient.entity.ts` | recipe table owned by inventory — **NEST-94 exception**, Field, in session, 2026-12-11 (BRIEF-085 P-14) |
 | `modules/inventory/application/stock-deduction.service.ts` | recipe × qty → transactions; called inside `OrderService.insert()` |
 | `modules/inventory/application/stock-availability.service.ts` | derived `out_of_stock` per variant (exported port used by menu read + order placement), override create / clear, after-commit events |
 | `modules/inventory/application/container-open.service.ts` | open (client key), undo, loss math (L1), explanations, override resolution (L2) |
@@ -164,6 +167,24 @@ Log `stock.deducted` (orderId, itemIds, deltas), `stock.override` (itemId, staff
 | C6 | P1 stores `yield_per_container`; CD-16 §9 says yield is derived, never typed | drop the column; derive from `container_size` | **Decided:** column dropped — Field, in session, 2026-11-22 |
 | C7 | `container_open` idempotency (two taps within seconds) — CD-17 leaves it to the brief | client key per tap on `POST …/open` (P2) | **Decided:** `client_key` in P1/P2 — Field, in session, 2026-11-22 |
 | Q1 | CD-16 overview says "deducts on every **sent** order"; DR-031 locks deduction on order **placed** | follow DR-031 (placed); fix the CD-16 wording at the next canvas revision | **Decided:** follow DR-031 (deduct on order placed); fix the CD-16 wording at its next revision — Field, in session, 2026-11-22 |
+
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag; ① carries the shared spec to `main`, later slices depend on it. Ports for purchasing (`stock-receive`), shift close (`restock-request`) and P&L (`stock-cost.query`) ship with those features' first briefs, not here.
+
+| # | Slice | Surface | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|---|
+| ① | **BRIEF-085** — Stock items: P1 migration (all stock tables, enums, triggers, `venue.loss_threshold_pct`), P4 permission seed, items CRUD + archive / delete + opening transaction, `contracts/stock.ts` items DTOs | backend + contracts | migration (new tables; one column on the single `venue` row) | R1, R9 · Flow 1 · P1 all bullets · P2 *Items* · P4 · Errors `INVENTORY_ITEM_*` | — |
+| ② | Recipe + deduction: `PUT /menu/variants/:id/ingredients`, deduct on order placed inside `OrderService.insert()`, cancel-before-made returns, void-after-served = waste | backend | concurrency/tx (I-2) | R2, R3 · Flow 2–3 · P2 *Recipe* · Flow diagram + transaction boundary · Rules · I-2 · ui S2 | ① |
+| ③ | Availability: derived `out_of_stock`, re-check at order placement, `UnavailableReason 'out_of_stock'`, override create / clear, `stock.low` + `menu.availability_changed` after commit | backend + contracts | concurrency/tx (I-1) | R4, R5 · Flow 4–5 · P3 (first 4 bullets) · P2 *Override* create · I-1 | ② |
+| ④ | Container open + loss: open (client key) / undo ≤ 5 s, loss math (L1), explanations, override resolution at open (L2), adjustments, transaction history | backend | none (idempotency via `client_key`) | R5 (resolution), R6, R8 adjust · Flow 6–7 · P2 *Open, Loss, Adjust, History, Override check* · P3 *Override resolution* | ③ |
+| ⑤ | Stock count: draft / submit / confirm, variance, override resolution at count | backend | none | R8 · Flow 7 · P2 *Count* · P3 *Override resolution* (count) | ④ |
+| ⑥ | Web CD-16: stock list + editor + menu recipe section | web | none (UI `screens`) | ui CD-16 boards + action table · S1 S2 S3 · G1 | ①② |
+| ⑦ | Web CD-17 (bar): open on POS + undo, adjust | web | none (UI `screens`) | ui CD-17 `open · POS`, `adjust` · G3 | ④ |
+| ⑧ | Web CD-17 (owner): loss list / detail / explanations, override list, count, history | web | none (UI `screens`) | ui CD-17 `loss`, `detail`, `override`, `count`, `history`, `phone · 390` · S4 | ④⑤ |
+| ⑨ | "ยังมีของ" + out-of-stock state on POS order entry / guest QR | web | none | ui G2 (not drawn — needs a design decision first) | ③ |
+
+Open for Field before the UI slices are Ready: ui.md S1–S4, G1–G4.
 
 ## Not applicable
 
