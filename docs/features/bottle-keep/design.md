@@ -90,7 +90,7 @@ Log `bottle_keep.created/served/finished` (id). Guest phone never logged.
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema change incl. dropping quantity columns | drop them (no level tracking) | **Decided:** drop them — Field, in session, 2026-12-10 (DR-041); rest of P1 still to approve with the brief |
+| P1 | Schema change incl. dropping quantity columns | drop them (no level tracking) | **Decided:** drop them — Field, in session, 2026-12-10 (DR-041); rest of P1 (`order_item_id`, `order_item.bottle_keep_id`, `guest_phone` NULL — personal data, `finished_reason` free text) **approved — Field, in session, 2026-12-11** |
 | P2 | Endpoints + permissions | approve | bottle-keep brief |
 | P3 | `canKeep` on checkout lines | approve | bottle-keep brief |
 

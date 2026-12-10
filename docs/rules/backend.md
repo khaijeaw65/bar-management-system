@@ -244,6 +244,7 @@ All mutable domain entities extend `BaseEntity` (NEST-56):
 - `createdBy` / `updatedBy` — UUID nullable, auto-set by `AuditSubscriber` (never set manually)
 - `createdAt` / `updatedAt` — timestamptz
 - `audit_log` and append/ephemeral tables (`notification`, `staff_push_token`, `guest_session`) do NOT extend `BaseEntity`
+- `ml_*` tables (written by the Python ML job; staff only mark an alert seen via `seen_by` / `seen_at`) do NOT extend `BaseEntity` — DR-045. Their migrations are still TypeORM migrations in the backend; the ML job never runs DDL
 - Soft-delete entities add their OWN `deletedAt` + `deletedBy` (not in `BaseEntity`)
 
 ```typescript

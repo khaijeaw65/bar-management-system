@@ -61,22 +61,98 @@ sequenceDiagram
     end
     EB->>ML: daily after 06:00
     ML->>DB: read orders, stock, shifts, events (read-only role)
-    Note over ML,DB: one transaction
+    Note over ML,DB: run row committed first, then one transaction per model
     ML->>DB: insert ml_model_run (running → succeeded) + ml_forecast / ml_anomaly rows
     O->>API: GET /insights/reorder · /insights/alerts · /insights/health
     API->>DB: latest succeeded run
     API-->>O: Thai template text + numbers + run date
 ```
 
-Transaction boundary: one job = one transaction; failure → `ml_model_run.status = failed`, API keeps serving the previous run.
+Transaction boundary: insert + commit `ml_model_run` (running) first; one transaction per model for its result rows + status `succeeded`; on failure the model tx rolls back and a separate tx marks the run `failed` with `error`. A model already succeeded for `run_date` is skipped; stale `running` rows are marked `failed` at job start. Other models are unaffected; the API keeps serving each model's previous succeeded run.
 
 ## Contracts (approved — P1–P4, Field, in session, 2026-12-10)
 
-- **P1 schema:** drop `ai_insight`, `ai_insight_kind` ·
-  - `ml_model_run (id, model 'forecast'|'anomaly'|'recommendation', version, status 'running'|'succeeded'|'failed', served 'model'|'baseline', started_at, finished_at, period_start, period_end, metrics JSONB, baseline_metrics JSONB, error)`
-  - `ml_forecast (run_id, inventory_item_id, for_date, qty, lower, upper, source 'model'|'baseline')` · `ml_busy_level (run_id, for_date, level 1–5)`
-  - `ml_anomaly (run_id, kind, shift_id NULL, staff_ids UUID[] NULL, facts JSONB, score, status 'new'|'seen', seen_by NULL, seen_at NULL)` — `kind` = the seven R2 kinds; `score` never leaves the API
-  - `ml_item_pair (run_id, item_a_id, item_b_id, support, confidence, lift)` — menu items
+- **P1 schema (final — Field, in session, 2026-12-11; subagent recheck fixes applied; DR-045):** drop `ai_insight`, `ai_insight_kind`. `ml_*` are job-written, not audited entities (DR-045); migrations owned by backend TypeORM, the Python job never runs DDL.
+
+```sql
+CREATE TABLE ml_model_run (
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  model            VARCHAR(20) NOT NULL CHECK (model IN ('forecast','anomaly','recommendation')),
+  run_date         DATE NOT NULL,                       -- business date the run is for
+  version          VARCHAR(50) NOT NULL,
+  status           VARCHAR(10) NOT NULL DEFAULT 'running' CHECK (status IN ('running','succeeded','failed')),
+  served           VARCHAR(10) CHECK (served IN ('model','baseline')),   -- NULL until succeeded (R12)
+  started_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  finished_at      TIMESTAMPTZ,
+  period_start     DATE,
+  period_end       DATE,
+  metrics          JSONB,
+  baseline_metrics JSONB,
+  error            TEXT,
+  CONSTRAINT ml_run_succeeded_chk CHECK (status <> 'succeeded' OR (served IS NOT NULL AND finished_at IS NOT NULL)),
+  CONSTRAINT ml_run_failed_chk    CHECK (status <> 'failed' OR error IS NOT NULL)
+);
+CREATE UNIQUE INDEX uq_ml_run_succeeded ON ml_model_run(model, run_date) WHERE status = 'succeeded';
+
+CREATE TABLE ml_forecast (
+  run_id            UUID NOT NULL REFERENCES ml_model_run(id),
+  inventory_item_id UUID NOT NULL REFERENCES inventory_item(id),
+  for_date          DATE NOT NULL,
+  qty               NUMERIC(12,3) NOT NULL,
+  lower             NUMERIC(12,3),
+  upper             NUMERIC(12,3),
+  PRIMARY KEY (run_id, inventory_item_id, for_date)
+);
+
+CREATE TABLE ml_busy_level (
+  run_id    UUID NOT NULL REFERENCES ml_model_run(id),
+  for_date  DATE NOT NULL,
+  level     SMALLINT NOT NULL CHECK (level BETWEEN 1 AND 5),
+  PRIMARY KEY (run_id, for_date)
+);
+
+CREATE TABLE ml_anomaly (
+  id            UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  first_run_id  UUID NOT NULL REFERENCES ml_model_run(id),
+  kind          VARCHAR(40) NOT NULL,
+  source_type   VARCHAR(30) NOT NULL,
+  source_id     UUID NOT NULL,                          -- polymorphic, no FK
+  business_date DATE NOT NULL,
+  facts         JSONB NOT NULL,                         -- numbers only, no staff names; frozen at first detection
+  score         NUMERIC(8,4),                           -- internal; never mapped to an API response
+  status        VARCHAR(10) NOT NULL DEFAULT 'new' CHECK (status IN ('new','seen')),
+  seen_by       UUID REFERENCES staff_user(id),
+  seen_at       TIMESTAMPTZ,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT ml_anomaly_kind_source_chk CHECK ((kind, source_type) IN (
+    ('void_comp_spike','shift'), ('manual_payment_share','shift'), ('unticked_manual_transfer','shift'),
+    ('void_after_payment_attempt','order_item'), ('container_loss','container_open'),
+    ('unmet_override','stock_override'), ('ticket_no_show','event'))),
+  CONSTRAINT ml_anomaly_seen_chk CHECK ((status = 'seen') = (seen_at IS NOT NULL AND seen_by IS NOT NULL)),
+  CONSTRAINT uq_ml_anomaly_source UNIQUE (kind, source_type, source_id)   -- job: INSERT … ON CONFLICT DO NOTHING
+);
+CREATE INDEX idx_ml_anomaly_open   ON ml_anomaly(business_date DESC) WHERE status = 'new';
+CREATE INDEX idx_ml_anomaly_status ON ml_anomaly(status, business_date DESC);
+
+CREATE TABLE ml_anomaly_staff (                         -- staff named in an alert as fact (R15); no index on staff_user_id (I-1)
+  anomaly_id    UUID NOT NULL REFERENCES ml_anomaly(id) ON DELETE CASCADE,
+  staff_user_id UUID NOT NULL REFERENCES staff_user(id),
+  role          VARCHAR(10) NOT NULL CHECK (role IN ('actor','approver')),
+  PRIMARY KEY (anomaly_id, staff_user_id, role)
+);
+
+CREATE TABLE ml_item_pair (                             -- directional: guests who order A also order B
+  run_id      UUID NOT NULL REFERENCES ml_model_run(id),
+  item_a_id   UUID NOT NULL REFERENCES menu_item(id),
+  item_b_id   UUID NOT NULL REFERENCES menu_item(id),
+  support     NUMERIC(6,5) NOT NULL CHECK (support BETWEEN 0 AND 1),
+  confidence  NUMERIC(6,5) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+  lift        NUMERIC(10,4) NOT NULL CHECK (lift >= 0),
+  PRIMARY KEY (run_id, item_a_id, item_b_id),
+  CHECK (item_a_id <> item_b_id)
+);
+```
+  - Remove `idx_ml_run_model`, `idx_ml_anomaly_run` from the INDEXES section (latest succeeded run is served by `uq_ml_run_succeeded`).
   - per-guest suggestions: `guest_recommendation` — columns owned by `guest-intelligence/design.md`, written by the same job **after** GI P1 is approved (not in slice ④ — review #9)
 - **P2 endpoints** (owner — `insights:read`): `GET /insights/sales-summary?period=day|week|month&date=` · `GET /insights/reorder` · `GET /insights/alerts?status=` + `POST /insights/alerts/:id/seen` · `GET /insights/pairs` · `GET /insights/health` · `GET /insights/busy?week=` (also `staff:schedule`, for the roster row) · `GET /insights/alerts/count` (rail badge). Every response carries `runDate` and `served`.
 - **P3 repo:** `app/ml/` Python 3.12 (`pandas`, `scikit-learn`, `lightgbm`, `psycopg`) + `ruff` + `pytest` in CI — versions pinned in the first ML brief; the CI job is a protected-file change unlocked by that brief.
@@ -115,7 +191,8 @@ Packages: Python stack per DR-032 (versions pinned in the first ML brief).
 
 - `ml` writes only `ml_*` tables (DB role). NestJS never trains or predicts.
 - Alerts show facts + "ควรตรวจสอบ"; may name staff in that event; no ranking or score per staff anywhere; `score` never in a response.
-- A model worse than its baseline in the latest run is not served (`served = 'baseline'`).
+- A model worse than its baseline in the latest run is not served (`served = 'baseline'`). Baseline output for pairs = top co-occurrence pairs in the same table.
+- `score` is not mapped in the TypeORM entity (`select: false`); alerts sort by `business_date`, never by score; staff names come from `ml_anomaly_staff`, never from `facts`; a test asserts no response carries `score` and no endpoint aggregates by staff (I-1).
 - No recommendation on the guest QR menu (K1 pending).
 
 **Invariant enforcement**

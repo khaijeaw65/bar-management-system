@@ -1,9 +1,11 @@
 -- ============================================================
 -- Bar Management System — Initial Schema
--- Generated: 2026-09-13  |  Updated: 2026-12-10  |  18 domains, 77 tables
+-- Generated: 2026-09-13  |  Updated: 2026-12-11  |  18 domains, 79 tables
 -- 2026-12-10: re-scope modules folded in from the approved feature designs (DR-031 / DR-032 / DR-033,
 --   rev 2 specs 2026-12-09, DR-039, DR-041). Tables or columns marked "PROPOSED" come from a design.md
 --   whose P1 is not approved yet — the brief that builds them must get Field's OK on the exact columns first.
+-- 2026-12-11: all PROPOSED rows closed for the thesis ER / data dictionary — compliance-lock (DR-044),
+--   bottle-keep P1, ml-insight P1 (DR-045), guest-intelligence P1 (Field, in session). No PROPOSED rows remain.
 --   String-literal statuses on new tables use VARCHAR + CHECK (no new enum types).
 -- ============================================================
 -- updated_at is owned by the database (DR-023): the trigger block above the seed data stamps every UPDATE.
@@ -51,9 +53,9 @@ CREATE TABLE venue (
   loss_threshold_pct       NUMERIC(5,2) NOT NULL DEFAULT 10, -- stock P1: container loss above this % is flagged
   booking_show_before_min  INT NOT NULL DEFAULT 60,          -- events P1: POS shows a booking X min before
   deposit_per_head         NUMERIC(12,2),                    -- events P1 · DR-039: default deposit per guest; NULL = none
-  alcohol_sale_start       TIME DEFAULT '11:00',             -- PROPOSED (compliance-lock P1, after K1)
-  alcohol_sale_end         TIME DEFAULT '24:00',             -- PROPOSED (compliance-lock P1, after K1)
-  guest_intelligence_enabled BOOLEAN NOT NULL DEFAULT FALSE, -- PROPOSED (guest-intelligence P1) — venue opt-in
+  alcohol_sale_start       TIME DEFAULT '11:00',             -- compliance-lock (DR-044): reminder + guest-QR hide outside these hours
+  alcohol_sale_end         TIME DEFAULT '24:00',             -- compliance-lock (DR-044)
+  guest_intelligence_enabled BOOLEAN NOT NULL DEFAULT FALSE, -- guest-intelligence P1: venue opt-in (layer 1 of 2)
   created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by               UUID,   -- FK added after staff_user
@@ -249,7 +251,6 @@ CREATE TABLE menu_category (
   name        VARCHAR(200) NOT NULL,
   sort_order  SMALLINT NOT NULL DEFAULT 0,
   is_active   BOOLEAN NOT NULL DEFAULT TRUE,
-  no_sale_day_only BOOLEAN NOT NULL DEFAULT FALSE,   -- PROPOSED (compliance-lock P1): "เมนูวันงดขาย", shown on no-sale days only
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by  UUID REFERENCES staff_user(id),
@@ -267,7 +268,7 @@ CREATE TABLE menu_item (
   kitchen_tag  kitchen_station,          -- NULL only for item_type = 'charge' (DR-012)
   is_available BOOLEAN NOT NULL DEFAULT TRUE,
   is_promo     BOOLEAN NOT NULL DEFAULT FALSE,   -- promo analytics split (DR-010)
-  is_alcohol   BOOLEAN NOT NULL DEFAULT FALSE,   -- PROPOSED (compliance-lock P1, K4): locked outside sale hours / on no-sale days
+  is_alcohol   BOOLEAN NOT NULL DEFAULT FALSE,   -- compliance-lock (DR-044): tagged on POS, hidden on guest QR outside hours / on ban days
   sort_order   SMALLINT NOT NULL DEFAULT 0,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -324,7 +325,7 @@ CREATE TABLE modifier_option (
   name         VARCHAR(200) NOT NULL,
   price_delta  NUMERIC(10,2) NOT NULL DEFAULT 0,
   is_available BOOLEAN NOT NULL DEFAULT TRUE,
-  is_alcohol   BOOLEAN NOT NULL DEFAULT FALSE,   -- PROPOSED (compliance-lock P1, K4): e.g. "+ shot"
+  is_alcohol   BOOLEAN NOT NULL DEFAULT FALSE,   -- compliance-lock (DR-044): e.g. "+ shot"
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -600,7 +601,7 @@ CREATE TABLE order_item (
   cancel_note           TEXT,
   cancel_kind           item_adjustment,        -- DR-016 A: NULL = active · void = off the bill · comp = served at ฿0 (cancelled_* then describe the comp)
   approved_by           UUID REFERENCES staff_user(id),  -- PIN approver; NULL with cancelled_by set = self-approved (flagged); cancelled_by NULL = system (sold-out)
-  bottle_keep_id        UUID,                   -- PROPOSED (bottle-keep P1): poured from a kept bottle → ฿0, no stock deduction. FK added after bottle_keep
+  bottle_keep_id        UUID,                   -- bottle-keep P1: poured from a kept bottle → ฿0, no stock deduction. FK added after bottle_keep
   created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by            UUID REFERENCES staff_user(id),
@@ -686,22 +687,22 @@ CREATE TABLE used_slip (
 );
 
 -- ============================================================
--- 9. BOTTLE KEEP (features/bottle-keep — level columns dropped by DR-041; rest of P1 PROPOSED)
+-- 9. BOTTLE KEEP (features/bottle-keep — level columns dropped by DR-041; P1 approved 2026-12-11)
 -- ============================================================
 
 CREATE TABLE bottle_keep (
   id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   customer_id         UUID REFERENCES customer(id),          -- optional: most regulars are not LINE-linked
   guest_label         VARCHAR(100),   -- name on the post-it, e.g. 'พี่เอก' (DR-014)
-  guest_phone         VARCHAR(20),    -- PROPOSED (bottle-keep P1)
-  order_item_id       UUID REFERENCES order_item(id),        -- PROPOSED (bottle-keep P1): the bill line that sold the bottle
+  guest_phone         VARCHAR(20),    -- personal data (PDPA); optional contact for guests not linked to LINE
+  order_item_id       UUID REFERENCES order_item(id),        -- the bill line that sold the bottle
   inventory_item_id   UUID NOT NULL REFERENCES inventory_item(id),
   remaining_note      TEXT,           -- free text, e.g. 'ครึ่งขวด' — no level tracking (DR-014, DR-041)
   opened_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   last_used_at        TIMESTAMPTZ,
   location_note       TEXT,
   status              bottle_keep_status NOT NULL DEFAULT 'active',
-  finished_reason     VARCHAR(100),   -- PROPOSED (bottle-keep P1)
+  finished_reason     VARCHAR(100),   -- free text, set by owner / manager when marked finished
   created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by          UUID REFERENCES staff_user(id),
@@ -710,7 +711,7 @@ CREATE TABLE bottle_keep (
 );
 
 ALTER TABLE order_item ADD CONSTRAINT order_item_bottle_keep_fk
-  FOREIGN KEY (bottle_keep_id) REFERENCES bottle_keep(id);   -- PROPOSED (bottle-keep P1)
+  FOREIGN KEY (bottle_keep_id) REFERENCES bottle_keep(id);
 
 -- ============================================================
 -- 10. AUDIT LOG  (append-only — never UPDATE or DELETE)
@@ -1036,10 +1037,11 @@ CREATE TABLE pay_advance (
 );
 
 -- ============================================================
--- 16. COMPLIANCE LOCK — PROPOSED (features/compliance-lock P1, waits for K1 legal advice)
+-- 16. COMPLIANCE REMINDER (features/compliance-lock · DR-044 — reminds, never blocks staff sales)
 -- ============================================================
 
-CREATE TABLE no_sale_day (
+-- Preset rows loaded from app/ml/calendar/th_holidays_<year>.csv (alcohol_ban = true) — same file the ML job reads (ml-insight R17).
+CREATE TABLE alcohol_ban_day (
   id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   date        DATE NOT NULL UNIQUE,
   name        VARCHAR(200) NOT NULL,              -- e.g. วันมาฆบูชา
@@ -1052,23 +1054,28 @@ CREATE TABLE no_sale_day (
 );
 
 -- ============================================================
--- 17. ML + GUEST INTELLIGENCE — PROPOSED (features/ml-insight P1, guest-intelligence P1 · DR-032)
+-- 17. ML + GUEST INTELLIGENCE (features/ml-insight P1 · guest-intelligence P1 · DR-032 · DR-045)
 -- ============================================================
--- Written only by the daily Python batch job (DB role: read app tables, write ml_* only).
--- One job = one transaction; NestJS reads the latest succeeded run.
+-- ml_* are written only by the daily Python batch job (DB role: read app tables, write ml_* + guest_recommendation).
+-- Not audited entities (DR-045): no created_by / updated_by / updated_at; migrations owned by backend TypeORM.
+-- Job: insert + commit the run row first, then one transaction per model; NestJS reads the latest succeeded run.
 
 CREATE TABLE ml_model_run (
-  id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  model             VARCHAR(20) NOT NULL CHECK (model IN ('forecast', 'anomaly', 'recommendation')),
-  version           VARCHAR(50) NOT NULL,
-  status            VARCHAR(10) NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'succeeded', 'failed')),
-  started_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  finished_at       TIMESTAMPTZ,
-  period_start      DATE,
-  period_end        DATE,
-  metrics           JSONB,                         -- e.g. MAPE, precision, hit-rate@k
-  baseline_metrics  JSONB,                         -- the same metrics for the simple baseline
-  error             TEXT
+  id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  model            VARCHAR(20) NOT NULL CHECK (model IN ('forecast', 'anomaly', 'recommendation')),
+  run_date         DATE NOT NULL,                       -- business date the run is for
+  version          VARCHAR(50) NOT NULL,
+  status           VARCHAR(10) NOT NULL DEFAULT 'running' CHECK (status IN ('running', 'succeeded', 'failed')),
+  served           VARCHAR(10) CHECK (served IN ('model', 'baseline')),   -- NULL until succeeded; baseline when the model loses (R12)
+  started_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  finished_at      TIMESTAMPTZ,
+  period_start     DATE,                                -- training window
+  period_end       DATE,
+  metrics          JSONB,                               -- e.g. WAPE, precision, hit-rate@k
+  baseline_metrics JSONB,                               -- the same metrics for the simple baseline
+  error            TEXT,
+  CONSTRAINT ml_run_succeeded_chk CHECK (status <> 'succeeded' OR (served IS NOT NULL AND finished_at IS NOT NULL)),
+  CONSTRAINT ml_run_failed_chk    CHECK (status <> 'failed' OR error IS NOT NULL)
 );
 
 -- M1: usage per stock item per day → reorder hint.
@@ -1090,35 +1097,72 @@ CREATE TABLE ml_busy_level (
   PRIMARY KEY (run_id, for_date)
 );
 
--- M2: owner-only alert list — facts + "ควรตรวจสอบ"; may name staff, never a ranking or score per person.
+-- M2: owner-only alerts — facts + "ควรตรวจสอบ"; may name staff (R15), never a ranking or score per person (I-1).
+-- Lives across runs: one row per (kind, source); the job inserts new ones only, facts frozen at first detection.
 CREATE TABLE ml_anomaly (
-  id        UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  run_id    UUID NOT NULL REFERENCES ml_model_run(id),
-  shift_id  UUID REFERENCES shift(id),
-  kind      VARCHAR(50) NOT NULL,                  -- void_spike | unticked_manual_transfer | container_loss | unmet_override | ticket_no_show …
-  staff_id  UUID REFERENCES staff_user(id),
-  facts     JSONB NOT NULL,                        -- the numbers the Thai template shows
-  score     NUMERIC(8,4),                          -- Isolation Forest anomaly score
-  status    VARCHAR(10) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'seen'))
+  id             UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  first_run_id   UUID NOT NULL REFERENCES ml_model_run(id),
+  kind           VARCHAR(40) NOT NULL,
+  source_type    VARCHAR(30) NOT NULL,
+  source_id      UUID NOT NULL,                         -- polymorphic (see kind/source check), no FK
+  business_date  DATE NOT NULL,
+  facts          JSONB NOT NULL,                        -- numbers for the Thai template; no staff names
+  score          NUMERIC(8,4),                          -- internal only; never in an API response
+  status         VARCHAR(10) NOT NULL DEFAULT 'new' CHECK (status IN ('new', 'seen')),
+  seen_by        UUID REFERENCES staff_user(id),
+  seen_at        TIMESTAMPTZ,
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT ml_anomaly_kind_source_chk CHECK ((kind, source_type) IN (
+    ('void_comp_spike', 'shift'), ('manual_payment_share', 'shift'), ('unticked_manual_transfer', 'shift'),
+    ('void_after_payment_attempt', 'order_item'), ('container_loss', 'container_open'),
+    ('unmet_override', 'stock_override'), ('ticket_no_show', 'event'))),
+  CONSTRAINT ml_anomaly_seen_chk CHECK ((status = 'seen') = (seen_at IS NOT NULL AND seen_by IS NOT NULL)),
+  CONSTRAINT uq_ml_anomaly_source UNIQUE (kind, source_type, source_id)
 );
 
--- M3: "guests who like A also like B" (item-based collaborative filtering).
+-- Staff named in an alert as a fact ("void โดย แนน · อนุมัติโดย บีม"). No index on staff_user_id (I-1).
+CREATE TABLE ml_anomaly_staff (
+  anomaly_id     UUID NOT NULL REFERENCES ml_anomaly(id) ON DELETE CASCADE,
+  staff_user_id  UUID NOT NULL REFERENCES staff_user(id),
+  role           VARCHAR(10) NOT NULL CHECK (role IN ('actor', 'approver')),
+  PRIMARY KEY (anomaly_id, staff_user_id, role)
+);
+
+-- M3: item pairs for the owner — directional "guests who order A also order B". Baseline = top co-occurrence pairs.
+CREATE TABLE ml_item_pair (
+  run_id      UUID NOT NULL REFERENCES ml_model_run(id),
+  item_a_id   UUID NOT NULL REFERENCES menu_item(id),
+  item_b_id   UUID NOT NULL REFERENCES menu_item(id),
+  support     NUMERIC(6,5) NOT NULL CHECK (support BETWEEN 0 AND 1),
+  confidence  NUMERIC(6,5) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+  lift        NUMERIC(10,4) NOT NULL CHECK (lift >= 0),
+  PRIMARY KEY (run_id, item_a_id, item_b_id),
+  CHECK (item_a_id <> item_b_id)
+);
+
+-- M3: per-guest suggestions for staff (guest intelligence) — written only for customers with both opt-ins.
+-- No score stored; "forget me" deletes the customer's rows. Written from the slice after ml_item_pair (ml-insight R19).
 CREATE TABLE guest_recommendation (
   run_id        UUID NOT NULL REFERENCES ml_model_run(id),
   customer_id   UUID NOT NULL REFERENCES customer(id),
   menu_item_id  UUID NOT NULL REFERENCES menu_item(id),
-  rank          SMALLINT NOT NULL,
-  PRIMARY KEY (run_id, customer_id, menu_item_id)
+  rank          SMALLINT NOT NULL CHECK (rank >= 1),
+  PRIMARY KEY (run_id, customer_id, menu_item_id),
+  CONSTRAINT uq_guest_rec_rank UNIQUE (run_id, customer_id, rank)
 );
 
 -- Staff-set guest flags shown with guest intelligence (preferences only, never spend).
+-- 'allergy' is health data (PDPA sensitive): collected only under data consent whose text names allergy info.
 CREATE TABLE customer_flag (
   id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   customer_id  UUID NOT NULL REFERENCES customer(id),
   kind         VARCHAR(10) NOT NULL CHECK (kind IN ('allergy', 'vip')),
   note         TEXT,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  created_by   UUID REFERENCES staff_user(id)
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by   UUID REFERENCES staff_user(id),
+  updated_by   UUID REFERENCES staff_user(id),
+  CONSTRAINT uq_customer_flag_kind UNIQUE (customer_id, kind)
 );
 
 -- ============================================================
@@ -1230,9 +1274,10 @@ CREATE INDEX idx_ticket_event        ON ticket(event_id);
 CREATE INDEX idx_roster_date         ON roster_shift(date);
 CREATE INDEX idx_attendance_staff    ON attendance(staff_id, business_date);
 
--- ML (PROPOSED)
-CREATE INDEX idx_ml_run_model        ON ml_model_run(model, status, finished_at DESC);
-CREATE INDEX idx_ml_anomaly_run      ON ml_anomaly(run_id);
+-- ML
+CREATE UNIQUE INDEX uq_ml_run_succeeded ON ml_model_run(model, run_date) WHERE status = 'succeeded';  -- one result per model per day; latest-run lookup
+CREATE INDEX idx_ml_anomaly_open     ON ml_anomaly(business_date DESC) WHERE status = 'new';         -- open list + rail badge
+CREATE INDEX idx_ml_anomaly_status   ON ml_anomaly(status, business_date DESC);
 
 -- Bottle keep
 CREATE INDEX idx_bottle_customer     ON bottle_keep(customer_id);
@@ -1291,7 +1336,8 @@ CREATE TRIGGER trg_roster_shift_updated_at           BEFORE UPDATE ON roster_shi
 CREATE TRIGGER trg_attendance_updated_at             BEFORE UPDATE ON attendance             FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_pay_profile_updated_at            BEFORE UPDATE ON pay_profile            FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_pay_run_updated_at                BEFORE UPDATE ON pay_run                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-CREATE TRIGGER trg_no_sale_day_updated_at            BEFORE UPDATE ON no_sale_day            FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_alcohol_ban_day_updated_at        BEFORE UPDATE ON alcohol_ban_day        FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_customer_flag_updated_at          BEFORE UPDATE ON customer_flag          FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- ============================================================
 -- SEED — permissions (atomic strings, seeded at boot)
