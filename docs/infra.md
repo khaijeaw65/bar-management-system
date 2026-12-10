@@ -29,12 +29,12 @@ Fargate tasks run in **public subnet** with `assignPublicIp: ENABLED`.
 
 **Why assign public IP to Fargate:**
 1. **Cost** — NAT Gateway costs ~$32/month base + $0.045/GB transfer. Overkill for a senior project.
-2. **No IP whitelisting required** — LINE SSO, the slip-verification API, the payment gateway and any external API used do not require a fixed outbound IP.
+2. **No IP whitelisting required** — LINE SSO, the slip-verification API (EasySlip), Cloudflare Turnstile and any external API used do not require a fixed outbound IP.
 3. **Inbound controlled by Security Group** — only ALB security group can reach Fargate on port 8080. The public IP is never directly reachable.
 4. **Outbound routes through IGW natively** — public subnet route table handles egress directly. No extra component needed.
 5. **ECR image pull** — Fargate pulls images from ECR via IGW on task startup. Same region = no data transfer cost.
 
-> "I assign a public IP to Fargate for outbound internet access — calling LINE SSO and the slip / payment APIs, and pulling ECR images. For inbound, all traffic enters through ALB and the security group locks Fargate to only accept connections from ALB on port 8080. The public IP is never directly exposed or reachable. NAT Gateway adds $32/month to solve a problem I don't have — none of those APIs require IP whitelisting, and my security boundary is already enforced at the SG level."
+> "I assign a public IP to Fargate for outbound internet access — calling LINE SSO, the slip-verification API and Turnstile, and pulling ECR images. For inbound, all traffic enters through ALB and the security group locks Fargate to only accept connections from ALB on port 8080. The public IP is never directly exposed or reachable. NAT Gateway adds $32/month to solve a problem I don't have — none of those APIs require IP whitelisting, and my security boundary is already enforced at the SG level."
 
 ### When NAT would be justified
 - Containers must run in private subnet (compliance / enterprise policy)
@@ -58,7 +58,7 @@ User  (no payment gateway webhook — DR-047; slip checks go out to EasySlip)
 
 ### Outbound (external APIs)
 ```
-Fargate → Internet Gateway → LINE SSO / EasySlip / payment gateway / ECR
+Fargate → Internet Gateway → LINE SSO / EasySlip / Cloudflare Turnstile (siteverify) / ECR   (no payment gateway — DR-047)
 ```
 Direct via route table. ALB is not in this path.
 
@@ -88,6 +88,7 @@ flowchart TD
     subgraph EXT["🌐  Internet"]
         Users(["👥  Guests · Staff · Owner"])
         Slip["🧾  EasySlip\nslip verify"]
+        TS["🛡️  Cloudflare Turnstile\nbot check (DR-040)"]
         LINE["📱  LINE SSO"]
         GHA["⚙️  GitHub Actions\nCI/CD"]
     end
@@ -135,6 +136,7 @@ flowchart TD
 
     API        -->|HTTPS egress| LINE
     API        -->|HTTPS egress| Slip
+    API        -->|HTTPS egress — siteverify| TS
 
     GHA        -->|docker push| ECR
     GHA        -->|ecs update-service| API
@@ -156,6 +158,7 @@ flowchart TD
 | DNS | Route 53 hosted zone + domain (DR-037) | ~$0.50 + domain (~$14/yr `.com`) | zone made by the domain purchase, outside the stack — `destroy` never touches it · no WAF |
 | IaC | Terraform (`infra/terraform/`) | ~$0 | AWS only · state in S3 (native lock, bootstrap bucket) |
 | CI/CD | GitHub Actions | Free | Build → push ECR → deploy ECS |
+| Bot check | Cloudflare Turnstile | Free | Bot check on public forms (bookings, tickets) — standalone, no DNS dependency; verified before any transaction, fail closed (DR-040) |
 | **Total** | | **~$74/mo** (while running) | |
 
 **Measured shape of the running dev stack (BRIEF-080):** `web` + `api` only (no `worker` / `ml` yet) ≈ **$2.50 / day** while up · domain `loftbar-pos.com` $16 / year + hosted zone $0.50 / month (card — credits do not cover domains).
