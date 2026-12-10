@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-085-stock-items` (worktree `.worktrees/BRIEF-085`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS (Cowork, 2026-12-11, `docs/audits/BRIEF-085.md` — 0 Must fix, 1 Suggest) |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `86fc23c` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48659405626
 
 ## Gates
 Run on the final code (commit `1926622` + this handoff), one stack, no dev server running during `test:e2e`. `main` had no new commits since the seed (`git log HEAD..origin/main` empty).
