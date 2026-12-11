@@ -4,6 +4,7 @@ import { DiscoveryModule, DiscoveryService, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { AnyStaff } from '../src/common/decorators/any-staff.decorator.js';
 import { Public } from '../src/common/decorators/public.decorator.js';
+import { RequireAnyPermission } from '../src/common/decorators/require-any-permission.decorator.js';
 import { RequirePermissions } from '../src/common/decorators/require-permissions.decorator.js';
 import { AppModule } from '../src/app.module.js';
 import { findUnguardedRoutes } from './route-coverage.js';
@@ -32,6 +33,12 @@ class ProbeController {
   public guarded(): string {
     return 'permission';
   }
+
+  @Get('either')
+  @RequireAnyPermission('orders:read', 'tables:read')
+  public either(): string {
+    return 'any of';
+  }
 }
 
 describe('Route permission coverage (e2e)', () => {
@@ -44,7 +51,7 @@ describe('Route permission coverage (e2e)', () => {
     expect(offenders).toEqual(['ProbeController.naked']);
   });
 
-  it('AC-8: every real route is @Public(), @AnyStaff() or @RequirePermissions()', async () => {
+  it('AC-8: every real route is @Public(), @AnyStaff(), @RequirePermissions() or @RequireAnyPermission()', async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     try {
       const offenders = findUnguardedRoutes(moduleRef.get(DiscoveryService), moduleRef.get(Reflector));
