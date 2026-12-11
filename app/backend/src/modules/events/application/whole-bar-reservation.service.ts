@@ -1,16 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
 import type { Reservation, WholeBarWrite } from '@bar/contracts';
+import type { IEventRecord } from '../domain/events.types.js';
 import type { IBookingWindow, ILockedReservation } from '../domain/reservations.types.js';
+import { IEventRepository } from '../domain/ports/event.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
 import { nightNotFree, reservationNotFound, reservationNotOpen } from './reservation-errors.js';
 import { toConflictData, toReservation, wholeBarFields, wholeBarWindow } from './reservation-fields.js';
 
+// The CMS list is shared with managers, so the title never carries the guest's name (BRIEF-103 P-4).
+const PRIVATE_EVENT_TITLE = 'งานส่วนตัว';
+
 /**
  * Whole bar entered by the owner (`event:manage`, BRIEF-100 P-1, P-3). Same transaction shape as seat
- * bookings: row lock (P-11) → night locks (P-6) → overlap reads → save. The private event a confirmed
- * whole bar creates comes in E④.
+ * bookings: row lock (P-11) → the private event row (BRIEF-103 P-4) → night locks (P-6) → overlap reads →
+ * save. A confirmed whole bar shows on the calendar as a `private` event that follows its times.
  */
 @Injectable()
 export class WholeBarReservationService {
@@ -19,6 +24,7 @@ export class WholeBarReservationService {
   public constructor(
     private readonly reservationRepository: IReservationRepository,
     private readonly nightLock: IReservationNightLock,
+    private readonly eventRepository: IEventRepository,
   ) {}
 
   public async create(input: WholeBarWrite): Promise<Reservation> {
@@ -41,25 +47,53 @@ export class WholeBarReservationService {
 
   @Transactional()
   private async insertWholeBar(input: WholeBarWrite): Promise<string> {
-    await this.verifyNightFree(wholeBarWindow(input), null);
-    return await this.reservationRepository.insert({
+    const window = wholeBarWindow(input);
+    await this.verifyNightFree(window, null);
+    const id = await this.reservationRepository.insert({
       scope: 'whole_bar',
       fields: wholeBarFields(input),
       tableSeatIds: [],
     });
+    await this.insertPrivateEvent(id, window);
+    return id;
   }
 
   @Transactional()
   private async updateWholeBar(id: string, input: WholeBarWrite): Promise<void> {
     await this.lockOpenWholeBar(id);
-    await this.verifyNightFree(wholeBarWindow(input), id);
+    const event = await this.eventRepository.lockByReservation(id);
+    const window = wholeBarWindow(input);
+    await this.verifyNightFree(window, id);
     await this.reservationRepository.update({ id, fields: wholeBarFields(input), tableSeatIds: null });
+    await this.moveEvent(event, window);
   }
 
   @Transactional()
   private async cancelWholeBar(id: string): Promise<void> {
     await this.lockOpenWholeBar(id);
+    const event = await this.eventRepository.lockByReservation(id);
     await this.reservationRepository.markCancelled(id);
+    await this.cancelEvent(event);
+  }
+
+  private async insertPrivateEvent(reservationId: string, window: IBookingWindow): Promise<void> {
+    await this.eventRepository.insertPrivate({
+      reservationId,
+      title: PRIVATE_EVENT_TITLE,
+      startsAt: window.startsAt,
+      endsAt: window.endsAt,
+    });
+  }
+
+  /** A booking entered before E④ has no private event: nothing to move or cancel, and no backfill (P-4). */
+  private async moveEvent(event: IEventRecord | null, window: IBookingWindow): Promise<void> {
+    if (!event) return;
+    await this.eventRepository.moveTimes(event.id, window);
+  }
+
+  private async cancelEvent(event: IEventRecord | null): Promise<void> {
+    if (!event) return;
+    await this.eventRepository.markCancelled(event.id);
   }
 
   /** P-3: a seat row is not found on the owner's whole-bar routes. */

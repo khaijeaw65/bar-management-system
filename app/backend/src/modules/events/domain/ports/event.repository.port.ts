@@ -1,5 +1,5 @@
 import type { EventStatus } from '@bar/contracts';
-import type { IEventFields, IEventRecord, IEventWindow } from '../events.types.js';
+import type { IEventFields, IEventRecord, INewPrivateEvent, IEventWindow } from '../events.types.js';
 
 export abstract class IEventRepository {
   /** Newest first (`starts_at DESC, id DESC`), at most 200. */
@@ -10,6 +10,12 @@ export abstract class IEventRepository {
   public abstract insert(id: string, fields: IEventFields): Promise<void>;
   public abstract update(id: string, fields: IEventFields): Promise<void>;
   public abstract markPublished(id: string): Promise<void>;
+  /** A `private`, `published` event for a whole-bar booking (BRIEF-103 P-4). */
+  public abstract insertPrivate(event: INewPrivateEvent): Promise<void>;
+  /** `SELECT … FOR UPDATE` on the private event of a booking, if it has one (P-4 lock order). */
+  public abstract lockByReservation(reservationId: string): Promise<IEventRecord | null>;
+  public abstract moveTimes(id: string, window: IEventWindow): Promise<void>;
+  public abstract markCancelled(id: string): Promise<void>;
   /** PS4: a confirmed (`booked` / `arrived`) whole-bar booking overlaps the window. */
   public abstract overlapsWholeBarBooking(window: IEventWindow): Promise<boolean>;
 }

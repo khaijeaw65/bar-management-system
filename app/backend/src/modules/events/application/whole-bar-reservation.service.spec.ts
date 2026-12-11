@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WholeBarWrite } from '@bar/contracts';
+import type { EventStatus, WholeBarWrite } from '@bar/contracts';
+import type { IEventRecord, IEventWindow, INewPrivateEvent } from '../domain/events.types.js';
 import type {
   IBookingWindow,
   ILockedReservation,
@@ -10,6 +11,7 @@ import type {
   IReservationUpdate,
   ISeatState,
 } from '../domain/reservations.types.js';
+import { IEventRepository } from '../domain/ports/event.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
 import { WholeBarReservationService } from './whole-bar-reservation.service.js';
@@ -133,6 +135,81 @@ class MemoryReservationRepository extends IReservationRepository {
   }
 }
 
+class MemoryEventRepository extends IEventRepository {
+  public readonly privateEvents = new Map<string, INewPrivateEvent & { id: string; status: EventStatus }>();
+  private nextId = 1;
+
+  public async insertPrivate(event: INewPrivateEvent): Promise<void> {
+    const id = `e${this.nextId++}`;
+    this.privateEvents.set(id, { ...event, id, status: 'published' });
+  }
+
+  public async lockByReservation(reservationId: string): Promise<IEventRecord | null> {
+    const found = [...this.privateEvents.values()].find((event) => event.reservationId === reservationId);
+    if (!found) return null;
+    return {
+      id: found.id,
+      kind: 'private',
+      categoryId: null,
+      categoryName: null,
+      title: found.title,
+      posterKey: null,
+      description: null,
+      startsAt: found.startsAt,
+      endsAt: found.endsAt,
+      performer: null,
+      performerFee: null,
+      status: found.status,
+      createdAt: new Date(0),
+      updatedAt: new Date(0),
+    };
+  }
+
+  public async moveTimes(id: string, window: IEventWindow): Promise<void> {
+    const event = this.require(id);
+    event.startsAt = window.startsAt;
+    event.endsAt = window.endsAt;
+  }
+
+  public async markCancelled(id: string): Promise<void> {
+    this.require(id).status = 'cancelled';
+  }
+
+  public async list(): Promise<IEventRecord[]> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async findById(): Promise<IEventRecord | null> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async lockById(): Promise<IEventRecord | null> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async insert(): Promise<void> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async update(): Promise<void> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async markPublished(): Promise<void> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async overlapsWholeBarBooking(): Promise<boolean> {
+    throw new Error('not used by whole bar');
+  }
+
+  private require(id: string): INewPrivateEvent & { id: string; status: EventStatus } {
+    const event = this.privateEvents.get(id);
+    if (!event) throw new Error(`no event ${id}`);
+    return event;
+  }
+}
+
 class RecordingNightLock extends IReservationNightLock {
   public readonly windows: IBookingWindow[] = [];
 
@@ -156,12 +233,14 @@ function body(overrides: Partial<WholeBarWrite> = {}): WholeBarWrite {
 describe('WholeBarReservationService', () => {
   let repository: MemoryReservationRepository;
   let nightLock: RecordingNightLock;
+  let events: MemoryEventRepository;
   let service: WholeBarReservationService;
 
   beforeEach(() => {
     repository = new MemoryReservationRepository();
     nightLock = new RecordingNightLock();
-    service = new WholeBarReservationService(repository, nightLock);
+    events = new MemoryEventRepository();
+    service = new WholeBarReservationService(repository, nightLock, events);
   });
 
   it('books the whole bar with no seats, under the night locks of its window', async () => {
@@ -170,6 +249,43 @@ describe('WholeBarReservationService', () => {
     expect(nightLock.windows).toEqual([
       { startsAt: new Date('2027-01-15T12:00:00.000Z'), endsAt: new Date('2027-01-15T19:00:00.000Z') },
     ]);
+  });
+
+  it('shows the whole bar as a private event with a fixed title, and none when the write is refused', async () => {
+    const created = await service.create(body());
+    expect([...events.privateEvents.values()]).toEqual([
+      {
+        id: 'e1',
+        reservationId: created.id,
+        title: 'งานส่วนตัว',
+        startsAt: new Date('2027-01-15T12:00:00.000Z'),
+        endsAt: new Date('2027-01-15T19:00:00.000Z'),
+        status: 'published',
+      },
+    ]);
+    repository.ticketedEvent = true;
+    await expect(service.create(body())).rejects.toMatchObject({ code: 'RESERVATION_CONFLICT' });
+    expect(events.privateEvents.size).toBe(1);
+  });
+
+  it('moves the private event with a PATCH and cancels it with the booking', async () => {
+    const created = await service.create(body());
+    await service.update(created.id, body({ startsAt: '2027-01-15T13:00:00.000Z', endsAt: '2027-01-15T20:00:00.000Z' }));
+    expect(events.privateEvents.get('e1')).toMatchObject({
+      startsAt: new Date('2027-01-15T13:00:00.000Z'),
+      endsAt: new Date('2027-01-15T20:00:00.000Z'),
+      status: 'published',
+    });
+    await service.cancel(created.id);
+    expect(events.privateEvents.get('e1')?.status).toBe('cancelled');
+  });
+
+  it('edits and cancels a booking entered before private events existed, without creating one', async () => {
+    const created = await service.create(body());
+    events.privateEvents.clear();
+    await service.update(created.id, body({ endsAt: '2027-01-15T20:00:00.000Z' }));
+    await service.cancel(created.id);
+    expect(events.privateEvents.size).toBe(0);
   });
 
   it('lists the bookings in the way, without phones', async () => {

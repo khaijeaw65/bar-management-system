@@ -51,6 +51,22 @@ class MemoryEventRepository extends IEventRepository {
     this.rows.set(id, { ...current, status: 'published' });
   }
 
+  public async insertPrivate(): Promise<void> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async lockByReservation(): Promise<IEventRecord | null> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async moveTimes(): Promise<void> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async markCancelled(): Promise<void> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
   public async overlapsWholeBarBooking(window: IEventWindow): Promise<boolean> {
     return this.wholeBar.some((booking) => booking.startsAt <= window.endsAt && window.startsAt < booking.endsAt);
   }

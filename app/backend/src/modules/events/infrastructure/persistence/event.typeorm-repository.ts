@@ -3,7 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import type { EventStatus } from '@bar/contracts';
 import type { Repository } from 'typeorm';
-import type { IEventFields, IEventRecord, IEventWindow } from '../../domain/events.types.js';
+import type { IEventFields, IEventRecord, INewPrivateEvent, IEventWindow } from '../../domain/events.types.js';
 import { IEventRepository } from '../../domain/ports/event.repository.port.js';
 import { EventEntity } from './event.entity.js';
 import { EVENT_LIST_LIMIT, EVENT_SELECT, toEventRecord, WHOLE_BAR_OVERLAP } from './event.sql.js';
@@ -49,6 +49,40 @@ export class EventTypeormRepository implements IEventRepository {
   public async markPublished(id: string): Promise<void> {
     const row = await this.events().findOneOrFail({ where: { id } });
     row.status = 'published';
+    await this.events().save(row);
+  }
+
+  public async insertPrivate(event: INewPrivateEvent): Promise<void> {
+    const row = this.events().create({
+      kind: 'private',
+      status: 'published',
+      title: event.title,
+      categoryId: null,
+      startsAt: event.startsAt,
+      endsAt: event.endsAt,
+      reservationId: event.reservationId,
+    });
+    await this.events().save(row);
+  }
+
+  public async lockByReservation(reservationId: string): Promise<IEventRecord | null> {
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(
+      `${EVENT_SELECT} WHERE e.reservation_id = $1 AND e.kind = 'private' FOR UPDATE OF e`,
+      [reservationId],
+    );
+    return rows[0] ? toEventRecord(rows[0]) : null;
+  }
+
+  public async moveTimes(id: string, window: IEventWindow): Promise<void> {
+    const row = await this.events().findOneOrFail({ where: { id } });
+    row.startsAt = window.startsAt;
+    row.endsAt = window.endsAt;
+    await this.events().save(row);
+  }
+
+  public async markCancelled(id: string): Promise<void> {
+    const row = await this.events().findOneOrFail({ where: { id } });
+    row.status = 'cancelled';
     await this.events().save(row);
   }
 

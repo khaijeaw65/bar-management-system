@@ -3,8 +3,8 @@ import { BaseEntity } from '../../../../common/base/base.entity.js';
 import { COL } from '../../../../common/constants/sql-column.constant.js';
 
 /**
- * `event` (schema §13). Ticket-sale columns (ticket_price, capacity, early bird, max_per_*) and
- * reservation_id are not mapped in E①: ticketing T① and E④ own them, and the database defaults apply.
+ * `event` (schema §13). Ticket-sale columns (ticket_price, capacity, early bird, max_per_*) are not mapped:
+ * ticketing T① owns them and the database defaults apply. `reservation_id` is set for `private` rows only (E④).
  */
 @Entity('event')
 export class EventEntity extends BaseEntity {
@@ -37,4 +37,7 @@ export class EventEntity extends BaseEntity {
 
   @Column({ type: COL.VARCHAR, length: 10, default: 'draft' })
   public status!: string;
+
+  @Column({ type: COL.UUID, nullable: true })
+  public reservationId!: string | null;
 }
