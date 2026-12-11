@@ -12,7 +12,7 @@ import { StaffUserService } from '../../iam/application/staff-user.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { TableSeatRepository } from '../domain/table-seat.repository.js';
 import { VisitRepository } from '../domain/visit.repository.js';
-import type { VisitRecord } from '../domain/visit.types.js';
+import type { InsertVisitResult, VisitRecord } from '../domain/visit.types.js';
 import { PaymentGuard } from '../../payment/application/payment-guard.js';
 import { toTableSummary } from './table-summary.js';
 import type {
@@ -20,6 +20,7 @@ import type {
   OpenVisitResult,
   GuestVisit,
   OrderClaim,
+  ReservedVisitInput,
   VisitOpenerView,
   VisitView,
 } from './visit.types.js';
@@ -38,6 +39,19 @@ export class VisitService {
     const result = await this.insertOrAttach(input);
     await this.emitOpened(result);
     return result;
+  }
+
+  /**
+   * BRIEF-100 P-8 (booking arrive): joins the caller's transaction. A seat that already has a live visit is
+   * SEAT_IN_USE — a booked guest is never attached to someone else's visit. The insert's ON CONFLICT turns
+   * that case into `taken`, so the transaction is never aborted by a 23505 (NEST-55). Emit after commit
+   * with `announceOpened`.
+   */
+  @Transactional()
+  public async openReserved(input: ReservedVisitInput): Promise<string> {
+    await this.requireActiveSeat(input.tableSeatId);
+    const inserted = await this.visitRepository.insert(input);
+    return this.newVisitId(inserted);
   }
 
   /** Inside the order transaction: the guest's first order opens the visit (`qr`, no staff) or joins the live one. */
@@ -103,6 +117,11 @@ export class VisitService {
     const inserted = await this.visitRepository.insert(input);
     if (inserted.kind === 'taken') return this.attachedVisit(input.tableSeatId);
     return { visit: await this.toView(inserted.visit), attached: false };
+  }
+
+  private newVisitId(inserted: InsertVisitResult): string {
+    if (inserted.kind === 'taken') throw new DomainException('SEAT_IN_USE', 'มีแขกอยู่ที่โต๊ะนี้', 409);
+    return inserted.visit.id;
   }
 
   private async attachedVisit(tableSeatId: string): Promise<OpenVisitResult> {

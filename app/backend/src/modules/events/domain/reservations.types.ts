@@ -93,3 +93,23 @@ export interface IOverlapQuery {
   window: IBookingWindow;
   excludeId: string | null;
 }
+
+/** The visit a booked guest's arrival opens (P-8). */
+export interface IReservedVisit {
+  tableSeatId: string;
+  guestLabel: string;
+  staffId: string;
+}
+
+/** "ลูกค้ามาแล้ว": the seat chosen and the staff member at the POS. */
+export interface IArrival {
+  tableSeatId: string;
+  staffId: string;
+}
+
+/** What the arrive transaction hands back for the after-commit work and the response. */
+export interface IArrivedBooking {
+  visitId: string;
+  headcount: number;
+  scope: ReservationScope;
+}

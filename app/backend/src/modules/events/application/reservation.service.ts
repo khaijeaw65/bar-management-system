@@ -1,15 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
-import type { Reservation, ReservationListQuery, ReservationSeatsWrite } from '@bar/contracts';
-import type { IBookingWindow, ILockedReservation } from '../domain/reservations.types.js';
+import type { Reservation, ReservationArriveResult, ReservationListQuery, ReservationSeatsWrite } from '@bar/contracts';
+import type { IArrival, IArrivedBooking, IBookingWindow, ILockedReservation } from '../domain/reservations.types.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
+import { IVisitOpener } from '../domain/ports/visit-opener.port.js';
 import {
   invalidSeats,
   nightTakenByWholeBar,
   releaseTooLate,
   reservationNotFound,
   reservationNotOpen,
+  seatNotInBooking,
   wholeBarNeedsOwnerRoute,
 } from './reservation-errors.js';
 import { extendedRelease, isWithinReleaseLimit, seatFields, seatWindow, toReservation } from './reservation-fields.js';
@@ -25,6 +27,7 @@ export class ReservationService {
   public constructor(
     private readonly reservationRepository: IReservationRepository,
     private readonly nightLock: IReservationNightLock,
+    private readonly visitOpener: IVisitOpener,
   ) {}
 
   public async list(query: ReservationListQuery): Promise<Reservation[]> {
@@ -54,6 +57,17 @@ export class ReservationService {
     await this.cancelSeatBooking(id);
     this.logger.log(`reservation.cancelled id=${id} scope=seats`);
     return await this.view(id);
+  }
+
+  /**
+   * "ลูกค้ามาแล้ว" (P-8): one transaction opens the visit with the guest's name and marks the booking
+   * arrived (either scope); `visit.opened` goes out after commit. A retry finds it arrived → not_pending (P-12).
+   */
+  public async arrive(id: string, arrival: IArrival): Promise<ReservationArriveResult> {
+    const arrived = await this.markGuestArrived(id, arrival);
+    await this.visitOpener.announceOpened(arrival.tableSeatId, arrived.visitId);
+    this.logger.log(`reservation.arrived id=${id} scope=${arrived.scope}`);
+    return await this.arrivalResult(id, arrived);
   }
 
   @Transactional()
@@ -87,13 +101,41 @@ export class ReservationService {
     await this.reservationRepository.markCancelled(id);
   }
 
+  @Transactional()
+  private async markGuestArrived(id: string, arrival: IArrival): Promise<IArrivedBooking> {
+    const locked = await this.lockBooked(id);
+    await this.verifyArrivalSeat(locked, arrival.tableSeatId);
+    const visitId = await this.visitOpener.openReserved({
+      tableSeatId: arrival.tableSeatId,
+      guestLabel: locked.guestName,
+      staffId: arrival.staffId,
+    });
+    await this.reservationRepository.markArrived(id, visitId);
+    return { visitId, headcount: locked.headcount, scope: locked.scope };
+  }
+
   /** P-3 / P-11: the row lock comes first; whole-bar rows belong to the owner routes. */
   private async lockOpenSeatBooking(id: string): Promise<ILockedReservation> {
+    const locked = await this.lockBooked(id);
+    if (locked.scope === 'whole_bar') throw wholeBarNeedsOwnerRoute();
+    return locked;
+  }
+
+  private async lockBooked(id: string): Promise<ILockedReservation> {
     const locked = await this.reservationRepository.lockById(id);
     if (!locked) throw reservationNotFound();
-    if (locked.scope === 'whole_bar') throw wholeBarNeedsOwnerRoute();
     if (locked.status !== 'booked') throw reservationNotOpen();
     return locked;
+  }
+
+  /**
+   * P-8: a seat booking arrives on one of its own seats, a whole bar on any seat; the seat must still be
+   * active — checked here so a seat deactivated since the booking is a 400, not the visit module's 404.
+   */
+  private async verifyArrivalSeat(locked: ILockedReservation, tableSeatId: string): Promise<void> {
+    if (locked.scope === 'seats' && !locked.seatIds.includes(tableSeatId)) throw seatNotInBooking();
+    const [seat] = await this.reservationRepository.findSeats([tableSeatId]);
+    if (!seat?.isActive) throw seatNotInBooking();
   }
 
   /** P-10a: every id must be a known, active seat. */
@@ -113,6 +155,10 @@ export class ReservationService {
     const releaseAt = extendedRelease(locked.startsAt, locked.releaseAt, minutes);
     if (!isWithinReleaseLimit(locked.startsAt, releaseAt)) throw releaseTooLate();
     return releaseAt;
+  }
+
+  private async arrivalResult(id: string, arrived: IArrivedBooking): Promise<ReservationArriveResult> {
+    return { reservation: await this.view(id), visitId: arrived.visitId, headcount: arrived.headcount };
   }
 
   private async view(id: string): Promise<Reservation> {

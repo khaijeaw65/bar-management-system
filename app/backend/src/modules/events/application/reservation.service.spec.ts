@@ -9,10 +9,13 @@ import type {
   IReservationRange,
   IReservationRecord,
   IReservationUpdate,
+  IReservedVisit,
   ISeatState,
 } from '../domain/reservations.types.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
+import { IVisitOpener } from '../domain/ports/visit-opener.port.js';
+import { DomainException } from '../../../common/domain-exception.js';
 import { ReservationService } from './reservation.service.js';
 
 vi.mock('@nestjs-cls/transactional', () => ({
@@ -136,6 +139,24 @@ class RecordingNightLock extends IReservationNightLock {
   }
 }
 
+class RecordingVisitOpener extends IVisitOpener {
+  public readonly opened: IReservedVisit[] = [];
+  public readonly announced: string[] = [];
+  public busySeats: string[] = [];
+
+  public async openReserved(visit: IReservedVisit): Promise<string> {
+    if (this.busySeats.includes(visit.tableSeatId)) {
+      throw new DomainException('SEAT_IN_USE', 'มีแขกอยู่ที่โต๊ะนี้', 409);
+    }
+    this.opened.push(visit);
+    return `visit-${this.opened.length}`;
+  }
+
+  public async announceOpened(tableSeatId: string, visitId: string): Promise<void> {
+    this.announced.push(`${tableSeatId}:${visitId}`);
+  }
+}
+
 function body(overrides: Partial<ReservationSeatsWrite> = {}): ReservationSeatsWrite {
   return {
     tableSeatIds: [T1],
@@ -152,12 +173,14 @@ function body(overrides: Partial<ReservationSeatsWrite> = {}): ReservationSeatsW
 describe('ReservationService', () => {
   let repository: MemoryReservationRepository;
   let nightLock: RecordingNightLock;
+  let visitOpener: RecordingVisitOpener;
   let service: ReservationService;
 
   beforeEach(() => {
     repository = new MemoryReservationRepository();
     nightLock = new RecordingNightLock();
-    service = new ReservationService(repository, nightLock);
+    visitOpener = new RecordingVisitOpener();
+    service = new ReservationService(repository, nightLock, visitOpener);
   });
 
   it('books seats, sets the phone purge 30 days after the start, blanks the note, locks the window', async () => {
@@ -232,5 +255,39 @@ describe('ReservationService', () => {
     await service.create(body({ startsAt: '2027-01-16T00:00:00.000Z', releaseAt: null }));
     const listed = await service.list({ from: '2027-01-15T00:00:00.000Z', to: '2027-01-16T00:00:00.000Z' });
     expect(listed.map((row) => row.id)).toEqual([inside.id]);
+  });
+  describe('arrive (P-8)', () => {
+    const staffId = '55555555-5555-4555-8555-555555555555';
+
+    it('opens a visit on a booked seat with the guest name, marks it arrived, announces after', async () => {
+      const created = await service.create(body({ tableSeatIds: [T1, T2] }));
+      const result = await service.arrive(created.id, { tableSeatId: T2, staffId });
+      expect(result).toMatchObject({ visitId: 'visit-1', headcount: 4, reservation: { status: 'arrived', visitId: 'visit-1' } });
+      expect(visitOpener.opened).toEqual([{ tableSeatId: T2, guestLabel: 'คุณเอ', staffId }]);
+      expect(visitOpener.announced).toEqual([`${T2}:visit-1`]);
+      await expect(service.arrive(created.id, { tableSeatId: T2, staffId })).rejects.toMatchObject({
+        code: 'RESERVATION_NOT_OPEN',
+      });
+    });
+
+    it('refuses a seat outside the booking or inactive, before opening anything', async () => {
+      const created = await service.create(body());
+      await expect(service.arrive(created.id, { tableSeatId: T2, staffId })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+      repository.seats[0] = { id: T1, label: 'T1', isActive: false };
+      await expect(service.arrive(created.id, { tableSeatId: T1, staffId })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+      expect(visitOpener.opened).toEqual([]);
+    });
+
+    it('leaves the booking booked when the seat is in use, and lets a whole bar take any active seat', async () => {
+      const created = await service.create(body());
+      visitOpener.busySeats = [T1];
+      await expect(service.arrive(created.id, { tableSeatId: T1, staffId })).rejects.toMatchObject({ code: 'SEAT_IN_USE' });
+      expect(repository.rows.get(created.id)?.status).toBe('booked');
+      expect(visitOpener.announced).toEqual([]);
+
+      const row = repository.rows.get(created.id);
+      if (row) row.scope = 'whole_bar';
+      await expect(service.arrive(created.id, { tableSeatId: T2, staffId })).resolves.toMatchObject({ visitId: 'visit-1' });
+    });
   });
 });

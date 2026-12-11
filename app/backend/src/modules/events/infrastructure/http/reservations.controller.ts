@@ -2,6 +2,8 @@ import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query } f
 import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   IsoDateTimeSchema,
+  ReservationArriveResultSchema,
+  ReservationArriveSchema,
   ReservationExtendSchema,
   ReservationListQuerySchema,
   ReservationListSchema,
@@ -9,9 +11,12 @@ import {
   ReservationSeatsWriteSchema,
   UuidSchema,
   type Reservation,
+  type ReservationArriveResult,
   type ReservationList,
   type ReservationSeatsWrite,
 } from '@bar/contracts';
+import { CurrentUser } from '../../../../common/decorators/current-user.decorator.js';
+import type { CurrentUserPayload } from '../../../../common/decorators/current-user.types.js';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
 import { requireUuid, staffAccess } from '../../../../common/http/http-input.js';
 import { idempotencyKey } from '../../../../common/idempotency/idempotency-key.js';
@@ -119,6 +124,31 @@ export class ReservationsController {
   @ApiEnvelopedOk(ReservationSchema)
   public async cancel(@Param('id') id: string): Promise<Reservation> {
     return await this.reservationService.cancel(requireUuid(id, NOT_FOUND));
+  }
+
+  @Post(':id/arrive')
+  @HttpCode(200)
+  @RequirePermissions('reservation:write')
+  @ApiOperation({
+    summary: 'Guest arrived: open the seat with the guest name',
+    description:
+      `${staffAccess('reservation:write')} Seat bookings and whole bars alike. One transaction: a visit opens on ` +
+      'tableSeatId (opened via pos, guestLabel = guest name) and the booking becomes arrived; visit.opened is ' +
+      'emitted after commit. A seat outside the booking (seat bookings) or no longer active → 400; a seat with ' +
+      'a live visit → 409 SEAT_IN_USE (nothing written). A row that is not booked → 409 RESERVATION_NOT_OPEN, ' +
+      'data.reason not_pending (also on a retry).',
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiBody({ schema: zodToOpenApi(ReservationArriveSchema) })
+  @ApiEnvelopedOk(ReservationArriveResultSchema)
+  public async arrive(
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @CurrentUser() user: CurrentUserPayload,
+  ): Promise<ReservationArriveResult> {
+    const parsed = ReservationArriveSchema.parse(body);
+    const arrival = { tableSeatId: parsed.tableSeatId, staffId: user.sub };
+    return await this.reservationService.arrive(requireUuid(id, NOT_FOUND), arrival);
   }
 
   private async createNew(parsed: ReservationSeatsWrite, key: string | null, hash: string): Promise<Reservation> {
