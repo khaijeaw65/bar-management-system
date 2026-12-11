@@ -53,6 +53,9 @@ interface DetailInput {
 
 const who = (staff: StockLossOpen["openedBy"]) => staff.displayName ?? "—";
 const unexplainedOf = (open: StockLossOpen) => subtractQty(open.missing, sumQty(open.explanations.map((entry) => entry.qty)));
+// A percent needs a size base; without one the amount stands alone (as P-3 does for no container).
+const amountWithPct = (amount: string, pct: number | null) => (pct === null ? amount : `${amount} · ${pct}%`);
+
 const OVERRIDE_WORDS = { open: "รอตรวจ", met: "ตรงแล้ว", unmet: "ไม่ตรง" } as const;
 
 function measuredRow(open: StockLossOpen, older: StockLossOpen | undefined, index: number, container: string, unit: string): ContainerRowView {
@@ -66,7 +69,7 @@ function measuredRow(open: StockLossOpen, older: StockLossOpen | undefined, inde
     opened,
     until: `→ ${formatShortDateTime(open.openedAt)}`,
     used: `${formatAmount(open.used)} ${unit}`,
-    unexplained: open.soldBeyond ? "—" : `${formatAmount(rest)} ${unit} · ${lossPct(rest, open.size) ?? 0}%`,
+    unexplained: open.soldBeyond ? "—" : amountWithPct(`${formatAmount(rest)} ${unit}`, lossPct(rest, open.size)),
     danger: open.overThreshold,
     badges: [
       ...(open.overThreshold ? [{ tone: "danger" as const, label: "เกินเกณฑ์" }] : []),
@@ -123,7 +126,8 @@ export function lossDetailView({ detail, row, stock, range, showOpenNow, thresho
     unit,
     periodLine: `${formatDateRange(range.from, range.to)}${size} · เกณฑ์ ${threshold}%`,
     sumOpened: `เปิด ${detail.opens.length} ${container} · ใช้ไป ${formatAmount(sumQty(detail.opens.map((open) => open.used)))} ${unit}`,
-    sumMissing: `หายไม่ทราบเหตุ ${formatAmount(unexplained)} ${unit} (${pct ?? 0}%) · ${formatTHB(row?.unaccountedValue ?? "0.00")}`,
+    // No list row = no loss row for the period, so its value is ฿0.00 (P-5 takes the ฿ from the list row).
+    sumMissing: `หายไม่ทราบเหตุ ${formatAmount(unexplained)} ${unit}${pct === null ? "" : ` (${pct}%)`} · ${formatTHB(row ? row.unaccountedValue : "0.00")}`,
     alert: soldBeyondAlert(detail.opens, container, unit),
     rows: [...measured, ...(showOpenNow && newest ? openNowRow(newest, stock, container, unit) : [])],
     explained: oldest.flatMap((open) =>

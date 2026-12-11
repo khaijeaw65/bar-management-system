@@ -1,6 +1,6 @@
 import type { CreateLossExplanation, CreateStockAdjustment, InventoryUnit, LossReason, StockListItem } from "@bar/contracts";
 import { fromScaled, toScaled } from "@/lib/stock/decimal";
-import { valueOf } from "@/lib/stock/loss";
+import { scaledQty, valueOf } from "@/lib/stock/loss";
 import { formatStock, UNIT_WORDS } from "@/lib/stock/quantity";
 import { formatTHB } from "@/lib/utils/format";
 import { formatAmount } from "../../_lib/open-copy";
@@ -51,7 +51,7 @@ export interface ExplainContext {
 
 export function checkExplain(draft: ExplainDraft, ctx: ExplainContext): FormCheck<CreateLossExplanation> {
   const qty = toScaled(draft.qty.trim(), 3);
-  const limit = toScaled(ctx.unexplained, 3) ?? ZERO;
+  const limit = scaledQty(ctx.unexplained);
   const unit = UNIT_WORDS[ctx.unit];
   const qtyError =
     qty === null || qty <= ZERO
@@ -84,7 +84,7 @@ export function quantityDisplay(qty: string, ctx: AdjustContext): string {
 
 function adjustTotal(draft: AdjustDraft, ctx: AdjustContext) {
   const rest = toScaled(draft.rest.trim() || "0", 3);
-  const size = ctx.container ? toScaled(ctx.container.size, 3) : null;
+  const size = ctx.container ? scaledQty(ctx.container.size) : null;
   const whole = ctx.container ? toScaled(draft.containers.trim() || "0", 3) : ZERO;
   if (rest === null || whole === null || rest < ZERO || whole < ZERO) return { total: null, restTooBig: false };
   const total = size === null ? rest : (whole * size) / BigInt(1000) + rest;
@@ -103,7 +103,7 @@ export function checkAdjust(draft: AdjustDraft, ctx: AdjustContext, clientKey: s
   const amount = fromScaled(total, 3);
   const sign = draft.direction === "out" ? "−" : "+";
   const money = `${sign}≈${formatTHB(valueOf(amount, ctx.stock?.averageCost))} · บันทึกเป็น ปรับยอด`;
-  const onHand = ctx.stock ? toScaled(ctx.stock.quantityOnHand, 3) : null;
+  const onHand = ctx.stock ? scaledQty(ctx.stock.quantityOnHand) : null;
   const after = onHand === null ? null : fromScaled(draft.direction === "out" ? onHand - total : onHand + total, 3);
   return {
     errors,

@@ -39,7 +39,7 @@ export function useExplainForm(target: ExplainTarget, ctx: ExplainContext & { na
     },
     onError: (error) => {
       if (isRetryable(error)) {
-        write.failed("บันทึกเหตุผลไม่สำเร็จ", error);
+        write.failed("บันทึกเหตุผลไม่สำเร็จ");
         return;
       }
       const message = error instanceof ApiError ? error.message : null;

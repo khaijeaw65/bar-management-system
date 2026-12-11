@@ -10,14 +10,14 @@ import { LossTiles } from "./LossTiles";
 // An error wins over cached rows: the board shows loss·4 and its retry, not stale numbers.
 export function LossBody({ list, phone }: Readonly<{ list: ReturnType<typeof useLossList>; phone: boolean }>) {
   if (list.isError) return <LossError title="โหลดรายงานของหายไม่สำเร็จ" onRetry={list.retry} />;
-  if (list.isPending || !list.all.data || !list.rows.data) return <LossSkeleton />;
+  const { stockById, threshold } = list.basics;
+  if (list.isPending || !list.all.data || !list.rows.data || threshold === null) return <LossSkeleton />;
   if (list.rows.data.items.length === 0) return <LossEmpty />;
 
-  const { stockById, threshold } = list.basics;
   const rows = list.rows.data.items.map((row) => lossRowView(row, stockById.get(row.inventoryItemId)));
   return (
     <div className="flex flex-col gap-4">
-      <LossTiles tiles={lossTiles(list.all.data.items, stockById, threshold ?? "", list.periodText)} />
+      <LossTiles tiles={lossTiles(list.all.data.items, stockById, threshold, list.periodText)} />
       {phone ? <LossCards rows={rows} search={list.search} /> : <LossTable rows={rows} search={list.search} />}
     </div>
   );

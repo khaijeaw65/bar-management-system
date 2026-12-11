@@ -2,7 +2,7 @@
 
 import { toast } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ApiError, isPermissionDenied } from "@/lib/api/errors";
+import { ApiError } from "@/lib/api/errors";
 
 // A lost connection (status 0), a server fault or an unreadable answer may or may not have saved: the same key makes
 // a retry safe, so the form stays and the Toast asks for another tap (P-7, P-8). Only a refusal the server explained
@@ -19,8 +19,7 @@ export function useLossWrite() {
       await client.invalidateQueries({ queryKey: ["inventory", "loss"] });
       if (withStock) await client.invalidateQueries({ queryKey: ["inventory", "items"] });
     },
-    failed: (title: string, error: unknown) => {
-      if (isPermissionDenied(error)) return;
+    failed: (title: string) => {
       toast.danger(title, { description: "ยังไม่ได้บันทึก — กดบันทึกอีกครั้ง" });
     },
     saved: (title: string, description: string) => toast.success(title, { description }),

@@ -30,7 +30,7 @@ export function useAdjustForm(id: string, ctx: AdjustContext & { name: string },
     },
     onError: (error) => {
       if (isRetryable(error)) {
-        write.failed("ปรับยอดไม่สำเร็จ", error);
+        write.failed("ปรับยอดไม่สำเร็จ");
         return;
       }
       setFeedback((now) => ({ ...now, formError: error instanceof ApiError ? error.message : null }));

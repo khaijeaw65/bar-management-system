@@ -11,7 +11,14 @@ import { lossListHref, periodSearch, readPeriod, type LossPeriod, type PeriodKin
 export function useLossPeriod() {
   const router = useRouter();
   const params = useSearchParams();
+  const search = params.toString();
+  const [seen, setSeen] = useState(search);
   const [period, setPeriod] = useState(() => readPeriod(params));
+  // Back / forward to another ?period= on the mounted list: take the URL's period (React's derive-from-props pattern).
+  if (search !== seen) {
+    setSeen(search);
+    setPeriod(readPeriod(params));
+  }
   const go = (next: LossPeriod) => {
     setPeriod(next);
     router.replace(lossListHref(periodSearch(next)));

@@ -2,7 +2,7 @@
 
 import { Button } from "@heroui/react";
 import { Check, X } from "lucide-react";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 interface LossDrawerProps {
   title: string;
@@ -19,6 +19,14 @@ interface LossDrawerProps {
 // TicketDrawer (Builder's choice). Escape and ยกเลิก close it, never while a save is in flight.
 export function LossDrawer({ title, sub, saveLabel, pending, formError, onSave, onClose, children }: Readonly<LossDrawerProps>) {
   const titleId = useId();
+  const dialog = useRef<HTMLElement>(null);
+
+  // Focus moves into the drawer when it opens and back to what opened it when it closes.
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.current?.focus();
+    return () => opener?.focus();
+  }, []);
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -30,12 +38,14 @@ export function LossDrawer({ title, sub, saveLabel, pending, formError, onSave, 
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-40 bg-(--scrim)" />
+      <div aria-hidden className="fixed inset-0 z-40 bg-(--scrim)" onClick={pending ? undefined : onClose} />
       <aside
+        ref={dialog}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="fixed inset-x-0 top-30 bottom-0 z-50 flex flex-col rounded-t-card bg-surface-overlay shadow-(--shadow-dialog) md:inset-y-0 md:left-auto md:w-120 md:rounded-none"
+        className="fixed inset-x-0 top-30 bottom-0 z-50 flex flex-col rounded-t-card outline-none bg-surface-overlay shadow-(--shadow-dialog) md:inset-y-0 md:left-auto md:w-120 md:rounded-none"
       >
         <header className="flex items-start gap-2 border-b border-line-hairline py-3.5 pr-3 pl-5">
           <div className="flex flex-1 flex-col gap-0.5">
