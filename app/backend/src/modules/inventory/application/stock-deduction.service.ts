@@ -20,6 +20,9 @@ import type {
 } from '../domain/stock-ledger.types.js';
 import { fromThousandths, toThousandths } from '../domain/stock-quantity.js';
 
+// Order rows carry their line as the reference and never a reason or note (BRIEF-087 P-7, BRIEF-094 P-11).
+const ORDER_ITEM = 'order_item';
+
 /**
  * Orders take stock; voids give it back or record waste (BRIEF-087, BRIEF-090). Every method except logDeducted
  * runs inside the caller's transaction, so a failure here rolls the order back with it (I-2).
@@ -51,6 +54,17 @@ export class StockDeductionService {
     const usages = await this.unansweredUsages(orderItemIds);
     const entries = this.buildReturnEntries(usages, mode, actorId);
     return await this.writeReturn(entries, mode);
+  }
+
+  /**
+   * BRIEF-094 P-11: any non-order stock move (open loss, undo, adjustment). Locks its items in id order — a
+   * re-lock of an item the caller already holds is a no-op — then writes rows, one save, crossings, L3 clear.
+   * Joins the caller's transaction; the caller publishes the returned change after commit.
+   */
+  public async applyStockMoves(entries: ILedgerEntry[]): Promise<StockChange> {
+    const items = await this.lockAll(entries.map((entry) => entry.inventoryItemId));
+    const applied = await this.applyEntries(entries, items);
+    return { crossings: applied.crossings };
   }
 
   // P-10: called after the order transaction commits, so a rolled-back order logs nothing. No guest data.
@@ -155,7 +169,10 @@ export class StockDeductionService {
           txType: 'usage' as const,
           deltaQuantity: fromThousandths(-toThousandths(use.quantity) * line.quantity),
           unitCostSnapshot: this.itemOf(tracked, use.inventoryItemId).averageCost,
-          orderItemId: line.orderItemId,
+          reason: null,
+          notes: null,
+          referenceType: ORDER_ITEM,
+          referenceId: line.orderItemId,
           createdBy: actorId,
         })),
     );
@@ -177,7 +194,10 @@ export class StockDeductionService {
         txType,
         deltaQuantity,
         unitCostSnapshot: usage.unitCostSnapshot,
-        orderItemId: usage.orderItemId,
+        reason: null,
+        notes: null,
+        referenceType: ORDER_ITEM,
+        referenceId: usage.orderItemId,
         createdBy: actorId,
       });
       const amount = fromThousandths(-toThousandths(usage.deltaQuantity));
