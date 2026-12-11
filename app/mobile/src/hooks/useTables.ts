@@ -4,7 +4,7 @@ import { getVisitTickets } from '../lib/api/tickets';
 
 export const TABLES_KEY = ['tables', 'list'] as const;
 
-export function visitTicketsKey(visitId: string) {
+function visitTicketsKey(visitId: string) {
   return ['tickets', 'visit', visitId] as const;
 }
 

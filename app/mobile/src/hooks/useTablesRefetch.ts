@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { TABLES_KEY } from './useTables';
 
 /** A burst of events (an order touches visit + ticket + seat) costs one `GET /tables` (Pre-decided). */
-export const TABLES_REFETCH_DEBOUNCE_MS = 300;
+const TABLES_REFETCH_DEBOUNCE_MS = 300;
 
 /** Stable trigger: the socket effect depends on it, so it must never change identity. */
 export function useTablesRefetch(): () => void {

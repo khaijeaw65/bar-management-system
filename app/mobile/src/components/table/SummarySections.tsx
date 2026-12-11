@@ -6,20 +6,24 @@ import { TABLES_COPY } from '../../lib/tables/copy';
 import { OrderItemLines } from '../order/OrderItemLines';
 import { TicketStatusChip } from '../order/TicketStatusChip';
 
+type ServedTicket = Ticket & { sentAt: string };
+
+/** The server sets `sentAt` in the same transition that makes a ticket `sent` (charge tickets never list). */
+function isServed(t: Ticket): t is ServedTicket {
+  return t.status === 'sent' && t.sentAt !== null;
+}
+
 /** ยังไม่เสิร์ฟ = every ticket not yet sent (oldest first); เสิร์ฟแล้ว = sent, newest first (CD-08 §9). */
-export function splitVisitTickets(items: readonly Ticket[]) {
+function splitVisitTickets(items: readonly Ticket[]) {
   const waiting = items
     .filter((t) => t.status !== 'sent' && t.status !== 'cancelled')
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  const served = items
-    .filter((t) => t.status === 'sent')
-    .sort((a, b) => (b.sentAt ?? b.updatedAt).localeCompare(a.sentAt ?? a.updatedAt));
+  const served = items.filter(isServed).sort((a, b) => b.sentAt.localeCompare(a.sentAt));
   return { waiting, served };
 }
 
-function servedLine(ticket: Ticket): string {
-  // `sentAt` is set on every sent ticket; `updatedAt` is the same moment for a ticket that cannot change again.
-  return `${orderTag(ticket.orderNumber)} · เสิร์ฟ ${formatClock(ticket.sentAt ?? ticket.updatedAt)} น.`;
+function servedLine(ticket: ServedTicket): string {
+  return `${orderTag(ticket.orderNumber)} · เสิร์ฟ ${formatClock(ticket.sentAt)} น.`;
 }
 
 function WaitingRow({ ticket }: Readonly<{ ticket: Ticket }>) {
@@ -34,7 +38,7 @@ function WaitingRow({ ticket }: Readonly<{ ticket: Ticket }>) {
   );
 }
 
-function ServedRow({ ticket }: Readonly<{ ticket: Ticket }>) {
+function ServedRow({ ticket }: Readonly<{ ticket: ServedTicket }>) {
   return (
     <View testID={`summary-served-${ticket.orderNumber}`} className="border-b border-line-hairline py-2 gap-1">
       <Text className="text-sm font-semibold text-text-muted font-sans">{servedLine(ticket)}</Text>

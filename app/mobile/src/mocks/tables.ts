@@ -3,14 +3,10 @@ import { ApiError } from '../lib/api/client';
 import { minutesAgo, mockTicketsForSeat } from './tickets';
 
 let mockError = false;
-let mockDelayMs = process.env.NODE_ENV === 'test' ? 0 : 300;
+const mockDelayMs = process.env.NODE_ENV === 'test' ? 0 : 300;
 
 export function setMockTablesError(error: boolean): void {
   mockError = error;
-}
-
-export function setMockTablesDelayMs(ms: number): void {
-  mockDelayMs = ms;
 }
 
 const seatId = (n: number) => `e0000001-0000-4000-8000-${String(n).padStart(12, '0')}`;
