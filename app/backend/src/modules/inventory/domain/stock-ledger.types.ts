@@ -1,5 +1,5 @@
-/** Ledger row types written by orders, opens and adjustments (BRIEF-094 P-11). */
-export type LedgerTxType = 'usage' | 'cancel' | 'waste' | 'loss' | 'adjustment';
+/** Ledger row types written by orders, opens, adjustments (BRIEF-094 P-11) and counts (BRIEF-096 P-10). */
+export type LedgerTxType = 'usage' | 'cancel' | 'waste' | 'loss' | 'adjustment' | 'count';
 
 /** One order line as placed (BRIEF-087 P-6, BRIEF-090 P-6): the id from save(), variant, menu item and quantity. */
 export interface PlacedLine {
