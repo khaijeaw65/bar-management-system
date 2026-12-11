@@ -136,7 +136,8 @@ export const VenueProfileWriteSchema = z.strictObject({
 });
 export type VenueProfileWrite = z.infer<typeof VenueProfileWriteSchema>;
 
-export const VenuePhotoSchema = z.object({ id: UuidSchema, url: z.string(), sortOrder: z.number().int() });
+// `url` is null when signing fails: a photo is decoration and never fails a read.
+export const VenuePhotoSchema = z.object({ id: UuidSchema, url: z.string().nullable(), sortOrder: z.number().int() });
 export type VenuePhoto = z.infer<typeof VenuePhotoSchema>;
 
 export const VenueProfileSchema = z.object({

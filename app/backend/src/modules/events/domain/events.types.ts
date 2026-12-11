@@ -1,4 +1,4 @@
-import type { EventKind, EventStatus } from '@bar/contracts';
+import type { EventKind, EventStatus, VenueHours, VenueSocials } from '@bar/contracts';
 
 /** Domain shapes for events E① (BRIEF-093). Money stays a NUMERIC string end to end. */
 
@@ -63,3 +63,56 @@ export interface IAttachedPhoto {
 
 /** Where an attached photo is copied: the cover, the gallery, or one event's poster. */
 export type PhotoFolder = 'venue/cover' | 'venue/gallery' | `events/${string}`;
+
+/** The single venue_profile row (R21); socials / hours are stored as JSONB. */
+export interface IVenueProfileFields {
+  name: string;
+  tagline: string | null;
+  aboutText: string | null;
+  coverPhotoKey: string | null;
+  address: string | null;
+  mapUrl: string | null;
+  phone: string | null;
+  lineOaUrl: string | null;
+  email: string | null;
+  socials: VenueSocials | null;
+  hours: VenueHours | null;
+  gettingHereNote: string | null;
+  privacyNotice: string | null;
+}
+
+export interface IVenueProfile extends IVenueProfileFields {
+  id: string;
+}
+
+export interface IVenuePhoto {
+  id: string;
+  photoKey: string;
+  sortOrder: number;
+}
+
+/** Active gallery rows, counted under the profile row lock (P-10, TX-1). */
+export interface IGalleryStats {
+  activeCount: number;
+  maxSortOrder: number;
+}
+
+/** What GET /venue-profile is built from. */
+export interface IVenueProfileView {
+  profile: IVenueProfile;
+  gallery: IVenuePhoto[];
+  settings: IBookingSettings;
+}
+
+/** The venue's booking settings (owned by the venue module, P-9), as the profile form shows them. */
+export interface IBookingSettings {
+  depositPerHead: string | null;
+  bookingShowBeforeMin: number;
+  bookingHorizonMonths: number;
+}
+
+export interface IPhotoRemoval {
+  photoId: string;
+  actorId: string;
+  removedAt: Date;
+}

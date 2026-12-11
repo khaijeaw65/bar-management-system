@@ -11,6 +11,7 @@ export type {
   LockedVenue,
   LockedVenueSettings,
   StoredPromptPay,
+  VenueBookingSettings,
   VenuePaymentAccount,
   VenueRecord,
   VenueSettingsPatch,
