@@ -48,6 +48,7 @@ export class VenueSettingsService {
       kitchenDisplayEnabled: venue.kitchenDisplayEnabled,
       businessDayCutoff: hhmm(venue.businessDayCutoff),
       counterQrEnabled: venue.counterQrEnabled,
+      lossThresholdPct: venue.lossThresholdPct,
     };
   }
 
@@ -130,7 +131,16 @@ export class VenueSettingsService {
     if (input.counterQrEnabled !== undefined && input.counterQrEnabled !== venue.counterQrEnabled) {
       patch.counterQrEnabled = input.counterQrEnabled;
     }
+    if (this.isThresholdChange(venue, input.lossThresholdPct)) {
+      patch.lossThresholdPct = Number(input.lossThresholdPct).toFixed(2);
+    }
     return patch;
+  }
+
+  // P-10: compared as numbers, so "12.5" against a stored "12.50" is no change.
+  private isThresholdChange(venue: LockedVenueSettings, lossThresholdPct: string | undefined): boolean {
+    if (lossThresholdPct === undefined) return false;
+    return Number(lossThresholdPct) !== Number(venue.lossThresholdPct);
   }
 
   private settingsChangeOf(venue: LockedVenueSettings, patch: VenueSettingsPatch): AuditRecord {
@@ -139,6 +149,7 @@ export class VenueSettingsService {
       businessDayCutoff: 'business_day_cutoff',
       kitchenDisplayEnabled: 'kitchen_display_enabled',
       counterQrEnabled: 'counter_qr_enabled',
+      lossThresholdPct: 'loss_threshold_pct',
     };
     const changedFields: AuditRecord['changedFields'] = {};
     for (const key of Object.keys(patch) as (keyof VenueSettingsPatch)[]) {

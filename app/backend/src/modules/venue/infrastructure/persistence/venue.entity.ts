@@ -39,6 +39,10 @@ export class Venue extends BaseEntity {
   @Column({ type: COL.BOOLEAN, default: false })
   public counterQrEnabled!: boolean;
 
+  // BRIEF-094 P-10: NUMERIC(5,2), read back as a 2-decimal string.
+  @Column({ type: COL.DECIMAL, precision: 5, scale: 2, default: 10 })
+  public lossThresholdPct!: string;
+
   @Column({ type: COL.BOOLEAN, default: false })
   public shiftCloseEnabled!: boolean;
 }

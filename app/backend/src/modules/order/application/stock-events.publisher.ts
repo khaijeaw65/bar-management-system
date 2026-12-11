@@ -22,7 +22,11 @@ export class StockEventsPublisher implements OnModuleInit {
   ) {}
 
   public onModuleInit(): void {
-    this.stockAvailability.registerChangeSink((inventoryItemId) => this.publishByInventoryItems([inventoryItemId]));
+    // BRIEF-094 P-11: both callbacks run after inventory's commit and never throw (each catches and warns).
+    this.stockAvailability.registerChangeSink({
+      itemChanged: (inventoryItemId) => this.publishByInventoryItems([inventoryItemId]),
+      stockChanged: (change) => this.publish(change),
+    });
   }
 
   public async publish(change: StockChange, skipMenuItemId?: string): Promise<void> {

@@ -10,6 +10,7 @@ import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
   type IRecipeUse,
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
@@ -54,6 +55,10 @@ class FakeAvailability extends IStockAvailabilityRepository {
   public async clearOpenOverrides(inventoryItemIds: readonly string[]): Promise<void> {
     this.cleared.push([...inventoryItemIds]);
   }
+
+  public async resolveOpenOverrides(): Promise<void> {}
+
+  public async reopenOverridesResolvedBy(): Promise<void> {}
 }
 
 /** In-memory ledger that records every call, so lock order and write counts are visible. */
@@ -136,6 +141,14 @@ class FakeLedger extends IStockLedgerRepository {
   public async answeredLineIds(): Promise<Set<string>> {
     return this.answered;
   }
+
+  public async findOpenLoss(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
+  }
 }
 
 describe('StockDeductionService', () => {
@@ -169,7 +182,10 @@ describe('StockDeductionService', () => {
           txType: 'usage',
           deltaQuantity: '-90.000',
           unitCostSnapshot: '1.1143',
-          orderItemId: LINE_1,
+          reason: null,
+          notes: null,
+          referenceType: 'order_item',
+          referenceId: LINE_1,
           createdBy: STAFF,
         },
       ]);
@@ -200,7 +216,7 @@ describe('StockDeductionService', () => {
         ],
         null,
       );
-      expect(ledger.entries.map((entry) => [entry.orderItemId, entry.deltaQuantity, entry.createdBy])).toEqual([
+      expect(ledger.entries.map((entry) => [entry.referenceId, entry.deltaQuantity, entry.createdBy])).toEqual([
         [LINE_1, '-90.000', null],
         [LINE_2, '-45.000', null],
       ]);
@@ -302,7 +318,10 @@ describe('StockDeductionService', () => {
           txType: 'cancel',
           deltaQuantity: '90.000',
           unitCostSnapshot: '1.1143',
-          orderItemId: LINE_1,
+          reason: null,
+          notes: null,
+          referenceType: 'order_item',
+          referenceId: LINE_1,
           createdBy: STAFF,
         },
       ]);
@@ -366,6 +385,51 @@ describe('StockDeductionService', () => {
       ledger.uses = [{ variantId: V, inventoryItemId: JAMESON, quantity: '60.000' }];
       await service.returnForVoidedLines([LINE_1], 'cancel', STAFF);
       expect(ledger.entries[0]?.deltaQuantity).toBe('90.000');
+    });
+  });
+
+  describe('applyStockMoves (BRIEF-094 P-11)', () => {
+    const lossEntry = {
+      inventoryItemId: JAMESON,
+      txType: 'loss' as const,
+      deltaQuantity: '-100.000',
+      unitCostSnapshot: '1.1143',
+      reason: null,
+      notes: null,
+      referenceType: 'container_open',
+      referenceId: LINE_2,
+      createdBy: STAFF,
+    };
+
+    it('locks the items itself, writes the rows as given, saves once and returns the crossings', async () => {
+      const change = await service.applyStockMoves([lossEntry]);
+
+      expect(ledger.calls).toEqual([`lock ${JAMESON}`, 'insert', 'save']);
+      expect(ledger.entries).toEqual([lossEntry]);
+      expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '2000.000' }]]);
+      expect(change.crossings).toEqual([
+        expect.objectContaining({ inventoryItemId: JAMESON, before: '2100.000', after: '2000.000' }),
+      ]);
+    });
+
+    it('clears open overrides when an in move lifts stock from <= 0 to > 0 (L3)', async () => {
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '0.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      });
+      await service.applyStockMoves([{ ...lossEntry, txType: 'adjustment', deltaQuantity: '100.000', reason: 'other' }]);
+      expect(availability.cleared).toEqual([[JAMESON]]);
+    });
+
+    it('writes nothing for no entries', async () => {
+      expect(await service.applyStockMoves([])).toEqual({ crossings: [] });
+      expect(ledger.calls).toEqual([]);
     });
   });
 

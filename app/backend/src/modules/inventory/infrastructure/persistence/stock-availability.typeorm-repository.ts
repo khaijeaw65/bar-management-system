@@ -9,13 +9,16 @@ import {
   type INewStockOverride,
   type IStockOverrideRecord,
 } from '../../domain/ports/stock-availability.repository.port.js';
-import type { VariantMenuPair } from '../../domain/stock-availability.types.js';
+import type { OverrideResolution, VariantMenuPair } from '../../domain/stock-availability.types.js';
 import { MenuVariantIngredientEntity } from './menu-variant-ingredient.entity.js';
 import { StockOverrideEntity } from './stock-override.entity.js';
 import {
   CLEAR_OPEN_OVERRIDES_SQL,
   FIND_BLOCKED_INGREDIENTS_SQL,
   FIND_OPEN_OVERRIDES_FOR_PAIRS_SQL,
+  MARK_OVERRIDES_MET_SQL,
+  MARK_OVERRIDES_UNMET_SQL,
+  REOPEN_OVERRIDES_SQL,
 } from './stock-availability.sql.js';
 
 @Injectable()
@@ -87,6 +90,22 @@ export class StockAvailabilityTypeormRepository implements IStockAvailabilityRep
   public async clearOpenOverrides(inventoryItemIds: readonly string[]): Promise<void> {
     if (inventoryItemIds.length === 0) return;
     await this.txHost.tx.query(CLEAR_OPEN_OVERRIDES_SQL, [[...inventoryItemIds]]);
+  }
+
+  public async resolveOpenOverrides(resolution: OverrideResolution): Promise<void> {
+    if (resolution.unmetMissing === null) {
+      await this.txHost.tx.query(MARK_OVERRIDES_MET_SQL, [resolution.inventoryItemId, resolution.openId]);
+      return;
+    }
+    await this.txHost.tx.query(MARK_OVERRIDES_UNMET_SQL, [
+      resolution.inventoryItemId,
+      resolution.openId,
+      resolution.unmetMissing,
+    ]);
+  }
+
+  public async reopenOverridesResolvedBy(openId: string): Promise<void> {
+    await this.txHost.tx.query(REOPEN_OVERRIDES_SQL, [openId]);
   }
 
   private overrides(): Repository<StockOverrideEntity> {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { IsoDateTimeSchema, UuidSchema } from './common.js';
-import { InvCategorySchema } from './enums.js';
+import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
+import { InvCategorySchema, InvTxTypeSchema } from './enums.js';
 
 // Quantities and costs travel as decimal strings, like money (DR-004): NUMERIC(12,3) base units,
 // NUMERIC(12,4) cost per base unit. Requests may drop trailing digits; responses carry the DB scale.
@@ -182,3 +182,178 @@ export const StockOverrideListSchema = z.object({
   overrides: z.array(StockOverrideSchema),
 });
 export type StockOverrideList = z.infer<typeof StockOverrideListSchema>;
+
+// ---- BRIEF-094: container open, loss, explanations, adjustments, history ----
+
+const PctSchema = z.string().regex(/^\d+\.\d{2}$/);
+
+// P-1: one tap of "เปิดของใหม่"; the client makes a new clientKey per tap, so a double tap is one open (C7).
+export const OpenContainerRequestSchema = z.object({ clientKey: UuidSchema });
+export type OpenContainerRequest = z.infer<typeof OpenContainerRequestSchema>;
+
+// P-2: the container just finished, measured at this open. null on the item's first open.
+export const ContainerOpenPreviousSchema = z.object({
+  used: QuantitySchema,
+  size: QuantitySchema,
+  missing: QuantitySchema,
+  pct: PctSchema,
+  overThreshold: z.boolean(),
+  soldBeyond: z.boolean(),
+});
+export type ContainerOpenPrevious = z.infer<typeof ContainerOpenPreviousSchema>;
+
+export const ContainerOpenResultSchema = z.object({
+  id: UuidSchema,
+  openedAt: IsoDateTimeSchema,
+  previous: ContainerOpenPreviousSchema.nullable(),
+});
+export type ContainerOpenResult = z.infer<typeof ContainerOpenResultSchema>;
+
+export const UndoOpenResultSchema = z.object({ id: UuidSchema, undoneAt: IsoDateTimeSchema });
+export type UndoOpenResult = z.infer<typeof UndoOpenResultSchema>;
+
+// P-7: CD-17 REASONS — แตก / หก · หมดอายุ / เสีย · ใช้ภายใน / ชิม · อื่น ๆ (ต้องใส่หมายเหตุ).
+export const LossReasonSchema = z.enum(['spill', 'expired', 'internal_use', 'other'], {
+  message: 'เหตุผลต้องเป็น spill, expired, internal_use หรือ other',
+});
+export type LossReason = z.infer<typeof LossReasonSchema>;
+
+const NoteInputSchema = z.string().trim().max(500, 'หมายเหตุยาวเกิน 500 ตัวอักษร').optional();
+
+// P-7 / P-8: the adjust and explain drawers share one reason list; "อื่น ๆ" needs a note.
+function checkOtherNote(value: { reason: LossReason; note?: string | undefined }, ctx: z.RefinementCtx): void {
+  if (value.reason !== 'other') return;
+  if (value.note !== undefined && value.note.length > 0) return;
+  ctx.addIssue({ code: 'custom', path: ['note'], message: 'เหตุผล "อื่น ๆ" ต้องใส่หมายเหตุ' });
+}
+
+// P-13: display name from staff_user; null when the id is unknown.
+const StockStaffSchema = z.object({ staffId: UuidSchema, displayName: z.string().nullable() });
+
+export const CreateLossExplanationSchema = z
+  .object({ qty: PositiveQuantityInputSchema, reason: LossReasonSchema, note: NoteInputSchema })
+  .superRefine(checkOtherNote);
+export type CreateLossExplanation = z.infer<typeof CreateLossExplanationSchema>;
+
+export const LossExplanationSchema = z.object({
+  id: UuidSchema,
+  qty: QuantitySchema,
+  reason: LossReasonSchema,
+  note: z.string().nullable(),
+  createdBy: StockStaffSchema,
+  createdAt: IsoDateTimeSchema,
+});
+export type LossExplanation = z.infer<typeof LossExplanationSchema>;
+
+// P-6: Bangkok business dates, inclusive; defaults and the 92-day cap are applied by the server.
+const BusinessDateInputSchema = z.iso.date({ message: 'วันที่ต้องเป็นรูปแบบ YYYY-MM-DD' });
+export const STOCK_LOSS_MAX_PERIOD_DAYS = 92;
+
+export const StockLossQuerySchema = z.object({
+  from: BusinessDateInputSchema.optional(),
+  to: BusinessDateInputSchema.optional(),
+  flagged: z.enum(['true', 'false'], { message: 'flagged ต้องเป็น true หรือ false' }).optional(),
+});
+export type StockLossQuery = z.infer<typeof StockLossQuerySchema>;
+
+export const StockLossRowSchema = z.object({
+  inventoryItemId: UuidSchema,
+  name: z.string(),
+  unit: InventoryUnitSchema,
+  opens: z.number().int().nonnegative(),
+  used: QuantitySchema,
+  missing: QuantitySchema,
+  explained: QuantitySchema,
+  unmetQty: QuantitySchema,
+  unaccounted: QuantitySchema,
+  unaccountedValue: MoneySchema,
+  flagged: z.boolean(),
+});
+export type StockLossRow = z.infer<typeof StockLossRowSchema>;
+
+// Sorted by unaccountedValue desc, then name; at most 500 rows.
+export const StockLossListSchema = z.object({ items: z.array(StockLossRowSchema) });
+export type StockLossList = z.infer<typeof StockLossListSchema>;
+
+export const StockLossOpenSchema = z.object({
+  id: UuidSchema,
+  openedAt: IsoDateTimeSchema,
+  openedBy: StockStaffSchema,
+  size: QuantitySchema,
+  used: QuantitySchema,
+  missing: QuantitySchema,
+  pct: PctSchema,
+  overThreshold: z.boolean(),
+  soldBeyond: z.boolean(),
+  explanations: z.array(LossExplanationSchema),
+});
+export type StockLossOpen = z.infer<typeof StockLossOpenSchema>;
+
+export const StockLossOverrideSchema = z.object({
+  id: UuidSchema,
+  menuItemId: UuidSchema,
+  claimedQty: QuantitySchema.nullable(),
+  status: z.enum(['open', 'met', 'unmet']),
+  unmetQty: QuantitySchema.nullable(),
+  createdAt: IsoDateTimeSchema,
+});
+export type StockLossOverride = z.infer<typeof StockLossOverrideSchema>;
+
+// Opens newest first, at most 200; overrides resolved by those opens.
+export const StockLossDetailSchema = z.object({
+  item: z.object({
+    id: UuidSchema,
+    name: z.string(),
+    unit: InventoryUnitSchema,
+    containerName: z.string().nullable(),
+    containerSize: QuantitySchema.nullable(),
+  }),
+  opens: z.array(StockLossOpenSchema),
+  overrides: z.array(StockLossOverrideSchema),
+});
+export type StockLossDetail = z.infer<typeof StockLossDetailSchema>;
+
+// P-8: a manual stock correction; clientKey makes a repeat of one form one row.
+export const CreateStockAdjustmentSchema = z
+  .object({
+    direction: z.enum(['in', 'out'], { message: 'direction ต้องเป็น in หรือ out' }),
+    qty: PositiveQuantityInputSchema,
+    reason: LossReasonSchema,
+    note: NoteInputSchema,
+    clientKey: UuidSchema,
+  })
+  .superRefine(checkOtherNote);
+export type CreateStockAdjustment = z.infer<typeof CreateStockAdjustmentSchema>;
+
+export const StockAdjustmentResultSchema = z.object({ transactionId: UuidSchema, quantityOnHand: QuantitySchema });
+export type StockAdjustmentResult = z.infer<typeof StockAdjustmentResultSchema>;
+
+// P-9: newest first (created_at desc, id desc), 50 per page; cursor = the opaque nextCursor of the page before.
+export const InventoryTransactionQuerySchema = z.object({
+  itemId: UuidSchema.optional(),
+  type: InvTxTypeSchema.optional(),
+  cursor: z.string().max(100).optional(),
+});
+export type InventoryTransactionQuery = z.infer<typeof InventoryTransactionQuerySchema>;
+
+export const InventoryTransactionSchema = z.object({
+  id: UuidSchema,
+  inventoryItemId: UuidSchema,
+  itemName: z.string(),
+  txType: InvTxTypeSchema,
+  deltaQuantity: QuantitySchema,
+  reason: z.string().nullable(),
+  note: z.string().nullable(),
+  unitCostSnapshot: UnitCostSchema.nullable(),
+  referenceType: z.string().nullable(),
+  referenceId: UuidSchema.nullable(),
+  createdBy: StockStaffSchema.nullable(),
+  createdAt: IsoDateTimeSchema,
+});
+export type InventoryTransaction = z.infer<typeof InventoryTransactionSchema>;
+
+export const InventoryTransactionListSchema = z.object({
+  items: z.array(InventoryTransactionSchema),
+  nextCursor: z.string().nullable(),
+});
+export type InventoryTransactionList = z.infer<typeof InventoryTransactionListSchema>;
