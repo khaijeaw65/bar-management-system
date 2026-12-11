@@ -115,10 +115,17 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 
 | File | Owns |
 |---|---|
-| `modules/events/application/event.service.ts` | events, CMS, report (E4 baseline) |
+| `providers/database/migrations/1764100000000-EventsCore.ts` | P1 schema (all §13 tables, `payment_refund`, `payment.reservation_payment_id`, the 3 `venue` booking columns), P4 permission seed — E① |
+| `modules/events/application/event.service.ts` | events create / PATCH / publish + PS4 whole-bar check (E①); report (E4 baseline, E⑧) |
+| `modules/events/application/event-category.service.ts` | event categories (R19) — E① |
+| `modules/events/application/venue-profile.service.ts` | venue profile, gallery ≤ 8, upload URL (R18, R21) — E① |
+| `modules/events/application/event-photo.service.ts` | `tmp/` → `venue/cover` · `venue/gallery` · `events/<id>` copy and cleanup (DR-020) — E① |
+| `modules/events/application/public-events.service.ts` · `infrastructure/persistence/public-events.query.ts` | public venue / events / whole-bar availability reads, horizon (R20) — E① |
+| `modules/venue/application/venue-settings.service.ts` | `updateBookingSettings()` / `bookingSettings()` — the `venue` booking columns (E① P-9) |
+| `packages/contracts/src/schemas/events.ts` | events DTOs, public shapes, `ReservationNotOpenData` — E① |
 | `modules/events/application/reservation.service.ts` | bookings, requests, confirm, arrive, cancel |
 | `modules/events/application/reservation-payment.service.ts` | deposit + fee (`reservation_payment.kind`) QR / slip / record / refund / forfeit |
-| `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints + Turnstile check |
+| `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints (3 GETs, cache header — E①) + Turnstile check (E③) |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` | daily phone purge (I-3) |
 | `modules/payment/application/bill.service.ts` · checkout | apply deposit part (DR-039) |
 | `app/frontend/src/app/(public)/events/**` | public page + request form |
@@ -162,7 +169,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 
 | # | Slice | Hard flag | Read list seeds | Depends on |
 |---|---|---|---|---|
-| E① | CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
+| E① | **Built — BRIEF-093 (audit pending).** CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
 | E② | Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
 | E③ | Guest request intake: `POST /public/reservation-requests` (Turnstile DR-040, Redis per-IP rate limit 429 on every `/public/*` route incl. E①'s GETs, consent, PS5, horizon `RESERVATION_NOT_OPEN beyond_horizon`) + daily phone purge job (I-3) | external integration + personal data — **accepted oversize** (Field, in session, 2026-12-11: DR-040 fail-closed check and the phone belong to the same form) | R13 R14 R16 R20 · Flow 4, 6 · PS3 PS5 · *Jobs* · I-3 · DR-040 *Locks* · Assumed (Turnstile keys) | E① |
 | E④ | Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
