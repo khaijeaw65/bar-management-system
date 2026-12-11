@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { ClsService } from 'nestjs-cls';
 import { QueryFailedError, type EntityManager } from 'typeorm';
 import type {
   PaymentConfirmedVia,
@@ -17,11 +18,23 @@ import {
   readText,
 } from '../../../../common/persistence/row-values.js';
 import type { PaymentRepository } from '../../domain/ports/payment.repository.port.js';
-import type { NewPayment, PaymentRecord, TodayPaymentRecord } from '../../domain/payment.types.js';
+import type {
+  INewPaymentRefund,
+  NewPayment,
+  PaymentRecord,
+  TodayPaymentRecord,
+} from '../../domain/payment.types.js';
 import { PaymentOrderLink } from './payment-order.entity.js';
 import { Payment } from './payment.entity.js';
 
 const LOCK_PAYMENT = `SELECT id FROM payment WHERE id = $1 FOR UPDATE`;
+// Part 2 first, then part 1 — every paired path takes this one statement, so two paths never cross (P-3).
+const LOCK_ATTEMPT = `SELECT id FROM payment WHERE attempt_id = $1 ORDER BY part_no DESC FOR UPDATE`;
+// payment_refund is append-only: no updated_* columns, created_by from the request's CLS user.
+const INSERT_REFUND = `
+  INSERT INTO payment_refund (payment_id, amount, method, note, created_by)
+  VALUES ($1, $2, $3, $4, $5)
+`;
 const COVERED_ORDERS = `
   SELECT po.order_id
   FROM payment_order po
@@ -57,7 +70,10 @@ const TODAY_PAYMENTS = `
 
 @Injectable()
 export class PaymentTypeormRepository implements PaymentRepository {
-  public constructor(private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>) {}
+  public constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
+    private readonly cls: ClsService,
+  ) {}
 
   public async insert(payment: NewPayment, orderIds: readonly string[]): Promise<PaymentRecord> {
     const saved = await this.payments.save(this.payments.create(payment));
@@ -69,6 +85,26 @@ export class PaymentTypeormRepository implements PaymentRepository {
     const locked = await this.manager.query(LOCK_PAYMENT, [id]);
     if (!this.firstId(locked)) return null;
     return this.findById(id);
+  }
+
+  public async lockAttemptParts(attemptId: string): Promise<PaymentRecord[]> {
+    await this.manager.query(LOCK_ATTEMPT, [attemptId]);
+    return this.listAttempt(attemptId);
+  }
+
+  public async listAttempt(attemptId: string): Promise<PaymentRecord[]> {
+    const rows = await this.payments.find({ where: { attemptId }, order: { partNo: 'ASC' } });
+    return rows.map((row) => this.toRecord(row));
+  }
+
+  public async insertRefund(refund: INewPaymentRefund): Promise<void> {
+    await this.manager.query(INSERT_REFUND, [
+      refund.paymentId,
+      refund.amount,
+      refund.method,
+      refund.note,
+      this.staffId(),
+    ]);
   }
 
   public async save(payment: PaymentRecord): Promise<PaymentRecord> {
@@ -89,7 +125,11 @@ export class PaymentTypeormRepository implements PaymentRepository {
   }
 
   public async findPendingByVisit(visitId: string): Promise<PaymentRecord | null> {
-    const entity = await this.payments.findOne({ where: { visitId, status: 'pending' } });
+    // A held deposit part is pending beside the rest (DR-053): the guest view and guards want the rest.
+    const entity = await this.payments.findOne({
+      where: { visitId, status: 'pending' },
+      order: { reservationPaymentId: { direction: 'ASC', nulls: 'FIRST' }, partNo: 'DESC' },
+    });
     return entity ? this.toRecord(entity) : null;
   }
 
@@ -154,6 +194,7 @@ export class PaymentTypeormRepository implements PaymentRepository {
       expiresAt: entity.expiresAt,
       paidAt: entity.paidAt,
       guestSessionId: entity.guestSessionId,
+      reservationPaymentId: entity.reservationPaymentId,
       createdBy: entity.createdBy,
       updatedBy: entity.updatedBy,
       createdAt: entity.createdAt,
@@ -188,6 +229,12 @@ export class PaymentTypeormRepository implements PaymentRepository {
     if (!(error instanceof QueryFailedError)) return false;
     const driver = error.driverError as { code?: string; constraint?: string };
     return driver.code === '23505' && driver.constraint === 'payment_slip_trans_ref_key';
+  }
+
+  private staffId(): string | null {
+    const userId: unknown = this.cls.get('userId');
+    if (typeof userId !== 'string' || userId.length === 0) return null;
+    return userId;
   }
 
   private firstId(rows: unknown): string | null {

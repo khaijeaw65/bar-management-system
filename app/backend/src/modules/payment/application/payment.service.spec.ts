@@ -397,6 +397,7 @@ function pending(expiresAt: Date): PaymentRecord {
     expiresAt,
     paidAt: null,
     guestSessionId: null,
+    reservationPaymentId: null,
     createdBy: null,
     updatedBy: null,
     createdAt: at,
@@ -493,6 +494,18 @@ class MemoryPayments implements PaymentRepository {
 
   public async lockById(): Promise<PaymentRecord | null> {
     return this.row ? { ...this.row } : null;
+  }
+
+  public async lockAttemptParts(): Promise<PaymentRecord[]> {
+    return this.row ? [{ ...this.row }] : [];
+  }
+
+  public async listAttempt(): Promise<PaymentRecord[]> {
+    return this.row ? [{ ...this.row }] : [];
+  }
+
+  public async insertRefund(): Promise<void> {
+    throw new Error('unused');
   }
 
   public async save(payment: PaymentRecord): Promise<PaymentRecord> {
