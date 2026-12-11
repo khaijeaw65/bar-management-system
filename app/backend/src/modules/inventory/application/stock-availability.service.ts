@@ -18,6 +18,8 @@ import type {
   StockChangeSink,
   VariantMenuPair,
 } from '../domain/stock-availability.types.js';
+import { settleClaim } from '../domain/count-math.js';
+import type { ICountResolution, IOverrideSettlement, IOverrideToSettle } from '../domain/stock-count.types.js';
 import type { StockChange } from '../domain/stock-ledger.types.js';
 import { fromThousandths, toThousandths } from '../domain/stock-quantity.js';
 
@@ -54,6 +56,18 @@ export class StockAvailabilityService {
     await this.availabilityRepository.reopenOverridesResolvedBy(openId);
   }
 
+  /**
+   * BRIEF-096 P-5 (L2): every open claim on a counted item becomes met / unmet, measured from the claim. Joins
+   * the caller's transaction, which holds the item locks (BRIEF-094 P-5).
+   */
+  public async resolveOverridesAtCount(resolution: ICountResolution): Promise<void> {
+    const open = await this.availabilityRepository.findOpenOverridesOfItems(
+      resolution.lines.map((line) => line.inventoryItemId),
+    );
+    const settlements = this.buildCountSettlements(resolution, open);
+    await this.availabilityRepository.settleOverridesAtCount(resolution.countId, settlements);
+  }
+
   /** One unlocked query per call, grouped by variantId (P-4). */
   public async blockedFor(pairs: readonly VariantMenuPair[]): Promise<Map<string, BlockedIngredient[]>> {
     const rows = await this.loadBlockedRows(pairs);
@@ -73,6 +87,24 @@ export class StockAvailabilityService {
     const existing = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
     const blocking = this.newBlockingItems(locked, existing);
     return await this.insertAndReadOverrides(command, blocking, existing);
+  }
+
+  private buildCountSettlements(
+    resolution: ICountResolution,
+    open: readonly IOverrideToSettle[],
+  ): IOverrideSettlement[] {
+    const lines = new Map(resolution.lines.map((line) => [line.inventoryItemId, line]));
+    return open.flatMap((override) => {
+      const line = lines.get(override.inventoryItemId);
+      if (!line) return [];
+      const settled = settleClaim({
+        claimedQty: override.claimedQty,
+        systemQtyAtClaim: override.systemQty,
+        frozenSystemQty: line.frozenSystemQty,
+        countedQty: line.countedQty,
+      });
+      return [{ id: override.id, status: settled.status, unmetQty: settled.unmetQty }];
+    });
   }
 
   private async invokeSink(call: (sink: StockChangeSink) => Promise<void> | void): Promise<void> {

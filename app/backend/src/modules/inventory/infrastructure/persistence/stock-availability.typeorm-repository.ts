@@ -10,15 +10,18 @@ import {
   type IStockOverrideRecord,
 } from '../../domain/ports/stock-availability.repository.port.js';
 import type { OverrideResolution, VariantMenuPair } from '../../domain/stock-availability.types.js';
+import type { IOverrideSettlement, IOverrideToSettle } from '../../domain/stock-count.types.js';
 import { MenuVariantIngredientEntity } from './menu-variant-ingredient.entity.js';
 import { StockOverrideEntity } from './stock-override.entity.js';
 import {
   CLEAR_OPEN_OVERRIDES_SQL,
   FIND_BLOCKED_INGREDIENTS_SQL,
+  FIND_OPEN_OVERRIDES_OF_ITEMS_SQL,
   FIND_OPEN_OVERRIDES_FOR_PAIRS_SQL,
   MARK_OVERRIDES_MET_SQL,
   MARK_OVERRIDES_UNMET_SQL,
   REOPEN_OVERRIDES_SQL,
+  SETTLE_OVERRIDES_AT_COUNT_SQL,
 } from './stock-availability.sql.js';
 
 @Injectable()
@@ -106,6 +109,29 @@ export class StockAvailabilityTypeormRepository implements IStockAvailabilityRep
 
   public async reopenOverridesResolvedBy(openId: string): Promise<void> {
     await this.txHost.tx.query(REOPEN_OVERRIDES_SQL, [openId]);
+  }
+
+  public async findOpenOverridesOfItems(inventoryItemIds: readonly string[]): Promise<IOverrideToSettle[]> {
+    if (inventoryItemIds.length === 0) return [];
+    const rows: IOverrideToSettle[] = await this.txHost.tx.query(FIND_OPEN_OVERRIDES_OF_ITEMS_SQL, [
+      [...inventoryItemIds],
+    ]);
+    return rows.map((row) => ({
+      id: row.id,
+      inventoryItemId: row.inventoryItemId,
+      claimedQty: row.claimedQty,
+      systemQty: row.systemQty,
+    }));
+  }
+
+  public async settleOverridesAtCount(countId: string, settlements: readonly IOverrideSettlement[]): Promise<void> {
+    if (settlements.length === 0) return;
+    await this.txHost.tx.query(SETTLE_OVERRIDES_AT_COUNT_SQL, [
+      countId,
+      settlements.map((row) => row.id),
+      settlements.map((row) => row.status),
+      settlements.map((row) => row.unmetQty),
+    ]);
   }
 
   private overrides(): Repository<StockOverrideEntity> {
