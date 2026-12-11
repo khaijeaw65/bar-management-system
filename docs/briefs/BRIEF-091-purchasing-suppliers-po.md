@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** kj (Antigravity) · **Auditor** Cowork |
 | **Type** | Feature |
 | **Link** | `Feature: purchasing` → [requirements](../features/purchasing/requirements.md) · [design](../features/purchasing/design.md) *Slices* ① |
-| **Status** | Ready · **Revision** 3 |
+| **Status** | Ready · **Revision** 4 |
 | **Depends on** | stock ① BRIEF-085 — merged · BRIEF-089 — merged (#156, `main` @ `a9a1f23`: `SlipLedger1763800000000` at `migrations.ts:16,46`, `used_slip` first in `clearStaffAndVenue`) · `docs/features/purchasing/design.md`, `requirements.md`, `ui.md` and `docs/decisions/DR-049-purchase-line-order.md` (Approved; uncommitted in the main checkout — **ride in the seed commit**, which carries the trailer `Approved-by: Field (decision)` for DR-049, `check-decisions.sh`) · **Unblocks** purchasing ② (receive + cash buy), ④ (reorder → PO), ⑤ (web suppliers + PO) |
 | **Sections on** | `e2e` `runproof` `guard` |
 | **UI** | none |
@@ -170,7 +170,8 @@ The handoff records each command's output. `seed:venue` is safe to rerun on a se
     - `purchase_order_line` (`:504-510`): after the `po_id` line add `  line_no             SMALLINT NOT NULL,                    -- 1…n in request order (DR-049)`; after the `expected_unit_cost` line (which gets a trailing comma) add `  UNIQUE (po_id, line_no)`.
     - `stock_receipt_line` (`:534-546`): after the `receipt_id` line add `  line_no             SMALLINT NOT NULL,                    -- 1…n in request order (DR-049)`; after the `over_ordered` line (which gets a trailing comma) add `  UNIQUE (receipt_id, line_no)`.
   - `docs/erd.html`: regenerated only, `python3 scripts/schema/gen_erd.py --date "<d Mon YYYY>" --iso <YYYY-MM-DD>` after the schema diff, Step 2.
-  - `app/backend/test/stock-schema.e2e-spec.ts:75-92` and `app/backend/test/updated-at-trigger.e2e-spec.ts` (`:25-46`, `:78`, `:199`, `:207-229`): P-13, in the Step 0 lock commit with `Approved-by: Field (e2e-change)`.
+  - `app/backend/test/stock-schema.e2e-spec.ts:75-92` and `app/backend/test/updated-at-trigger.e2e-spec.ts` (`:25-46`, `:78`, `:199`, `:207-229`): P-13 (a)(b), in the Step 0 lock commit with `Approved-by: Field (e2e-change)`.
+  - `app/backend/test/iam-guard.e2e-spec.ts:181,186` and `app/backend/test/iam-staff.e2e-spec.ts:419`: P-13 (c), Step 7, own commit with `Approved-by: Field (e2e-change)`.
   - `docs/api/openapi.json`: regenerated only.
   - `docs/features/purchasing/design.md`, `requirements.md`, `ui.md`: Cowork's spec, ride **unchanged** in the seed commit. The executor's only later edit is the *Slices* row ① status.
 - **Pre-decided:**
@@ -247,6 +248,7 @@ The handoff records each command's output. `seed:venue` is safe to rerun on a se
     - (a) `stock-schema.e2e-spec.ts:75-92`: take `registeredMigration('PurchasingCore1763900000000')`. Call its `down(runner)` **before** `stockCore.down(runner)`, because `purchase_order_line` and `stock_receipt_line` reference `inventory_item`. Call its `up(runner)` **after** `stockCore.up(runner)` in the `finally`.
     - (b) `updated-at-trigger.e2e-spec.ts`: add `'supplier', 'purchase_order', 'stock_receipt'` to `TRIGGERED_TABLES` (`:25-46`, 20 → 23). Change both titles (`:78`, `:199`) from 20 to 23. In AC-5, find `PurchasingCore1763900000000` the same way as `StockCore` (`:207-209`), call its `down` first (before `:213`) and its `up` last (after `:229`).
 
+    - (c) Permission counts that include `purchasing:manage` (found at Step 7, raised back by the executor): `iam-guard.e2e-spec.ts:181` `toHaveLength(22)` → `toHaveLength(23)` (Manager) · `iam-guard.e2e-spec.ts:186` `toHaveLength(24)` → `toHaveLength(25)` (Owner) · `iam-staff.e2e-spec.ts:419` `toHaveLength(24)` → `toHaveLength(25)` (Owner). Nothing else in those files changes; the Staff count (`iam-staff.e2e-spec.ts:413`, 13) stays. Its own commit at Step 7 with trailer `Approved-by: Field (e2e-change)` (precedent `8397da2`, BRIEF-085). — Source: Field, in session ("ok with changes"), 2026-12-11 16:20.
     — Source: Field, in session ("OK both"), 2026-12-11 · precedent BRIEF-085 P-12.
   - **P-14** `clearStaffAndVenue` (`staff-session.ts:34`), Step 2. New first lines, in this order: `DELETE FROM stock_receipt_line`, `stock_receipt`, `purchase_order_line`, `purchase_order`. Then, right after the existing `DELETE FROM inventory_item`: `DELETE FROM supplier`. If BRIEF-089 merged first, its `used_slip` line stays first. — Source: P-12 FKs (`created_by` → `staff_user`).
   - **P-15** Audit trail = `created_by` / `updated_by` from `AuditSubscriber`. No `audit_log` rows in ①, the same as stock items (BRIEF-085). Log `po.sent` (`poId`, `supplierId`) once per draft → sent, through the Nest `Logger`; never a phone number (design *Observability*). — Source: Field, in session (triage Q4), 2026-12-11.
@@ -304,3 +306,4 @@ Whole-brief checks:
 | 2 | 2026-12-11 | DR-049 Approved A (Field, in session, 14:52): `line_no SMALLINT NOT NULL` + `UNIQUE` on `purchase_order_line` and `stock_receipt_line`; §9 schema diff + ERD regen; P-1, P-5, P-7, P-9; AC 1, 6, 9, 10 fixtures in request order. Blocker cleared. |
 | 2 | 2026-12-11 | **Ready** — Field, in session, 2026-12-11 15:08 ("ready mark agy as executor"). Executor: Antigravity. Seed after BRIEF-089 or BRIEF-090 merges (workflow §3.4, two in flight). |
 | 3 | 2026-12-11 | Fact sync only: BRIEF-089 merged (`a9a1f23`) → *Depends on* updated; P-14 / §4 `migrations.ts` conditionals now resolve to "after SlipLedger". In flight: BRIEF-090 only (shares the contracts barrel `index.ts` append; `openapi.json` / `create-openapi-document.ts` when it regenerates). |
+| 4 | 2026-12-11 | Executor raise-back at Step 7 (Antigravity): BR-8 missed 3 hard-coded permission counts. P-13 (c) + §9 unlock `iam-guard.e2e-spec.ts:181,186`, `iam-staff.e2e-spec.ts:419` (22→23, 24→25, 24→25). Source: Field, in session ("ok with changes"), 2026-12-11 16:20. Also: BRIEF-090 merged (`main` @ `6d62154`) → merge `main` + `openapi:export` before S (§5). |
