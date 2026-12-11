@@ -101,7 +101,7 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
   let beer: { itemId: string; variantId: string };
   let singha: { itemId: string; variantId: string };
   let leo: { itemId: string; variantId: string };
-  let oldFashioned: { itemId: string; variantId: string };
+  let negroni: { itemId: string; variantId: string };
   const sockets: Socket[] = [];
 
   beforeAll(async () => {
@@ -138,7 +138,7 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
     beer = await variantByName(dataSource, 'ช้างดราฟต์');
     singha = await variantByName(dataSource, 'สิงห์ดราฟต์');
     leo = await variantByName(dataSource, 'ลีโอขวด');
-    oldFashioned = await variantByName(dataSource, 'โอลด์แฟชั่น');
+    negroni = await variantByName(dataSource, 'เนโกรนี');
   });
 
   it('AC 1: a first open stores one row with nulls and writes no ledger row', async () => {
@@ -204,10 +204,10 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
   it('AC 3: 660 used of 700 → missing 40 (5.71 %), not over threshold', async () => {
     const jameson = await createItem(item('Jameson'));
     await putRecipe(beer.variantId, [{ inventoryItemId: jameson, quantity: '50' }]);
-    await putRecipe(oldFashioned.variantId, [{ inventoryItemId: jameson, quantity: '10' }]);
+    await putRecipe(negroni.variantId, [{ inventoryItemId: jameson, quantity: '10' }]);
     await open(jameson, randomUUID()).expect(200);
     await pour(beer.variantId, 13);
-    await pour(oldFashioned.variantId, 1);
+    await pour(negroni.variantId, 1);
 
     const response = await open(jameson, randomUUID()).expect(200);
 
@@ -332,11 +332,11 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
     ]);
 
     const gin = await createItem(item('Gin', { openingQty: '50' }));
-    await putRecipe(oldFashioned.variantId, [{ inventoryItemId: gin, quantity: '50' }]);
-    await pour(oldFashioned.variantId, 1);
-    await override(oldFashioned.itemId);
+    await putRecipe(negroni.variantId, [{ inventoryItemId: gin, quantity: '50' }]);
+    await pour(negroni.variantId, 1);
+    await override(negroni.itemId);
     await open(gin, randomUUID()).expect(200);
-    expect(await overrideRows(oldFashioned.itemId)).toEqual([
+    expect(await overrideRows(negroni.itemId)).toEqual([
       expect.objectContaining({ status: 'open', unmet_qty: null, resolved_by_type: null, resolved_by_id: null }),
     ]);
   });
