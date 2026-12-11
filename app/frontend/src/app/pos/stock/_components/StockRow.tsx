@@ -31,7 +31,7 @@ export function StockRow({ item }: Readonly<{ item: InventoryItem }>) {
   return (
     <tr className="hover:bg-surface-press">
       <th scope="row" className={cn(cell, "text-left font-normal")}>
-        <Link href={`/pos/stock/${item.id}`} className="block truncate text-body-strong text-text-body">
+        <Link href={`/pos/stock/${item.id}`} className="block text-body-strong text-text-body md:truncate">
           {item.name}
         </Link>
       </th>

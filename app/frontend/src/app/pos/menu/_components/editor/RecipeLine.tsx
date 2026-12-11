@@ -23,11 +23,11 @@ export function RecipeLine({
         )}
       </div>
       {line.category === "C" ? (
-        <span className="rounded-full bg-status-neutral-bg px-2 py-0.5 text-label text-status-neutral-fg">C · ไม่นับ</span>
+        <span className="shrink-0 rounded-full bg-status-neutral-bg px-2 py-0.5 text-label text-status-neutral-fg">C · ไม่นับ</span>
       ) : (
-        <TextField aria-label="จำนวนที่ใช้" value={line.quantity} isInvalid={error !== undefined} inputMode="decimal" onChange={onQuantity} className="w-36">
+        <TextField aria-label="จำนวนที่ใช้" value={line.quantity} isInvalid={error !== undefined} inputMode="decimal" onChange={onQuantity} className="w-32 shrink-0">
           <div className="flex items-center gap-2">
-            <Input placeholder="0" className="flex-1" />
+            <Input placeholder="0" className="w-20 min-w-0" />
             <span className="shrink-0 text-small text-text-muted">{UNIT_WORDS[line.unit]}</span>
           </div>
           {error ? <FieldError>{error}</FieldError> : null}

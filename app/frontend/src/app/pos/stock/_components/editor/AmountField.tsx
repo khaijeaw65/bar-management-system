@@ -23,8 +23,8 @@ export function AmountField({
   return (
     <TextField aria-label={ariaLabel} value={value} isInvalid={error !== undefined} inputMode="decimal" onChange={onChange}>
       {label ? <Label>{label}</Label> : null}
-      <div className="flex items-center gap-2">
-        <Input placeholder={placeholder} className="flex-1" />
+      <div className="flex w-full min-w-0 items-center gap-2">
+        <Input placeholder={placeholder} className="min-w-0 flex-1" />
         <span className="shrink-0 text-small text-text-muted">{suffix}</span>
       </div>
       {error ? <FieldError>{error}</FieldError> : null}

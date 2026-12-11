@@ -9,7 +9,7 @@ import { createInventoryItem, updateInventoryItem } from "@/lib/api/inventory";
 import { ApiError, isPermissionDenied } from "@/lib/api/errors";
 import { formatStock } from "@/lib/stock/quantity";
 import { generateUuid } from "@/lib/utils/uuid";
-import { validateEdit, validateNew, type StockDraft, type StockErrors } from "../_lib/draft";
+import { validateEdit, validateNew, type StockDraft } from "../_lib/draft";
 
 type SaveInput = { kind: "create"; payload: CreateInventoryItem } | { kind: "update"; id: string; payload: UpdateInventoryItem };
 
@@ -34,7 +34,8 @@ export function useStockSave({
   const client = useQueryClient();
   const router = useRouter();
   const [attempted, setAttempted] = useState(false);
-  const [serverErrors, setServerErrors] = useState<StockErrors>({});
+  // The name the server refused (409); the error shows while the form still holds that name.
+  const [takenName, setTakenName] = useState<string | null>(null);
   const [unitLocked, setUnitLocked] = useState(false);
   // One key per body: a retry of the same form replays, an edited form is a new request (P2 client key).
   const keyed = useRef({ body: "", key: generateUuid() });
@@ -57,7 +58,7 @@ export function useStockSave({
     },
     onError: (error) => {
       const code = codeOf(error);
-      if (code === "INVENTORY_ITEM_NAME_TAKEN") return setServerErrors({ name: "ชื่อนี้มีอยู่แล้ว" });
+      if (code === "INVENTORY_ITEM_NAME_TAKEN") return setTakenName(draft.name.trim());
       if (code === "INVENTORY_UNIT_IN_USE") {
         setUnitLocked(true);
         return onUnitLocked();
@@ -73,12 +74,14 @@ export function useStockSave({
   const result = inputOf(item, base, draft);
 
   return {
-    errors: { ...(attempted && !result.ok ? result.errors : {}), ...serverErrors },
+    errors: {
+      ...(attempted && !result.ok ? result.errors : {}),
+      ...(takenName !== null && takenName === draft.name.trim() ? { name: "ชื่อนี้มีอยู่แล้ว" } : {}),
+    },
     pending: mutation.isPending,
     unitLocked,
     submit: () => {
       setAttempted(true);
-      setServerErrors({});
       if (result.ok && !mutation.isPending) mutation.mutate(result.input);
     },
   };
