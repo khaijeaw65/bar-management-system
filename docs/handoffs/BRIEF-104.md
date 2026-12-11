@@ -11,19 +11,19 @@
 ## Gates
 | Gate | Command | Exit | Result |
 |---|---|---|---|
-| Contracts lint | `pnpm --filter @bar/contracts lint` | 0 | 0 warnings, 0 errors (55 files) |
+| Contracts lint | `pnpm --filter @bar/contracts lint` | 0 | 0 warnings, 0 errors |
 | Contracts typecheck | `pnpm --filter @bar/contracts typecheck` | 0 | clean |
 | Contracts unit | `pnpm --filter @bar/contracts test` | 0 | 22 files, 267 passed |
 | Backend lint | `pnpm --filter @bar/backend lint` | 0 | oxlint 0 warnings, 0 errors (760 files) + `check-class-files.mjs` OK |
 | Backend typecheck | `pnpm --filter @bar/backend typecheck` | 0 | clean |
-| Backend unit | `pnpm --filter @bar/backend test` | 0 | 124 files, 671 passed |
-| Backend e2e (full) | `pnpm --filter @bar/backend test:e2e` | 0 | 72 files, 535 passed (full suite on `b387075`, before 1-line `else` removal in `fdd2897`) |
-| Backend e2e (post-fix) | `pnpm --filter @bar/backend exec vitest run --config ./vitest.config.e2e.ts test/demo-login.e2e-spec.ts test/purchasing-receipts-admin.e2e-spec.ts test/purchasing-receipts.e2e-spec.ts test/purchasing-receipt-photo.e2e-spec.ts test/purchasing-orders.e2e-spec.ts test/purchasing-suppliers.e2e-spec.ts test/route-permissions.e2e-spec.ts test/openapi.e2e-spec.ts` | 0 | 8 files, 57 passed on `fdd2897` (plus full 72-file run on `fdd2897` had 71/72 pass and 1 transient 401 in `demo-login.e2e-spec.ts`, verified 9/9 right after) |
-| OpenAPI check | `pnpm --filter @bar/backend openapi:check` | 0 | `docs/api/openapi.json` up to date |
+| Backend unit | `pnpm --filter @bar/backend test` | 0 | 124 files, 671 passed (`receipt-admin.service.spec.ts` 3/3, `stock-receive.service.spec.ts` 5/5) |
+| Backend e2e (purchasing + stock + auth) | `PGDATABASE_TEST=bar_test_104 REDIS_URL=redis://127.0.0.1:6394 pnpm --filter @bar/backend exec vitest run --config ./vitest.config.e2e.ts test/purchasing-receipts-admin.e2e-spec.ts test/purchasing-receipts.e2e-spec.ts test/purchasing-receipt-photo.e2e-spec.ts test/purchasing-orders.e2e-spec.ts test/purchasing-suppliers.e2e-spec.ts test/purchasing-schema.e2e-spec.ts test/stock-open.e2e-spec.ts test/stock-deduction.e2e-spec.ts test/stock-availability.e2e-spec.ts test/route-permissions.e2e-spec.ts test/openapi.e2e-spec.ts test/demo-login.e2e-spec.ts` | 0 | 12 files, 103 passed (isolated post-fix run; throwaway DB/Redis dropped after) |
+| Backend e2e (full) | `pnpm --filter @bar/backend test:e2e` | 1 | 71/72 files (533/535) passed on `bar_test` with 1 concurrent-worktree transient `401` in `venue-payment-settings.e2e-spec.ts` (verified 7/7 standalone immediately after) |
+| OpenAPI check | `pnpm --filter @bar/backend openapi:check` | 0 | clean (`docs/api/openapi.json` up to date) |
 | Frontend typecheck | `pnpm --filter @bar/frontend typecheck` | 0 | clean |
 | Frontend unit | `pnpm --filter @bar/frontend test` | 0 | 84 files, 409 passed |
 | Mobile typecheck | `pnpm --filter @bar/mobile typecheck` | 0 | clean |
-| Lock guard | `bash scripts/field-kit/check-lock.sh` | 0 | `lock: pass — BRIEF-104 locked at 853e366 (6 files incl. runner config)` |
+| Lock guard | `bash scripts/field-kit/check-lock.sh` | 0 | `lock: pass` |
 | Decisions guard | `bash scripts/field-kit/check-decisions.sh` | 0 | `decisions: pass` |
 
 No `--no-verify` used.
@@ -74,17 +74,17 @@ none
 - `app/backend/test/purchasing-receipts.e2e-spec.ts`, `purchasing-orders.e2e-spec.ts` — mirrored e2e setup and `restock_request` SQL fixture conventions.
 
 ## Run proof
-Ran §7 sequence against local Docker Postgres + Redis (`docker compose -f infra/docker-compose.yml up -d postgres redis`), `pnpm migration:run` (no migrations pending), `pnpm seed:venue` (`venue seeded`), and live Nest dev server on `localhost:3011`:
-- `GET /api/health` → `200 {"status":"ok","db":"up"}`
-- `POST /api/auth/demo-login` (`{"role":"owner"}`) → `200 {"ok":true}`
-- Created `Jim Beam RC` (`d7d1c43e-cbc3-4e5c-8e85-09f368ee075a`) and cash-buy receipt `f99e390b-8816-44dc-8f21-62f17a78a7aa` (`2` purchase units, `17040.00`, `paid: false`, `dueDate: "2026-12-31"`).
+Ran §7 sequence post-fix against local Docker Postgres + Redis, `pnpm --filter @bar/backend migration:run` (`No migrations are pending`), `pnpm --filter @bar/backend seed:venue` (`venue seeded`), and live Nest dev server on `localhost:3021` (`PORT=3021` to avoid colliding with `BRIEF-106` on `3011`):
+- `GET /api/health` → `200 {"status":200,"code":"","message":"success","data":{"status":"ok","db":"up"}}`
+- `POST /api/auth/demo-login` (`{"role":"owner"}`) → `200 {"status":200,"code":"","message":"success","data":{"ok":true}}`
+- Created `Jim Beam RC` (`f86abd3c-a87d-49ed-8890-e02eea0061ad`) and cash-buy receipt `89f4818a-d4ca-47b9-8c59-5f66bb32c621` (`2` purchase units, `17040.00`, `paymentMethod: "transfer"`, `paid: false`, `dueDate: "2026-12-31"`).
 - `GET /api/purchasing/receipts?paid=false` → `200`, receipt listed, `cancelledAt: null`, `counts: { all: 1, unpaid: 1, overdue: 0 }`.
-- `POST /api/purchasing/receipts/f99e390b-8816-44dc-8f21-62f17a78a7aa/mark-paid` `{}` → `200`, `paid: true`, `paidAt: "2026-12-11T20:59:08.703Z"`, `paymentMethod: "transfer"`, `dueDate: "2026-12-31"`.
-- `POST /api/purchasing/receipts/f99e390b-8816-44dc-8f21-62f17a78a7aa/cancel` ×2 → `200`, `cancelledAt: "2026-12-11T20:59:08.755Z"` on call 1 and identical JSON body on call 2.
-- `GET /api/inventory/items?q=RC` → `200`, `quantityOnHand: "700.000"`, `averageCost: "0.9993"`.
-- `grep 'receipt.cancelled' /tmp/api.log` → one line:
-  `[Nest] 42082  - 12/12/2026, 3:59:08 AM     LOG [ReceiptAdminService] receipt.cancelled {"receiptId":"f99e390b-8816-44dc-8f21-62f17a78a7aa","lineCount":1}`
-- Removed proof rows from `bar` DB and stopped dev server cleanly (port 3011 free).
+- `POST /api/purchasing/receipts/89f4818a-d4ca-47b9-8c59-5f66bb32c621/mark-paid` `{}` → `200`, `paid: true`, `paidAt: "2026-12-11T22:09:48.952Z"`, `paymentMethod: "transfer"`, `dueDate: "2026-12-31"`.
+- `POST /api/purchasing/receipts/89f4818a-d4ca-47b9-8c59-5f66bb32c621/cancel` ×2 → `200`, `cancelledAt: "2026-12-11T22:09:48.978Z"` on call 1 and identical JSON body on call 2.
+- `GET /api/inventory/items?q=RC` → `200`, `quantityOnHand: "700.000"`, `averageCost: "1.6815"`.
+- `grep 'receipt.cancelled' /tmp/api-104.log` → one line:
+  `[Nest] 61828  - 12/12/2026, 5:09:48 AM     LOG [ReceiptAdminService] receipt.cancelled {"receiptId":"89f4818a-d4ca-47b9-8c59-5f66bb32c621","lineCount":1}`
+- Removed proof rows (`stock_receipt_line` 1, `stock_receipt` 1, `inventory_transaction` 3, `inventory_item` 1) from `bar` DB and stopped dev server cleanly (port `3021` free).
 
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs — mandatory)* |
@@ -114,3 +114,8 @@ Ran §7 sequence against local Docker Postgres + Redis (`docker compose -f infra
   - `docs/lessons.md` — logged `L-004` per owner request (Step 0 SQL column check on `restock_request.created_by`).
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/purchasing/design.md` (*Slices* row ③ → `built — BRIEF-104`) and `docs/api/openapi.json` (regenerated after merging `origin/main` #171/#172). No new env keys. No new migrations.
+
+### Fix round 1 — `cd45019`
+- `#1 [R1 · CORE-02]` ✓ `ReceiptAdminService.buildListPage` calls `nextCursorOf(items, hasMore)` with no `?? null` fallback (`null` only when `!hasMore`; throws `Error('page.hasMore without a last receipt')` when `hasMore && !last`), reproduced red then verified green in `app/backend/src/modules/purchasing/application/receipt-admin.service.spec.ts` (`3/3`).
+- `#2 [R1 · CORE-04]` ✓ `StockReceiveService.buildReversalEntries` removes the unreachable negative-delta branch (`deltaQuantity: \`-\${row.deltaQuantity}\``, since `purchaseRowsFor` returns positive purchase rows only); verified in `app/backend/src/modules/inventory/application/stock-receive.service.spec.ts` (`5/5`).
+- Found, not fixed: none.
