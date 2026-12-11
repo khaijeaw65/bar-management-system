@@ -1,5 +1,8 @@
 import {
+  PaymentConfirmedViaSchema,
+  PaymentMethodSchema,
   ReservationDepositStatusSchema,
+  ReservationPaymentKindSchema,
   ReservationScopeSchema,
   ReservationSeatSchema,
   ReservationSourceSchema,
@@ -10,9 +13,12 @@ import { readDate, readOptionalDate, readOptionalText, readText } from '../../..
 import type {
   ILockedReservation,
   IOverlappingReservation,
+  IReservationPaymentForPay,
+  IReservationPaymentRecord,
   IReservationRecord,
   ISeatState,
 } from '../../domain/reservations.types.js';
+import type { ReservationPaymentEntity } from './reservation-payment.entity.js';
 
 const SeatListSchema = z.array(ReservationSeatSchema);
 const TextListSchema = z.array(z.string());
@@ -34,6 +40,8 @@ export function toReservationRecord(row: Record<string, unknown>): IReservationR
     visitId: readOptionalText(row.visit_id),
     depositStatus: ReservationDepositStatusSchema.nullable().parse(row.deposit_status),
     depositAmount: readOptionalText(row.deposit_amount),
+    feeStatus: ReservationDepositStatusSchema.nullable().parse(row.fee_status),
+    feeAmount: readOptionalText(row.fee_amount),
     createdAt: readDate(row.created_at),
     updatedAt: readDate(row.updated_at),
   };
@@ -63,5 +71,45 @@ export function toOverlappingReservation(row: Record<string, unknown>): IOverlap
     guestName: readText(row.guest_name),
     startsAt: readDate(row.starts_at),
     seats: TextListSchema.parse(row.seats),
+  };
+}
+
+export function toReservationPaymentRecord(row: Record<string, unknown>): IReservationPaymentRecord {
+  return {
+    id: readText(row.id),
+    reservationId: readText(row.reservation_id),
+    kind: ReservationPaymentKindSchema.parse(row.kind),
+    amount: readText(row.amount),
+    method: PaymentMethodSchema.parse(row.method),
+    status: ReservationDepositStatusSchema.parse(row.status),
+    qrPayload: readOptionalText(row.qr_payload),
+    slipTransRef: readOptionalText(row.slip_trans_ref),
+    confirmedVia: PaymentConfirmedViaSchema.nullable().parse(row.confirmed_via),
+    paidAt: readOptionalDate(row.paid_at),
+    resolvedBy: readOptionalText(row.resolved_by),
+    resolvedNote: readOptionalText(row.resolved_note),
+  };
+}
+
+export function toReservationPaymentForPay(row: Record<string, unknown>): IReservationPaymentForPay {
+  const reservationStatus = ReservationStatusSchema.parse(row.reservation_status);
+  const payment = row.id === null || row.id === undefined ? null : toReservationPaymentRecord(row);
+  return { reservationStatus, payment };
+}
+
+export function fromReservationPaymentEntity(entity: ReservationPaymentEntity): IReservationPaymentRecord {
+  return {
+    id: entity.id,
+    reservationId: entity.reservationId,
+    kind: entity.kind,
+    amount: entity.amount,
+    method: entity.method,
+    status: entity.status,
+    qrPayload: entity.qrPayload,
+    slipTransRef: entity.slipTransRef,
+    confirmedVia: entity.confirmedVia,
+    paidAt: entity.paidAt,
+    resolvedBy: entity.resolvedBy,
+    resolvedNote: entity.resolvedNote,
   };
 }

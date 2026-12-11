@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
+import { PaymentConfirmedViaSchema, PaymentMethodSchema } from './enums.js';
 
-// Staff bookings E② (BRIEF-100 P-2, P-4, P-7) · guest requests E③ (BRIEF-101 P-2, P-8) · confirm E④ (BRIEF-103 P-2).
-// Paying, refunding and forfeiting deposits come in E⑥.
+// Staff bookings E② (BRIEF-100 P-2, P-4, P-7) · guest requests E③ (BRIEF-101 P-2, P-8) · confirm E④ (BRIEF-103 P-2) ·
+// deposits & whole-bar fees E⑥ (BRIEF-105 P-2…P-7).
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -22,6 +23,12 @@ export type ReservationStatus = z.infer<typeof ReservationStatusSchema>;
 // = `reservation_payment.status` (PS7): E④ writes `pending`, E⑥ the rest.
 export const ReservationDepositStatusSchema = z.enum(['pending', 'paid', 'applied', 'refunded', 'forfeited']);
 export type ReservationDepositStatus = z.infer<typeof ReservationDepositStatusSchema>;
+
+export const ReservationPaymentKindSchema = z.enum(['deposit', 'fee']);
+export type ReservationPaymentKind = z.infer<typeof ReservationPaymentKindSchema>;
+
+export const ReservationRefundMethodSchema = z.enum(['transfer', 'cash']);
+export type ReservationRefundMethod = z.infer<typeof ReservationRefundMethodSchema>;
 
 const GuestNameSchema = z.string().trim().min(1, 'กรุณากรอกชื่อลูกค้า').max(100, 'ชื่อลูกค้ายาวเกิน 100 ตัวอักษร');
 // Trimmed first, so a blank phone fails the pattern (key required: null means "no phone").
@@ -145,6 +152,8 @@ export const ReservationSchema = z.object({
   visitId: UuidSchema.nullable(),
   depositStatus: ReservationDepositStatusSchema.nullable(),
   depositAmount: MoneySchema.nullable(),
+  feeStatus: ReservationDepositStatusSchema.nullable(),
+  feeAmount: MoneySchema.nullable(),
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
 });
@@ -215,3 +224,44 @@ export const ReservationRequestReceiptSchema = z.object({
   startsAt: IsoDateTimeSchema,
 });
 export type ReservationRequestReceipt = z.infer<typeof ReservationRequestReceiptSchema>;
+
+/** E⑥ (BRIEF-105 P-2): amount-locked PromptPay QR for a pending deposit or whole-bar fee. */
+export const ReservationPaymentQrSchema = z.object({
+  qrPayload: z.string(),
+  amount: MoneySchema,
+  kind: ReservationPaymentKindSchema,
+});
+export type ReservationPaymentQr = z.infer<typeof ReservationPaymentQrSchema>;
+
+/** E⑥ (BRIEF-105 P-4): staff/owner records a transfer or cash payment by hand. */
+export const RecordReservationPaymentSchema = z.strictObject({
+  method: PaymentMethodSchema,
+  note: z.string().trim().max(500, 'หมายเหตุยาวเกิน 500 ตัวอักษร').optional(),
+});
+export type RecordReservationPayment = z.infer<typeof RecordReservationPaymentSchema>;
+
+/** E⑥ (BRIEF-105 P-5): owner records a full refund on a cancelled booking (method goes to audit only). */
+export const RefundReservationPaymentSchema = z.strictObject({
+  method: ReservationRefundMethodSchema,
+  note: z.string().trim().min(1, 'กรุณาระบุหมายเหตุการคืนเงิน').max(500, 'หมายเหตุยาวเกิน 500 ตัวอักษร'),
+});
+export type RefundReservationPayment = z.infer<typeof RefundReservationPaymentSchema>;
+
+/** E⑥ (BRIEF-105 P-5): owner forfeits a paid deposit or fee on a cancelled booking. */
+export const ForfeitReservationPaymentSchema = z.strictObject({
+  note: z.string().trim().max(500, 'หมายเหตุยาวเกิน 500 ตัวอักษร').optional(),
+});
+export type ForfeitReservationPayment = z.infer<typeof ForfeitReservationPaymentSchema>;
+
+/** E⑥ (BRIEF-105 P-7): response shape for slip, record, refund and forfeit routes. */
+export const ReservationPaymentViewSchema = z.object({
+  id: UuidSchema,
+  kind: ReservationPaymentKindSchema,
+  amount: MoneySchema,
+  method: PaymentMethodSchema,
+  status: ReservationDepositStatusSchema,
+  confirmedVia: PaymentConfirmedViaSchema.nullable(),
+  paidAt: IsoDateTimeSchema.nullable(),
+  resolvedNote: z.string().nullable(),
+});
+export type ReservationPaymentView = z.infer<typeof ReservationPaymentViewSchema>;

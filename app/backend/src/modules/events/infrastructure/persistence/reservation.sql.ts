@@ -17,12 +17,14 @@ export const RESERVATION_SELECT = `
   SELECT r.id, r.scope, r.source, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.guest_phone,
          r.headcount, r.note, r.visit_id, r.created_at, r.updated_at,
          d.status AS deposit_status, d.amount::text AS deposit_amount,
+         f.status AS fee_status, f.amount::text AS fee_amount,
          COALESCE((SELECT json_agg(json_build_object('id', s.id, 'label', s.label) ORDER BY s.sort_order, s.label)
                      FROM reservation_seat rs
                      JOIN table_seat s ON s.id = rs.table_seat_id
                     WHERE rs.reservation_id = r.id), '[]'::json) AS seats
     FROM reservation r
-    LEFT JOIN reservation_payment d ON d.reservation_id = r.id AND d.kind = 'deposit'`;
+    LEFT JOIN reservation_payment d ON d.reservation_id = r.id AND d.kind = 'deposit'
+    LEFT JOIN reservation_payment f ON f.reservation_id = r.id AND f.kind = 'fee'`;
 
 export const LOCK_RESERVATION = `
   SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.headcount,
@@ -66,3 +68,20 @@ export const PHONES_DUE_FOR_PURGE = `
    WHERE guest_phone IS NOT NULL AND phone_purge_at < now()
    ORDER BY id
    LIMIT $1`;
+
+/** BRIEF-105 P-3: unlocked read of booking status + payment row before EasySlip call. */
+export const FIND_PAYMENT_FOR_PAY = `
+  SELECT r.status AS reservation_status,
+         p.id, p.reservation_id, p.kind, p.amount::text AS amount, p.method, p.status,
+         p.qr_payload, p.slip_trans_ref, p.confirmed_via, p.paid_at, p.resolved_by, p.resolved_note
+    FROM reservation r
+    LEFT JOIN reservation_payment p ON p.reservation_id = r.id AND p.kind = $2
+   WHERE r.id = $1`;
+
+/** BRIEF-105 P-2…P-5: row lock after the reservation row lock (TX-2). */
+export const LOCK_RESERVATION_PAYMENT = `
+  SELECT id, reservation_id, kind, amount::text AS amount, method, status,
+         qr_payload, slip_trans_ref, confirmed_via, paid_at, resolved_by, resolved_note
+    FROM reservation_payment
+   WHERE reservation_id = $1 AND kind = $2
+     FOR UPDATE`;

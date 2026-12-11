@@ -91,6 +91,8 @@ describe('Staff bookings API (e2e, BRIEF-100 AC 1-9, 13-16)', () => {
         visitId: null,
         depositStatus: null,
         depositAmount: null,
+        feeStatus: null,
+        feeAmount: null,
         createdAt: expect.any(String),
         updatedAt: expect.any(String),
       });

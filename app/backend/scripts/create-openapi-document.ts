@@ -63,7 +63,9 @@ import { EventService } from '../dist/modules/events/application/event.service.j
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
 import { PublicRateLimit } from '../dist/modules/events/application/public-rate-limit.js';
 import { ReservationConfirmService } from '../dist/modules/events/application/reservation-confirm.service.js';
+import { ReservationPaymentService } from '../dist/modules/events/application/reservation-payment.service.js';
 import { ReservationService } from '../dist/modules/events/application/reservation.service.js';
+import { ReservationSlipService } from '../dist/modules/events/application/reservation-slip.service.js';
 import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
@@ -71,6 +73,7 @@ import { EventsController } from '../dist/modules/events/infrastructure/http/eve
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
 import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
 import { ReservationRequestService } from '../dist/modules/events/application/reservation-request.service.js';
+import { ReservationPaymentsController } from '../dist/modules/events/infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
 import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
 import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
@@ -138,6 +141,7 @@ const documentedControllers = [
   PublicRequestsController,
   WholeBarReservationsController,
   ReservationsController,
+  ReservationPaymentsController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -195,6 +199,8 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ReservationRequestService, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: ReservationConfirmService, useValue: {} },
+      { provide: ReservationPaymentService, useValue: {} },
+      { provide: ReservationSlipService, useValue: {} },
       { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },

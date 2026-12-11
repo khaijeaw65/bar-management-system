@@ -1,5 +1,8 @@
 import type {
+  PaymentConfirmedVia,
+  PaymentMethod,
   ReservationDepositStatus,
+  ReservationPaymentKind,
   ReservationScope,
   ReservationSource,
   ReservationStatus,
@@ -30,6 +33,9 @@ export interface IReservationRecord {
   /** The `deposit` row's status and amount (PS7, BRIEF-103 P-5); both null without one. */
   depositStatus: ReservationDepositStatus | null;
   depositAmount: string | null;
+  /** The `fee` row's status and amount (BRIEF-105 P-7); both null without one. */
+  feeStatus: ReservationDepositStatus | null;
+  feeAmount: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -147,8 +153,30 @@ export interface IPrivateBooking {
 /** A pending money row written at confirm (BRIEF-103 P-3): the amount stays a decimal string, always > 0. */
 export interface INewReservationPayment {
   reservationId: string;
-  kind: 'deposit' | 'fee';
+  kind: ReservationPaymentKind;
   amount: string;
+}
+
+/** Domain shape of one `reservation_payment` row (BRIEF-105, NEST-04). */
+export interface IReservationPaymentRecord {
+  id: string;
+  reservationId: string;
+  kind: ReservationPaymentKind;
+  amount: string;
+  method: PaymentMethod;
+  status: ReservationDepositStatus;
+  qrPayload: string | null;
+  slipTransRef: string | null;
+  confirmedVia: PaymentConfirmedVia | null;
+  paidAt: Date | null;
+  resolvedBy: string | null;
+  resolvedNote: string | null;
+}
+
+/** Pre-transaction read for outside-tx slip verify (BRIEF-105 P-3): booking status + optional payment row. */
+export interface IReservationPaymentForPay {
+  reservationStatus: ReservationStatus;
+  payment: IReservationPaymentRecord | null;
 }
 
 /** One purge batch (BRIEF-101 P-7): ids selected vs rows cleared. */

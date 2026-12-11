@@ -108,6 +108,8 @@ class MemoryReservationRepository extends IReservationRepository {
       visitId: null,
       depositStatus: null,
       depositAmount: null,
+      feeStatus: null,
+      feeAmount: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });

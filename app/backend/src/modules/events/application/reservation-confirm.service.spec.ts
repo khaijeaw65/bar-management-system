@@ -44,6 +44,8 @@ class MemoryReservationRepository extends IReservationRepository {
       visitId: null,
       depositStatus: null,
       depositAmount: null,
+      feeStatus: null,
+      feeAmount: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
       ...overrides,
@@ -154,6 +156,18 @@ class MemoryPaymentRepository extends IReservationPaymentRepository {
 
   public async insertPending(payment: INewReservationPayment): Promise<void> {
     this.rows.push(payment);
+  }
+
+  public async findForPay(): Promise<null> {
+    throw new Error('not used by confirm');
+  }
+
+  public async lockByReservationKind(): Promise<null> {
+    throw new Error('not used by confirm');
+  }
+
+  public async save(): Promise<never> {
+    throw new Error('not used by confirm');
   }
 }
 

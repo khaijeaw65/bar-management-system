@@ -3,11 +3,17 @@ import { ApiErrorDataSchema } from './api-error.js';
 import {
   ConfirmSeatRequestSchema,
   ConfirmWholeBarSchema,
+  ForfeitReservationPaymentSchema,
+  RecordReservationPaymentSchema,
+  RefundReservationPaymentSchema,
   ReservationArriveSchema,
   ReservationExtendSchema,
   ReservationListQuerySchema,
+  ReservationPaymentQrSchema,
+  ReservationPaymentViewSchema,
   ReservationRequestReceiptSchema,
   ReservationRequestWriteSchema,
+  ReservationSchema,
   ReservationSeatsWriteSchema,
   WholeBarWriteSchema,
 } from './reservations.js';
@@ -183,5 +189,72 @@ describe('ConfirmWholeBarSchema', () => {
     ]) {
       expect(ConfirmWholeBarSchema.safeParse(body).success).toBe(false);
     }
+  });
+});
+
+describe('Reservation payment schemas (E⑥, BRIEF-105)', () => {
+  it('validates record, refund, forfeit bodies and view/QR outputs', () => {
+    expect(RecordReservationPaymentSchema.parse({ method: 'cash', note: ' จ่ายหน้าร้าน ' })).toEqual({
+      method: 'cash',
+      note: 'จ่ายหน้าร้าน',
+    });
+    expect(RecordReservationPaymentSchema.safeParse({ method: 'promptpay' }).success).toBe(true);
+    expect(RecordReservationPaymentSchema.safeParse({ method: 'transfer' }).success).toBe(false);
+    expect(RecordReservationPaymentSchema.safeParse({ method: 'cash', note: 'x'.repeat(501) }).success).toBe(false);
+    expect(RecordReservationPaymentSchema.safeParse({ method: 'cash', extra: true }).success).toBe(false);
+
+    expect(RefundReservationPaymentSchema.parse({ method: 'transfer', note: ' คืนผ่านโอน ' })).toEqual({
+      method: 'transfer',
+      note: 'คืนผ่านโอน',
+    });
+    expect(RefundReservationPaymentSchema.safeParse({ method: 'cash', note: 'คืนเงินสด' }).success).toBe(true);
+    expect(RefundReservationPaymentSchema.safeParse({ method: 'promptpay', note: 'x' }).success).toBe(false);
+    expect(RefundReservationPaymentSchema.safeParse({ method: 'transfer', note: '   ' }).success).toBe(false);
+    expect(RefundReservationPaymentSchema.safeParse({ method: 'transfer', note: 'x'.repeat(501) }).success).toBe(false);
+
+    expect(ForfeitReservationPaymentSchema.safeParse({}).success).toBe(true);
+    expect(ForfeitReservationPaymentSchema.parse({ note: ' ไม่มา ' })).toEqual({ note: 'ไม่มา' });
+    expect(ForfeitReservationPaymentSchema.safeParse({ note: 'x'.repeat(501) }).success).toBe(false);
+    expect(ForfeitReservationPaymentSchema.safeParse({ method: 'cash' }).success).toBe(false);
+
+    expect(
+      ReservationPaymentQrSchema.safeParse({ qrPayload: '000201', amount: '600.00', kind: 'deposit' }).success,
+    ).toBe(true);
+    expect(
+      ReservationPaymentViewSchema.safeParse({
+        id: SEAT,
+        kind: 'fee',
+        amount: '5000.00',
+        method: 'promptpay',
+        status: 'paid',
+        confirmedVia: 'slip_verify',
+        paidAt: '2027-01-15T13:00:00.000Z',
+        resolvedNote: null,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      ReservationSchema.safeParse({
+        id: SEAT,
+        scope: 'whole_bar',
+        source: 'guest',
+        status: 'booked',
+        startsAt: '2027-01-15T12:00:00.000Z',
+        releaseAt: null,
+        endsAt: '2027-01-15T19:00:00.000Z',
+        guestName: 'คุณเอ',
+        guestPhone: null,
+        headcount: 30,
+        note: null,
+        seats: [],
+        visitId: null,
+        depositStatus: 'pending',
+        depositAmount: '3000.00',
+        feeStatus: 'pending',
+        feeAmount: '5000.00',
+        createdAt: '2027-01-14T12:00:00.000Z',
+        updatedAt: '2027-01-14T12:00:00.000Z',
+      }).success,
+    ).toBe(true);
   });
 });
