@@ -4,9 +4,10 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5 — executor per DR-030) · **Brief revision** 1 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-062-mobile-tables-call` (worktree `.worktrees/BRIEF-062`) |
-| **Status** | **BLOCKED** — code, tests, gates and Sonar done; AC-8 (real-device run + recording) and the screen screenshots not run yet (see *Run proof*) |
+| **Status** | **BLOCKED** — device run done on the real API (screenshots, recording, `audit_log` row); still not run: AC-8's second-staff device ("{name} รับเรียก … แล้ว"), the POS bell seen on screen, and a real `transfer` call (venue has no PromptPay set) — see *Run proof* |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
 
 ## Gates
 Run in the worktree at `da0e42d` on Metee's Mac. No `--no-verify`.
@@ -63,7 +64,24 @@ pass · 2026-12-11 — brief Rev 1 Ready (Field 2026-10-31). Depends on: BRIEF-0
 ## Run proof
 **Automated:** the real-API branch is exercised by component tests that stub the axios transport (`/tables`, `/tickets?visitId=…&status=…`, `/me/permissions`, `POST /tables/:seatId/acknowledge-call`) and a fake socket.io client (all six events, drop / reconnect).
 
-**Manual — NOT RUN.** AC-8 needs: the dev backend + POS + the customer QR page on this commit, the emulator dev build pointed at this worktree's bundle, a guest pressing เรียกพนักงาน, and a **second staff signed in with LINE** on a second device. At the time of the run, the only emulator, Metro (8081), backend (3011) and ngrok tunnel were all started from the BRIEF-060 worktree, so they were not taken over without the owner's OK, and the second LINE sign-in needs Metee. Screenshots for the screen ACs (AC-1, 2, 3, 5, 6) are not taken either — same blocker.
+**Manual — run 2026-12-12 on commit `47fc284`** (Android emulator Medium_Phone_API_36.1, dev build, **real API, `EXPO_PUBLIC_USE_MOCKS=0`**):
+- Backend from this worktree: `cd app/backend && pnpm build && PORT=3012 PGHOST=192.168.1.190 node --env-file=.env dist/main.js` → `GET /api/health` 200. Shared Docker Postgres already at main's latest migration (25/25). (`PGHOST` = LAN IP because a Homebrew Postgres also listens on `localhost:5432`.)
+- Metro from this worktree: `cd app/mobile && EXPO_PUBLIC_USE_MOCKS=0 EXPO_PUBLIC_API_URL=http://10.0.2.2:3012/api npx expo start --dev-client --port 8090` · `adb reverse tcp:8090 tcp:8090` · dev client opened at `localhost:8090`. App already signed in as staff **Metee** (SecureStore session, same DB).
+- Guest side (black-box, same routes the customer QR page calls): `POST /api/customer/sessions {qrToken of T3}` → 201, then `POST /api/customer/call-staff {"reason":"bill"}` → 201 at 06:52:17.
+- Phone: T3 tile turned to the call skin with "เรียกเช็คบิล" and the Toast "T3 เรียกพนักงาน · เรียกเช็คบิล" + รับทราบ at the +2 s screenshot (`AC3-tables-bill-call-dark.png`). In the light run the tile was there at +2 s and the Toast finished sliding in by +4 s.
+- Phone tapped รับทราบ → Toast closed, tile back to free, `table_seat.staff_called_at` = NULL (`AC3-tables-acknowledged-dark.png`).
+- `audit_log` query and result:
+  ```sql
+  select a.entity, a.action, a.changed_fields, s.display_name, a.changed_at
+  from audit_log a left join staff_user s on s.id = a.changed_by
+  where a.entity = 'table_seat' and a.entity_id = (select id from table_seat where label = 'T3')
+  order by a.changed_at desc limit 1;
+  -- table_seat | UPDATE | {"staffCalledAt": {"to": null, "from": "2026-12-11T23:52:17.833Z"}, "staffCallReason": {"to": null, "from": "bill"}} | Metee | 2026-12-11 23:52:29+00
+  ```
+- Recording `.field-kit/proof/AC8-call-acknowledge.mp4` (untracked, 20 s, `adb shell screenrecord`): T6 guest call at 06:54:04 → tile + Toast → รับทราบ; audit row `UPDATE · bill→null · Metee · 23:54:10`.
+- Guest calls are rate-limited per guest session (2nd call from T3 inside the window → 429 `RATE_LIMITED`), so each run used a fresh seat.
+
+**Still not run:** (a) a **second staff on a second device** seeing "{name} รับเรียก {seat} แล้ว" — needs a second LINE staff account (Metee); covered only by `tables-live` "AC-4" ×3; (b) the **POS bell** clearing seen on the POS screen — only shown indirectly (`staff_called_at` NULL, `GET /tables` `staffCall: null`), POS web was not started; (c) a real **`transfer`** call for AC-5 — `POST /api/customer/payments` → 409 `PROMPTPAY_NOT_SET` on the dev venue, and venue settings were not changed for this run.
 
 ## Sonar
 Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.properties` does not cover `app/mobile`, so — as in BRIEF-059 — a one-off override ran (`SONAR_SCANNER_JSON_PARAMS`: project `bar-management-mobile`, sources `app/mobile/src` minus `__tests__`, tests `app/mobile/src` + `app/mobile/test`, `sonar.javascript.lcov.reportPaths` = a jest lcov written outside the repo). Nothing committed was changed for it.
@@ -75,19 +93,19 @@ Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.proper
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs — mandatory)* |
 |---|---|---|---|
-| 1 | ✅ (tests) | `tables.test.tsx` "AC-1" ×2: tab between ออเดอร์ / อื่นๆ with `tables:read`; hidden (`href: null`) and no call Toast without it | **not taken** — BLOCKED |
-| 2 | ✅ (tests) | `tables.test.tsx` "AC-2" ×4: order T1…T5, C1…C5 by `sortOrder`, "ใช้งาน 7 · ว่าง 2", loading skeleton, "ยังไม่มีโต๊ะ", error Alert + ลองอีกครั้ง reloads | **not taken** — BLOCKED |
-| 3 | ✅ (tests) | `tables.test.tsx` "AC-3" ×2: call skin + "เรียกเช็คบิล", persistent Toast "T2 เรียกพนักงาน"; รับทราบ pressed twice → exactly one `POST /tables/:id/acknowledge-call`, Toast hidden, tile back to normal | **not taken** — BLOCKED |
+| 1 | ✅ (tests) | `tables.test.tsx` "AC-1" ×2: tab between ออเดอร์ / อื่นๆ with `tables:read`; hidden (`href: null`) and no call Toast without it | `AC1-tabs-tables-tab-dark.png` · `-light.png` (tab shown with `tables:read`; hidden case not shot — no staff without it signed in) |
+| 2 | ✅ (tests) | `tables.test.tsx` "AC-2" ×4: order T1…T5, C1…C5 by `sortOrder`, "ใช้งาน 7 · ว่าง 2", loading skeleton, "ยังไม่มีโต๊ะ", error Alert + ลองอีกครั้ง reloads | `AC2-tables-grid-dark.png` · `-light.png` (real 6 tables + 8 counters, "ใช้งาน 4 · ว่าง 10") |
+| 3 | ✅ (tests) | `tables.test.tsx` "AC-3" ×2: call skin + "เรียกเช็คบิล", persistent Toast "T2 เรียกพนักงาน"; รับทราบ pressed twice → exactly one `POST /tables/:id/acknowledge-call`, Toast hidden, tile back to normal | `AC3-tables-bill-call-dark.png` · `AC3-tables-acknowledged-dark.png` · `AC3-tables-call-light.png` |
 | 4 | ✅ (tests) | `tables-live.test.tsx` "AC-4" ×3: other staff → Toast hidden + "เอ รับเรียก T2 แล้ว"; `acknowledgedBy: null` → hidden, nothing shown; own echo → silent | n/a in tests — on device in AC-8 |
-| 5 | ✅ (tests) | `tables.test.tsx` "AC-5": "แจ้งโอนแล้ว" on T4, no Toast / no รับทราบ for it | **not taken** — BLOCKED |
-| 6 | ✅ (tests) | `table-summary.test.tsx` ×5: ยังไม่เสิร์ฟ with status chips, "#0039 · เสิร์ฟ HH:MM น.", served newest first, "ไม่มีออเดอร์ค้าง", sheet error + retry, no button at all in the sheet (no close / pay / void / สั่งออเดอร์), free tile does not open | **not taken** — BLOCKED |
+| 5 | ✅ (tests) | `tables.test.tsx` "AC-5": "แจ้งโอนแล้ว" on T4, no Toast / no รับทราบ for it | **not taken** — no real transfer call possible (PromptPay not set on the dev venue) |
+| 6 | ✅ (tests) | `table-summary.test.tsx` ×5: ยังไม่เสิร์ฟ with status chips, "#0039 · เสิร์ฟ HH:MM น.", served newest first, "ไม่มีออเดอร์ค้าง", sheet error + retry, no button at all in the sheet (no close / pay / void / สั่งออเดอร์), free tile does not open | `AC6-table-summary-dark.png` · `-light.png` (T1: ไม่มีออเดอร์ค้าง, #0007 / #0002 เสิร์ฟ HH:MM น.) |
 | 7 | ✅ (tests) | `tables-live.test.tsx` "AC-7" ×8: each of the six events → exactly one `GET /tables` after 300 ms; a burst → one; reconnect → one; tables·7 banner after > 3 s | n/a (no screen result) |
-| 8 | ❌ not run | see *Run proof* — needs the device run, second LINE staff, recording and the `audit_log` query | — |
+| 8 | ⚠️ partly run | real API on the emulator: guest call → tile + Toast within ~2 s → รับทราบ → seat cleared → `audit_log` row names Metee (*Run proof*); recording `AC8-call-acknowledge.mp4`. **Not run:** second staff device, POS bell on screen | `AC3-*` shots + recording |
 | 9 | ✅ | gates above · `tables.test.tsx` "AC-9" (mock call → รับทราบ → tile clears in mock mode) | — |
 
 ## Disclosures
 - **Spec vs reality gaps:** ticket rows in the summary do not open the M4 detail (BRIEF-060 not merged — *Questions* 1).
-- **Compromises:** none in code. Status BLOCKED until the device run.
+- **Compromises:** none in code. Status BLOCKED until the owner runs the second-staff device + POS bell part of AC-8 (and AC-5 on screen if a transfer call is wanted).
 - **Callers affected:** `OrderCard` (chip extracted) and `QueueNotices` (banner extracted) — queue suites re-run green; `useStaffRealtime` / `socket.ts` gained a handler — `socket.test.ts`, `orders-live.test.tsx` green.
 - **Files outside the code map:** the brief has no code map; every file is under `app/mobile/src`. `mocks/permissions.ts` now includes `tables:read` (staff have it), so mock mode shows the tab.
 - **Out-of-scope defects found:** none logged. Observed: a fresh worktree's first `expo lint` caches `import/no-unresolved` until `.expo/cache/eslint` is deleted (DEFECT-016 family).
