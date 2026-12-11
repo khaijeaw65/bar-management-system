@@ -19,6 +19,7 @@ import type { LockedItemAdjustment } from '../domain/order.types.js';
 import type { ApprovalService } from './approval.service.js';
 import type { ApprovalOutcome } from './approval.types.js';
 import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import type { IStockAvailabilityRepository } from '../../inventory/domain/ports/stock-availability.repository.port.js';
 import {
   IStockLedgerRepository,
   type ILedgerEntry,
@@ -28,6 +29,7 @@ import {
 } from '../../inventory/domain/ports/stock-ledger.repository.port.js';
 import { OrderAdjustmentService } from './order-adjustment.service.js';
 import type { OrderQueryService } from './order-query.service.js';
+import type { StockEventsPublisher } from './stock-events.publisher.js';
 
 /** In-memory ledger: item-1 took 90 ml of Jameson at order time. Records what the give-back writes. */
 class FakeLedger extends IStockLedgerRepository {
@@ -39,7 +41,16 @@ class FakeLedger extends IStockLedgerRepository {
   }
 
   public async lockItems(itemIds: string[]): Promise<ILedgerItem[]> {
-    return itemIds.map((id) => ({ id, category: 'A', isActive: true, quantityOnHand: '2010.000', averageCost: '1.1143' }));
+    return itemIds.map((id) => ({
+      id,
+      name: 'Jameson',
+      category: 'A',
+      isActive: true,
+      auto86Enabled: true,
+      quantityOnHand: '2010.000',
+      lowStockThreshold: '100.000',
+      averageCost: '1.1143',
+    }));
   }
 
   public async saveOnHand(updates: Array<{ id: string; quantityOnHand: string }>): Promise<void> {
@@ -168,6 +179,13 @@ describe('OrderAdjustmentService', () => {
     } as unknown as StaffUserService;
 
     const ledger = new FakeLedger();
+    const availability = {
+      clearOpenOverrides: vi.fn(async () => undefined),
+      findOpenOverridesForPairs: vi.fn(async () => []),
+    } as unknown as IStockAvailabilityRepository;
+    const stockEvents = {
+      publish: vi.fn(async () => undefined),
+    } as unknown as StockEventsPublisher;
     const service = new OrderAdjustmentService(
       orders,
       approval,
@@ -176,7 +194,8 @@ describe('OrderAdjustmentService', () => {
       notifications,
       staff,
       clock,
-      new StockDeductionService(ledger),
+      new StockDeductionService(ledger, availability),
+      stockEvents,
     );
 
     return { service, orders, approval, auditLog, query, notifications, staff, mockAdjustedLine, ledger };

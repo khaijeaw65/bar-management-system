@@ -7,15 +7,17 @@ import type { OrderableLookup } from '../../menu/application/menu-catalog.types.
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import { StockBlockedError } from '../../inventory/domain/stock-availability.errors.js';
 import { OrderRepository } from '../domain/order.repository.js';
 import type { NewOrder, NewTicket, PricedLine, TicketBucket } from '../domain/order.types.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
 import { VisitService } from '../../venue/application/visit.service.js';
 import { businessDateUnder } from './business-date.js';
-import { bucketFor, priceLines } from './order-lines.js';
+import { bucketFor, priceLines, unavailable } from './order-lines.js';
 import type { GuestOrderInput, PlacedOrder, PlaceOrderInput } from './order.types.js';
 import { OrderQueryService } from './order-query.service.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 import { NotificationRecipients } from '../../notifications/application/notification-recipients.js';
 
 @Injectable()
@@ -33,10 +35,11 @@ export class OrderService {
     private readonly notificationRecipients: NotificationRecipients,
     private readonly stock: StockDeductionService,
     private readonly cls: ClsService,
+    private readonly stockEvents: StockEventsPublisher,
   ) {}
 
   public async place(input: PlaceOrderInput): Promise<Order> {
-    const outcome = await this.insert(input);
+    const outcome = await this.runInsert(() => this.insert(input));
     this.stock.logDeducted(outcome.deduction);
     const order = await this.query.getById(outcome.orderId);
     await this.publish(outcome, order);
@@ -45,11 +48,23 @@ export class OrderService {
 
   /** The guest path writes through the same code as staff (one order writer); only the visit resolution differs. */
   public async placeAsGuest(input: GuestOrderInput): Promise<Order> {
-    const outcome = await this.insertForGuest(input);
+    const outcome = await this.runInsert(() => this.insertForGuest(input));
     this.stock.logDeducted(outcome.deduction);
     const order = await this.query.getById(outcome.orderId);
     await this.publish(outcome, order);
     return order;
+  }
+
+  // P-5: translate only StockBlockedError outside the rolled-back transaction (TX-3).
+  private async runInsert(write: () => Promise<PlacedOrder>): Promise<PlacedOrder> {
+    try {
+      return await write();
+    } catch (error) {
+      if (error instanceof StockBlockedError) {
+        throw unavailable(error.variantIds.map((variantId) => ({ variantId, reason: 'out_of_stock' })));
+      }
+      throw error;
+    }
   }
 
   @Transactional()
@@ -115,6 +130,7 @@ export class OrderService {
       if (outcome.activated) this.emitActivated(outcome);
       this.notifications.emitToStaff(ORDER_CREATED, order);
       this.notifications.emitTabChanged(outcome.visitId);
+      await this.stockEvents.publish({ crossings: outcome.deduction.crossings });
       await this.notifyNewOrder(order);
     } catch (error) {
       this.logger.warn(`order ${order.id} announce failed: ${error instanceof Error ? error.message : 'error'}`);

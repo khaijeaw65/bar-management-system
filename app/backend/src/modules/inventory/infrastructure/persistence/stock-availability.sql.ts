@@ -1,0 +1,48 @@
+/**
+ * One unlocked read per call for every (variantId, menuItemId) pair (BRIEF-090 P-4).
+ * Never joins menu tables (P-1 / NEST-94): callers pass the menu item id alongside each variant.
+ */
+export const FIND_BLOCKED_INGREDIENTS_SQL = `
+  SELECT DISTINCT
+    p.variant_id AS "variantId",
+    i.id AS "inventoryItemId",
+    i.name AS "name",
+    i.container_name AS "containerName",
+    i.container_size::text AS "containerSize",
+    i.unit AS "unit"
+  FROM unnest($1::uuid[], $2::uuid[]) AS p(variant_id, menu_item_id)
+  JOIN menu_variant_ingredient mvi ON mvi.menu_item_variant_id = p.variant_id
+  JOIN inventory_item i ON i.id = mvi.inventory_item_id
+  WHERE i.category IN ('A', 'B')
+    AND i.is_active = TRUE
+    AND i.auto_86_enabled = TRUE
+    AND i.quantity_on_hand <= 0
+    AND NOT EXISTS (
+      SELECT 1
+      FROM stock_override so
+      WHERE so.inventory_item_id = i.id
+        AND so.menu_item_id = p.menu_item_id
+        AND so.cleared_at IS NULL
+    )
+  ORDER BY p.variant_id ASC, i.id ASC
+`;
+
+/** Plain SELECT run after lockItems() inside the order transaction (BRIEF-090 P-5). */
+export const FIND_OPEN_OVERRIDES_FOR_PAIRS_SQL = `
+  SELECT DISTINCT
+    so.inventory_item_id AS "inventoryItemId",
+    so.menu_item_id AS "menuItemId"
+  FROM unnest($1::uuid[], $2::uuid[]) AS p(inventory_item_id, menu_item_id)
+  JOIN stock_override so
+    ON so.inventory_item_id = p.inventory_item_id
+   AND so.menu_item_id = p.menu_item_id
+  WHERE so.cleared_at IS NULL
+`;
+
+/** Clears open overrides when stock crosses back above 0 under FOR UPDATE (BRIEF-090 P-12, L3). */
+export const CLEAR_OPEN_OVERRIDES_SQL = `
+  UPDATE stock_override
+  SET cleared_at = NOW()
+  WHERE inventory_item_id = ANY($1::uuid[])
+    AND cleared_at IS NULL
+`;

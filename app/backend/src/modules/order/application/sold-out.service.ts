@@ -20,6 +20,7 @@ import { OrderRepository } from '../domain/order.repository.js';
 import type { PendingItemLine } from '../domain/order.types.js';
 import type { TicketView } from './present-order.js';
 import type { SeatRef, ToggleOutcome, VoidedLines, VoidTicketsOutcome } from './sold-out.types.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 import { TicketService } from './ticket.service.js';
 
 const SOLD_OUT_REASON = 'ของหมด';
@@ -36,6 +37,7 @@ export class SoldOutService {
     private readonly notifications: NotificationsService,
     private readonly cls: ClsService,
     private readonly stock: StockDeductionService,
+    private readonly stockEvents: StockEventsPublisher,
   ) {}
 
   public async markUnavailable(itemId: string, staffId: string): Promise<MarkAvailabilityResult> {
@@ -89,8 +91,14 @@ export class SoldOutService {
       cancelledLineIds.push(...outcome.cancelledLineIds);
       if (outcome.autoVoided.length > 0) voidedVisits.push(visitId);
     }
-    await this.stock.returnForVoidedLines(cancelledLineIds, 'cancel', null);
-    return { autoVoided: this.bySeat(autoVoided), notVoided: this.bySeat(notVoided), cancelled, voidedVisits };
+    const stockChange = await this.stock.returnForVoidedLines(cancelledLineIds, 'cancel', null);
+    return {
+      autoVoided: this.bySeat(autoVoided),
+      notVoided: this.bySeat(notVoided),
+      cancelled,
+      voidedVisits,
+      stockChange,
+    };
   }
 
   private async voidVisit(
@@ -134,7 +142,16 @@ export class SoldOutService {
   }
 
   private untouched(item: MenuItem, available: boolean, changed: boolean): ToggleOutcome {
-    return { changed, available, item, autoVoided: [], notVoided: [], cancelled: [], voidedVisits: [] };
+    return {
+      changed,
+      available,
+      item,
+      autoVoided: [],
+      notVoided: [],
+      cancelled: [],
+      voidedVisits: [],
+      stockChange: { crossings: [] },
+    };
   }
 
   private async publish(outcome: ToggleOutcome, staffId: string): Promise<void> {
@@ -144,6 +161,7 @@ export class SoldOutService {
       menuItemId: outcome.item.id,
       name: outcome.item.name,
       isAvailable: outcome.available,
+      reason: outcome.available ? null : 'sold_out',
       autoVoided: outcome.autoVoided,
       notVoided: outcome.notVoided,
     });
@@ -158,6 +176,8 @@ export class SoldOutService {
         updatedBy,
       });
     }
+    // P-9: publish stock crossings for other affected items, skipping this item (already emitted above).
+    await this.stockEvents.publish(outcome.stockChange, outcome.item.id);
   }
 
   private visitIds(lines: readonly PendingItemLine[]): string[] {

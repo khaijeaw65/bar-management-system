@@ -5,13 +5,21 @@ import { ClsService } from 'nestjs-cls';
 import { DomainException } from '../../../common/domain-exception.js';
 import { IStockItemRepository } from '../domain/ports/stock-item.repository.port.js';
 import { StockItemNameTakenError } from '../domain/stock-item.errors.js';
-import type { IStockItem, IStockItemFields, IStockOpening } from '../domain/stock-item.types.js';
+import type {
+  IStockItem,
+  IStockItemEditOutcome,
+  IStockItemFields,
+  IStockOpening,
+} from '../domain/stock-item.types.js';
+import { toThousandths } from '../domain/stock-quantity.js';
+import { StockAvailabilityService } from './stock-availability.service.js';
 
 @Injectable()
 export class StockItemService {
   public constructor(
     private readonly stockItemRepository: IStockItemRepository,
     private readonly cls: ClsService,
+    private readonly stockAvailability: StockAvailabilityService,
   ) {}
 
   // The name clash is translated here, after the failed transaction has rolled back (TX-3).
@@ -24,21 +32,28 @@ export class StockItemService {
   }
 
   public async update(id: string, input: UpdateInventoryItem): Promise<IStockItem> {
+    const outcome = await this.runUpdate(id, input);
+    await this.notifyIfFlipped(outcome);
+    return outcome.item;
+  }
+
+  // P-16: split public -> private @Transactional so the sink runs after commit.
+  public async archive(id: string): Promise<IStockItem> {
+    const outcome = await this.archiveLocked(id);
+    await this.notifyIfFlipped(outcome);
+    return outcome.item;
+  }
+
+  public async list(query: InventoryItemListQuery): Promise<IStockItem[]> {
+    return await this.stockItemRepository.list(query);
+  }
+
+  private async runUpdate(id: string, input: UpdateInventoryItem): Promise<IStockItemEditOutcome> {
     try {
       return await this.updateEditable(id, input);
     } catch (error) {
       throw this.translateNameClash(error);
     }
-  }
-
-  @Transactional()
-  public async archive(id: string): Promise<IStockItem> {
-    const item = await this.getLockedItem(id);
-    return await this.deactivate(item);
-  }
-
-  public async list(query: InventoryItemListQuery): Promise<IStockItem[]> {
-    return await this.stockItemRepository.list(query);
   }
 
   // P-11: the item and its opening row commit together or not at all.
@@ -52,11 +67,34 @@ export class StockItemService {
 
   // The row lock holds the archived and unit checks true until the save (P-8 order: 404 → archived → unit → name).
   @Transactional()
-  private async updateEditable(id: string, input: UpdateInventoryItem): Promise<IStockItem> {
+  private async updateEditable(id: string, input: UpdateInventoryItem): Promise<IStockItemEditOutcome> {
     const current = await this.getLockedItem(id);
     this.verifyActive(current);
     await this.verifyUnitChange(current, input.unit);
-    return await this.stockItemRepository.update(id, this.buildFields(input));
+    const updated = await this.stockItemRepository.update(id, this.buildFields(input));
+    return { item: updated, notifyAvailability: this.trackedStateFlippedAtZero(current, updated) };
+  }
+
+  @Transactional()
+  private async archiveLocked(id: string): Promise<IStockItemEditOutcome> {
+    const current = await this.getLockedItem(id);
+    const archived = await this.deactivate(current);
+    return { item: archived, notifyAvailability: this.trackedStateFlippedAtZero(current, archived) };
+  }
+
+  // P-16: notify only when auto-86 tracked state changed AND locked quantity_on_hand <= 0.
+  private trackedStateFlippedAtZero(before: IStockItem, after: IStockItem): boolean {
+    if (toThousandths(before.quantityOnHand) > 0) return false;
+    return this.isAuto86Tracked(before) !== this.isAuto86Tracked(after);
+  }
+
+  private isAuto86Tracked(item: IStockItem): boolean {
+    return item.category !== 'C' && item.isActive && item.auto86Enabled;
+  }
+
+  private async notifyIfFlipped(outcome: IStockItemEditOutcome): Promise<void> {
+    if (!outcome.notifyAvailability) return;
+    await this.stockAvailability.notifyItemChanged(outcome.item.id);
   }
 
   private buildOpening(input: CreateInventoryItem): IStockOpening | null {

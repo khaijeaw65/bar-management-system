@@ -222,7 +222,12 @@ export class OrderTypeormRepository implements OrderRepository {
     const items = this.manager.getRepository(OrderItem);
     const saved = await items.save(items.create(itemValues(ticketId, line)));
     for (const modifier of line.modifiers) await this.insertModifier(saved.id, modifier);
-    return { orderItemId: saved.id, variantId: line.variantId, quantity: line.quantity };
+    return {
+      orderItemId: saved.id,
+      variantId: line.variantId,
+      menuItemId: line.menuItemId,
+      quantity: line.quantity,
+    };
   }
 
   private async insertModifier(

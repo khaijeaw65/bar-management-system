@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { UuidSchema } from './common.js';
 import { ErrorCodeSchema } from './errors.js';
-import { MenuItemSchema } from './menu.js';
+import { MenuItemSchema, UnavailableReasonSchema } from './menu.js';
 import { MissingPermissionsSchema } from './permissions.js';
 import { PaymentAttemptSchema } from './payments.js';
 import { IamLockoutDataSchema } from './staff.js';
@@ -16,7 +16,7 @@ export const ApiErrorDataSchema = z.union([
     details: z.array(
       z.object({
         variantId: UuidSchema,
-        reason: z.enum(['sold_out', 'out_of_window']),
+        reason: UnavailableReasonSchema,
       }),
     ),
   }),

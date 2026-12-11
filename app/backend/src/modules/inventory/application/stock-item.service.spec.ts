@@ -5,6 +5,7 @@ import { IStockItemRepository } from '../domain/ports/stock-item.repository.port
 import { StockItemNameTakenError } from '../domain/stock-item.errors.js';
 import type { IOpeningTransaction, IStockItem, IStockItemFields, IStockOpening } from '../domain/stock-item.types.js';
 import { stockStatusOf } from '../domain/stock-status.js';
+import type { StockAvailabilityService } from './stock-availability.service.js';
 import { StockItemService } from './stock-item.service.js';
 
 // The transaction itself is covered by the e2e suite; here the decorator only has to call through.
@@ -100,10 +101,21 @@ class FakeStockItemRepository extends IStockItemRepository {
   }
 }
 
-function setup(): { repository: FakeStockItemRepository; service: StockItemService; cls: ClsService<ClsStore> } {
+function setup(): {
+  repository: FakeStockItemRepository;
+  service: StockItemService;
+  cls: ClsService<ClsStore>;
+  notified: string[];
+} {
   const repository = new FakeStockItemRepository();
   const cls = new ClsService(new AsyncLocalStorage<ClsStore>());
-  return { repository, service: new StockItemService(repository, cls), cls };
+  const notified: string[] = [];
+  const stockAvailability = {
+    notifyItemChanged: vi.fn(async (id: string) => {
+      notified.push(id);
+    }),
+  } as unknown as StockAvailabilityService;
+  return { repository, service: new StockItemService(repository, cls, stockAvailability), cls, notified };
 }
 
 function create(input: Partial<CreateInventoryItem> = {}): CreateInventoryItem {
@@ -205,5 +217,22 @@ describe('StockItemService.archive', () => {
   it('answers 404 for an unknown id', async () => {
     const { service } = setup();
     await expect(service.archive(UNKNOWN)).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  it('notifies availability sink only when auto86-tracked state changes at <= 0 (BRIEF-090 P-16)', async () => {
+    const { service, notified } = setup();
+    const zeroItem = await service.create(create({ name: 'Zero Whisky' }));
+    await service.update(zeroItem.id, { ...form, name: 'Zero Whisky', auto86Enabled: false });
+    expect(notified).toEqual([zeroItem.id]);
+
+    notified.length = 0;
+    const positiveItem = await service.create(create({ name: 'Full Whisky', openingQty: '45', openingUnitCost: '1.0000' }));
+    await service.update(positiveItem.id, { ...form, name: 'Full Whisky', auto86Enabled: false });
+    expect(notified).toEqual([]);
+
+    notified.length = 0;
+    const archivedZero = await service.create(create({ name: 'Archive Whisky' }));
+    await service.archive(archivedZero.id);
+    expect(notified).toEqual([archivedZero.id]);
   });
 });

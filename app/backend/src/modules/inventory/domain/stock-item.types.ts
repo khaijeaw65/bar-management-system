@@ -42,3 +42,9 @@ export interface IStockLevel {
   quantityOnHand: string;
   lowStockThreshold: string | null;
 }
+
+/** Returned out of update / archive transactions so after-commit sink runs only when tracked-ness flipped at <= 0 (P-16). */
+export interface IStockItemEditOutcome {
+  item: IStockItem;
+  notifyAvailability: boolean;
+}

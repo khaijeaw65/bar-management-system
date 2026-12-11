@@ -1,14 +1,20 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type {
+  BlockedIngredient,
   MenuCategoryList,
   MenuItem,
   MenuItemList,
+  MenuItemVariant,
   MenuModifierGroup,
+  UnavailableReason,
 } from '@bar/contracts';
 import { StorageService } from '../../../common/storage/storage.service.js';
 import { hhmm } from '../../../common/time-label.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import { Clock } from '../../../common/clock.js';
+import { money } from '../../../common/money.js';
+import { StockAvailabilityService } from '../../inventory/application/stock-availability.service.js';
+import type { VariantMenuPair } from '../../inventory/domain/stock-availability.types.js';
 import { MenuCatalogRepository } from '../domain/menu-catalog.repository.js';
 import type {
   MenuGroupRecord,
@@ -16,8 +22,13 @@ import type {
   MenuVariantRecord,
 } from '../domain/menu.types.js';
 import { menuAvailability } from './menu-availability.js';
-import type { MenuListQuery, OrderableLookup, OrderableVariant } from './menu-catalog.types.js';
-import { money } from '../../../common/money.js';
+import type {
+  MenuListQuery,
+  OrderableBuildInput,
+  OrderableLookup,
+  OrderableVariant,
+  OrderableVariantInput,
+} from './menu-catalog.types.js';
 
 @Injectable()
 export class MenuCatalogService {
@@ -27,6 +38,7 @@ export class MenuCatalogService {
     private readonly catalog: MenuCatalogRepository,
     private readonly clock: Clock,
     private readonly storage: StorageService,
+    private readonly stockAvailability: StockAvailabilityService,
   ) {}
 
   public async listCategories(includeHidden = false): Promise<MenuCategoryList> {
@@ -39,18 +51,18 @@ export class MenuCatalogService {
     const listed = records.filter(
       (record) => query.includeHidden || menuAvailability(this.availabilityInput(record), now).listed,
     );
-    const items = await Promise.all(listed.map((record) => this.toItem(record, now)));
+    const blocked = await this.blockedMap(listed);
+    const items = await Promise.all(listed.map((record) => this.toItem(record, now, blocked)));
     return {
-      items: query.availableOnly
-        ? items.filter((item) => item.availableNow)
-        : items,
+      items: query.availableOnly ? items.filter((item) => item.availableNow) : items,
     };
   }
 
   public async getItem(id: string): Promise<MenuItem> {
     const record = await this.catalog.findItem(id);
     if (!record) throw new DomainException('NOT_FOUND', 'ไม่พบเมนู', 404);
-    return await this.toItem(record, this.clock.now());
+    const blocked = await this.blockedMap([record]);
+    return await this.toItem(record, this.clock.now(), blocked);
   }
 
   public async setAvailability(
@@ -59,13 +71,14 @@ export class MenuCatalogService {
   ): Promise<{ changed: boolean; item: MenuItem }> {
     const locked = await this.catalog.lockItem(itemId);
     if (!locked) throw new DomainException('NOT_FOUND', 'ไม่พบเมนู', 404);
+    const blocked = await this.blockedMap([locked]);
     if (locked.isAvailable === available) {
-      return { changed: false, item: await this.toItem(locked, this.clock.now()) };
+      return { changed: false, item: await this.toItem(locked, this.clock.now(), blocked) };
     }
     const updatedAt = await this.catalog.saveAvailability(itemId, available);
     return {
       changed: true,
-      item: await this.toItem({ ...locked, isAvailable: available, updatedAt }, this.clock.now()),
+      item: await this.toItem({ ...locked, isAvailable: available, updatedAt }, this.clock.now(), blocked),
     };
   }
 
@@ -81,29 +94,46 @@ export class MenuCatalogService {
   ): Promise<OrderableLookup> {
     const ordered = [...new Set(variantIds)];
     const flags = options?.lock === 'share' ? await this.catalog.shareItems(ordered) : null;
-    const records = (await this.catalog.findVariants(ordered)).map((record) =>
-      this.withFlag(record, flags),
-    );
-    const byVariant = new Map<
-      string,
-      { record: MenuItemRecord; variant: MenuVariantRecord }
-    >();
-    for (const record of records) {
-      for (const variant of record.variants) {
-        byVariant.set(variant.id, { record, variant });
-      }
-    }
+    const records = (await this.catalog.findVariants(ordered)).map((record) => this.withFlag(record, flags));
+    const blocked = await this.blockedMap(records);
+    return this.buildOrderableLookup({ ordered, records, now, blocked });
+  }
+
+  private buildOrderableLookup(input: OrderableBuildInput): OrderableLookup {
+    const byVariant = this.indexVariants(input.records);
     const found: OrderableVariant[] = [];
     const missing: string[] = [];
-    for (const id of ordered) {
+    for (const id of input.ordered) {
       const hit = byVariant.get(id);
       if (!hit) {
         missing.push(id);
         continue;
       }
-      found.push(this.toOrderable(hit.record, hit.variant, now));
+      found.push(this.toOrderable({ record: hit.record, variant: hit.variant, now: input.now, blocked: input.blocked }));
     }
     return { found, missing };
+  }
+
+  private indexVariants(
+    records: readonly MenuItemRecord[],
+  ): Map<string, { record: MenuItemRecord; variant: MenuVariantRecord }> {
+    const byVariant = new Map<string, { record: MenuItemRecord; variant: MenuVariantRecord }>();
+    for (const record of records) {
+      for (const variant of record.variants) {
+        byVariant.set(variant.id, { record, variant });
+      }
+    }
+    return byVariant;
+  }
+
+  // P-4: one query per call; only variants with manual isAvailable true can be stock-blocked.
+  private async blockedMap(records: readonly MenuItemRecord[]): Promise<Map<string, BlockedIngredient[]>> {
+    const pairs: VariantMenuPair[] = records.flatMap((record) =>
+      record.variants
+        .filter((variant) => variant.isAvailable)
+        .map((variant) => ({ variantId: variant.id, menuItemId: record.id })),
+    );
+    return await this.stockAvailability.blockedFor(pairs);
   }
 
   private withFlag(
@@ -116,8 +146,12 @@ export class MenuCatalogService {
     return { ...record, isAvailable: flag };
   }
 
-  private async toItem(record: MenuItemRecord, now: Date): Promise<MenuItem> {
-    const decision = menuAvailability(this.availabilityInput(record), now);
+  private async toItem(
+    record: MenuItemRecord,
+    now: Date,
+    blocked: ReadonlyMap<string, BlockedIngredient[]>,
+  ): Promise<MenuItem> {
+    const decision = menuAvailability(this.availabilityInput(record, blocked), now);
     return {
       id: record.id,
       categoryId: record.categoryId,
@@ -136,15 +170,25 @@ export class MenuCatalogService {
         startTime: hhmm(window.startTime),
         endTime: hhmm(window.endTime),
       })),
-      variants: record.variants.map((variant) => ({
-        id: variant.id,
-        name: variant.name,
-        price: money(variant.price),
-        isAvailable: variant.isAvailable,
-        modifierGroups: variant.modifierGroups.map((group) => this.toGroup(group)),
-      })),
+      variants: record.variants.map((variant) => this.toVariant(variant, blocked)),
       updatedAt: record.updatedAt.toISOString(),
     };
+  }
+
+  private toVariant(
+    variant: MenuVariantRecord,
+    blocked: ReadonlyMap<string, BlockedIngredient[]>,
+  ): MenuItemVariant {
+    const blockedBy = blocked.get(variant.id);
+    const mapped: MenuItemVariant = {
+      id: variant.id,
+      name: variant.name,
+      price: money(variant.price),
+      isAvailable: variant.isAvailable,
+      modifierGroups: variant.modifierGroups.map((group) => this.toGroup(group)),
+    };
+    if (blockedBy && blockedBy.length > 0) mapped.blockedBy = blockedBy;
+    return mapped;
   }
 
   /** A photo is decoration: a signing failure shows "no photo" and never fails a menu read or an 86. */
@@ -158,36 +202,56 @@ export class MenuCatalogService {
     }
   }
 
-  private toOrderable(
-    record: MenuItemRecord,
-    variant: MenuVariantRecord,
-    now: Date,
-  ): OrderableVariant {
+  private toOrderable(input: OrderableVariantInput): OrderableVariant {
+    const { record, variant, now, blocked } = input;
     const decision = menuAvailability(this.availabilityInput(record), now);
-    // A turned-off variant is sold out even when the item is also outside its window.
-    const availableNow = decision.availableNow && variant.isAvailable;
-    const unavailableReason = variant.isAvailable
-      ? decision.unavailableReason
-      : 'sold_out';
+    const unavailableReason = this.variantReason(variant, decision.unavailableReason, blocked.get(variant.id));
     return {
       variantId: variant.id,
+      menuItemId: record.id,
       price: money(variant.price),
       itemName: record.name,
       variantName: variant.name,
       itemType: record.itemType,
       kitchenTag: record.kitchenTag,
-      availableNow,
+      availableNow: unavailableReason === null,
       unavailableReason,
       modifierGroups: variant.modifierGroups.map((group) => this.toGroup(group)),
     };
   }
 
-  private availabilityInput(record: MenuItemRecord) {
+  // P-2: manual sold_out (item, category, or variant) > out_of_window > out_of_stock.
+  private variantReason(
+    variant: MenuVariantRecord,
+    itemReason: UnavailableReason | null,
+    blockedBy: readonly BlockedIngredient[] | undefined,
+  ): UnavailableReason | null {
+    if (!variant.isAvailable || itemReason === 'sold_out') return 'sold_out';
+    if (itemReason === 'out_of_window') return 'out_of_window';
+    if ((blockedBy?.length ?? 0) > 0) return 'out_of_stock';
+    return null;
+  }
+
+  private availabilityInput(
+    record: MenuItemRecord,
+    blocked?: ReadonlyMap<string, BlockedIngredient[]>,
+  ) {
     return {
       categoryActive: record.categoryActive,
       isAvailable: record.isAvailable,
       windows: record.windows,
+      allVariantsOutOfStock: blocked ? this.allActiveVariantsBlocked(record, blocked) : false,
     };
+  }
+
+  // P-2: out_of_stock when at least one manually available variant exists and every such variant is blocked.
+  private allActiveVariantsBlocked(
+    record: MenuItemRecord,
+    blocked: ReadonlyMap<string, BlockedIngredient[]>,
+  ): boolean {
+    const active = record.variants.filter((variant) => variant.isAvailable);
+    if (active.length === 0) return false;
+    return active.every((variant) => (blocked.get(variant.id)?.length ?? 0) > 0);
   }
 
   private toGroup(group: MenuGroupRecord): MenuModifierGroup {

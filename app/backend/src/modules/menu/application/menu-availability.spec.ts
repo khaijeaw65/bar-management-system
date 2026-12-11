@@ -88,4 +88,27 @@ describe('menuAvailability', () => {
       unavailableReason: 'sold_out',
     });
   });
+
+  it('orders reasons sold_out > out_of_window > out_of_stock (BRIEF-090 P-2)', () => {
+    expect(
+      menuAvailability(
+        { categoryActive: true, isAvailable: true, windows: [], allVariantsOutOfStock: true },
+        at('2026-10-16T19:00:00'),
+      ),
+    ).toEqual({ listed: true, availableNow: false, unavailableReason: 'out_of_stock' });
+
+    expect(
+      menuAvailability(
+        { categoryActive: true, isAvailable: true, windows: [DAILY], allVariantsOutOfStock: true },
+        at('2026-10-16T22:00:00'),
+      ),
+    ).toEqual({ listed: true, availableNow: false, unavailableReason: 'out_of_window' });
+
+    expect(
+      menuAvailability(
+        { categoryActive: true, isAvailable: false, windows: [DAILY], allVariantsOutOfStock: true },
+        at('2026-10-16T22:00:00'),
+      ),
+    ).toEqual({ listed: true, availableNow: false, unavailableReason: 'sold_out' });
+  });
 });
