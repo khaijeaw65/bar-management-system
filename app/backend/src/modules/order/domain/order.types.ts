@@ -38,6 +38,18 @@ export interface NewOrder {
   guestSessionId?: string | null;
 }
 
+/** One saved order line (BRIEF-087 P-6): the id from save(), for the stock deduction in the same transaction. */
+export interface InsertedLine {
+  orderItemId: string;
+  variantId: string;
+  quantity: number;
+}
+
+export interface InsertedOrder {
+  orderId: string;
+  lines: InsertedLine[];
+}
+
 export interface LockedTicket {
   id: string;
   orderId: string;

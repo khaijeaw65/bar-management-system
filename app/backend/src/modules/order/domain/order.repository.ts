@@ -1,5 +1,6 @@
 import type {
   BillRow,
+  InsertedOrder,
   LineAdjustmentWrite,
   LockedItemAdjustment,
   LockedTicket,
@@ -14,7 +15,7 @@ import type { OrderRow } from './order-row.types.js';
 
 export abstract class OrderRepository {
   public abstract nextNumber(businessDate: string): Promise<number>;
-  public abstract insert(order: NewOrder): Promise<string>;
+  public abstract insert(order: NewOrder): Promise<InsertedOrder>;
   public abstract lockTicket(id: string): Promise<LockedTicket | null>;
   public abstract saveStatus(id: string, status: LockedTicket['status'], sentAt: Date | null): Promise<void>;
   public abstract saveIssue(id: string, issue: TicketIssueWrite): Promise<void>;

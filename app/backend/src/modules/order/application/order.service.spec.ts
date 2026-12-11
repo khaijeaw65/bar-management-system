@@ -1,11 +1,31 @@
+import { Test } from '@nestjs/testing';
+import { ClsService } from 'nestjs-cls';
 import type { MenuModifierGroup } from '@bar/contracts';
 import type {
   OrderableLookup,
   OrderableVariant,
 } from '../../menu/application/menu-catalog.types.js';
 import { DomainException } from '../../../common/domain-exception.js';
+import { Clock } from '../../../common/clock.js';
+import type { StockDeduction } from '../../inventory/domain/stock-ledger.types.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import { MenuCatalogService } from '../../menu/application/menu-catalog.service.js';
+import { NotificationRecipients } from '../../notifications/application/notification-recipients.js';
+import { NotificationsService } from '../../notifications/notifications.service.js';
+import { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
+import { VisitService } from '../../venue/application/visit.service.js';
+import { OrderRepository } from '../domain/order.repository.js';
+import type { InsertedOrder } from '../domain/order.types.js';
 import { priceLines } from './order-lines.js';
+import { OrderQueryService } from './order-query.service.js';
+import { OrderService } from './order.service.js';
 import type { RequestedLine } from './order.types.js';
+
+// The transaction itself is covered by the e2e suite (AC 8); here the decorator only has to call through.
+vi.mock('@nestjs-cls/transactional', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@nestjs-cls/transactional')>();
+  return { ...actual, Transactional: () => () => undefined };
+});
 
 const ICE = '11111111-1111-4111-8111-111111111111';
 const CHERRY = '22222222-2222-4222-8222-222222222222';
@@ -109,5 +129,96 @@ describe('priceLines', () => {
         details: [{ variantId: VARIANT, reason: 'out_of_window' }],
       });
     }
+  });
+});
+
+describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
+  const ORDER_ID = '77777777-7777-4777-8777-777777777777';
+  const LINE_ID = '88888888-8888-4888-8888-888888888888';
+  const VISIT_ID = '99999999-9999-4999-8999-999999999999';
+  const STAFF_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const beer: OrderableVariant = {
+    variantId: VARIANT,
+    price: '120.00',
+    itemName: 'ช้างดราฟต์',
+    variantName: 'ปกติ',
+    itemType: 'simple',
+    kitchenTag: 'bar',
+    availableNow: true,
+    unavailableReason: null,
+    modifierGroups: [],
+  };
+  const inserted: InsertedOrder = { orderId: ORDER_ID, lines: [{ orderItemId: LINE_ID, variantId: VARIANT, quantity: 2 }] };
+  const requested: RequestedLine = { variantId: VARIANT, quantity: 2, modifierOptionIds: [], orderedByName: null, notes: null };
+
+  async function setup(failAt: 'insert' | 'deduct' | null = null) {
+    const deduction: StockDeduction = { orderId: ORDER_ID, deltas: [{ itemId: 'jameson', delta: '-90.000' }] };
+    const stock = {
+      deductForOrder: vi.fn(async () => {
+        if (failAt === 'deduct') throw new Error('numeric field overflow');
+        return deduction;
+      }),
+      logDeducted: vi.fn(),
+    };
+    const moduleRef = await Test.createTestingModule({
+      providers: [
+        OrderService,
+        {
+          provide: OrderRepository,
+          useValue: {
+            nextNumber: async () => 1,
+            insert: async () => {
+              if (failAt === 'insert') throw new Error('insert failed');
+              return inserted;
+            },
+          },
+        },
+        { provide: Clock, useValue: { now: () => new Date('2026-12-11T13:00:00.000Z') } },
+        {
+          provide: VisitService,
+          useValue: { claimForOrder: async () => ({ activated: false, visitId: VISIT_ID, tableSeatId: 'seat-1' }) },
+        },
+        {
+          provide: VenueSettingsService,
+          useValue: {
+            get: async () => ({ kitchenDisplayEnabled: false }),
+            businessDayRule: async () => ({ cutoff: '06:00', previous: null }),
+          },
+        },
+        { provide: MenuCatalogService, useValue: { getOrderable: async () => ({ found: [beer], missing: [] }) } },
+        { provide: NotificationsService, useValue: {} },
+        { provide: OrderQueryService, useValue: { getById: async () => ({ id: ORDER_ID }) } },
+        { provide: NotificationRecipients, useValue: {} },
+        { provide: StockDeductionService, useValue: stock },
+        { provide: ClsService, useValue: { get: (key: string) => (key === 'userId' ? STAFF_ID : undefined) } },
+      ],
+    }).compile();
+    return { service: moduleRef.get(OrderService), stock, deduction };
+  }
+
+  it('(a) a staff order deducts in its transaction with the saved line ids and the CLS user, then logs', async () => {
+    const { service, stock, deduction } = await setup();
+    await service.place({ visitId: VISIT_ID, items: [requested] });
+    expect(stock.deductForOrder).toHaveBeenCalledWith(ORDER_ID, inserted.lines, STAFF_ID);
+    expect(stock.logDeducted).toHaveBeenCalledWith(deduction);
+  });
+
+  it('(b) a guest order deducts with no actor', async () => {
+    const { service, stock } = await setup();
+    await service.placeAsGuest({
+      guestSessionId: 'guest-1',
+      tableSeatId: 'seat-1',
+      visitId: VISIT_ID,
+      items: [requested],
+      bindVisit: async () => undefined,
+    });
+    expect(stock.deductForOrder).toHaveBeenCalledWith(ORDER_ID, inserted.lines, null);
+    expect(stock.logDeducted).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['insert', 'deduct'] as const)('(c) when %s fails, nothing is logged', async (failAt) => {
+    const { service, stock } = await setup(failAt);
+    await expect(service.place({ visitId: VISIT_ID, items: [requested] })).rejects.toThrow();
+    expect(stock.logDeducted).not.toHaveBeenCalled();
   });
 });

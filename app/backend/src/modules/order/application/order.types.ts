@@ -1,3 +1,5 @@
+import type { StockDeduction } from '../../inventory/domain/stock-ledger.types.js';
+
 export interface RequestedLine {
   variantId: string;
   quantity: number;
@@ -32,5 +34,7 @@ export interface PlacedOrder {
   opened: boolean;
   visitId: string;
   tableSeatId: string;
+  /** What the order took from stock, logged after commit (BRIEF-087 P-10). */
+  deduction: StockDeduction;
 }
 
