@@ -100,12 +100,9 @@ export class ReceiptAdminService {
   private groupLinesByReceipt(lines: readonly IReceiptLineRecord[]): Map<string, IReceiptLineRecord[]> {
     const grouped = new Map<string, IReceiptLineRecord[]>();
     for (const line of lines) {
-      const bucket = grouped.get(line.receiptId);
-      if (bucket) {
-        bucket.push(line);
-      } else {
-        grouped.set(line.receiptId, [line]);
-      }
+      const bucket = grouped.get(line.receiptId) ?? [];
+      bucket.push(line);
+      grouped.set(line.receiptId, bucket);
     }
     return grouped;
   }
