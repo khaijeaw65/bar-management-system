@@ -38,6 +38,10 @@ import { RecipeService } from '../dist/modules/inventory/application/recipe.serv
 import { StockItemService } from '../dist/modules/inventory/application/stock-item.service.js';
 import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
+import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
+import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
+import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
+import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
 import { OrderAdjustmentService } from '../dist/modules/order/application/order-adjustment.service.js';
@@ -87,6 +91,8 @@ const documentedControllers = [
   ModifierGroupController,
   StockItemsController,
   RecipesController,
+  SuppliersController,
+  PurchaseOrdersController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -124,6 +130,8 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ModifierGroupService, useValue: {} },
       { provide: StockItemService, useValue: {} },
       { provide: RecipeService, useValue: {} },
+      { provide: SupplierService, useValue: {} },
+      { provide: PurchaseOrderService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },

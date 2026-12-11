@@ -74,6 +74,11 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
       { code: 'inventory:open_container', label: 'เปิดของใหม่' },
     ],
   },
+  {
+    resource: 'purchasing',
+    label: 'จัดซื้อ',
+    actions: [{ code: 'purchasing:manage', label: 'จัดการจัดซื้อ' }],
+  },
 ];
 
 export const PermissionCatalogSchema = z.array(
