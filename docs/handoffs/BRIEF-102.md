@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `f9bafcb` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48865705499
+
 ## Gates
 All on the branch after `origin/main` (`63bfcfd`, BRIEF-101) was merged in (`e9869cb`). Backend e2e on its own DB (`PGDATABASE_TEST=bar_test_brief102`, dropped before the run), default Redis. Host load average 5–25 during the runs.
 
