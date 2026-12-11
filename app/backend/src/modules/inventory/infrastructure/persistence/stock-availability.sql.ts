@@ -73,14 +73,16 @@ export const REOPEN_OVERRIDES_SQL = `
     AND resolved_by_id = $1
 `;
 
-// BRIEF-096 P-5: every still-open claim on a counted item, read under the item locks. Not capped: each one must
-// settle, and their number is bounded by the counted items' open overrides.
+// BRIEF-096 P-5: every still-open claim on a counted item, read under the item locks. Each one must settle, so
+// the read is never cut short: one row past the cap fails the confirm instead (NEST-44).
+export const MAX_OVERRIDES_TO_SETTLE = 5000;
 export const FIND_OPEN_OVERRIDES_OF_ITEMS_SQL = `
   SELECT id, inventory_item_id AS "inventoryItemId", claimed_qty::text AS "claimedQty", system_qty::text AS "systemQty"
   FROM stock_override
   WHERE inventory_item_id = ANY($1::uuid[])
     AND status = 'open'
   ORDER BY inventory_item_id ASC, created_at ASC, id ASC
+  LIMIT ${MAX_OVERRIDES_TO_SETTLE + 1}
 `;
 
 // BRIEF-096 P-5: one statement for the whole count; cleared_at is not touched.

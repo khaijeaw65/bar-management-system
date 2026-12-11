@@ -64,12 +64,13 @@ export class StockCountService {
     return outcome.result;
   }
 
-  // P-1: validation before any write; a draft is created only when there is no current count.
+  // P-1: state and line checks before any write; a draft is created only when there is no current count.
   @Transactional()
   private async putDraftLocked(staffId: string, lines: ICountLineInput[]): Promise<IDraftOutcome> {
     await this.countRepository.lockCounts();
+    const current = await this.findEditable();
     await this.verifyCountable(lines.map((line) => line.inventoryItemId));
-    const count = await this.openDraft(staffId);
+    const count = current ?? (await this.countRepository.createDraft(staffId));
     await this.countRepository.replaceLines(count.id, lines);
     return { count, lines: await this.countRepository.findDraftLines(count.id) };
   }
@@ -79,12 +80,13 @@ export class StockCountService {
     if (uncountable.length > 0) throw new DomainException('VALIDATION_ERROR', UNCOUNTABLE, 400);
   }
 
-  private async openDraft(staffId: string): Promise<IStockCount> {
+  // AC 8: a submitted count answers 409 whatever the lines are; null = no current count yet.
+  private async findEditable(): Promise<IStockCount | null> {
     const current = await this.countRepository.findCurrent();
     if (current?.status === 'submitted') {
       throw new DomainException('CONFLICT', 'มีการนับที่รอยืนยันอยู่', 409);
     }
-    return current ?? (await this.countRepository.createDraft(staffId));
+    return current;
   }
 
   // P-4: a second submit (sequential or queued on the lock) answers with the stored variance.

@@ -17,6 +17,7 @@ import {
   CLEAR_OPEN_OVERRIDES_SQL,
   FIND_BLOCKED_INGREDIENTS_SQL,
   FIND_OPEN_OVERRIDES_OF_ITEMS_SQL,
+  MAX_OVERRIDES_TO_SETTLE,
   FIND_OPEN_OVERRIDES_FOR_PAIRS_SQL,
   MARK_OVERRIDES_MET_SQL,
   MARK_OVERRIDES_UNMET_SQL,
@@ -116,6 +117,9 @@ export class StockAvailabilityTypeormRepository implements IStockAvailabilityRep
     const rows: IOverrideToSettle[] = await this.txHost.tx.query(FIND_OPEN_OVERRIDES_OF_ITEMS_SQL, [
       [...inventoryItemIds],
     ]);
+    if (rows.length > MAX_OVERRIDES_TO_SETTLE) {
+      throw new Error(`More than ${MAX_OVERRIDES_TO_SETTLE} open overrides to settle at one count`);
+    }
     return rows.map((row) => ({
       id: row.id,
       inventoryItemId: row.inventoryItemId,
