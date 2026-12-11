@@ -1,3 +1,8 @@
+import type { PurchaseOrderStatus, ReceiptLineInput } from '@bar/contracts';
+import type { IStockReceiveLine } from '../../inventory/domain/stock-ledger.types.js';
+import type { IPoItemInfo, IPurchaseOrderLineRecord } from './purchasing.types.js';
+import type { IComputedReceiptLines, IReceiptLineInsert, IReceiptValidatedTarget } from './receipt.types.js';
+
 const DECIMAL_PATTERN = /^(\d+)(?:\.(\d+))?$/;
 
 const MAX_QTY_BASE_THOUSANDTHS = 999_999_999_999n; // NUMERIC(12,3)
@@ -114,4 +119,119 @@ export function compareQtyScale3(left: string, right: string): -1 | 0 | 1 {
   if (a < b) return -1;
   if (a > b) return 1;
   return 0;
+}
+
+export type ComputedLinesResult =
+  | { ok: true; computed: IComputedReceiptLines }
+  | { ok: false; message: string };
+
+function buildSingleReceiptLine(
+  line: ReceiptLineInput,
+  target: IReceiptValidatedTarget,
+): { ok: true; insertLine: IReceiptLineInsert; stockLine: IStockReceiveLine | null } | { ok: false; message: string } {
+  if (line.inventoryItemId === null) {
+    if (line.description === null) return { ok: false, message: 'กรุณากรอกรายละเอียดค่าใช้จ่าย' };
+    return {
+      ok: true,
+      insertLine: {
+        inventoryItemId: null,
+        description: line.description,
+        qtyPurchaseUnits: null,
+        qtyBaseUnits: null,
+        lineTotal: line.lineTotal,
+        unitCostBase: null,
+        isExpense: true,
+        overOrdered: false,
+      },
+      stockLine: null,
+    };
+  }
+  return buildItemReceiptLine(line.inventoryItemId, line, target);
+}
+
+function buildItemReceiptLine(
+  itemId: string,
+  line: ReceiptLineInput,
+  target: IReceiptValidatedTarget,
+): { ok: true; insertLine: IReceiptLineInsert; stockLine: IStockReceiveLine | null } | { ok: false; message: string } {
+  if (line.qtyPurchaseUnits === null) return { ok: false, message: 'กรุณากรอกจำนวนที่รับ' };
+  const item = requireItem(target.itemsById, itemId);
+  const qtyPurchaseUnits = normalizeQtyScale3(line.qtyPurchaseUnits);
+  const qtyBase = computeQtyBaseUnits(qtyPurchaseUnits, item.unitsPerPurchase, item.containerSize);
+  if (!qtyBase.ok) {
+    return {
+      ok: false,
+      message: qtyBase.reason === 'rounds_to_zero' ? 'จำนวนหน่วยพื้นฐานต้องมากกว่า 0' : 'จำนวนหน่วยพื้นฐานเกินขีดจำกัดที่รองรับ',
+    };
+  }
+  const poLine = target.poLinesByItemId.get(item.id);
+  const overOrdered = poLine ? compareQtyScale3(qtyPurchaseUnits, poLine.qtyPurchaseUnits) > 0 : false;
+  return buildCategorizedItemLine(item, { qtyPurchaseUnits, qtyBaseUnits: qtyBase.value, lineTotal: line.lineTotal, overOrdered });
+}
+
+function buildCategorizedItemLine(
+  item: IPoItemInfo,
+  fields: { qtyPurchaseUnits: string; qtyBaseUnits: string; lineTotal: string; overOrdered: boolean },
+): { ok: true; insertLine: IReceiptLineInsert; stockLine: IStockReceiveLine | null } | { ok: false; message: string } {
+  const isExpense = item.category === 'C';
+  const unitCost = isExpense ? null : computeUnitCostBase(fields.lineTotal, fields.qtyBaseUnits);
+  if (unitCost && !unitCost.ok) return { ok: false, message: 'ต้นทุนต่อหน่วยเกินขีดจำกัดที่รองรับ' };
+  const unitCostBase = unitCost ? unitCost.value : null;
+  const insertLine: IReceiptLineInsert = {
+    inventoryItemId: item.id,
+    description: item.name,
+    qtyPurchaseUnits: fields.qtyPurchaseUnits,
+    qtyBaseUnits: fields.qtyBaseUnits,
+    lineTotal: fields.lineTotal,
+    unitCostBase,
+    isExpense,
+    overOrdered: fields.overOrdered,
+  };
+  const stockLine =
+    unitCostBase !== null ? { inventoryItemId: item.id, qtyBase: fields.qtyBaseUnits, unitCostBase } : null;
+  return { ok: true, insertLine, stockLine };
+}
+
+function requireItem(itemsById: ReadonlyMap<string, IPoItemInfo>, id: string): IPoItemInfo {
+  const item = itemsById.get(id);
+  if (!item) throw new Error(`Inventory item ${id} missing after validation`);
+  return item;
+}
+
+/** Computes all stored receipt lines, A/B stock lines, and total (P-7, P-8, P-10 rules 11-12). */
+export function computeReceiptLinesAndTotal(
+  lines: readonly ReceiptLineInput[],
+  target: IReceiptValidatedTarget,
+): ComputedLinesResult {
+  const insertLines: IReceiptLineInsert[] = [];
+  const stockLines: IStockReceiveLine[] = [];
+  for (const line of lines) {
+    const built = buildSingleReceiptLine(line, target);
+    if (!built.ok) return built;
+    insertLines.push(built.insertLine);
+    if (built.stockLine) stockLines.push(built.stockLine);
+  }
+  const total = sumReceiptTotal(insertLines.map((line) => line.lineTotal));
+  if (!total.ok) return { ok: false, message: 'ยอดรวมใบรับของเกินขีดจำกัดที่รองรับ' };
+  return { ok: true, computed: { insertLines, stockLines, total: total.value } };
+}
+
+/** P-9 step 6: 'received' when every PO line's received qty >= ordered in purchase units, else 'closed_short'. */
+export function resolveReceivedPoStatus(
+  poLinesByItemId: ReadonlyMap<string, IPurchaseOrderLineRecord>,
+  lines: readonly ReceiptLineInput[],
+): PurchaseOrderStatus {
+  const receivedByItem = new Map<string, string>();
+  for (const line of lines) {
+    if (line.inventoryItemId !== null && line.qtyPurchaseUnits !== null) {
+      receivedByItem.set(line.inventoryItemId, line.qtyPurchaseUnits);
+    }
+  }
+  for (const [itemId, poLine] of poLinesByItemId) {
+    const received = receivedByItem.get(itemId);
+    if (!received || compareQtyScale3(received, poLine.qtyPurchaseUnits) < 0) {
+      return 'closed_short';
+    }
+  }
+  return 'received';
 }

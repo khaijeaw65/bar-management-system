@@ -4,7 +4,8 @@ import type {
   ReceiptPaymentMethod,
   ReceiptSource,
 } from '@bar/contracts';
-import type { StockChange } from '../../inventory/domain/stock-ledger.types.js';
+import type { IStockReceiveLine, StockChange } from '../../inventory/domain/stock-ledger.types.js';
+import type { IPoItemInfo, IPurchaseOrderLineRecord, IPurchaseOrderRecord } from './purchasing.types.js';
 
 export interface IReceiptPoSummary {
   id: string;
@@ -97,4 +98,17 @@ export interface IRecordReceiptResult {
 export interface IReceiptWithPhotoUrl {
   receipt: IReceiptView;
   photoUrl: string | null;
+}
+
+export interface IReceiptValidatedTarget {
+  po: IPurchaseOrderRecord | null;
+  poLinesByItemId: ReadonlyMap<string, IPurchaseOrderLineRecord>;
+  supplierId: string | null;
+  itemsById: ReadonlyMap<string, IPoItemInfo>;
+}
+
+export interface IComputedReceiptLines {
+  insertLines: IReceiptLineInsert[];
+  stockLines: IStockReceiveLine[];
+  total: string;
 }
