@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-104-purchasing-receipts` (worktree `.worktrees/BRIEF-104`) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `6a9b108370358921b8328275e709ea6bf2cb0bf3` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48887478574
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -123,7 +125,7 @@ Ran §7 sequence post-fix against local Docker Postgres + Redis, `pnpm --filter 
 - Found, not fixed: none.
 
 ### Fix round 2 — `cd45019` (handoff + §7 proof only; no code changes)
-- Implementer: kj (Antigravity)
+- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48887478574
 - `#3 [A4 · brief §7 Expected row "item"]` ✓ Root cause of round 1's `1.6815`: the round-1 proof script mistakenly passed `unitsPerPurchase: "8400"` and `openingUnitCost: "0.9993"` instead of brief §7's `"12"` and `"1.0000"`, producing `qtyBaseUnits: "11760000.000"` and 4dp rounding drift on reversal. Re-ran §7 with the exact brief fixture (`Jim Beam RC` `8fed4e50-c632-46ad-b986-0f821a6f81cd`, `unitsPerPurchase: "12"`, `openingQty: "700"`, `openingUnitCost: "1.0000"`, receipt `c367d652-df43-4b2f-b250-a69337ad92af`, `qtyBaseUnits: "16800.000"`, `unitCostBase: "1.0143"`): both `GET /api/inventory/items?q=RC` filtered to `8fed4e50-c632-46ad-b986-0f821a6f81cd` and `SELECT id, quantity_on_hand, average_cost FROM inventory_item WHERE id = '8fed4e50-c632-46ad-b986-0f821a6f81cd'` returned `700.000` / `0.9993`; single `receipt.cancelled` log verified; proof rows removed.
 - `#4 [D2]` ✓ Added `- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48886613046` to Fix round 1 (and `- Implementer: kj (Antigravity)` to Fix round 2; CI run URL appended after push). Verified `bash scripts/field-kit/check-audit.sh` passes locally.
 - Found, not fixed: none.
