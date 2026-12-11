@@ -9,9 +9,12 @@ export interface IRecipeUse {
 
 export interface ILedgerItem {
   id: string;
+  name: string;
   category: InvCategory;
   isActive: boolean;
+  auto86Enabled: boolean;
   quantityOnHand: string;
+  lowStockThreshold: string | null;
   averageCost: string | null;
 }
 

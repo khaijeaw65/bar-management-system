@@ -39,7 +39,16 @@ class FakeLedger extends IStockLedgerRepository {
   }
 
   public async lockItems(itemIds: string[]): Promise<ILedgerItem[]> {
-    return itemIds.map((id) => ({ id, category: 'A', isActive: true, quantityOnHand: '2010.000', averageCost: '1.1143' }));
+    return itemIds.map((id) => ({
+      id,
+      name: 'Jameson',
+      category: 'A',
+      isActive: true,
+      auto86Enabled: true,
+      quantityOnHand: '2010.000',
+      lowStockThreshold: '100.000',
+      averageCost: '1.1143',
+    }));
   }
 
   public async saveOnHand(updates: Array<{ id: string; quantityOnHand: string }>): Promise<void> {

@@ -27,9 +27,45 @@ class FakeLedger extends IStockLedgerRepository {
   public usages: IUsageRow[] = [];
   public answered = new Set<string>();
   public readonly items = new Map<string, ILedgerItem>([
-    [JAMESON, { id: JAMESON, category: 'A', isActive: true, quantityOnHand: '2100.000', averageCost: '1.1143' }],
-    [LIME, { id: LIME, category: 'C', isActive: true, quantityOnHand: '0.000', averageCost: null }],
-    [SYRUP, { id: SYRUP, category: 'B', isActive: false, quantityOnHand: '500.000', averageCost: '0.2000' }],
+    [
+      JAMESON,
+      {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '2100.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      },
+    ],
+    [
+      LIME,
+      {
+        id: LIME,
+        name: 'Lime',
+        category: 'C',
+        isActive: true,
+        auto86Enabled: false,
+        quantityOnHand: '0.000',
+        lowStockThreshold: null,
+        averageCost: null,
+      },
+    ],
+    [
+      SYRUP,
+      {
+        id: SYRUP,
+        name: 'Syrup',
+        category: 'B',
+        isActive: false,
+        auto86Enabled: false,
+        quantityOnHand: '500.000',
+        lowStockThreshold: null,
+        averageCost: '0.2000',
+      },
+    ],
   ]);
 
   public async recipeUsesFor(variantIds: string[]): Promise<IRecipeUse[]> {
@@ -126,7 +162,16 @@ describe('StockDeductionService', () => {
     });
 
     it('lets stock go negative and keeps a null cost null', async () => {
-      ledger.items.set(JAMESON, { id: JAMESON, category: 'A', isActive: true, quantityOnHand: '30.000', averageCost: null });
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '30.000',
+        lowStockThreshold: null,
+        averageCost: null,
+      });
       await service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: V, quantity: 1 }], STAFF);
       expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '-15.000' }]]);
       expect(ledger.entries[0]?.unitCostSnapshot).toBeNull();
