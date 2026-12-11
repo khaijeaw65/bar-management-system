@@ -54,9 +54,12 @@ const groups: MenuModifierGroup[] = [
   },
 ];
 
+const ITEM = '00000000-0000-4000-8000-000000000009';
+
 function variant(overrides: Partial<OrderableVariant> = {}): OrderableVariant {
   return {
     variantId: VARIANT,
+    menuItemId: ITEM,
     price: '260.00',
     itemName: 'โอลด์แฟชั่น',
     variantName: 'ปกติ',
@@ -139,6 +142,7 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
   const STAFF_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const beer: OrderableVariant = {
     variantId: VARIANT,
+    menuItemId: ITEM,
     price: '120.00',
     itemName: 'ช้างดราฟต์',
     variantName: 'ปกติ',

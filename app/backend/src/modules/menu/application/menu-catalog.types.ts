@@ -14,6 +14,7 @@ export interface MenuListQuery {
 
 export interface OrderableVariant {
   variantId: string;
+  menuItemId: string;
   price: string;
   itemName: string;
   variantName: string;

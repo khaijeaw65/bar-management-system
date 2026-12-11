@@ -1,4 +1,7 @@
+import type { BlockedIngredient } from '@bar/contracts';
 import { asStorage, FakeStorage } from '../../../../test/fake-storage.js';
+import type { StockAvailabilityService } from '../../inventory/application/stock-availability.service.js';
+import type { VariantMenuPair } from '../../inventory/domain/stock-availability.types.js';
 import type { MenuCatalogRepository } from '../domain/menu-catalog.repository.js';
 import type { MenuItemRecord } from '../domain/menu.types.js';
 import { MenuCatalogService } from './menu-catalog.service.js';
@@ -6,7 +9,13 @@ import { MenuCatalogService } from './menu-catalog.service.js';
 const ITEM = '11111111-1111-4111-8111-111111111111';
 const VARIANT = '22222222-2222-4222-8222-222222222222';
 const MISSING = '33333333-3333-4333-8333-333333333333';
+const JAMESON = '44444444-4444-4444-8444-444444444444';
 const NOON = new Date('2026-10-16T12:00:00.000Z');
+
+function makeAvailability(map: Map<string, BlockedIngredient[]> = new Map()) {
+  const blockedFor = vi.fn(async (_pairs: readonly VariantMenuPair[]) => map);
+  return { service: { blockedFor } as unknown as StockAvailabilityService, blockedFor };
+}
 
 function record(overrides: Partial<MenuItemRecord> = {}): MenuItemRecord {
   return {
@@ -65,7 +74,8 @@ describe('MenuCatalogService.getOrderable', () => {
     lockItem: async () => null,
     saveAvailability: async () => NOON,
   };
-  const service = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()));
+  const availability = makeAvailability();
+  const service = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()), availability.service);
 
   it('returns price, station, and modifiers, and reports an unknown id', async () => {
     findVariants.mockResolvedValue([record()]);
@@ -143,6 +153,28 @@ describe('MenuCatalogService.getOrderable', () => {
       missing: [MISSING],
     });
   });
+
+  it('marks a stock-blocked variant out_of_stock and carries menuItemId (P-2, P-6)', async () => {
+    const blocked: BlockedIngredient = {
+      inventoryItemId: JAMESON,
+      name: 'Jameson',
+      containerName: 'ขวด',
+      containerSize: '700.000',
+      unit: 'ml',
+    };
+    const stock = makeAvailability(new Map([[VARIANT, [blocked]]]));
+    const svc = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()), stock.service);
+    findVariants.mockResolvedValue([record()]);
+
+    const lookup = await svc.getOrderable([VARIANT], NOON);
+    expect(lookup.found[0]).toMatchObject({
+      variantId: VARIANT,
+      menuItemId: ITEM,
+      availableNow: false,
+      unavailableReason: 'out_of_stock',
+    });
+    expect(stock.blockedFor).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('MenuCatalogService reads (BRIEF-039)', () => {
@@ -154,7 +186,8 @@ describe('MenuCatalogService reads (BRIEF-039)', () => {
     listItems,
     findItem,
   } as unknown as MenuCatalogRepository;
-  const service = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()));
+  const availability = makeAvailability();
+  const service = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()), availability.service);
 
   it('imageUrl is a presigned GET for the stored key and null without one', async () => {
     findItem.mockResolvedValueOnce(record({ imageKey: `menu/${ITEM}/photo.jpg` }));
@@ -170,6 +203,7 @@ describe('MenuCatalogService reads (BRIEF-039)', () => {
       { ...catalog, lockItem: async () => record({ imageKey: `menu/${ITEM}/photo.jpg` }), saveAvailability: async () => NOON } as unknown as MenuCatalogRepository,
       { now: () => NOON },
       asStorage(storage),
+      makeAvailability().service,
     );
     findItem.mockResolvedValueOnce(record({ imageKey: `menu/${ITEM}/photo.jpg` }));
     listItems.mockResolvedValueOnce([record({ imageKey: `menu/${ITEM}/photo.jpg` }), record({ id: MISSING })]);
@@ -197,5 +231,23 @@ describe('MenuCatalogService reads (BRIEF-039)', () => {
       items: [{ id: ITEM, name: 'ซ่อน', sortOrder: 0, isActive: false, itemCount: 3 }],
     });
     expect(listCategories).toHaveBeenLastCalledWith(true);
+  });
+
+  it('calls blockedFor once per listItems and attaches blockedBy on blocked variants (P-3, P-4)', async () => {
+    const blocked: BlockedIngredient = {
+      inventoryItemId: JAMESON,
+      name: 'Jameson',
+      containerName: 'ขวด',
+      containerSize: '700.000',
+      unit: 'ml',
+    };
+    const stock = makeAvailability(new Map([[VARIANT, [blocked]]]));
+    const svc = new MenuCatalogService(catalog, { now: () => NOON }, asStorage(new FakeStorage()), stock.service);
+    listItems.mockResolvedValueOnce([record(), record({ id: MISSING, variants: [] })]);
+
+    const result = await svc.listItems({ availableOnly: false });
+    expect(stock.blockedFor).toHaveBeenCalledTimes(1);
+    expect(result.items[0]).toMatchObject({ availableNow: false, unavailableReason: 'out_of_stock' });
+    expect(result.items[0]?.variants[0]?.blockedBy).toEqual([blocked]);
   });
 });

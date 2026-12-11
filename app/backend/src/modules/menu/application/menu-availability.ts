@@ -1,3 +1,4 @@
+import type { UnavailableReason } from '@bar/contracts';
 import { clockSeconds } from '../../../common/time-label.js';
 
 export interface MenuWindowInput {
@@ -10,12 +11,13 @@ export interface MenuAvailabilityInput {
   categoryActive: boolean;
   isAvailable: boolean;
   windows: readonly MenuWindowInput[];
+  allVariantsOutOfStock?: boolean;
 }
 
 export interface MenuAvailabilityDecision {
   listed: boolean;
   availableNow: boolean;
-  unavailableReason: 'sold_out' | 'out_of_window' | null;
+  unavailableReason: UnavailableReason | null;
 }
 
 const BANGKOK = 'Asia/Bangkok';
@@ -42,17 +44,19 @@ export function menuAvailability(
   const inside =
     input.windows.length === 0 ||
     input.windows.some((window) => windowContains(window, now));
-  // An inactive category is hidden from the list and not orderable.
-  // sold_out is the reason BRIEF-012 can attach; the contract has no other code.
+  const allOut = input.allVariantsOutOfStock === true;
+  // Reason priority (BRIEF-090 P-2): manual sold_out (item or category) > out_of_window > out_of_stock.
   const unavailableReason =
     !input.categoryActive || !input.isAvailable
       ? 'sold_out'
       : input.windows.length > 0 && !inside
         ? 'out_of_window'
-        : null;
+        : allOut
+          ? 'out_of_stock'
+          : null;
   return {
     listed: input.categoryActive,
-    availableNow: input.categoryActive && input.isAvailable && inside,
+    availableNow: input.categoryActive && input.isAvailable && inside && !allOut,
     unavailableReason,
   };
 }
