@@ -181,7 +181,7 @@ One flow + one surface each; ≤ 1 hard flag; ① carries the shared spec to `ma
 | ⑤ | Stock count: draft / submit / confirm, variance, override resolution at count · **status: built — BRIEF-096** | backend | none | R8 · Flow 7 · P2 *Count* · P3 *Override resolution* (count) | ④ |
 | ⑥ | Web CD-16: stock list + editor + menu recipe section · **status: built — BRIEF-099** | web | none (UI `screens`) | ui CD-16 boards + action table · S1 S2 S3 · G1 | ①② |
 | ⑦ | Web CD-17 (bar): open on POS + undo, adjust · **status: built — BRIEF-102** | web | none (UI `screens`) | ui CD-17 `open · POS`, `adjust` · G3 | ④ |
-| ⑧ | Web CD-17 (owner): loss list / detail / explanations, override list, count, history | web | none (UI `screens`) | ui CD-17 `loss`, `detail`, `override`, `count`, `history`, `phone · 390` · S4 | ④⑤ |
+| ⑧ | Web CD-17 (owner): loss list / detail / explanations, override list, count, history · **status: in progress — BRIEF-106 (loss, explain, adjust)** | web | none (UI `screens`) | ui CD-17 `loss`, `detail`, `override`, `count`, `history`, `phone · 390` · S4 | ④⑤ |
 | ⑨ | "ยังมีของ" + out-of-stock state on POS order entry / guest QR | web | none | ui G2 (not drawn — needs a design decision first) | ③ |
 
 Open for Field before the UI slices are Ready: ui.md S1–S4, G1–G4.
