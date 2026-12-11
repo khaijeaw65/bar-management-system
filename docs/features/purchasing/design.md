@@ -8,7 +8,7 @@
 | **Owner** | Field |
 | **Status** | Confirmed — P1–P3 rev 2 approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** [ui.md](ui.md) |
-| **Changed by** | DR-031 (#2, #11) · CD-18 |
+| **Changed by** | DR-031 (#2, #11) · CD-18 · DR-049 (line order) |
 
 ## As-is
 
@@ -32,6 +32,7 @@
 | **Cash-buy shop = a supplier (PS1):** the cash-buy "ร้าน" field picks a supplier or adds one inline (Makro, ตลาด … with `credit_days` 0); no `shop_name` column | One list of who we buy from; no schema change | `stock_receipt.shop_name` | Field, in session, 2026-12-10 (CD-18 rev 2 review) |
 | **Mark paid (PS2):** `POST /purchasing/receipts/:id/mark-paid` `{ paidAt? }` (default now); the payment method stays as saved | Method is chosen at receive time | edit method on payment | Field, in session, 2026-12-10 (CD-18 rev 2 review) |
 | **PO after a receipt cancel (PS3):** back to `sent` when the PO has no other active receipt; otherwise recomputed (`received` / `closed_short`) | The PO reflects what actually arrived | leave it closed | Field, in session, 2026-12-10 (CD-18 rev 2 review) |
+| **Default supplier (Q1):** set per item from reorder's "ยังไม่มีผู้ขายประจำ" group (supplier picker) via `PUT /purchasing/reorder/items/:itemId/supplier` `{ supplierId }`, written through stock port `setDefaultSupplier(itemId, supplierId)` | Flow step 1 had no endpoint; reorder is where a missing default shows; keeps stock specs untouched | multi-select in the supplier drawer | Field, in session, 2026-12-11 (Stage 4) |
 | No approval step; `purchasing` permission + audit log | Small team | approval flow | Topic 3 P2 |
 | Receive what arrived; PO closes with shortfall; no backorder | Simple | backorder tracking | Topic 3 P3 |
 | Weighted average cost updated on every receipt line | One cost method | FIFO | DR-031 locks · Topic 3 P7 |
@@ -74,18 +75,19 @@ Transaction boundary: steps 2–6 in one transaction; 8–9 after commit. No shi
 
 - **P1 schema** (every mutable table gets `trg_<table>_updated_at`, DR-023):
   - `supplier (id, name UNIQUE among active, contact_name NULL, phone NULL, line_id NULL, credit_days INT NOT NULL DEFAULT 0, note NULL, is_active BOOLEAN NOT NULL DEFAULT TRUE, audit columns)` — archived, never deleted.
-  - `purchase_order (id, po_no UNIQUE (PO-0001…), supplier_id, status 'draft'|'sent'|'received'|'closed_short'|'cancelled', sent_at NULL, note NULL, audit columns)` + `purchase_order_line (id, po_id, inventory_item_id, qty_purchase_units NUMERIC(12,3), expected_unit_cost NUMERIC(12,2) NULL)`.
+  - `purchase_order (id, po_no UNIQUE (PO-0001…), supplier_id, status 'draft'|'sent'|'received'|'closed_short'|'cancelled', sent_at NULL, note NULL, audit columns)` + `purchase_order_line (id, po_id, line_no SMALLINT NOT NULL, inventory_item_id, qty_purchase_units NUMERIC(12,3), expected_unit_cost NUMERIC(12,2) NULL, UNIQUE (po_id, line_no))`. `po_no` from sequence `purchase_order_no_seq` (Field, in session, 2026-12-11, BRIEF-091 P-3).
   - `stock_receipt (id, client_key UUID UNIQUE, source 'po'|'cash_buy', po_id NULL, supplier_id NULL, received_at, total NUMERIC(12,2), payment_method 'transfer'|'cash', paid BOOLEAN, due_date NULL, paid_at NULL, photo_key NULL, cancelled_at NULL, cancelled_by NULL, audit columns)` — no drawer link (D4).
-  - `stock_receipt_line (id, receipt_id, inventory_item_id NULL, description, qty_purchase_units NUMERIC(12,3) NULL, qty_base_units NUMERIC(12,3) NULL, line_total NUMERIC(12,2), unit_cost_base NUMERIC(12,4) NULL, is_expense BOOLEAN, over_ordered BOOLEAN)` — `is_expense` when no item or a category C item (D3).
+  - **Lines are always read `ORDER BY line_no`; `line_no` = 1…n in request order (DR-049, Field, 2026-12-11).**
+  - `stock_receipt_line (id, receipt_id, line_no SMALLINT NOT NULL, inventory_item_id NULL, description, qty_purchase_units NUMERIC(12,3) NULL, qty_base_units NUMERIC(12,3) NULL, line_total NUMERIC(12,2), unit_cost_base NUMERIC(12,4) NULL, is_expense BOOLEAN, over_ordered BOOLEAN, UNIQUE (receipt_id, line_no))` — `is_expense` when no item or a category C item (D3).
   - Reads / updates `restock_request` (schema file, owned by `stock`): open requests feed the reorder list; set `fulfilled` when a receipt holds the item.
 - **P2 endpoints** (`purchasing:manage`):
   - Suppliers: `GET/POST/PATCH /purchasing/suppliers` · `POST /purchasing/suppliers/:id/archive`
-  - Reorder: `GET /purchasing/reorder` → items with `quantity_on_hand ≤ low_stock_threshold` ∪ open `restock_request`; `suggestedQty` = refill to threshold × 2, rounded up to the purchase unit, min 1 (CD-18 R2) · `POST /purchasing/reorder/po` `{ lines }` → one draft PO per default supplier; items without one come back in `unassigned`
+  - Reorder: `GET /purchasing/reorder` → items with `quantity_on_hand ≤ low_stock_threshold` ∪ open `restock_request`; `suggestedQty` = refill to threshold × 2, rounded up to the purchase unit, min 1 (CD-18 R2) · `POST /purchasing/reorder/po` `{ lines }` → one draft PO per default supplier; items without one come back in `unassigned` · `PUT /purchasing/reorder/items/:itemId/supplier` `{ supplierId }` → sets the item's default supplier (Q1, Field, in session, 2026-12-11)
   - Orders: `GET/POST/PATCH /purchasing/orders` · `POST /purchasing/orders/:id/send` → `{ message }` and marks `sent` (copy = sent, CD-18 R3) · `POST /purchasing/orders/:id/unsend` (Toast undo) · `POST /purchasing/orders/:id/cancel`
   - Receipts: `POST /purchasing/receipts` `{ clientKey, source, poId?, supplierId?, lines, paymentMethod, paid, dueDate?, photoKey? }` — a `draft` PO may be received (marks it sent); over-receive allowed, flagged `over_ordered`; all lines in full → `received`, else `closed_short` · `GET /purchasing/receipts?paid&from&to` (owner dashboard reads `paid=false`) · `POST /purchasing/receipts/:id/mark-paid` `{ paidAt? }` (PS2) · `POST /purchasing/receipts/:id/cancel` (D2) · photo via presigned POST (`StorageService`, DR-020)
   - Errors: `SUPPLIER_NAME_TAKEN 409` · `PO_NOT_OPEN 409` (receive / send on a received, closed or cancelled PO) · `RECEIPT_CANCEL_BLOCKED 409` (a later receipt holds the item — use a stock adjustment) · `VALIDATION_ERROR 400`. Dropped: `PO_NOT_SENT`, `NO_OPEN_SHIFT`.
 - **P3 permission:** `purchasing:manage` (Owner, Manager) — migration seeds the code + group grants.
-- **Stock port used** (exported by `stock`): `receive(lines)` · `reverseReceive(receiptId)` — purchasing never writes `inventory_item` itself.
+- **Stock port used** (exported by `stock`): `receive(lines)` · `reverseReceive(receiptId)` · `setDefaultSupplier(itemId, supplierId)` (Q1, Field, in session, 2026-12-11; ships with slice ④) — purchasing never writes `inventory_item` itself.
 
 ## Code map
 
@@ -134,6 +136,21 @@ Log `receipt.saved` (receiptId, source, lineCount, total), `po.sent` (poId, supp
 | P2 | Endpoints above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P3 | Permission `purchasing:manage` (Owner, Manager) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | — | CD-18 R1–R7 | **Decided** — see requirements Q1 (Field, in session, 2026-12-09); CD-18 §9 "receive resolves claims" and "paid from drawer" wording to fix at its next revision | purchasing UI brief |
+
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag; ① carries the shared spec to `main`, later slices depend on it. Owner = KJ (back office, no public page). Not here: R4 "unpaid on owner dashboard" (reports-dashboard reads `GET /purchasing/receipts?paid=false`) · purchase cost → P&L (expenses-pnl).
+
+| # | Slice | Surface | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|---|
+| ① | Suppliers + PO: P1 migration (5 tables + triggers, FK `inventory_item.default_supplier_id → supplier`), P3 permission seed, suppliers CRUD / archive, PO CRUD + send (`po-message.ts`) / unsend / cancel, `contracts/purchasing.ts` DTOs for these | backend + contracts | migration (new tables + FK on existing `inventory_item`) | R1 R5 R7 · Flow 1–3 · P1 all · P2 *Suppliers*, *Orders* · Errors `SUPPLIER_NAME_TAKEN` `PO_NOT_OPEN` · P3 · ui action rows PO list/create/edit, cancel PO, send, unsend, suppliers · PG1 PG3 | stock ① (merged) — no overlap with BRIEF-087 |
+| ② | Receive + cash buy: `POST /purchasing/receipts` (po + cash_buy, `clientKey`), stock port `receive()` (X3, X4), `restock_request` → fulfilled, PO → received / closed_short, `over_ordered`, D3 expense lines, photo presigned POST (brief names the endpoint), after-commit availability via stock ③ | backend | concurrency/tx (I-1, idempotent `clientKey`) | R2–R6 · Flow 4–5 · Decisions D3 D4 X1 X3 X4 PS1 · Flow diagram + transaction boundary · P2 *Receipts* POST · I-1 · ui rows receive a PO, cash buy, photo upload · ui Behaviour decisions 1–4, 6 | ① · stock ③ (Q2, Field, in session, 2026-12-11) |
+| ③ | Receipts: list (`paid/from/to`), mark paid (PS2), cancel via `reverseReceive` (D2) + PO recompute (PS3) | backend | concurrency/tx (inverse average cost) | R4 · D2 PS2 PS3 · P2 *Receipts* GET / mark-paid / cancel · `RECEIPT_CANCEL_BLOCKED` · ui rows receipts list, mark paid, cancel receipt · PG4 | ② |
+| ④ | Reorder → PO (Should): `GET /purchasing/reorder`, `POST /purchasing/reorder/po` (client key per tap), default supplier `PUT …/reorder/items/:itemId/supplier` + stock port `setDefaultSupplier` (Q1) | backend | none | R8 · Flow 1, 6 · Decision Q1 · P2 *Reorder* · CD-18 R2 · ui rows reorder list, create POs · PG5 | ① |
+| ⑤ | Web: suppliers + PO list / editor + send sheet | web | none (UI `screens`) | boards `suppliers`, `po`, `journey-1` steps 2–3, `phone · 390` send sheet · state matrix PO list / editor / Send / Suppliers · strings `MSG` · PG1 PG3 · Assumed `navigator.share` | ① |
+| ⑥ | Web: receive + cash buy (+ photo) | web | none (UI `screens`) | boards `receive`, `cash-buy`, `journey-1` 4–5, `journey-2`, `phone · 390` receive / cash buy · PG2 · Builder's choice: "+ เพิ่มร้านใหม่" inline form or supplier drawer | ② ⑤ |
+| ⑦ | Web: receipts (filter, เลยกำหนด computed in the browser, mark paid, cancel) | web | none (UI `screens`) | board `receipts` ·1–6 · PS2 PS3 PG4 | ③ ⑥ |
+| ⑧ | Web: reorder → PO + default-supplier picker | web | none (UI `screens`) | board `reorder · 1280` ·1–5 · `phone · 390` reorder · PG5 | ④ ⑤ |
 
 ## Not applicable
 
