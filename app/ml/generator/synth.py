@@ -2,7 +2,10 @@
 
 Tables come back FK-parent-first with the exact column names of the schema. Columns whose parent
 table is not generated (created_by, updated_by, cancelled_by, approved_by, default_supplier_id,
-bottle_keep_id) and order_item.ticket_id / line_no (parents come with slice 1) are left out.
+bottle_keep_id, customer_id, guest_session_id, issue_reported_by) are left out.
+
+Demand and order lines come from the main random stream exactly as in BRIEF-088; the order parent
+chain (seat, visit, order, ticket) uses a second stream, so adding it never changes the demand.
 """
 
 import uuid
@@ -13,6 +16,9 @@ import numpy as np
 import pandas as pd
 
 TZ = "Asia/Bangkok"
+BUSINESS_DAY_CUTOFF = pd.Timedelta(hours=6)
+DEMO_START = date(2026, 6, 4)
+DEMO_END = date(2026, 11, 30)
 OPEN_HOUR = 18
 OPEN_MINUTES = 9 * 60  # 18:00 .. 02:59 next day
 
@@ -32,6 +38,11 @@ INVENTORY = [
     ("Chicken Wings Portion", "B", "portion", None, None),
     ("Nachos Portion", "B", "portion", None, None),
 ]
+
+# (label, kind) in label order; sort_order follows this list
+SEATS = [(f"C{i}", "counter") for i in range(1, 7)] + [(f"T{i}", "table") for i in range(1, 5)]
+MAX_LINES_PER_ORDER = 4
+MAX_ORDERS_PER_VISIT = 3
 
 # category -> menu items: (name, kitchen_tag, is_alcohol, [(variant, price, [(ingredient, qty)])])
 MENU = {
@@ -296,4 +307,144 @@ def generate(seed: int, start: date, end: date, calendar: pd.DataFrame) -> dict[
         }
     )
     order_item = order_item.sort_values("created_at", kind="stable").reset_index(drop=True)
-    return {**tables, "order_item": order_item}
+    chain = _parent_chain(np.random.default_rng([seed, 1]), order_item, tables, created)
+    return {**tables, **chain}
+
+
+def _cut(rng: np.random.Generator, count: int, largest: int) -> np.ndarray:
+    """Run number per element when `count` consecutive elements are cut into runs of 1..largest."""
+    sizes = []
+    covered = 0
+    while covered < count:
+        size = int(rng.integers(1, largest + 1))
+        sizes.append(min(size, count - covered))
+        covered += size
+    return np.repeat(np.arange(len(sizes)), sizes)
+
+
+def _seats(rng: np.random.Generator, created: pd.Timestamp) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {
+                "id": _uuid(rng),
+                "label": label,
+                "kind": kind,
+                "sort_order": i,
+                "is_active": True,
+                "qr_token": None,
+                "created_at": created,
+                "updated_at": created,
+            }
+            for i, (label, kind) in enumerate(SEATS)
+        ]
+    )
+
+
+def _group_lines(rng: np.random.Generator, business_date: np.ndarray) -> tuple[np.ndarray, list]:
+    """Order index per line, and (business_date, order_number, visit index) per order.
+
+    Lines are sorted by created_at, so each business date is one consecutive block.
+    """
+    starts = np.flatnonzero(np.r_[True, business_date[1:] != business_date[:-1]])
+    stops = np.r_[starts[1:], len(business_date)]
+    order_of_line = np.empty(len(business_date), dtype=int)
+    orders: list[tuple[date, int, int]] = []
+    visit_count = 0
+    for start, stop in zip(starts, stops, strict=True):
+        local = _cut(rng, int(stop - start), MAX_LINES_PER_ORDER)
+        order_of_line[start:stop] = len(orders) + local
+        visits = visit_count + _cut(rng, int(local[-1]) + 1, MAX_ORDERS_PER_VISIT)
+        day = business_date[start]
+        orders.extend((day, number, int(v)) for number, v in enumerate(visits, start=1))
+        visit_count = int(visits[-1]) + 1
+    return order_of_line, orders
+
+
+def _minutes(rng: np.random.Generator, low: int, high: int, size: int) -> pd.TimedeltaIndex:
+    return pd.to_timedelta(rng.integers(low, high + 1, size=size), unit="min")
+
+
+def _parent_chain(
+    rng: np.random.Generator,
+    order_item: pd.DataFrame,
+    catalogue: dict[str, pd.DataFrame],
+    created: pd.Timestamp,
+) -> dict[str, pd.DataFrame]:
+    """table_seat, visit, order_record, order_ticket, and order_item with ticket_id + line_no."""
+    seats = _seats(rng, created)
+    created_at = order_item["created_at"]
+    business_date = (created_at - BUSINESS_DAY_CUTOFF).dt.date.to_numpy()
+    order_of_line, order_rows = _group_lines(rng, business_date)
+    station_of_item = catalogue["menu_item"].set_index("id")["kitchen_tag"]
+    item_of_variant = catalogue["menu_item_variant"].set_index("id")["menu_item_id"]
+    lines = pd.DataFrame(
+        {
+            "order": order_of_line,
+            "station": order_item["menu_item_variant_id"].map(item_of_variant).map(station_of_item),
+            "created_at": created_at,
+        }
+    )
+
+    orders = pd.DataFrame(order_rows, columns=["business_date", "order_number", "visit"])
+    orders["created_at"] = lines.groupby("order")["created_at"].first().array
+    orders["last_line_at"] = lines.groupby("order")["created_at"].last().array
+    tickets = lines.groupby(["order", "station"], as_index=False)["created_at"].max()
+    tickets = tickets.rename(columns={"created_at": "last_line_at"})
+    visits = orders.groupby("visit").agg(
+        first_order_at=("created_at", "min"), last_line_at=("last_line_at", "max")
+    )
+
+    visit_ids = [_uuid(rng) for _ in range(len(visits))]
+    order_ids = [_uuid(rng) for _ in range(len(orders))]
+    ticket_ids = [_uuid(rng) for _ in range(len(tickets))]
+    seat_pick = rng.integers(0, len(seats), size=len(visits))
+    opened_at = visits["first_order_at"] - _minutes(rng, 0, 10, len(visits))
+    closed_at = visits["last_line_at"] + _minutes(rng, 30, 90, len(visits))
+    sent_at = tickets["last_line_at"] + _minutes(rng, 5, 15, len(tickets))
+
+    visit = pd.DataFrame(
+        {
+            "id": visit_ids,
+            "table_seat_id": seats["id"].to_numpy()[seat_pick],
+            "state": "closed",
+            "opened_via": "pos",
+            "opened_at": opened_at.array,
+            "closed_at": closed_at.array,
+            "created_at": opened_at.array,
+            "updated_at": closed_at.array,
+        }
+    )
+    order_record = pd.DataFrame(
+        {
+            "id": order_ids,
+            "visit_id": [visit_ids[v] for v in orders["visit"]],
+            "order_number": orders["order_number"],
+            "business_date": orders["business_date"],
+            "created_at": orders["created_at"],
+            "updated_at": orders["created_at"],
+        }
+    )
+    order_ticket = pd.DataFrame(
+        {
+            "id": ticket_ids,
+            "order_id": [order_ids[o] for o in tickets["order"]],
+            "station": tickets["station"],
+            "status": "sent",
+            "sent_at": sent_at,
+            "created_at": orders["created_at"].take(tickets["order"]).array,
+            "updated_at": sent_at,
+        }
+    )
+
+    ticket_index = pd.MultiIndex.from_frame(tickets[["order", "station"]])
+    ticket_of_line = ticket_index.get_indexer(pd.MultiIndex.from_frame(lines[["order", "station"]]))
+    with_parent = order_item.copy()
+    with_parent.insert(1, "ticket_id", [ticket_ids[t] for t in ticket_of_line])
+    with_parent.insert(5, "line_no", lines.groupby("order").cumcount().to_numpy() + 1)
+    return {
+        "table_seat": seats,
+        "visit": visit,
+        "order_record": order_record,
+        "order_ticket": order_ticket,
+        "order_item": with_parent,
+    }
