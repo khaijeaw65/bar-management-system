@@ -156,10 +156,11 @@ function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolea
   const photoService = new ReceiptPhotoService(asStorage(storage), { now: () => NOW });
   const stockAvailability = new StockAvailabilityService(availabilityRepo, ledgerRepo);
   stockAvailability.registerChangeSink({
-    onStockChanged: async (change) => {
+    stockChanged: async (change) => {
       if (options.failNotify) throw new Error('ws down');
       notified.push(change);
     },
+    itemChanged: async () => undefined,
   });
 
   const service = new ReceiptAdminService(receiptRepo, receiptQuery, canceller, photoService, stockAvailability);
