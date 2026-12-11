@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { STOCK_COUNT_MAX_LINES } from '@bar/contracts';
 import { In, IsNull, Not, type Repository } from 'typeorm';
 import { IStockCountRepository } from '../../domain/ports/stock-count.repository.port.js';
 import type {
@@ -83,6 +84,8 @@ export class StockCountTypeormRepository implements IStockCountRepository {
     const rows = await this.lines().find({
       where: { countId, countedQty: Not(IsNull()) },
       order: { inventoryItemId: 'ASC' },
+      // NEST-44: a draft holds at most STOCK_COUNT_MAX_LINES lines (P-1), so the cap never cuts a real count.
+      take: STOCK_COUNT_MAX_LINES,
     });
     return rows.map((row) => ({
       inventoryItemId: row.inventoryItemId,
