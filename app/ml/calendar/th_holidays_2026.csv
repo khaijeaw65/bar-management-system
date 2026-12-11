@@ -1,0 +1,24 @@
+date,title,type,alcohol_ban,slug
+2026-01-01,New Year's Day,holiday,false,new-years-day
+2026-01-02,Special Public Holiday,holiday,false,special-public-holiday
+2026-03-03,Makha Bucha Day,holiday_no_alc,true,makha-bucha-day
+2026-04-06,Chakri Memorial Day,holiday,false,chakri-memorial-day
+2026-04-13,Songkran Festival,holiday,false,songkran-festival
+2026-04-14,Songkran Festival,holiday,false,songkran-festival
+2026-04-15,Songkran Festival,holiday,false,songkran-festival
+2026-05-01,National Labour Day,holiday,false,national-labour-day
+2026-05-04,Coronation Day,holiday,false,coronation-day
+2026-05-11,Visakha Bucha Day,holiday_no_alc,true,visakha-bucha-day
+2026-06-01,Substitution for Visakha Bucha Day,holiday_no_alc,true,substitution-for-visakha-bucha-day
+2026-06-03,H.M. Queen Suthida's Birthday,holiday,false,hm-queen-suthidas-birthday
+2026-07-13,Substitution for Buddhist Lent Day (Khao Phansa),holiday,false,substitution-for-buddhist-lent-day
+2026-07-28,H.M. King Maha Vajiralongkorn's Birthday,holiday,false,hm-king-maha-vajiralongkorns-birthday
+2026-07-29,Asanha Bucha Day,holiday_no_alc,true,asanha-bucha-day
+2026-07-30,Buddhist Lent Day,holiday_no_alc,true,buddhist-lent-day
+2026-08-12,H.M. Queen Sirikit The Queen Mother's Birthday / Mother's Day,holiday,false,hm-queen-sirikit-the-queen-mothers-birthday-mothers-day
+2026-10-13,H.M. King Bhumibol Adulyadej The Great Memorial Day,holiday,false,hm-king-bhumibol-adulyadej-the-great-memorial-day
+2026-10-23,Chulalongkorn Memorial Day,holiday,false,chulalongkorn-memorial-day
+2026-12-05,H.M. King Bhumibol Adulyadej's Birthday / National Day / Father's Day,holiday,false,hm-king-bhumibol-adulyadejs-birthday-national-day-fathers-day
+2026-12-07,"Substitution for H.M. King Bhumibol Adulyadej's Birthday, National Day, and Father's Day",holiday,false,substitution-for-hm-king-bhumibol-adulyadejs-birthday
+2026-12-10,Constitution Day,holiday,false,constitution-day
+2026-12-31,New Year's Eve,holiday,false,new-years-eve

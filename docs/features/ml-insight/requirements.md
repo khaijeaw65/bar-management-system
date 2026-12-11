@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — As-is mapped · To-be P1–P4 approved 2026-12-10; open review items in [review-2026-12-10.md](review-2026-12-10.md) |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → ML insight |
 | **UI** | CD-26 (insights page + roster busy row; guest-intel surfaces in CD-27 / CD-28) · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | BRIEF-088 (ML-demo, Draft) — slices in [design.md](design.md) *Slices* |
 | **Sources** | DR-032 · DR-033 (`ml` task) · notes Topic 8 |
 
 ## Why / who
@@ -84,4 +84,4 @@ Unanswered questions block the listed brief from `Ready`.
 | # | Question | Recommended | Blocks |
 |---|---|---|---|
 | Q1 | Which public dataset validates the forecast | Cowork proposes options with licences when the forecast brief is drafted; Field picks | forecast validation brief only |
-| Q2 | What exactly runs at the 14 Dec demo (R16) — Field decides after other open work is cleared and the time is checked; full ML if time allows | Offline run: generator → forecast vs seasonal-naive baseline on synthetic data, metrics + one chart, labelled "tuning"; no DB, no API, no UI | demo brief |
+| Q2 | What exactly runs at the 14 Dec demo (R16) | **Decided:** offline run — generator (180 days) → LightGBM forecast vs seasonal-naive baseline on synthetic data, WAPE + one chart, labelled "tuning"; no DB, no API, no UI — Field, in session, 2026-12-11 | BRIEF-088 |

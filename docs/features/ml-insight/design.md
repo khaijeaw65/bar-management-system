@@ -155,7 +155,7 @@ CREATE TABLE ml_item_pair (                             -- directional: guests w
   - Remove `idx_ml_run_model`, `idx_ml_anomaly_run` from the INDEXES section (latest succeeded run is served by `uq_ml_run_succeeded`).
   - per-guest suggestions: `guest_recommendation` — columns owned by `guest-intelligence/design.md`, written by the same job **after** GI P1 is approved (not in slice ④ — review #9)
 - **P2 endpoints** (owner — `insights:read`): `GET /insights/sales-summary?period=day|week|month&date=` · `GET /insights/reorder` · `GET /insights/alerts?status=` + `POST /insights/alerts/:id/seen` · `GET /insights/pairs` · `GET /insights/health` · `GET /insights/busy?week=` (also `staff:schedule`, for the roster row) · `GET /insights/alerts/count` (rail badge). Every response carries `runDate` and `served`.
-- **P3 repo:** `app/ml/` Python 3.12 (`pandas`, `scikit-learn`, `lightgbm`, `psycopg`) + `ruff` + `pytest` in CI — versions pinned in the first ML brief; the CI job is a protected-file change unlocked by that brief.
+- **P3 repo:** `app/ml/` Python 3.13 (`pandas`, `scikit-learn`, `lightgbm`, `psycopg`) + `ruff` + `pytest` in CI — versions pinned in the first ML brief; the CI job is a protected-file change unlocked by that brief.
 - **P4 infra:** ECR repo `ml`, EventBridge rule (daily, after 06:00 Asia/Bangkok), ECS task def, DB role `ml_writer` (reads app tables, writes `ml_*`; `guest_recommendation` only after GI P1) — its own infra brief (`infra/**` unlock).
 
 ## Code map
@@ -166,7 +166,10 @@ app/ml/
 ├── generator/          synthetic bar data (180 days) + injected cases for all 7 anomaly kinds → seed SQL
 ├── scripts/seed-demo.sh  loads seed SQL by DATABASE_URL (local or RDS)
 ├── models/             forecast.py · anomaly.py · recommendation.py · baselines.py
+├── sources/            read layer: TableSource (synthetic now, Postgres from ①) · calendar loader · daily usage
 ├── jobs/daily.py       read → train → evaluate vs baseline → predict → write one run per model
+├── jobs/demo_forecast.py  offline demo (BRIEF-088): WAPE model vs baseline + one PNG
+├── requirements.txt · requirements-dev.txt · pyproject.toml (ruff + pytest config)
 └── tests/
 ```
 
@@ -175,6 +178,9 @@ app/ml/
 | `app/ml/calendar/` | holiday + alcohol-ban CSV per year; `fetch_holidays.py` (manual, yearly) |
 | `app/ml/generator/` | synthetic data + labels for injected cases → seed SQL |
 | `app/ml/scripts/seed-demo.sh` | `psql "$DATABASE_URL" -f` the seed; refuses a DB whose name is not `*demo*` |
+| `app/ml/sources/` | `TableSource` protocol (`load_tables(start, end)` → frames keyed by table name) · `calendar.py` · `usage.py` (daily usage per item, 06:00 cut-off) — models read DataFrames only |
+| `app/ml/models/metrics.py` | WAPE |
+| `app/ml/jobs/demo_forecast.py` | offline demo command (BRIEF-088) |
 | `app/ml/models/forecast.py` | LightGBM per item-day + seasonal-naive baseline; busy level from total demand |
 | `app/ml/models/anomaly.py` | Isolation Forest per shift + fixed rule checks; facts per alert |
 | `app/ml/models/recommendation.py` | item-item similarity; hit-rate@k vs most-popular baseline |
@@ -211,7 +217,21 @@ Packages: Python stack per DR-032 (versions pinned in the first ML brief).
 |---|---|---|---|
 | Q1 | Public dataset for forecast validation | Cowork proposes options with licences in the forecast brief; Field picks | forecast validation brief only |
 
-Slices (planned): ① schema + generator · ② forecast + baseline + busy · ③ anomaly · ④ item pairs (per-guest suggestions: later slice after GI P1) · ⑤ daily job + health + baseline fallback · ⑥ insight API · ⑦ insights page (web) · ⑧ ECS schedule (infra). Roster row rides with CD-24's brief; guest surfaces with guest intelligence.
+## Slices (Field, in session, 2026-12-11 — ML-demo inserted before ①)
+
+| # | Slice | Surface | Hard flag | Depends on |
+|---|---|---|---|---|
+| ML-demo | **BRIEF-088** — offline demo for 14 Dec (R16, requirements Q2): generator (schema-shaped frames) · calendar CSV + `fetch_holidays.py` (R17) · read layer · LightGBM forecast vs seasonal-naive · WAPE · one PNG, labelled "tuning"; no DB / API / UI · **status: built — BRIEF-088** | ml (Python) | none (new pattern) | — |
+| ① | schema + DB writer: P1 migration (`ml_*`, drop `ai_insight`) · generator → seed SQL + `scripts/seed-demo.sh` (R18) · Postgres table source | backend + ml | migration | ML-demo · stock ② (BRIEF-087) |
+| ② | forecast + baseline + busy level written to `ml_forecast` / `ml_busy_level` | ml | none | ① |
+| ③ | anomaly (7 kinds, R11) — blocked by review #4, #5 | ml | none | ① |
+| ④ | item pairs `ml_item_pair` (R19) | ml | none | ① |
+| ⑤ | daily job + health + baseline fallback (C5) + CI job for ruff / pytest (P3, `.github` unlock) | ml | none | ②③④ |
+| ⑥ | insight API (P2) | backend + contracts | none | ⑤ |
+| ⑦ | insights page (web, CD-26) | web | none (UI `screens`) | ⑥ |
+| ⑧ | ECS scheduled task (P4, infra) | infra | none | ⑤ |
+
+Roster row rides with CD-24's brief; guest surfaces with guest intelligence.
 
 ## Not applicable
 
