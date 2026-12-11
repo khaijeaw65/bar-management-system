@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-101-events-guest-requests` (worktree `.worktrees/BRIEF-101`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `0202d26` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48856092306
 
 ## Blockers
 none — DR-052 resolved (see *Acceptance lock* and *Owner approvals*).
