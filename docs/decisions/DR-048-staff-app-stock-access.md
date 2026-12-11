@@ -55,4 +55,5 @@ No schema change in any option (79 tables stay as they are). DR-009 notification
 **Decision:** Approved: A (A1 read with `inventory:open_container` / `inventory:request_restock`, no cost fields · A2 `POST /inventory/restock-requests` + new permission `inventory:request_restock` "แจ้งของใกล้หมด" · A3 `blockedBy[]` + `claimedQty` in base units, single-ingredient only)
 **Why:** Field, in session, 2026-12-11: "DR-048 -> A" (recorded by Cowork). Keeps all three CD-28 buttons, no schema change.
 **Date:** 2026-12-11
+Approved-by: Field — 2026-12-11
 **Pending follow-up:** fold the Locks into `stock/design.md` P2 / P3 / P4 (protected `docs/features/**` ownership — planning session or the stock brief's seed commit).
