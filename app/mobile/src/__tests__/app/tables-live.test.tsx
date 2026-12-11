@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HeroUINativeProvider } from 'heroui-native';
 import type { MyPermissions, TableList } from '@bar/contracts';
@@ -181,6 +181,55 @@ describe('Tables live updates (AC-4, AC-7)', () => {
     expect(tableCalls()).toBe(before + 1);
     await waitFor(() => expect(screen.getByTestId('seat-call-T1').props.children).toBe('เรียกพนักงาน · ขอน้ำแข็ง'));
     expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ label: 'T1 เรียกพนักงาน', actionLabel: 'รับทราบ' }));
+  });
+
+  it('AC-3: a seat cleared and calling again inside one refetch window gets a new Toast', async () => {
+    await renderApp();
+    mockShow.mockClear();
+    const id = seatId('T2');
+    tables = {
+      items: tables.items.map((s) =>
+        s.id === id ? { ...s, staffCall: { reason: 'other', note: null, calledAt: new Date().toISOString() } } : s,
+      ),
+    };
+    await act(async () => {
+      socket().fire('table.staff_call_cleared', { tableSeatId: id, acknowledgedBy: null });
+      socket().fire('table.staff_called', {});
+    });
+    await wait(450);
+    await waitFor(() =>
+      expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ label: 'T2 เรียกพนักงาน', actionLabel: 'รับทราบ' })),
+    );
+  });
+
+  it('a failed live refetch keeps the grid instead of the error screen', async () => {
+    await renderApp();
+    getSpy.mockImplementation(async (url: string) => {
+      if (url === '/me/permissions') return perms;
+      throw new Error('network');
+    });
+    await act(async () => socket().fire('visit.opened', {}));
+    await wait(450);
+    expect(screen.queryByText('โหลดโต๊ะไม่สำเร็จ')).toBeNull();
+    expect(screen.getByTestId('seat-tile-T1')).toBeTruthy();
+  });
+
+  it('an open summary sheet refreshes on ticket.status_changed', async () => {
+    let visitCalls = 0;
+    getSpy.mockImplementation(async (url: string, config?: { params?: { visitId?: string } }) => {
+      if (url === '/tables') return tables;
+      if (url === '/me/permissions') return perms;
+      if (url === '/tickets' && config?.params?.visitId) {
+        visitCalls += 1;
+        return { items: [] };
+      }
+      return { items: [] };
+    });
+    await renderApp();
+    await act(async () => fireEvent.press(screen.getByTestId('seat-tile-T1')));
+    await waitFor(() => expect(visitCalls).toBe(1));
+    await act(async () => socket().fire('ticket.status_changed', {}));
+    await waitFor(() => expect(visitCalls).toBe(2));
   });
 
   it('AC-7: reconnect refetches tables', async () => {

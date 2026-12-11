@@ -4,8 +4,10 @@ import { getVisitTickets } from '../lib/api/tickets';
 
 export const TABLES_KEY = ['tables', 'list'] as const;
 
+export const VISIT_TICKETS_PREFIX = ['tickets', 'visit'] as const;
+
 function visitTicketsKey(visitId: string) {
-  return ['tickets', 'visit', visitId] as const;
+  return [...VISIT_TICKETS_PREFIX, visitId] as const;
 }
 
 /** `GET /tables`; off without `tables:read` so the call is never made. */

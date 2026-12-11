@@ -10,9 +10,11 @@ import {
   subscribeStaffEvents,
 } from '../lib/realtime/socket';
 import { markNewOrder, resetNewOrders } from '../lib/realtime/new-orders';
+import { resetAckedHere } from '../lib/tables/acked-here';
 import { activeLineCount, newOrderToast } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
 import { useTablesRefetch } from './useTablesRefetch';
+import { VISIT_TICKETS_PREFIX } from './useTables';
 import { useCallCleared } from './useCallCleared';
 
 export function realtimeEnabled(): boolean {
@@ -36,7 +38,12 @@ export function useStaffRealtime(): void {
 
   useEffect(() => {
     if (!realtimeEnabled()) return undefined;
-    const refetchQueue = () => queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
+    // An open table summary (['tickets','visit',id]) follows the same ticket changes as the queue.
+    const refetchQueue = () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUEUE_KEY }),
+        queryClient.invalidateQueries({ queryKey: VISIT_TICKETS_PREFIX }),
+      ]);
 
     const unsubscribe = subscribeStaffEvents({
       onOrderCreated: (payload) => {
@@ -59,6 +66,8 @@ export function useStaffRealtime(): void {
         refetchTables();
       },
       onReconnect: () => {
+        // The echo of an acknowledge made while offline may have been missed.
+        resetAckedHere();
         void refetchQueue();
         refetchTables();
       },
@@ -73,6 +82,7 @@ export function useStaffRealtime(): void {
       appState.remove();
       disconnectStaffSocket();
       resetNewOrders();
+      resetAckedHere();
     };
   }, [queryClient, refetchTables, onCallCleared]);
 }

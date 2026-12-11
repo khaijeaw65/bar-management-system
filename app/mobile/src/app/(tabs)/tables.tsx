@@ -11,7 +11,7 @@ import { TableSummarySheet } from '../../components/table/TableSummarySheet';
 
 export default function TablesScreen() {
   // The tab exists only with tables:read (layout `href`), so the screen always asks.
-  const { data, isLoading, isError, isRefetching, refetch } = useTables(true);
+  const { data, isLoading, isRefetching, refetch } = useTables(true);
   const disconnected = useConnectionBanner();
   const [open, setOpen] = useState<TableSummary | null>(null);
 
@@ -28,7 +28,8 @@ export default function TablesScreen() {
     );
   }
 
-  if (isError || !data) {
+  // A failed background refetch keeps the last grid (TanStack keeps `data`); the banner covers staleness.
+  if (!data) {
     return (
       <View className="flex-1 bg-bg-app justify-center items-center p-6 gap-4">
         <Alert status="danger" className="w-full">

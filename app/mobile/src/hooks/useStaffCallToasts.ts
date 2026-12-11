@@ -12,7 +12,9 @@ export function useStaffCallToasts(enabled: boolean): void {
   const { data } = useTables(enabled);
   const { toast } = useToast();
   const { acknowledge } = useAcknowledgeCall();
-  const shown = useRef(new Set<string>());
+  // seatId → calledAt of the call whose Toast is up: a seat that calls again (new calledAt) always re-shows,
+  // even when the cleared event and the new call land in the same refetch window.
+  const shown = useRef(new Map<string, string>());
   const ackRef = useRef(acknowledge);
   useEffect(() => {
     ackRef.current = acknowledge;
@@ -22,8 +24,9 @@ export function useStaffCallToasts(enabled: boolean): void {
     if (!data) return;
     const open = new Map(data.items.filter((s) => canAcknowledge(s.staffCall)).map((s) => [s.id, s]));
     open.forEach((seat, seatId) => {
-      if (shown.current.has(seatId) || !seat.staffCall) return;
-      shown.current.add(seatId);
+      if (!seat.staffCall || shown.current.get(seatId) === seat.staffCall.calledAt) return;
+      if (shown.current.has(seatId)) toast.hide(callToastId(seatId));
+      shown.current.set(seatId, seat.staffCall.calledAt);
       toast.show({
         id: callToastId(seatId),
         variant: 'accent',
@@ -34,7 +37,7 @@ export function useStaffCallToasts(enabled: boolean): void {
         onActionPress: () => ackRef.current(seatId),
       });
     });
-    shown.current.forEach((seatId) => {
+    shown.current.forEach((_calledAt, seatId) => {
       if (open.has(seatId)) return;
       shown.current.delete(seatId);
       toast.hide(callToastId(seatId));
