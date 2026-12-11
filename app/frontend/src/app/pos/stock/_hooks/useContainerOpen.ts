@@ -13,9 +13,12 @@ import {
   UNDO_REFUSED,
   undoneToast,
   type ToastCopy,
+  type WithContainer,
 } from "../_lib/open-copy";
 
 type ToastOptions = Parameters<typeof toast.success>[1];
+
+export type OpenableItem = WithContainer<StockListItem>;
 
 // P-7: the toasts that carry เลิกทำ stay 5 s — the server's undo window (BRIEF-094 P-4).
 const UNDO_TIMEOUT_MS = 5000;
@@ -28,9 +31,10 @@ function show(copy: ToastCopy, options: ToastOptions = {}): string {
   return toast.danger(copy.title, withBody);
 }
 
-// A lost connection or a server fault may not have saved: the same clientKey makes a retry safe (BRIEF-094 P-1).
-function isRetryable(error: ApiError): boolean {
-  return error.status === 0 || error.status >= 500;
+// A lost connection, a server fault or an unreadable answer may or may not have saved: the same clientKey makes a
+// retry safe (BRIEF-094 P-1). Only a refusal the server explained (another 4xx) is final.
+function isRefusal(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
 /** P-8: one clientKey per tap, the row locked while its POST runs, toast + refetch after, undo by DELETE. */
@@ -46,7 +50,7 @@ export function useContainerOpen() {
 
   const refresh = () => client.invalidateQueries({ queryKey: ["inventory", "items"] });
 
-  async function undo(item: StockListItem, openId: string): Promise<void> {
+  async function undo(item: OpenableItem, openId: string): Promise<void> {
     try {
       await undoing.mutateAsync(openId);
       show(undoneToast(item));
@@ -57,7 +61,7 @@ export function useContainerOpen() {
     await refresh();
   }
 
-  function announce(item: StockListItem, result: ContainerOpenResult): void {
+  function announce(item: OpenableItem, result: ContainerOpenResult): void {
     setFreshId(item.id);
     const key = show(openedToast(item, result), {
       timeout: UNDO_TIMEOUT_MS,
@@ -72,9 +76,8 @@ export function useContainerOpen() {
     });
   }
 
-  async function fail(item: StockListItem, clientKey: string, error: unknown): Promise<void> {
-    if (!(error instanceof ApiError)) throw error;
-    if (!isRetryable(error)) {
+  async function fail(item: OpenableItem, clientKey: string, error: unknown): Promise<void> {
+    if (isRefusal(error)) {
       show(openRefused(error.message));
       await refresh();
       return;
@@ -90,7 +93,7 @@ export function useContainerOpen() {
     });
   }
 
-  async function send(item: StockListItem, clientKey: string): Promise<void> {
+  async function send(item: OpenableItem, clientKey: string): Promise<void> {
     if (inFlight.current.has(item.id)) return;
     inFlight.current.add(item.id);
     setPendingId(item.id);
@@ -106,7 +109,7 @@ export function useContainerOpen() {
   }
 
   return {
-    open: (item: StockListItem) => void send(item, crypto.randomUUID()),
+    open: (item: OpenableItem) => void send(item, crypto.randomUUID()),
     pendingId,
     freshId,
   };

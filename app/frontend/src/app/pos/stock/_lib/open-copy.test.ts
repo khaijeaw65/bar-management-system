@@ -1,8 +1,8 @@
 import type { ContainerOpenResult, StockListItem } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
-import { formatAmount, metaOf, openedToast, openStateOf, undoneToast, wholePct } from "./open-copy";
+import { formatAmount, metaOf, openedToast, openStateOf, undoneToast, wholePct, type WithContainer } from "./open-copy";
 
-const JAMESON: StockListItem = {
+const JAMESON: WithContainer<StockListItem> = {
   id: "a0000000-0000-4000-8000-000000000001",
   name: "Jameson",
   category: "A",

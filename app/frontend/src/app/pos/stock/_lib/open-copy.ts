@@ -34,13 +34,22 @@ export function formatAmount(value: string): string {
 }
 
 /** "27.14" → "27", "12.50" → "13" (P-7: whole, half up). */
-export function wholePct(pct: string): string {
-  const scaled = toScaled(pct, 2);
-  return scaled === null ? pct : divRoundHalfUp(scaled, BigInt(100)).toString();
+// The contract fixes every decimal's format; one that does not parse is a broken response, not a value to guess.
+function scaled(value: string, scale: number): bigint {
+  const parsed = toScaled(value, scale);
+  if (parsed === null) throw new Error(`unreadable decimal from the server: ${value}`);
+  return parsed;
 }
 
-function containerOf(item: Item): string {
-  return item.containerName ?? "";
+export function wholePct(pct: string): string {
+  return divRoundHalfUp(scaled(pct, 2), BigInt(100)).toString();
+}
+
+/** An item that has a container — the only kind that can be opened, so the only kind the open texts are about. */
+export type WithContainer<T extends Item> = T & { containerName: string; containerSize: string };
+
+export function hasContainer<T extends Item>(item: T): item is WithContainer<T> {
+  return item.containerName !== null && item.containerSize !== null;
 }
 
 /** P-12 name meta: "A · ขวด 700 ml", no container → "B · ml", category C → "C · ไม่นับ". */
@@ -57,24 +66,20 @@ function barPct(used: bigint, size: bigint): number {
   return Math.min(100, Number((used * BigInt(100)) / size));
 }
 
-function soldText(item: Item, since: NonNullable<Item["sinceOpen"]>): OpenState {
+function soldText(item: WithContainer<Item>, since: NonNullable<Item["sinceOpen"]>): OpenState {
   const sold = `ขายไป ${formatAmount(since.used)} / ${formatAmount(since.size)} ${UNIT_WORDS[item.unit]}`;
-  const used = toScaled(since.used, 3);
-  const size = toScaled(since.size, 3);
-  // The contract fixes both formats; an unreadable pair keeps the text and drops the bar rather than invent numbers.
-  if (used === null || size === null) return { text: sold, tone: "muted", barPct: null, openable: true, note: "" };
+  const used = scaled(since.used, 3);
+  const size = scaled(since.size, 3);
   const base = { barPct: barPct(used, size), openable: true, note: "" };
-  if (used === BigInt(0)) return { ...base, text: `${containerOf(item)}ใหม่ · ${sold}`, tone: "muted" };
-  if (used > size) return { ...base, text: `${sold} · เกิน 1 ${containerOf(item)}`, tone: "warning" };
+  if (used === BigInt(0)) return { ...base, text: `${item.containerName}ใหม่ · ${sold}`, tone: "muted" };
+  if (used > size) return { ...base, text: `${sold} · เกิน 1 ${item.containerName}`, tone: "warning" };
   return { ...base, text: sold, tone: "muted" };
 }
 
 /** P-4 openable = active, A or B, has a container, not out; P-9 / AC 8 texts for the rest. */
 export function openStateOf(item: Item): OpenState {
   if (item.category === "C") return { text: "ไม่นับสต็อก", tone: "faint", barPct: null, openable: false, note: "ไม่มีภาชนะ" };
-  if (item.containerName === null || item.containerSize === null) {
-    return { text: "—", tone: "faint", barPct: null, openable: false, note: "ไม่มีภาชนะ" };
-  }
+  if (!hasContainer(item)) return { text: "—", tone: "faint", barPct: null, openable: false, note: "ไม่มีภาชนะ" };
   if (item.status === "out") {
     const auto = item.auto86Enabled ? " (ปิดขายอัตโนมัติอยู่)" : "";
     return { text: `หมด — รอรับของ${auto}`, tone: "danger", barPct: null, openable: false, note: "" };
@@ -83,14 +88,14 @@ export function openStateOf(item: Item): OpenState {
   return soldText(item, item.sinceOpen);
 }
 
-function previousBody(item: Item, previous: ContainerOpenPrevious): string {
+function previousBody(item: WithContainer<Item>, previous: ContainerOpenPrevious): string {
   const unit = UNIT_WORDS[item.unit];
-  return `${containerOf(item)}ก่อนขายไป ${formatAmount(previous.used)} / ${formatAmount(previous.size)} ${unit} · หาย ${formatAmount(previous.missing)} ${unit}`;
+  return `${item.containerName}ก่อนขายไป ${formatAmount(previous.used)} / ${formatAmount(previous.size)} ${unit} · หาย ${formatAmount(previous.missing)} ${unit}`;
 }
 
 /** P-7 precedence: first → beyond → over → normal. */
-export function openedToast(item: Item, result: ContainerOpenResult): ToastCopy {
-  const container = containerOf(item);
+export function openedToast(item: WithContainer<Item>, result: ContainerOpenResult): ToastCopy {
+  const container = item.containerName;
   const opened = `เปิด ${item.name} ${container}ใหม่แล้ว`;
   const { previous } = result;
   if (previous === null) return { tone: "success", title: opened };
@@ -111,8 +116,8 @@ export function openedToast(item: Item, result: ContainerOpenResult): ToastCopy 
   return { tone: "success", title: opened, description: `${previousBody(item, previous)} (${wholePct(previous.pct)}%) อยู่ในเกณฑ์` };
 }
 
-export function undoneToast(item: Item): ToastCopy {
-  const container = containerOf(item);
+export function undoneToast(item: WithContainer<Item>): ToastCopy {
+  const container = item.containerName;
   return { tone: "info", title: `เลิกเปิด ${item.name} ${container}ใหม่แล้ว`, description: `กลับไปนับ${container}เดิม` };
 }
 

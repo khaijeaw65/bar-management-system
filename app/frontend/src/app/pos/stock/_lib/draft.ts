@@ -7,11 +7,11 @@ import {
   type InventoryUnit,
   type UpdateInventoryItem,
 } from "@bar/contracts";
+import { baseToTyped } from "@/lib/stock/quantity";
+import { costPerBase, openingToBase, typedToBase } from "@/lib/stock/units";
 
 // The form needs neither the cost nor the open container: a list item (BRIEF-102) and a saved item both fit.
 type EditableItem = Omit<StockListItem, "sinceOpen">;
-import { baseToTyped } from "@/lib/stock/quantity";
-import { costPerBase, openingToBase, typedToBase } from "@/lib/stock/units";
 
 /** The editor form as typed. With a container, amounts are in containers and cost per container (P-6). */
 export interface StockDraft {
