@@ -4,7 +4,7 @@ from pathlib import Path
 
 ML_ROOT = Path(__file__).resolve().parent.parent
 SKIPPED = {".venv", "out", "__pycache__", ".pytest_cache", ".ruff_cache"}
-FOLDERS = {"calendar", "generator", "sources", "models", "jobs", "tests"}
+FOLDERS = {"calendar", "generator", "sources", "models", "jobs", "scripts", "tests"}
 PROJECT_FILES = {
     "requirements.txt",
     "requirements-dev.txt",
