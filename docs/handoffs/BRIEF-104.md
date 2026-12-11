@@ -74,17 +74,18 @@ none
 - `app/backend/test/purchasing-receipts.e2e-spec.ts`, `purchasing-orders.e2e-spec.ts` — mirrored e2e setup and `restock_request` SQL fixture conventions.
 
 ## Run proof
-Ran §7 sequence post-fix against local Docker Postgres + Redis, `pnpm --filter @bar/backend migration:run` (`No migrations are pending`), `pnpm --filter @bar/backend seed:venue` (`venue seeded`), and live Nest dev server on `localhost:3021` (`PORT=3021` to avoid colliding with `BRIEF-106` on `3011`):
+Ran §7 sequence post-fix against local Docker Postgres + Redis, `pnpm --filter @bar/backend migration:run` (`No migrations are pending`), `pnpm --filter @bar/backend seed:venue` (`venue seeded`), and compiled backend server (`pnpm --filter @bar/backend build && node dist/main`) on `localhost:3011` with the exact brief §7 fixture (`unitsPerPurchase: "12"`, `lowStockThreshold: "1400"`, `openingQty: "700"`, `openingUnitCost: "1.0000"`):
 - `GET /api/health` → `200 {"status":200,"code":"","message":"success","data":{"status":"ok","db":"up"}}`
 - `POST /api/auth/demo-login` (`{"role":"owner"}`) → `200 {"status":200,"code":"","message":"success","data":{"ok":true}}`
-- Created `Jim Beam RC` (`f86abd3c-a87d-49ed-8890-e02eea0061ad`) and cash-buy receipt `89f4818a-d4ca-47b9-8c59-5f66bb32c621` (`2` purchase units, `17040.00`, `paymentMethod: "transfer"`, `paid: false`, `dueDate: "2026-12-31"`).
+- Created `Jim Beam RC` (`8fed4e50-c632-46ad-b986-0f821a6f81cd`) and cash-buy receipt `c367d652-df43-4b2f-b250-a69337ad92af` (`2` purchase units = `16800.000` ml, `lineTotal: "17040.00"`, `unitCostBase: "1.0143"`, `paymentMethod: "transfer"`, `paid: false`, `dueDate: "2026-12-31"`).
 - `GET /api/purchasing/receipts?paid=false` → `200`, receipt listed, `cancelledAt: null`, `counts: { all: 1, unpaid: 1, overdue: 0 }`.
-- `POST /api/purchasing/receipts/89f4818a-d4ca-47b9-8c59-5f66bb32c621/mark-paid` `{}` → `200`, `paid: true`, `paidAt: "2026-12-11T22:09:48.952Z"`, `paymentMethod: "transfer"`, `dueDate: "2026-12-31"`.
-- `POST /api/purchasing/receipts/89f4818a-d4ca-47b9-8c59-5f66bb32c621/cancel` ×2 → `200`, `cancelledAt: "2026-12-11T22:09:48.978Z"` on call 1 and identical JSON body on call 2.
-- `GET /api/inventory/items?q=RC` → `200`, `quantityOnHand: "700.000"`, `averageCost: "1.6815"`.
-- `grep 'receipt.cancelled' /tmp/api-104.log` → one line:
-  `[Nest] 61828  - 12/12/2026, 5:09:48 AM     LOG [ReceiptAdminService] receipt.cancelled {"receiptId":"89f4818a-d4ca-47b9-8c59-5f66bb32c621","lineCount":1}`
-- Removed proof rows (`stock_receipt_line` 1, `stock_receipt` 1, `inventory_transaction` 3, `inventory_item` 1) from `bar` DB and stopped dev server cleanly (port `3021` free).
+- `POST /api/purchasing/receipts/c367d652-df43-4b2f-b250-a69337ad92af/mark-paid` `{}` → `200`, `paid: true`, `paidAt: "2026-12-11T22:15:11.581Z"`, `paymentMethod: "transfer"`, `dueDate: "2026-12-31"`.
+- `POST /api/purchasing/receipts/c367d652-df43-4b2f-b250-a69337ad92af/cancel` ×2 → `200`, `cancelledAt: "2026-12-11T22:15:11.606Z"` on call 1 and identical JSON body on call 2.
+- `GET /api/inventory/items?q=RC` filtered to `id = 8fed4e50-c632-46ad-b986-0f821a6f81cd` → `200`, `quantityOnHand: "700.000"`, `averageCost: "0.9993"`.
+- SQL check `SELECT id, quantity_on_hand, average_cost FROM inventory_item WHERE id = '8fed4e50-c632-46ad-b986-0f821a6f81cd'` → `700.000` | `0.9993` (1 row).
+- `grep 'receipt.cancelled' /tmp/api-104-r2.log` → one line:
+  `[Nest] 66947  - 12/12/2026, 5:15:11 AM     LOG [ReceiptAdminService] receipt.cancelled {"receiptId":"c367d652-df43-4b2f-b250-a69337ad92af","lineCount":1}`
+- Removed proof rows (`stock_receipt_line` 1, `stock_receipt` 1, `inventory_transaction` 3, `inventory_item` 1) from `bar` DB and stopped server cleanly (port `3011` free).
 
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs — mandatory)* |
@@ -116,6 +117,13 @@ Ran §7 sequence post-fix against local Docker Postgres + Redis, `pnpm --filter 
 - **Living docs updated / env keys / migrations to run:** `docs/features/purchasing/design.md` (*Slices* row ③ → `built — BRIEF-104`) and `docs/api/openapi.json` (regenerated after merging `origin/main` #171/#172). No new env keys. No new migrations.
 
 ### Fix round 1 — `cd45019`
+- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48886613046
 - `#1 [R1 · CORE-02]` ✓ `ReceiptAdminService.buildListPage` calls `nextCursorOf(items, hasMore)` with no `?? null` fallback (`null` only when `!hasMore`; throws `Error('page.hasMore without a last receipt')` when `hasMore && !last`), reproduced red then verified green in `app/backend/src/modules/purchasing/application/receipt-admin.service.spec.ts` (`3/3`).
 - `#2 [R1 · CORE-04]` ✓ `StockReceiveService.buildReversalEntries` removes the unreachable negative-delta branch (`deltaQuantity: \`-\${row.deltaQuantity}\``, since `purchaseRowsFor` returns positive purchase rows only); verified in `app/backend/src/modules/inventory/application/stock-receive.service.spec.ts` (`5/5`).
+- Found, not fixed: none.
+
+### Fix round 2 — `cd45019` (handoff + §7 proof only; no code changes)
+- Implementer: kj (Antigravity)
+- `#3 [A4 · brief §7 Expected row "item"]` ✓ Root cause of round 1's `1.6815`: the round-1 proof script mistakenly passed `unitsPerPurchase: "8400"` and `openingUnitCost: "0.9993"` instead of brief §7's `"12"` and `"1.0000"`, producing `qtyBaseUnits: "11760000.000"` and 4dp rounding drift on reversal. Re-ran §7 with the exact brief fixture (`Jim Beam RC` `8fed4e50-c632-46ad-b986-0f821a6f81cd`, `unitsPerPurchase: "12"`, `openingQty: "700"`, `openingUnitCost: "1.0000"`, receipt `c367d652-df43-4b2f-b250-a69337ad92af`, `qtyBaseUnits: "16800.000"`, `unitCostBase: "1.0143"`): both `GET /api/inventory/items?q=RC` filtered to `8fed4e50-c632-46ad-b986-0f821a6f81cd` and `SELECT id, quantity_on_hand, average_cost FROM inventory_item WHERE id = '8fed4e50-c632-46ad-b986-0f821a6f81cd'` returned `700.000` / `0.9993`; single `receipt.cancelled` log verified; proof rows removed.
+- `#4 [D2]` ✓ Added `- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48886613046` to Fix round 1 (and `- Implementer: kj (Antigravity)` to Fix round 2; CI run URL appended after push). Verified `bash scripts/field-kit/check-audit.sh` passes locally.
 - Found, not fixed: none.
