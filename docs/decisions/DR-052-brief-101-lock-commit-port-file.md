@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved |
 | **Raised by** | kj (Claude Code, executor) · 2026-12-12 |
 | **Brief / Feature** | `BRIEF-101` · `docs/features/events-reservations/design.md` *Slices* E③ |
 | **Category** | Brief deviation (acceptance lock) |
@@ -60,6 +60,6 @@ none. The workflow rule "lock commit = test files only" (`docs/rules/workflow.md
 ---
 
 ## Decision — Field only
-**Decision:** <Approved: A · Rejected · Approved with change: …>
-**Why:** <one or two lines>
-**Date:** YYYY-MM-DD
+**Decision:** Approved: A — re-cut the BRIEF-101 branch once: the port in its own commit before a test-only lock, the build commits replayed unchanged, force-push to the brief branch only.
+**Why:** keeps CI's lock check fully on for BRIEF-101 and changes no code.
+**Date:** 2026-12-12 · recorded by the executor (Claude Code) on Field's explicit instruction in session ("Approve Option A")
