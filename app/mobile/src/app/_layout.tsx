@@ -9,6 +9,7 @@ import {
   NotoSansThai_700Bold,
 } from '@expo-google-fonts/noto-sans-thai';
 import { AuthGate } from '../components/auth/AuthGate';
+import { CartProvider } from '../lib/order/cart-store';
 import '../global.css';
 
 const queryClient = new QueryClient({
@@ -35,7 +36,9 @@ export default function RootLayout() {
       <HeroUINativeProvider>
         <StatusBar style="auto" />
         <QueryClientProvider client={queryClient}>
-          <AuthGate />
+          <CartProvider>
+            <AuthGate />
+          </CartProvider>
         </QueryClientProvider>
       </HeroUINativeProvider>
     </GestureHandlerRootView>
