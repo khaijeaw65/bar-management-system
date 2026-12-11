@@ -1,6 +1,6 @@
 {
   "kit_version": "0.1.0",
-  "kit_build": "c86d118",
+  "kit_build": "c67eb27",
   "generated": "2026-11-15",
   "config": {
     "project": {
@@ -129,7 +129,7 @@
     "docs/rules/mobile.md": "f81b4337364e7d5fb9b25d116c9663643f539a3cffbce41d0455cd3f34547b0d",
     "docs/rules/ponytail.md": "52a06363622a8ab09bcc9f0d0d54f81c48d67aa384ac013f5a548f5c346f01e0",
     "docs/rules/reviews.md": "e3f86aa25faad9e5cc36130f8cb18490486c1102d23159ee5611b0b3d51375c2",
-    "docs/rules/workflow.md": "31850c6bf5bf7233abcef0a21de99f05f7e544a6ac27943dd3884dbcd74a35fd",
+    "docs/rules/workflow.md": "38dd1a490b6438efdab35a172af08f1d3b23a86373e27f57866228fd54d9a1df",
     "ops/gates/pre-commit.sh": "48d614d37ad70d00cfe6f18aaf2d59810dcea643aa0df61d2eb9cdddbd1c2293",
     "ops/gates/pre-push.sh": "0855e38aa5a9ba9d31db4415fd8eccf455f22b6dffbec39934bffe8f85887366",
     "ops/github/README.md": "7b762a9d590feef5787afacd3c959a9eefbb5d50c61e1e7995090864554edf8b",
@@ -145,6 +145,8 @@
     "scripts/field-kit/check-docs.sh": "7c238c2a5af272206ac589f5f8190df8080537a405848885e0a87d888be44cf9",
     "scripts/field-kit/check-handoff.sh": "57def07f595bfeb027a6ff63b210882f28d0d28e8c1f8611f74c6887bc170a91",
     "scripts/field-kit/check-lock.sh": "49bc7dee5b30dab107e886600829e53c4a904f5f5b3410c3bca4a307d335917e",
+    "scripts/field-kit/ci-wait.sh": "19d1fdad875931cb5e31c47417ba3dd5190c8ed8fb84aa19511dd0e2b1fba8ed",
+    "scripts/field-kit/run.sh": "edd7ebcdfa5cd1eb3db48999df9597b34502a5b86f15645dd8786f7349ad0433",
     "scripts/field-kit/sonar-up.sh": "d23df7eb6d4ce59376ebc29d56b74016f40c28475a8c937ffc96df7a4ddfb516"
   },
   "merged_files": [
@@ -164,5 +166,5 @@
   "pending_merge": {
     "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack — kit pack uses MSW (msw/native) mocks: new dependency → needs a DR first (sync 2026-12-11)"
   },
-  "synced": "2026-12-11"
+  "synced": "2026-12-12"
 }
