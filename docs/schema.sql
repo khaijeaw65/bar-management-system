@@ -487,9 +487,11 @@ CREATE TABLE supplier (
 ALTER TABLE inventory_item ADD CONSTRAINT inventory_item_default_supplier_fk
   FOREIGN KEY (default_supplier_id) REFERENCES supplier(id);
 
+CREATE SEQUENCE purchase_order_no_seq;              -- PO-0001 … (BRIEF-091 P-3)
+
 CREATE TABLE purchase_order (
   id           UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  po_no        VARCHAR(20) NOT NULL UNIQUE,               -- PO-0001 …
+  po_no        VARCHAR(20) NOT NULL UNIQUE,               -- PO-0001 …, from purchase_order_no_seq
   supplier_id  UUID NOT NULL REFERENCES supplier(id),
   status       VARCHAR(15) NOT NULL DEFAULT 'draft'
                CHECK (status IN ('draft', 'sent', 'received', 'closed_short', 'cancelled')),
@@ -504,9 +506,11 @@ CREATE TABLE purchase_order (
 CREATE TABLE purchase_order_line (
   id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   po_id               UUID NOT NULL REFERENCES purchase_order(id),
+  line_no             SMALLINT NOT NULL,                    -- 1…n in request order (DR-049)
   inventory_item_id   UUID NOT NULL REFERENCES inventory_item(id),
   qty_purchase_units  NUMERIC(12,3) NOT NULL,
-  expected_unit_cost  NUMERIC(12,2)
+  expected_unit_cost  NUMERIC(12,2),
+  UNIQUE (po_id, line_no)
 );
 
 -- Goods received — from a PO or a cash buy ("ซื้อหน้าร้าน"). No link to a cash drawer (D4).
@@ -534,6 +538,7 @@ CREATE TABLE stock_receipt (
 CREATE TABLE stock_receipt_line (
   id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   receipt_id          UUID NOT NULL REFERENCES stock_receipt(id),
+  line_no             SMALLINT NOT NULL,                    -- 1…n in request order (DR-049)
   inventory_item_id   UUID REFERENCES inventory_item(id),  -- NULL = untracked purchase (expense line)
   description         VARCHAR(200) NOT NULL,
   qty_purchase_units  NUMERIC(12,3),
@@ -541,7 +546,8 @@ CREATE TABLE stock_receipt_line (
   line_total          NUMERIC(12,2) NOT NULL,
   unit_cost_base      NUMERIC(12,4),
   is_expense          BOOLEAN NOT NULL DEFAULT FALSE,       -- no item or a category C item (D3) → P&L expense
-  over_ordered        BOOLEAN NOT NULL DEFAULT FALSE
+  over_ordered        BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (receipt_id, line_no)
 );
 
 -- ============================================================

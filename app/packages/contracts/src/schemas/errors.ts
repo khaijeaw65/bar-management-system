@@ -47,6 +47,8 @@ export const ErrorCodeSchema = z.enum([
   'INVENTORY_ITEM_ARCHIVED',
   'INVENTORY_UNIT_IN_USE',
   'UNDO_WINDOW_EXPIRED',
+  'SUPPLIER_NAME_TAKEN',
+  'PO_NOT_OPEN',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
