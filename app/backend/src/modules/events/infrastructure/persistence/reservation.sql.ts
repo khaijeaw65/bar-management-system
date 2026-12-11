@@ -57,3 +57,10 @@ export const PUBLISHED_TICKETED_EVENT_BLOCKS = `
      WHERE e.kind = 'ticketed' AND e.status = 'published'
        AND tstzrange(e.starts_at, e.ends_at, '[)') && tstzrange($1, $2, '[]')
   ) AS conflict`;
+
+// I-3 / BRIEF-101 P-7: phones past their purge date, a batch at a time (idx_reservation_purge).
+export const PHONES_DUE_FOR_PURGE = `
+  SELECT id FROM reservation
+   WHERE guest_phone IS NOT NULL AND phone_purge_at < now()
+   ORDER BY id
+   LIMIT $1`;

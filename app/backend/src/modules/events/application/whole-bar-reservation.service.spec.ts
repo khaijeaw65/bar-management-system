@@ -59,6 +59,18 @@ class MemoryReservationRepository extends IReservationRepository {
     return [];
   }
 
+  public async insertRequest(): Promise<string> {
+    throw new Error('guest requests are not written by this service');
+  }
+
+  public async findPhonesDueForPurge(): Promise<string[]> {
+    throw new Error('the phone purge is not part of this service');
+  }
+
+  public async clearPhones(): Promise<number> {
+    throw new Error('the phone purge is not part of this service');
+  }
+
   public async insert(reservation: INewReservation): Promise<string> {
     const id = `w${this.nextId++}`;
     this.rows.set(id, {

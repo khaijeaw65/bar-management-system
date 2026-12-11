@@ -1,6 +1,7 @@
 import type {
   Reservation,
   ReservationConflictData,
+  ReservationRequestWrite,
   ReservationSeatsWrite,
   WholeBarWrite,
 } from '@bar/contracts';
@@ -50,7 +51,27 @@ export function wholeBarFields(input: WholeBarWrite): IReservationFields {
   };
 }
 
-function phonePurgeAt(startsAt: Date, guestPhone: string | null): Date | null {
+/** Checked guest request → stored columns (BRIEF-101 P-1): no release; `endsAt` only for a whole bar. */
+export function requestFields(input: ReservationRequestWrite): IReservationFields {
+  const startsAt = new Date(input.startsAt);
+  return {
+    startsAt,
+    releaseAt: null,
+    endsAt: input.endsAt === undefined ? null : new Date(input.endsAt),
+    guestName: input.guestName,
+    guestPhone: input.guestPhone,
+    headcount: input.headcount,
+    note: blankToNull(input.note),
+    phonePurgeAt: phonePurgeAt(startsAt, input.guestPhone),
+  };
+}
+
+/** BRIEF-101 P-4: a seat request holds just its start, a whole-bar request `[startsAt, endsAt]`. */
+export function requestWindow(fields: IReservationFields): IBookingWindow {
+  return { startsAt: fields.startsAt, endsAt: fields.endsAt ?? fields.startsAt };
+}
+
+export function phonePurgeAt(startsAt: Date, guestPhone: string | null): Date | null {
   if (guestPhone === null) return null;
   return new Date(startsAt.getTime() + PHONE_KEPT_MS);
 }

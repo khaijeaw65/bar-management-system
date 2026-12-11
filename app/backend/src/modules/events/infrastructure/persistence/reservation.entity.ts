@@ -2,7 +2,7 @@ import { Column, Entity } from 'typeorm';
 import { BaseEntity } from '../../../../common/base/base.entity.js';
 import { COL } from '../../../../common/constants/sql-column.constant.js';
 
-/** `reservation` (schema §13). `consent_at` belongs to guest requests (E③) and is not mapped here. */
+/** `reservation` (schema §13). `consent_at` is set only on guest requests (E③, BRIEF-101 P-1). */
 @Entity('reservation')
 export class ReservationEntity extends BaseEntity {
   @Column({ type: COL.VARCHAR, length: 10 })
@@ -31,6 +31,9 @@ export class ReservationEntity extends BaseEntity {
 
   @Column({ type: COL.TEXT, nullable: true })
   public note!: string | null;
+
+  @Column({ type: COL.TIMESTAMP, nullable: true })
+  public consentAt!: Date | null;
 
   @Column({ type: COL.VARCHAR, length: 10, default: 'booked' })
   public status!: string;

@@ -53,6 +53,7 @@ export const ErrorCodeSchema = z.enum([
   'RESERVATION_NOT_OPEN',
   'EVENT_CATEGORY_NAME_TAKEN',
   'VENUE_PHOTO_LIMIT',
+  'BOT_CHECK_FAILED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

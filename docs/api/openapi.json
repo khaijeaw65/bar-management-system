@@ -56,7 +56,8 @@
               "RESERVATION_CONFLICT",
               "RESERVATION_NOT_OPEN",
               "EVENT_CATEGORY_NAME_TAKEN",
-              "VENUE_PHOTO_LIMIT"
+              "VENUE_PHOTO_LIMIT",
+              "BOT_CHECK_FAILED"
             ],
             "type": "string"
           },
@@ -18605,7 +18606,7 @@
     },
     "/api/public/events": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). Ticketed and open events that have not ended, soonest first, at most 50.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). Ticketed and open events that have not ended, soonest first, at most 50.",
         "operationId": "PublicController_events",
         "parameters": [],
         "responses": {
@@ -18756,6 +18757,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "Upcoming published events",
@@ -18764,9 +18775,228 @@
         ]
       }
     },
+    "/api/public/reservation-requests": {
+      "post": {
+        "description": "No session. Status requested, source guest, no seats; consent must be true. Order: body (400 VALIDATION_ERROR, startsAt must be in the future) → 5 per IP per 10 min → Cloudflare Turnstile (fail closed: 403 BOT_CHECK_FAILED) → 3 per phone per 24 h → past booking_horizon_months: 409 RESERVATION_NOT_OPEN data.reason beyond_horizon · a confirmed whole bar in the window: 409 RESERVATION_CONFLICT data null. A limit hit: 429 RATE_LIMITED + Retry-After (seconds).",
+        "operationId": "PublicRequestsController_create",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "consent": {
+                    "enum": [
+                      true
+                    ],
+                    "type": "boolean"
+                  },
+                  "endsAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "guestName": {
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "guestPhone": {
+                    "pattern": "^[0-9+\\- ]{6,20}$",
+                    "type": "string"
+                  },
+                  "headcount": {
+                    "maximum": 500,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "note": {
+                    "maxLength": 1000,
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  "scope": {
+                    "enum": [
+                      "seats",
+                      "whole_bar"
+                    ],
+                    "type": "string"
+                  },
+                  "startsAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "turnstileToken": {
+                    "maxLength": 2048,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scope",
+                  "startsAt",
+                  "guestName",
+                  "guestPhone",
+                  "headcount",
+                  "note",
+                  "consent",
+                  "turnstileToken"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "scope": {
+                          "enum": [
+                            "seats",
+                            "whole_bar"
+                          ],
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "status": {
+                          "enum": [
+                            "requested",
+                            "booked",
+                            "arrived",
+                            "released",
+                            "cancelled",
+                            "declined"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "status",
+                        "scope",
+                        "startsAt"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "BOT_CHECK_FAILED\n\nMissing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
+          }
+        },
+        "summary": "Guest request for a table or the whole bar",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/public/venue": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). Photo URLs presigned for 1 hour.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). Photo URLs presigned for 1 hour.",
         "operationId": "PublicController_venue",
         "parameters": [],
         "responses": {
@@ -19134,6 +19364,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "The venue profile for the public page",
@@ -19144,7 +19384,7 @@
     },
     "/api/public/whole-bar-availability": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). month = YYYY-MM from the current business month up to booking_horizon_months ahead. A past month or a bad format → 400; past the horizon → 409 RESERVATION_NOT_OPEN with data.reason beyond_horizon.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). month = YYYY-MM from the current business month up to booking_horizon_months ahead. A past month or a bad format → 400; past the horizon → 409 RESERVATION_NOT_OPEN with data.reason beyond_horizon.",
         "operationId": "PublicController_wholeBarAvailability",
         "parameters": [
           {
@@ -19262,6 +19502,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "Business dates closed by a confirmed whole-bar booking in one month",
