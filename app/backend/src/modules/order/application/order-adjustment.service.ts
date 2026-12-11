@@ -10,12 +10,15 @@ import { AuditLogService } from '../../../common/audit/audit-log.service.js';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import { StaffUserService } from '../../iam/application/staff-user.service.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import type { StockChange } from '../../inventory/domain/stock-ledger.types.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { OrderRepository } from '../domain/order.repository.js';
 import type { LockedItemAdjustment } from '../domain/order.types.js';
 import { ApprovalService } from './approval.service.js';
 import type { AdjustmentOutcome } from './order-adjustment.types.js';
 import { OrderQueryService } from './order-query.service.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 
 @Injectable()
 export class OrderAdjustmentService {
@@ -27,6 +30,8 @@ export class OrderAdjustmentService {
     private readonly notifications: NotificationsService,
     private readonly staff: StaffUserService,
     private readonly clock: Clock,
+    private readonly stock: StockDeductionService,
+    private readonly stockEvents: StockEventsPublisher,
   ) {}
 
   public async adjust(
@@ -67,6 +72,7 @@ export class OrderAdjustmentService {
     await this.recordAudit(itemId, kind, input, approval.approvedBy, approval.selfApproved);
 
     const ticketCancelled = await this.cancelTicketIfEmpty(locked.ticketId, kind);
+    const stockChange = await this.returnStock(locked, kind, callerId);
 
     return {
       orderId: locked.orderId,
@@ -74,6 +80,7 @@ export class OrderAdjustmentService {
       visitId: locked.visitId,
       ticketCancelled,
       adjustedAt: now,
+      stockChange,
     };
   }
 
@@ -131,6 +138,14 @@ export class OrderAdjustmentService {
     return true;
   }
 
+  // P-7: the last write, after every order lock. Before the bar starts (pending) the stock comes back;
+  // after that it was made, so it stays taken and is recorded as waste. A comp counts as used (design L1).
+  private async returnStock(locked: LockedItemAdjustment, kind: 'void' | 'comp', callerId: string): Promise<StockChange> {
+    if (kind !== 'void') return { crossings: [] };
+    const mode = locked.ticketStatus === 'pending' ? 'cancel' : 'waste';
+    return await this.stock.returnForVoidedLines([locked.itemId], mode, callerId);
+  }
+
   private async publishEvents(outcome: AdjustmentOutcome, callerId: string): Promise<void> {
     if (outcome.ticketCancelled) {
       const actor = await this.staff.findActiveById(callerId);
@@ -147,6 +162,7 @@ export class OrderAdjustmentService {
       this.notifications.emitToPos(TICKET_STATUS_CHANGED, payload);
     }
     this.notifications.emitTabChanged(outcome.visitId);
+    await this.stockEvents.publish(outcome.stockChange);
   }
 
   private async fetchAdjustedLine(orderId: string, itemId: string): Promise<OrderLine> {

@@ -1,12 +1,12 @@
-# Shift & cash close — design
+# Shift close + reconciliation — design
 
 > Spec-Anchored technical design (`docs/features/shift-cash-close/design.md`). Shared across all briefs for this feature; each brief updates this file in its own PR.
-> **Draft 2026-11-15 (Cowork).** *As-is* and *Decisions* are evidence / approved sources only. Everything under *Contracts*, *Code map* and the schema tables is a **proposal** — each `P#` in *Open questions* needs Field's OK (DR-031 lock: exact columns per feature need Field's OK) before a brief cites it.
+> Drafted 2026-11-15 (Cowork). **P1–P3 rev 2 approved by Field in session, 2026-12-09** (reconciliation scope; close allowed with unticked hand-confirmed transfers; one permission; I-2 snapshot) — briefs may cite *Contracts* and *Code map*.
 
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | As-is mapped · To-be (Draft — proposals) |
+| **Status** | Confirmed — P1–P3 rev 2 approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
 | **Changed by** | DR-031 (#3) · DR-014 #7 |
 
@@ -21,11 +21,13 @@
 
 | Decision | Why | Instead of | Source |
 |---|---|---|---|
-| One open shift per venue, sequential | One drawer | parallel shifts | Topic 2 S1 |
-| Pay-in / pay-out with reason adjust expected cash; cash buy "paid from drawer" creates the pay-out | Drawer reconciles | free-form adjustments | Topic 2 S2 |
-| Close = open-tab warning → blind count → PromptPay totals → low-stock checklist → summary → manager review | One flow | separate screens | Topic 2 S3 |
+| One open shift per venue, sequential | A payment belongs to exactly one shift | parallel shifts | Topic 2 S1 |
+| **Reconciliation, not a cash drawer (S2, S5):** no opening float, pay-in / pay-out, blind count or expected cash | Bars rarely take cash; the risk is hand-confirmed transfers | drawer management | Field, in session, 2026-12-09 |
+| **A payment belongs to the shift by time (S4):** `opened_at ≤ completed_at < closed_at` — no `payment.shift_id` | Shifts are sequential, so time is exact; no change to the built `payment` table | add a column to `payment` (migration on existing rows) | Field, in session, 2026-12-09 |
+| **Hand-confirmed transfers are checked at close (S1):** `payment_confirmed_via = 'manual'` listed; manager ticks each; unticked stay flagged | Fake-slip risk; feeds ML anomaly later | no review | Field, in session, 2026-12-09 |
 | Close allowed with open tabs; payment counts in the shift that takes the money | Bars run late tabs | block close | Topic 2 S4 |
 | Three separate cut-offs (business day, sale hours, shift) | Different purposes | one cut-off | Topic 2 |
+| **Low-stock checklist → `restock_request` through the stock port (S6)** | One reorder list in purchasing | a separate list | Field, in session, 2026-12-09 |
 
 ## Assumed (external / runtime only)
 
@@ -41,32 +43,53 @@ sequenceDiagram
     end
     box Our backend
         participant API as api (ShiftService)
+        participant STK as StockService (port)
         participant DB as Postgres
     end
-    POS->>API: POST /shifts/current/close {countedCash}
-    API->>DB: read open tabs (warning only)
+    POS->>API: GET /shifts/current (live summary + open tabs + hand-confirmed list)
+    POS->>API: POST /shifts/current/payments/:id/check (per hand-confirmed transfer)
+    POS->>API: POST /shifts/current/restock-checklist {itemIds}
+    API->>STK: requestRestock(itemIds, staffId)
+    POS->>API: POST /shifts/current/close
     Note over API,DB: one transaction
-    API->>DB: expected = float + cash payments + pay-ins − pay-outs (this shift)
-    API->>DB: shift.closed_*, counted, expected (snapshot)
+    API->>DB: totals by method for payments in [opened_at, now) → shift snapshot columns
+    API->>DB: shift.closed_by / closed_at
     API->>DB: check out staff still checked in (if staff-schedule on)
-    API-->>POS: 200 summary {expected, counted, diff, promptpay totals}
+    API-->>POS: 200 summary {verified, manual, cash, manualUnchecked}
     POS->>API: POST /shifts/:id/review (manager)
 ```
 
-Transaction boundary: steps 3–5. Payments landing during close count in the next shift (by `completed_at` > `closed_at`).
+Transaction boundary: steps 6–8. A payment completing after `closed_at` falls into the next shift. Failure: close fails → shift stays open, nothing snapshotted.
 
-## Contracts (proposed — P1–P3)
+## Contracts (approved — P1–P3 rev 2, Field, in session, 2026-12-09)
 
-- **P1 schema:** migrate `shift` as in `docs/schema.sql:539-558` + `venue_id`-less (single venue) + unique partial index "one open shift" (`WHERE closed_at IS NULL`); new `shift_cash_entry (id, shift_id, kind 'pay_in'|'pay_out', amount, reason, staff_id NULL (advance), receipt_id NULL, created_by, created_at)`; `payment.shift_id` (set when completed).
-- **P2 endpoints:** `POST /shifts` (open, `shift:manage`) · `GET /shifts/current` · `POST /shifts/current/cash-entries` · `POST /shifts/current/close` · `POST /shifts/:id/review` (`shift:manage`) · `GET /shifts?from&to`. Errors: `SHIFT_ALREADY_OPEN 409` · `NO_OPEN_SHIFT 409`.
-- **P3 permissions:** `shift:manage` (owner / manager: open, review) · `shift:cash` (staff default: pay-in / out, count).
+- **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
+  - `shift (id, business_date, opened_by, opened_at, closed_by NULL, closed_at NULL, total_transfer_verified NUMERIC(12,2) NULL, total_transfer_manual NUMERIC(12,2) NULL, total_cash NUMERIC(12,2) NULL, manual_count INT NULL, manual_unchecked INT NULL, reviewed_by NULL, reviewed_at NULL, note NULL, audit columns)` + partial unique index `WHERE closed_at IS NULL` (I-1). Totals are the snapshot at close (I-2). Dropped from the schema file: `opening_float`, `counted_cash`, `expected_cash`.
+  - `shift_payment_check (shift_id, payment_id, checked_by, checked_at, note NULL, PRIMARY KEY (shift_id, payment_id))` — ticks for hand-confirmed transfers.
+  - `venue.shift_close_enabled BOOLEAN NOT NULL DEFAULT FALSE` (keep, DR-014 #7).
+  - No change to `payment` (S4). No `shift_cash_entry` (S5).
+- **P2 endpoints** (`shift:manage` unless noted):
+  - `POST /shifts` (open) · `GET /shifts/current` → live summary, open tabs, hand-confirmed list · `POST /shifts/current/payments/:paymentId/check` `{ note? }` · `POST /shifts/current/restock-checklist` `{ itemIds }` · `POST /shifts/current/close` · `POST /shifts/:id/review` · `GET /shifts?from&to` · `GET /shifts/:id`
+  - Errors: `SHIFT_ALREADY_OPEN 409` · `NO_OPEN_SHIFT 409` · `SHIFT_NOT_CLOSED 409` (review an open shift) · `VALIDATION_ERROR 400`
+- **P3 permission:** `shift:manage` (Owner, Manager) — one code; the checklist step runs on the manager's POS screen during close. `shift:cash` dropped with the drawer.
+- **Stock port used:** `requestRestock(itemIds, staffId)` → open `restock_request` rows (owned by `stock`).
 
-## Code map (proposed)
+### Contract additions — CD-19 spec answers (Field, in session, 2026-12-10)
+- Shift label = open time + business date ("กะ 18:00 · 9 ธ.ค."); no name / type column (PS1).
+- Hand-confirmed item in `GET /shifts/current` and `GET /shifts/:id`: `{ paymentId, tableLabel, amount, confirmedByName, confirmedAt, reason, checked?: { by, at, note } }` (PS2).
+- `DELETE /shifts/current/payments/:paymentId/check` — un-tick while the shift is open (PS3).
+- `shift:manage` holders also read low stock (`GET /inventory/items?status=low`); `requestRestock` skips items with an open request and returns them as `alreadyRequested` (PS4). Checklist rows start unticked (PS7).
+- `POST /shifts` `{ note? }` · `POST /shifts/:id/review` `{ note? }`; repeat review = 200, no change (PS5).
+- `GET /shifts/current` adds `staffStillIn[]` (`name`, `checkedInAt`) when staff-schedule is on, omitted otherwise (PS6).
+- Owner sees the closed summary in the back office on a phone; no push at close (PS8).
+- Surfaces: POS = open + close only; summary · history · review live in the back office (reviewer R1). `SHIFT_NOT_CLOSED` stays an API error; no frame drawn (R2).
+
+## Code map
 
 | File | Owns |
 |---|---|
-| `modules/shift/application/shift.service.ts` | open, close, review, expected cash |
-| `modules/shift/application/cash-entry.service.ts` | pay-in / out (port used by purchasing, payroll advances) |
+| `modules/shift/application/shift.service.ts` | open, close (snapshot), review, checks |
+| `modules/shift/application/shift-summary.query.ts` | payments by time window → totals by method + hand-confirmed list (reads `payment` through the payment module's port) |
 | `contracts/src/schemas/shift.ts` | DTOs |
 | `app/frontend/src/app/pos/shift/**` | close flow |
 
@@ -74,27 +97,29 @@ Packages: none.
 
 ## Rules
 
-- Expected cash is a snapshot at close; later edits never change a closed shift.
+- A closed shift's totals are a snapshot; later payment changes never alter it (I-2).
+- Shift never writes `payment`; it reads through the payment module's port.
 
 **Invariant enforcement**
 
 | I | Enforced by |
 |---|---|
 | I-1 | partial unique index on `shift (closed_at IS NULL)` + `SHIFT_ALREADY_OPEN` — test: second open returns 409 |
+| I-2 | totals written once at close; no endpoint updates them — test: a refund after close leaves the summary unchanged |
 
 ## Observability
 
-Log `shift.closed` (shiftId, expected, counted, diff). No staff ranking views.
+Log `shift.closed` (shiftId, verified, manual, cash, manualUnchecked). No staff ranking views.
 
 ## Open questions (proposals to approve)
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema above (`shift` migrate + `shift_cash_entry` + `payment.shift_id`) | approve | shift brief |
-| P2 | Endpoints | approve | shift brief |
-| P3 | Permissions `shift:manage`, `shift:cash` | approve | shift brief |
-| Q | Is `venue.shift_close_enabled` still needed (DR-014 #7 "optional per venue")? | keep — default off | shift brief |
+| P1 | Schema above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P2 | Endpoints above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| P3 | Permission `shift:manage` only | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+| Q | Keep `venue.shift_close_enabled` (DR-014 #7 optional per venue) | keep — default off | **Decided:** keep, default off — Field, in session, 2026-12-09 |
 
 ## Not applicable
 
-Multi-drawer · backfill.
+Cash drawer (dropped) · multi-drawer · backfill.

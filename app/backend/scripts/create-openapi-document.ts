@@ -34,14 +34,20 @@ import { MenuItemWriteController } from '../dist/modules/menu/infrastructure/htt
 import { MenuController } from '../dist/modules/menu/infrastructure/http/menu.controller.js';
 import { ModifierGroupController } from '../dist/modules/menu/infrastructure/http/modifier-group.controller.js';
 import { IdempotencyService } from '../dist/common/idempotency/idempotency.service.js';
+import { RecipeService } from '../dist/modules/inventory/application/recipe.service.js';
+import { StockItemService } from '../dist/modules/inventory/application/stock-item.service.js';
+import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
+import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
 import { OrderAdjustmentService } from '../dist/modules/order/application/order-adjustment.service.js';
 import { SoldOutService } from '../dist/modules/order/application/sold-out.service.js';
+import { StockOverrideService } from '../dist/modules/order/application/stock-override.service.js';
 import { TicketService } from '../dist/modules/order/application/ticket.service.js';
 import { MenuAvailabilityController } from '../dist/modules/order/infrastructure/http/menu-availability.controller.js';
 import { OrdersController } from '../dist/modules/order/infrastructure/http/orders.controller.js';
 import { OrderItemsController } from '../dist/modules/order/infrastructure/http/order-items.controller.js';
+import { StockOverridesController } from '../dist/modules/order/infrastructure/http/stock-overrides.controller.js';
 import { TicketsController } from '../dist/modules/order/infrastructure/http/tickets.controller.js';
 import { BillService } from '../dist/modules/payment/application/bill.service.js';
 import { PaymentService } from '../dist/modules/payment/application/payment.service.js';
@@ -79,10 +85,13 @@ const documentedControllers = [
   MenuController,
   MenuItemWriteController,
   ModifierGroupController,
+  StockItemsController,
+  RecipesController,
   OrdersController,
   OrderItemsController,
   TicketsController,
   MenuAvailabilityController,
+  StockOverridesController,
   PaymentsController,
   ReportsController,
   NotificationsController,
@@ -113,11 +122,14 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: MenuCatalogService, useValue: {} },
       { provide: MenuWriteService, useValue: {} },
       { provide: ModifierGroupService, useValue: {} },
+      { provide: StockItemService, useValue: {} },
+      { provide: RecipeService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },
       { provide: TicketService, useValue: {} },
       { provide: SoldOutService, useValue: {} },
+      { provide: StockOverrideService, useValue: {} },
       { provide: IdempotencyService, useValue: {} },
       { provide: BillService, useValue: {} },
       { provide: PaymentService, useValue: {} },

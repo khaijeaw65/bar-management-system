@@ -1,0 +1,231 @@
+import { StockLowPayloadSchema } from '../events/stock.js';
+import {
+  CreateInventoryItemSchema,
+  CreateStockOverrideRequestSchema,
+  InventoryItemListQuerySchema,
+  InventoryItemSchema,
+  RecipeSchema,
+  ReplaceRecipeRequestSchema,
+  StockOverrideListSchema,
+  UpdateInventoryItemSchema,
+} from './stock.js';
+
+const bourbon = {
+  name: '  Bulleit Bourbon ',
+  category: 'A',
+  unit: 'ml',
+  containerName: 'ขวด',
+  containerSize: '700',
+  lowStockThreshold: '1400',
+  auto86Enabled: true,
+  purchaseUnit: 'ลัง',
+  unitsPerPurchase: '4200',
+  openingQty: '2800',
+  openingUnitCost: '1.2857',
+};
+
+const napkins = {
+  name: 'Napkins',
+  category: 'C',
+  unit: 'piece',
+  containerName: null,
+  containerSize: null,
+  lowStockThreshold: null,
+  auto86Enabled: false,
+  purchaseUnit: null,
+  unitsPerPurchase: null,
+};
+
+function paths(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[] }> } }): string[] {
+  return (result.error?.issues ?? []).map((issue) => issue.path.join('.'));
+}
+
+describe('CreateInventoryItemSchema', () => {
+  it('accepts an item with opening stock and trims the name', () => {
+    const parsed = CreateInventoryItemSchema.parse(bourbon);
+    expect(parsed.name).toBe('Bulleit Bourbon');
+    expect(parsed.openingQty).toBe('2800');
+  });
+
+  it('accepts an item with both opening fields omitted, or opening 0 with a null cost', () => {
+    const { openingQty: _qty, openingUnitCost: _cost, ...noOpening } = bourbon;
+    expect(CreateInventoryItemSchema.safeParse(noOpening).success).toBe(true);
+    expect(CreateInventoryItemSchema.safeParse({ ...noOpening, openingQty: '0', openingUnitCost: null }).success).toBe(true);
+    expect(CreateInventoryItemSchema.safeParse(napkins).success).toBe(true);
+  });
+
+  it.each([
+    ['1 empty name', { ...bourbon, name: '   ' }, 'name'],
+    ['2 container size 0', { ...bourbon, containerSize: '0' }, 'containerSize'],
+    ['3 name without size', { ...bourbon, containerSize: null }, 'containerSize'],
+    ['3 size without name', { ...bourbon, containerName: null }, 'containerSize'],
+    ['4 purchase unit without units', { ...bourbon, unitsPerPurchase: null }, 'unitsPerPurchase'],
+    ['4 units without purchase unit', { ...bourbon, purchaseUnit: null }, 'unitsPerPurchase'],
+    ['5 negative threshold', { ...bourbon, lowStockThreshold: '-1' }, 'lowStockThreshold'],
+    ['6 opening without cost', { ...bourbon, openingUnitCost: undefined }, 'openingUnitCost'],
+    ['7 cost with opening 0', { ...bourbon, openingQty: '0' }, 'openingUnitCost'],
+    ['7 cost without opening', { ...bourbon, openingQty: undefined }, 'openingUnitCost'],
+    ['8 C with opening', { ...napkins, openingQty: '10', openingUnitCost: '1' }, 'openingQty'],
+    ['8 C with threshold', { ...napkins, lowStockThreshold: '10' }, 'lowStockThreshold'],
+    ['8 C with auto-86', { ...napkins, auto86Enabled: true }, 'auto86Enabled'],
+  ])('rejects rule %s', (_label, body, path) => {
+    const result = CreateInventoryItemSchema.safeParse(body);
+    expect(result.success).toBe(false);
+    expect(paths(result)).toContain(path);
+  });
+
+  it('rejects too many decimals and requires auto86Enabled', () => {
+    expect(CreateInventoryItemSchema.safeParse({ ...bourbon, openingQty: '1.0001' }).success).toBe(false);
+    expect(CreateInventoryItemSchema.safeParse({ ...bourbon, openingUnitCost: '1.23456' }).success).toBe(false);
+    expect(paths(CreateInventoryItemSchema.safeParse({ ...bourbon, auto86Enabled: undefined }))).toContain('auto86Enabled');
+  });
+});
+
+describe('UpdateInventoryItemSchema', () => {
+  it('takes the whole form without the opening fields', () => {
+    const { openingQty: _qty, openingUnitCost: _cost, ...form } = bourbon;
+    const parsed = UpdateInventoryItemSchema.parse({ ...form, openingQty: '5' });
+    expect(parsed).not.toHaveProperty('openingQty');
+    expect(UpdateInventoryItemSchema.safeParse({ ...form, purchaseUnit: undefined }).success).toBe(false);
+  });
+
+  it('applies the pair and category C rules', () => {
+    expect(paths(UpdateInventoryItemSchema.safeParse({ ...napkins, auto86Enabled: true }))).toContain('auto86Enabled');
+    expect(paths(UpdateInventoryItemSchema.safeParse({ ...napkins, containerName: 'ถุง' }))).toContain('containerSize');
+  });
+});
+
+describe('InventoryItemSchema', () => {
+  it('accepts the DB scale and a null status for category C', () => {
+    const item = {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Napkins',
+      category: 'C',
+      unit: 'piece',
+      containerName: null,
+      containerSize: null,
+      quantityOnHand: '-2.000',
+      lowStockThreshold: null,
+      auto86Enabled: false,
+      purchaseUnit: null,
+      unitsPerPurchase: null,
+      averageCost: null,
+      isActive: true,
+      status: null,
+      createdAt: '2026-12-11T05:00:00.000Z',
+      updatedAt: '2026-12-11T05:00:00.000Z',
+    };
+    expect(InventoryItemSchema.safeParse(item).success).toBe(true);
+    expect(InventoryItemSchema.safeParse({ ...item, quantityOnHand: '2' }).success).toBe(false);
+  });
+});
+
+describe('InventoryItemListQuerySchema', () => {
+  it('accepts category, status=low and a trimmed q', () => {
+    expect(InventoryItemListQuerySchema.parse({ category: 'A', status: 'low', q: ' jam ' })).toEqual({
+      category: 'A',
+      status: 'low',
+      q: 'jam',
+    });
+  });
+
+  it('rejects an unknown category or status', () => {
+    expect(InventoryItemListQuerySchema.safeParse({ category: 'X' }).success).toBe(false);
+    expect(InventoryItemListQuerySchema.safeParse({ status: 'ok' }).success).toBe(false);
+  });
+});
+
+describe('ReplaceRecipeRequestSchema', () => {
+  const jameson = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+  const lime = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b22';
+
+  it('accepts lines and an empty list', () => {
+    expect(ReplaceRecipeRequestSchema.parse({ lines: [{ inventoryItemId: jameson, quantity: '45' }] })).toEqual({
+      lines: [{ inventoryItemId: jameson, quantity: '45' }],
+    });
+    expect(ReplaceRecipeRequestSchema.parse({ lines: [] })).toEqual({ lines: [] });
+  });
+
+  it.each(['0', '-1', 'abc', '1.2345'])('rejects quantity %s', (quantity) => {
+    expect(ReplaceRecipeRequestSchema.safeParse({ lines: [{ inventoryItemId: jameson, quantity }] }).success).toBe(false);
+  });
+
+  it('rejects the same item twice and more than 50 lines', () => {
+    const twice = { lines: [{ inventoryItemId: jameson, quantity: '45' }, { inventoryItemId: jameson, quantity: '30' }] };
+    expect(ReplaceRecipeRequestSchema.safeParse(twice).success).toBe(false);
+    const many = { lines: Array.from({ length: 51 }, () => ({ inventoryItemId: lime, quantity: '1' })) };
+    expect(ReplaceRecipeRequestSchema.safeParse(many).success).toBe(false);
+  });
+});
+
+describe('RecipeSchema', () => {
+  it('accepts quantities at DB scale only', () => {
+    const variantId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b33';
+    const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+    expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
+    expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
+  });
+});
+
+describe('Stock override schemas and stock.low payload (BRIEF-090 P-8, P-11)', () => {
+  const menuItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b44';
+  const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+  const overrideId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b55';
+
+  it('accepts CreateStockOverrideRequest with or without positive claimedQty and rejects <= 0', () => {
+    expect(CreateStockOverrideRequestSchema.parse({ menuItemId })).toEqual({ menuItemId });
+    expect(CreateStockOverrideRequestSchema.parse({ menuItemId, claimedQty: '700' })).toEqual({
+      menuItemId,
+      claimedQty: '700',
+    });
+    expect(CreateStockOverrideRequestSchema.safeParse({ menuItemId, claimedQty: '0' }).success).toBe(false);
+    expect(CreateStockOverrideRequestSchema.safeParse({ menuItemId, claimedQty: '-5' }).success).toBe(false);
+  });
+
+  it('validates StockOverrideListSchema with DB-scale quantities', () => {
+    const list = {
+      menuItemId,
+      overrides: [
+        {
+          id: overrideId,
+          inventoryItemId,
+          systemQty: '0.000',
+          claimedQty: '700.000',
+          createdAt: '2026-12-11T05:00:00.000Z',
+        },
+      ],
+    };
+    expect(StockOverrideListSchema.parse(list)).toEqual(list);
+    expect(StockOverrideListSchema.parse({ menuItemId, overrides: [] })).toEqual({ menuItemId, overrides: [] });
+  });
+
+  it('validates StockLowPayloadSchema for low and out', () => {
+    expect(
+      StockLowPayloadSchema.parse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '100.000',
+        lowStockThreshold: '100.000',
+        status: 'low',
+      }).status,
+    ).toBe('low');
+    expect(
+      StockLowPayloadSchema.parse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '0.000',
+        lowStockThreshold: null,
+        status: 'out',
+      }).status,
+    ).toBe('out');
+    expect(
+      StockLowPayloadSchema.safeParse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '100.000',
+        lowStockThreshold: '100.000',
+        status: 'ok',
+      }).success,
+    ).toBe(false);
+  });
+});

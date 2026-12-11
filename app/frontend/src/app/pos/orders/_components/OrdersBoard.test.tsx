@@ -221,6 +221,7 @@ test("menu.availability_changed toasts the tables and the voided card leaves", a
     menuItemId: "44444444-4444-4444-8444-444444444444",
     name: "วิสกี้ซาวร์",
     isAvailable: false,
+    reason: "sold_out",
     autoVoided: [
       { ticketId: "60000000-0000-4000-8000-000000000001", orderNumber: 41, seatLabel: "T2", itemCount: 1, ticketStatus: "pending" },
       { ticketId: "60000000-0000-4000-8000-000000000031", orderNumber: 44, seatLabel: "T5", itemCount: 2, ticketStatus: "pending" },

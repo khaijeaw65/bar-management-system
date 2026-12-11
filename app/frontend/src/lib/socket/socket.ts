@@ -11,12 +11,6 @@ let authTried = false;
 const statusListeners = new Set<StatusListener>();
 
 function staffSocketUrl(): string {
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-  ) {
-    return "http://localhost:3011/staff";
-  }
   const api = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3011/api";
   const url = api.startsWith("http")
     ? new URL(api)

@@ -23,10 +23,8 @@ import type { VenuePaymentAccount } from '../../venue/domain/venue.repository.js
 import { TableSeatService } from '../../venue/application/table-seat.service.js';
 import { VisitService } from '../../venue/application/visit.service.js';
 import { PaymentRepository } from '../domain/ports/payment.repository.port.js';
-import {
-  SlipVerifier,
-  type SlipVerifyResult,
-} from '../domain/ports/slip-verifier.port.js';
+import { ISlipLedger } from '../domain/ports/slip-ledger.port.js';
+import { SlipVerifier, type SlipVerifyResult } from '../domain/ports/slip-verifier.port.js';
 import type { NewPayment, PaymentRecord } from '../domain/payment.types.js';
 import { BillService } from './bill.service.js';
 import type { BillSnapshot, CreatePaymentInput, MarkPaidInput, PaymentExpiryJob, VerifySlipInput } from './payment.types.js';
@@ -66,6 +64,7 @@ export class PaymentService {
     private readonly ttl: PaymentConfigService,
     private readonly slips: SlipVerifier,
     private readonly audit: AuditLogService,
+    private readonly slipLedger: ISlipLedger,
   ) {}
 
   public async create(input: CreatePaymentInput): Promise<PaymentAttempt> {
@@ -190,6 +189,8 @@ export class PaymentService {
     if (toSatang(result.amount) < toSatang(locked.amount)) {
       throw new DomainException('SLIP_AMOUNT_SHORT', 'ยอดในสลิปน้อยกว่าบิล', 422);
     }
+    // DR-041 lock order: bill row (requirePending) → used_slip → bill save; a spent slip aborts this transaction.
+    await this.slipLedger.spend({ transRef: result.transRef, ownerType: 'payment', ownerId: locked.id });
     return toPayment(await this.payments.save(verifiedRecord(locked, result, this.clock.now())));
   }
 

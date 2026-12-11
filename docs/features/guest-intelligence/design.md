@@ -89,7 +89,7 @@ Log `guest.attached` (visitId, via). Never log names, phones or notes.
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema above | approve | guest-intel brief |
+| P1 | Schema above | **Approved — Field, in session, 2026-12-11** with: `customer_flag` audited (updated_at/by + trigger), `UNIQUE (customer_id, kind)`; `guest_recommendation` `rank >= 1` + `UNIQUE (run_id, customer_id, rank)`, no score; allergy kept — PDPA sensitive, consent text must name allergy info | guest-intel brief |
 | P2 | Endpoints + permissions | approve | guest-intel brief |
 | P3 | `GuestProfile` shape (no amounts) | approve | guest-intel brief |
 | Q | LINE connect / consent flow (FRD §4) must ship first — order? | build consent + attach before recommendations | guest-intel brief |

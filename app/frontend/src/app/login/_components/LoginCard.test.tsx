@@ -34,13 +34,32 @@ describe("LoginCard", () => {
     });
   });
 
-  it("omits demo login buttons in production builds", () => {
+  it("omits demo login buttons in production builds without the demo flag", () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_LOGIN", undefined);
 
     render(<LoginCard failed={false} />);
     expect(screen.queryByRole("button", { name: "Demo เจ้าของ" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Demo ผู้จัดการ" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Demo พนักงาน" })).not.toBeInTheDocument();
+
+    vi.unstubAllEnvs();
+  });
+
+  it("shows demo login buttons in production builds with the demo flag", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_DEMO_LOGIN", "enabled");
+    const demoLoginSpy = vi.spyOn(authApi, "demoLogin").mockResolvedValue({ ok: true });
+
+    render(<LoginCard failed={false} />);
+
+    expect(screen.getByRole("button", { name: "Demo เจ้าของ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Demo ผู้จัดการ" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Demo พนักงาน" })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Demo ผู้จัดการ" }));
+
+    expect(demoLoginSpy).toHaveBeenCalledWith("manager");
 
     vi.unstubAllEnvs();
   });

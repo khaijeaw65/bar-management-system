@@ -146,7 +146,7 @@ describe('IAM staff API (e2e)', () => {
     expect(login.headers.location).toBe(`${FRONTEND}/`);
     const access = cookieOf(login, 'access_token');
     const me = await request(app.getHttpServer()).get('/api/me/permissions').set('Cookie', `access_token=${access}`).expect(200);
-    expect(me.body.data.permissions).toHaveLength(12);
+    expect(me.body.data.permissions).toHaveLength(13);
     expect(me.body.data.permissions).not.toContain('payments:mark_paid');
 
     const again = await api().post(`/staff/access-requests/${requestId}/approve`, approveBody()).expect(409);
@@ -225,11 +225,11 @@ describe('IAM staff API (e2e)', () => {
     const token = (await staffSession(app, staffId)).accessToken;
     const permissions = async (): Promise<string[]> =>
       (await api(token).get('/me/permissions').expect(200)).body.data.permissions;
-    expect(await permissions()).toHaveLength(12);
+    expect(await permissions()).toHaveLength(13);
 
     const soon = new Date(Date.now() + 1500).toISOString();
     await api().put(`/staff/${staffId}/memberships`, approveBody(soon)).expect(200);
-    expect(await permissions()).toHaveLength(12);
+    expect(await permissions()).toHaveLength(13);
     await new Promise((resolve) => setTimeout(resolve, 2200));
     expect(await permissions()).toEqual([]);
 
@@ -411,12 +411,12 @@ describe('IAM staff API (e2e)', () => {
       (member: { displayName: string }) => member.displayName === 'บีม',
     ).id as string;
     const token = (await staffSession(app, staffId)).accessToken;
-    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(12);
+    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(13);
 
     const before = await iamVersion();
     await api().put(`/staff/${staffId}/memberships`, approveBody('permanent', GROUPS.owner)).expect(200);
     expect(await iamVersion()).toBe(before + 1);
-    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(22);
+    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(24);
 
     await api().patch(`/staff/${staffId}`, { displayName: 'บีม 2' }).expect(200);
     expect(await iamVersion()).toBe(before + 2);

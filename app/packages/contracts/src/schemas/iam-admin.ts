@@ -66,6 +66,14 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
     ],
   },
   { resource: 'staff', label: 'พนักงาน', actions: [{ code: 'staff:manage', label: 'จัดการพนักงานและสิทธิ์' }] },
+  {
+    resource: 'inventory',
+    label: 'สต็อก',
+    actions: [
+      { code: 'inventory:manage', label: 'จัดการสต็อก' },
+      { code: 'inventory:open_container', label: 'เปิดของใหม่' },
+    ],
+  },
 ];
 
 export const PermissionCatalogSchema = z.array(
