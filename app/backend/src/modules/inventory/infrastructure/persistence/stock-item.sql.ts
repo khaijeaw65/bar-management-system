@@ -18,3 +18,26 @@ export function isNameCollision(error: unknown): boolean {
 export function containsPattern(text: string): string {
   return `%${text.replace(/[\\%_]/g, (character) => `\\${character}`)}%`;
 }
+
+/**
+ * P-3: per listed item, the latest open that was not undone and what has been used since it — usage, cancel and
+ * waste rows after opened_at (BRIEF-094 P-2 window, open-ended), floored at 0. Category C or no container → no row.
+ */
+export const SINCE_OPEN_SQL = `
+  WITH latest AS (
+    SELECT DISTINCT ON (o.inventory_item_id) o.inventory_item_id, o.opened_at, o.container_size_snapshot
+    FROM container_open o
+    WHERE o.inventory_item_id = ANY($1::uuid[]) AND o.undone_at IS NULL
+    ORDER BY o.inventory_item_id, o.opened_at DESC, o.id DESC
+  )
+  SELECT l.inventory_item_id AS "itemId",
+         GREATEST(0, -COALESCE(SUM(t.delta_quantity), 0))::numeric(12,3)::text AS used,
+         l.container_size_snapshot::numeric(12,3)::text AS size
+  FROM latest l
+  JOIN inventory_item i ON i.id = l.inventory_item_id AND i.category <> 'C' AND i.container_size IS NOT NULL
+  LEFT JOIN inventory_transaction t
+    ON t.inventory_item_id = l.inventory_item_id
+   AND t.tx_type IN ('usage', 'cancel', 'waste')
+   AND t.created_at > l.opened_at
+  GROUP BY l.inventory_item_id, l.container_size_snapshot
+  LIMIT ${LIST_LIMIT}`;

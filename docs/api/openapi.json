@@ -6123,7 +6123,7 @@
     },
     "/api/inventory/items": {
       "get": {
-        "description": "Permission: inventory:manage. Access token from the access_token cookie, or Authorization: Bearer. Ordered by name, at most 500 rows, no cursor. `status=low` = low or out (category C never). `q`: case-insensitive substring on the name.",
+        "description": "Permission: any of inventory:manage, inventory:open_container. Access token from the access_token cookie, or Authorization: Bearer. Ordered by name, at most 500 rows, no cursor. `status=low` = low or out (category C never). `q`: case-insensitive substring on the name. `averageCost` is present only for callers holding inventory:manage (DR-048 A1). `sinceOpen`: used / size of the container open now, null when never opened, category C or no container.",
         "operationId": "StockItemsController_list",
         "parameters": [
           {
@@ -6231,6 +6231,25 @@
                             "pattern": "^-?\\d+\\.\\d{3}$",
                             "type": "string"
                           },
+                          "sinceOpen": {
+                            "additionalProperties": false,
+                            "nullable": true,
+                            "properties": {
+                              "size": {
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
+                              "used": {
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "used",
+                              "size"
+                            ],
+                            "type": "object"
+                          },
                           "status": {
                             "enum": [
                               "ok",
@@ -6271,11 +6290,11 @@
                           "auto86Enabled",
                           "purchaseUnit",
                           "unitsPerPurchase",
-                          "averageCost",
                           "isActive",
                           "status",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "sinceOpen"
                         ],
                         "type": "object"
                       },
@@ -6356,7 +6375,7 @@
             "description": "State conflict"
           }
         },
-        "summary": "Active stock items with their status",
+        "summary": "Active stock items with their status and open container",
         "tags": [
           "inventory"
         ]
