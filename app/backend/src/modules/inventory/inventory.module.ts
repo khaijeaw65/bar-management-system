@@ -14,11 +14,13 @@ import { StockAdjustmentService } from './application/stock-adjustment.service.j
 import { StockHistoryQuery } from './application/stock-history.query.js';
 import { StockLossReport } from './application/stock-loss.query.js';
 import { StockAvailabilityService } from './application/stock-availability.service.js';
+import { StockCountService } from './application/stock-count.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
 import { StockItemService } from './application/stock-item.service.js';
 import { IContainerOpenRepository } from './domain/ports/container-open.repository.port.js';
 import { IRecipeRepository } from './domain/ports/recipe.repository.port.js';
 import { IStockAvailabilityRepository } from './domain/ports/stock-availability.repository.port.js';
+import { IStockCountRepository } from './domain/ports/stock-count.repository.port.js';
 import { IStockLedgerRepository } from './domain/ports/stock-ledger.repository.port.js';
 import { IStockHistoryRepository } from './domain/ports/stock-history.repository.port.js';
 import { IStockItemRepository } from './domain/ports/stock-item.repository.port.js';
@@ -26,6 +28,7 @@ import { IStockLossRepository } from './domain/ports/stock-loss.repository.port.
 import { ContainerOpensController } from './infrastructure/http/container-opens.controller.js';
 import { RecipesController } from './infrastructure/http/recipes.controller.js';
 import { StockAdjustmentsController } from './infrastructure/http/stock-adjustments.controller.js';
+import { StockCountsController } from './infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from './infrastructure/http/stock-items.controller.js';
 import { StockLossController } from './infrastructure/http/stock-loss.controller.js';
 import { StockTransactionsController } from './infrastructure/http/stock-transactions.controller.js';
@@ -33,6 +36,7 @@ import { ContainerOpenTypeormRepository } from './infrastructure/persistence/con
 import { inventoryEntities } from './infrastructure/persistence/inventory.entities.js';
 import { RecipeTypeormRepository } from './infrastructure/persistence/recipe.typeorm-repository.js';
 import { StockAvailabilityTypeormRepository } from './infrastructure/persistence/stock-availability.typeorm-repository.js';
+import { StockCountTypeormRepository } from './infrastructure/persistence/stock-count.typeorm-repository.js';
 import { StockLedgerTypeormRepository } from './infrastructure/persistence/stock-ledger.typeorm-repository.js';
 import { StockHistoryTypeormRepository } from './infrastructure/persistence/stock-history.typeorm-repository.js';
 import { StockItemTypeormRepository } from './infrastructure/persistence/stock-item.typeorm-repository.js';
@@ -48,6 +52,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     StockLossController,
     StockAdjustmentsController,
     StockTransactionsController,
+    StockCountsController,
   ],
   providers: [
     { provide: IStockItemRepository, useClass: StockItemTypeormRepository },
@@ -57,6 +62,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     { provide: IContainerOpenRepository, useClass: ContainerOpenTypeormRepository },
     { provide: IStockLossRepository, useClass: StockLossTypeormRepository },
     { provide: IStockHistoryRepository, useClass: StockHistoryTypeormRepository },
+    { provide: IStockCountRepository, useClass: StockCountTypeormRepository },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
@@ -70,6 +76,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     LossExplanationService,
     StockAdjustmentService,
     StockHistoryQuery,
+    StockCountService,
   ],
   exports: [StockDeductionService, StockAvailabilityService],
 })

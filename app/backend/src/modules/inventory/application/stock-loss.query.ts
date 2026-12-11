@@ -89,7 +89,13 @@ export class StockLossReport {
     const openIds = opens.map((open) => open.id);
     const explanations = await this.stockLossRepository.listExplanations(openIds);
     const overrides = await this.stockLossRepository.listResolvedOverrides(openIds);
-    return { item, opens, explanations, overrides };
+    // BRIEF-096 P-9: claims settled at a count in the window are listed next to the open-resolved ones.
+    const countOverrides = await this.stockLossRepository.listCountResolvedOverrides({
+      inventoryItemId: item.id,
+      start: window.start,
+      end: window.end,
+    });
+    return { item, opens, explanations, overrides: [...overrides, ...countOverrides] };
   }
 
   private async toDetailResponse(detail: IStockLossDetail): Promise<StockLossDetail> {

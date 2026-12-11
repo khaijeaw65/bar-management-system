@@ -22,6 +22,8 @@ export abstract class IStockLossRepository {
   public abstract listExplanations(openIds: readonly string[]): Promise<IExplanationRow[]>;
   /** Overrides with resolved_by_type 'container_open' and resolved_by_id in these opens (P-6). */
   public abstract listResolvedOverrides(openIds: readonly string[]): Promise<ILossOverrideRow[]>;
+  /** BRIEF-096 P-9: the item's overrides with resolved_by_type 'count' whose count was confirmed in the window. */
+  public abstract listCountResolvedOverrides(query: IItemLossQuery): Promise<ILossOverrideRow[]>;
   public abstract sumExplained(openId: string): Promise<string>;
   public abstract insertExplanation(row: INewExplanation): Promise<IExplanationRow>;
 }

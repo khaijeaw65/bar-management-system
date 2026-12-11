@@ -357,3 +357,83 @@ export const InventoryTransactionListSchema = z.object({
   nextCursor: z.string().nullable(),
 });
 export type InventoryTransactionList = z.infer<typeof InventoryTransactionListSchema>;
+
+// ---- BRIEF-096: stock count (blind draft → variance at submit → confirm) ----
+
+// P-4: a count difference may be negative; MoneySchema refuses the sign. Zero is "0.00", never "-0.00".
+export const SignedMoneySchema = z.string().regex(/^-?\d+\.\d{2}$/);
+export const STOCK_COUNT_MAX_LINES = 500;
+
+// P-1: base units, ≥ 0; null = a line left blank (kept on the draft, skipped at submit).
+export const StockCountLineInputSchema = z.object({
+  inventoryItemId: UuidSchema,
+  countedQty: QuantityInputSchema.nullable(),
+});
+export type StockCountLineInput = z.infer<typeof StockCountLineInputSchema>;
+
+// P-1: replaces the draft's whole line set. At most 500 lines (NEST-44), each item once.
+export const PutStockCountSchema = z.object({
+  lines: z
+    .array(StockCountLineInputSchema)
+    .max(STOCK_COUNT_MAX_LINES, `นับได้ไม่เกิน ${STOCK_COUNT_MAX_LINES} รายการ`)
+    .superRefine((lines, ctx) => {
+      const seen = new Set<string>();
+      lines.forEach((line, index) => {
+        if (seen.has(line.inventoryItemId)) {
+          ctx.addIssue({ code: 'custom', path: [index, 'inventoryItemId'], message: 'รายการสต็อกซ้ำในการนับ' });
+        }
+        seen.add(line.inventoryItemId);
+      });
+    }),
+});
+export type PutStockCount = z.infer<typeof PutStockCountSchema>;
+
+// P-1: blind — never a system quantity. Lines ordered by name.
+export const StockCountDraftSchema = z.object({
+  id: UuidSchema,
+  status: z.literal('draft'),
+  countedBy: StockStaffSchema,
+  lines: z.array(
+    z.object({
+      inventoryItemId: UuidSchema,
+      name: z.string(),
+      unit: InventoryUnitSchema,
+      countedQty: QuantitySchema.nullable(),
+    }),
+  ),
+});
+export type StockCountDraft = z.infer<typeof StockCountDraftSchema>;
+
+// P-4: counted lines only, ordered by name; systemQty frozen at submit, money at the live average cost.
+export const StockCountVarianceSchema = z.object({
+  id: UuidSchema,
+  status: z.literal('submitted'),
+  submittedAt: IsoDateTimeSchema,
+  lines: z.array(
+    z.object({
+      inventoryItemId: UuidSchema,
+      name: z.string(),
+      unit: InventoryUnitSchema,
+      countedQty: QuantitySchema,
+      systemQty: QuantitySchema,
+      difference: QuantitySchema,
+      differenceValue: SignedMoneySchema,
+    }),
+  ),
+  totalDifferenceValue: SignedMoneySchema,
+});
+export type StockCountVariance = z.infer<typeof StockCountVarianceSchema>;
+
+// P-2: the current count — a draft, a submitted variance, or none.
+export const StockCountCurrentSchema = z.union([StockCountDraftSchema, StockCountVarianceSchema, z.null()]);
+export type StockCountCurrent = z.infer<typeof StockCountCurrentSchema>;
+
+// P-5: applied = its count rows; total from those rows' cost snapshots, so a replay answers the same.
+export const StockCountResultSchema = z.object({
+  id: UuidSchema,
+  status: z.literal('confirmed'),
+  confirmedAt: IsoDateTimeSchema,
+  applied: z.number().int().nonnegative(),
+  totalDifferenceValue: SignedMoneySchema,
+});
+export type StockCountResult = z.infer<typeof StockCountResultSchema>;

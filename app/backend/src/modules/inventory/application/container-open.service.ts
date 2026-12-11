@@ -9,6 +9,7 @@ import type {
   IOpenOutcome,
   IOpenResult,
 } from '../domain/container-open.types.js';
+import { lossAfterCount } from '../domain/count-math.js';
 import { measureLoss } from '../domain/loss-math.js';
 import { IContainerOpenRepository } from '../domain/ports/container-open.repository.port.js';
 import { IStockItemRepository } from '../domain/ports/stock-item.repository.port.js';
@@ -105,7 +106,8 @@ export class ContainerOpenService {
   ): Promise<IOpenOutcome> {
     const measure = await this.measurePrevious(previous, opened);
     await this.containerOpenRepository.saveMeasure(opened.id, measure);
-    const change = await this.writeLoss(item, opened, measure);
+    const loss = await this.lossToWrite(previous, opened, measure);
+    const change = await this.writeLoss(item, opened, loss);
     await this.stockAvailability.resolveOverridesAtOpen({
       inventoryItemId: item.id,
       openId: opened.id,
@@ -134,8 +136,19 @@ export class ContainerOpenService {
     });
   }
 
-  private async writeLoss(item: IStockItem, opened: IContainerOpen, measure: ILossMeasure): Promise<StockChange> {
-    const missing = toThousandths(measure.missing);
+  // BRIEF-096 P-8: a count in the same interval already took part of the missing amount; numbers stay as measured.
+  private async lossToWrite(previous: IContainerOpen, opened: IContainerOpen, measure: ILossMeasure): Promise<string> {
+    if (toThousandths(measure.missing) <= 0) return measure.missing;
+    const countNet = await this.containerOpenRepository.sumIntervalCountDelta({
+      inventoryItemId: opened.inventoryItemId,
+      previousOpenId: previous.id,
+      currentOpenId: opened.id,
+    });
+    return lossAfterCount(measure.missing, countNet);
+  }
+
+  private async writeLoss(item: IStockItem, opened: IContainerOpen, loss: string): Promise<StockChange> {
+    const missing = toThousandths(loss);
     if (missing <= 0) return NO_CHANGE;
     return await this.stockDeduction.applyStockMoves([
       {
