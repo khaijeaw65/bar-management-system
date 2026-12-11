@@ -86,6 +86,7 @@ export class DepositCheckout {
   /** P-3 step 4: the rest cancelled or expired → the held part is cancelled with the same reason. */
   public async releaseHeld(pair: IPaymentPair, reason: ReleaseReason): Promise<PaymentRecord | null> {
     if (!pair.held) return null;
+    this.requireHeldPending(pair.held);
     const released = await this.payments.save({ ...pair.held, status: 'cancelled', statusReason: reason });
     this.logger.log(`payment.deposit_released attemptId=${released.attemptId}`);
     return released;
@@ -180,7 +181,8 @@ export class DepositCheckout {
   }
 
   private async completeHeldPart(held: PaymentRecord, deposit: IVisitDepositRecord): Promise<PaymentRecord> {
-    if (deposit.status !== 'paid' || held.status !== 'pending') {
+    this.requireHeldPending(held);
+    if (deposit.status !== 'paid') {
       throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะมัดจำไม่ถูกต้อง', 409);
     }
     const completed = await this.payments.save({
@@ -223,6 +225,12 @@ export class DepositCheckout {
     const held = parts.find((part) => part.reservationPaymentId !== null) ?? null;
     const deposit = held?.reservationPaymentId ? await this.visitDeposit.lockById(held.reservationPaymentId) : null;
     return { target, held, deposit };
+  }
+
+  /** The held part moves only together with the rest; any other state means the pair is already settled. */
+  private requireHeldPending(held: PaymentRecord): void {
+    if (held.status === 'pending') return;
+    throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
   }
 
   private requireDeposit(pair: IPaymentPair): IVisitDepositRecord {

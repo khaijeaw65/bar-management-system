@@ -302,10 +302,6 @@ class MemoryPayments implements PaymentRepository {
     return this.rows.find((row) => row.id === id) ?? null;
   }
 
-  public async lockById(): Promise<PaymentRecord | null> {
-    throw new Error('unused');
-  }
-
   public async findPendingByVisit(): Promise<PaymentRecord | null> {
     throw new Error('unused');
   }

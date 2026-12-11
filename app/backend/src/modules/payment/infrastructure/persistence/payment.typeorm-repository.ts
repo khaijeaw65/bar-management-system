@@ -27,7 +27,6 @@ import type {
 import { PaymentOrderLink } from './payment-order.entity.js';
 import { Payment } from './payment.entity.js';
 
-const LOCK_PAYMENT = `SELECT id FROM payment WHERE id = $1 FOR UPDATE`;
 // Part 2 first, then part 1 — every paired path takes this one statement, so two paths never cross (P-3).
 const LOCK_ATTEMPT = `SELECT id FROM payment WHERE attempt_id = $1 ORDER BY part_no DESC FOR UPDATE`;
 // payment_refund is append-only: no updated_* columns, created_by from the request's CLS user.
@@ -79,12 +78,6 @@ export class PaymentTypeormRepository implements PaymentRepository {
     const saved = await this.payments.save(this.payments.create(payment));
     for (const orderId of orderIds) await this.link(saved.id, orderId);
     return this.toRecord(saved);
-  }
-
-  public async lockById(id: string): Promise<PaymentRecord | null> {
-    const locked = await this.manager.query(LOCK_PAYMENT, [id]);
-    if (!this.firstId(locked)) return null;
-    return this.findById(id);
   }
 
   public async lockAttemptParts(attemptId: string): Promise<PaymentRecord[]> {
@@ -235,12 +228,6 @@ export class PaymentTypeormRepository implements PaymentRepository {
     const userId: unknown = this.cls.get('userId');
     if (typeof userId !== 'string' || userId.length === 0) return null;
     return userId;
-  }
-
-  private firstId(rows: unknown): string | null {
-    if (!Array.isArray(rows) || rows.length === 0) return null;
-    const row = rows[0] as Record<string, unknown>;
-    return typeof row.id === 'string' ? row.id : null;
   }
 
   private get payments() {

@@ -499,10 +499,6 @@ class MemoryPayments implements PaymentRepository {
 
   public constructor(public row: PaymentRecord | null) {}
 
-  public async lockById(): Promise<PaymentRecord | null> {
-    return this.row ? { ...this.row } : null;
-  }
-
   public async lockAttemptParts(): Promise<PaymentRecord[]> {
     return this.row ? [{ ...this.row }] : [];
   }
