@@ -20,7 +20,7 @@ const po: PurchaseOrder = {
   ],
 };
 
-const receive = (credit: number) => receiveDraft(po, credit, "2026-12-12", addDays);
+const receive = (credit: number | null) => receiveDraft(po, credit, "2026-12-12", addDays);
 const line = (draft: ReturnType<typeof receive>, index: number) => draft.lines[index] as ReceiveLine;
 
 describe("receive form (P-8)", () => {
@@ -29,6 +29,8 @@ describe("receive form (P-8)", () => {
     expect([line(draft, 0).got, line(draft, 0).price, line(draft, 1).got]).toEqual(["1", "9360.00", "2"]);
     expect([draft.paid, draft.due, draft.method]).toEqual([false, "2027-01-11", "transfer"]);
     expect([receive(0).paid, receive(0).due]).toEqual([true, null]);
+    // An archived supplier is not in the active list: credit unknown → unpaid, no date (the manager picks one).
+    expect([receive(null).paid, receive(null).due]).toEqual([false, null]);
   });
 
   it("flags ครบ / ขาด / เกินที่สั่ง", () => {

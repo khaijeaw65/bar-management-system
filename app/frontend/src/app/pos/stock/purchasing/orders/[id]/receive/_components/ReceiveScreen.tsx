@@ -12,6 +12,7 @@ import { useSuppliers } from "../../../../_hooks/useSuppliers";
 import { bangkokDateOf, bangkokToday } from "../../../../_lib/dates";
 import { receiveDraft } from "../../../../_lib/receipt-form";
 import { usePurchaseOrder } from "../../../_hooks/usePurchaseOrder";
+import { ClosedPo } from "./ClosedPo";
 
 // receive·1–5: the PO's lines with real quantities and prices (P-8). A draft PO may be received too (it is marked sent).
 export function ReceiveScreen({ id }: Readonly<{ id: string }>) {
@@ -23,12 +24,13 @@ export function ReceiveScreen({ id }: Readonly<{ id: string }>) {
   if (!order.data || !suppliers.data) {
     return order.data === null ? <h1 className="py-16 text-center text-title">ไม่พบใบสั่งซื้อ</h1> : <ListSkeleton label="กำลังโหลดใบสั่งซื้อ" />;
   }
+  if (order.data.status !== "draft" && order.data.status !== "sent") return <ClosedPo id={order.data.id} poNo={order.data.poNo} />;
   return <ReceiveForm po={order.data} supplier={suppliers.data.find((entry) => entry.id === order.data?.supplierId)} />;
 }
 
 function ReceiveForm({ po, supplier }: Readonly<{ po: PurchaseOrder; supplier: Supplier | undefined }>) {
   const router = useRouter();
-  const credit = supplier?.creditDays ?? 0;
+  const credit = supplier ? supplier.creditDays : null;
   const form = useReceiptForm(receiveDraft(po, credit, bangkokToday(), addDays), po.poNo);
   const editor = `/pos/stock/purchasing/orders/${po.id}` as const;
 
@@ -44,7 +46,7 @@ function ReceiveForm({ po, supplier }: Readonly<{ po: PurchaseOrder; supplier: S
         form={form}
         poNo={po.poNo}
         items={[]}
-        unpaidHint={credit > 0 ? `เครดิต ${credit} วันของผู้ขายนี้ · ครบกำหนด = วันรับของ + ${credit} วัน` : "ใส่วันครบกำหนด"}
+        unpaidHint={credit !== null && credit > 0 ? `เครดิต ${credit} วันของผู้ขายนี้ · ครบกำหนด = วันรับของ + ${credit} วัน` : "ใส่วันครบกำหนด"}
         onCancel={() => router.push(editor)}
       />
     </div>

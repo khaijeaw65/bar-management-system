@@ -16,7 +16,7 @@ export function SendAction({ po, blocked }: Readonly<{ po: PurchaseOrder; blocke
         <Send aria-hidden size={16} />
         ส่งใบสั่งซื้อ
       </Button>
-      {send.sheet ? <SendSheet title={`ส่ง ${po.poNo} ถึง ${po.supplierName}`} po={po} send={send} /> : null}
+      {send.sheet ? <SendSheet title={`ส่ง ${po.poNo} ถึง ${po.supplierName}`} message={send.sheet.message} po={po} send={send} /> : null}
     </div>
   );
 }

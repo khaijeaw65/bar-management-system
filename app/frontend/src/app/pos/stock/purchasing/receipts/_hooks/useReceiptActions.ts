@@ -20,7 +20,7 @@ export function useReceiptActions() {
     onSuccess: async (paid) => {
       toast.success(`บันทึกจ่ายแล้ว · ${receiptLabel(paid)}`);
       setPaying(null);
-      await write.refresh();
+      await write.refresh(true);
     },
     onError: write.failed,
   });

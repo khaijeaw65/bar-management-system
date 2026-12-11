@@ -70,15 +70,21 @@ export function checkPo(draft: PoDraft): PoCheck {
   const qty: Record<string, string> = {};
   const price: Record<string, string> = {};
   const alert: string[] = [];
+  const inputs: CreatePurchaseOrder["lines"] = [];
   for (const line of draft.lines) {
-    if (!isPositiveQty(line.qty) || qtyInput(line.qty) === null) {
+    const typedQty = qtyInput(line.qty);
+    const typedPrice = line.price.trim() === "" ? null : moneyInput(line.price);
+    const qtyOk = typedQty !== null && isPositiveQty(typedQty);
+    const priceOk = line.price.trim() === "" || typedPrice !== null;
+    if (!qtyOk) {
       qty[line.inventoryItemId] = "มากกว่า 0";
       alert.push(`จำนวน ${line.name} ต้องมากกว่า 0 (หรือลบบรรทัดนี้)`);
     }
-    if (line.price.trim() !== "" && moneyInput(line.price) === null) {
+    if (!priceOk) {
       price[line.inventoryItemId] = "ราคาไม่ถูกต้อง";
       alert.push(`ราคา ${line.name} ไม่ถูกต้อง`);
     }
+    if (qtyOk && priceOk) inputs.push({ inventoryItemId: line.inventoryItemId, qtyPurchaseUnits: typedQty, expectedUnitCost: typedPrice });
   }
   const supplier = draft.supplierId === null ? "เลือกผู้ขาย" : null;
   const lines = draft.lines.length === 0 ? "เพิ่มอย่างน้อย 1 รายการ" : null;
@@ -86,11 +92,7 @@ export function checkPo(draft: PoDraft): PoCheck {
   const body: CreatePurchaseOrder = {
     supplierId: draft.supplierId,
     note: draft.note.trim() === "" ? null : draft.note.trim(),
-    lines: draft.lines.map((line) => ({
-      inventoryItemId: line.inventoryItemId,
-      qtyPurchaseUnits: qtyInput(line.qty) ?? line.qty,
-      expectedUnitCost: line.price.trim() === "" ? null : (moneyInput(line.price) ?? line.price),
-    })),
+    lines: inputs,
   };
   return { body, supplier, lines, qty, price, alert };
 }

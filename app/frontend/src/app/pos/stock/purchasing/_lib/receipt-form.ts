@@ -44,7 +44,8 @@ export interface ReceiptDraft {
 
 export type LineErrors = Partial<Record<"got" | "price" | "qty" | "description" | "pick", string>>;
 
-export function receiveDraft(po: PurchaseOrder, creditDays: number, today: string, addDays: (date: string, days: number) => string): ReceiptDraft {
+/** creditDays null = the supplier is not in the active list (archived): start unpaid with no date, the manager picks one. */
+export function receiveDraft(po: PurchaseOrder, creditDays: number | null, today: string, addDays: (date: string, days: number) => string): ReceiptDraft {
   return {
     poId: po.id,
     supplierId: null,
@@ -64,7 +65,7 @@ export function receiveDraft(po: PurchaseOrder, creditDays: number, today: strin
     })),
     paid: creditDays === 0,
     method: "transfer",
-    due: creditDays > 0 ? addDays(today, creditDays) : null,
+    due: creditDays !== null && creditDays > 0 ? addDays(today, creditDays) : null,
     photoKey: null,
   };
 }

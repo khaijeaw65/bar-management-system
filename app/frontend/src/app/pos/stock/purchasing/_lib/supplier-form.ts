@@ -12,6 +12,8 @@ export interface SupplierDraft {
 
 export type SupplierField = keyof SupplierDraft;
 
+const FIELDS: readonly SupplierField[] = ["name", "contactName", "phone", "lineId", "creditDays", "note"];
+
 export function draftOf(supplier: Supplier | null, creditDays: number): SupplierDraft {
   return {
     name: supplier?.name ?? "",
@@ -38,8 +40,8 @@ export function checkSupplier(draft: SupplierDraft): { body: CreateSupplier | nu
   if (parsed.success) return { body: parsed.data, errors: {} };
   const errors: Partial<Record<SupplierField, string>> = {};
   for (const issue of parsed.error.issues) {
-    const field = issue.path[0];
-    if (typeof field === "string" && field in draft) errors[field as SupplierField] ??= issue.message;
+    const field = FIELDS.find((key) => key === issue.path[0]);
+    if (field) errors[field] ??= issue.message;
   }
   return { body: null, errors };
 }

@@ -1,4 +1,5 @@
 import {
+  CreateImageUploadUrlSchema,
   CreatePurchaseOrderSchema,
   CreateReceiptSchema,
   CreateSupplierSchema,
@@ -503,8 +504,10 @@ const receiptHandlers = [
     return json({ ...page(rows, url, controls.pageSize.receipts), counts: { all: all.length, unpaid: unpaid.length, overdue: overdue.length } });
   }),
   http.post("*/api/purchasing/receipts/image-upload-url", async ({ request }) => {
-    const { contentType } = (await request.json()) as { contentType: string };
+    const parsed = CreateImageUploadUrlSchema.safeParse(await request.json());
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
     if (controls.photoFail) return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+    const { contentType } = parsed.data;
     const key = `tmp/${crypto.randomUUID()}.${contentType === "image/png" ? "png" : "jpg"}`;
     return json({ url: mockBucket, fields: { key, "Content-Type": contentType }, key, expiresAt: new Date(Date.now() + 600_000).toISOString() });
   }),

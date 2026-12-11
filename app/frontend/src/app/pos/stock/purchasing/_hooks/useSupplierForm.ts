@@ -14,8 +14,7 @@ const NAME_TAKEN = "มีผู้ขายชื่อนี้แล้ว";
 export function useSupplierForm(supplier: Supplier | null, creditDays: number, onSaved: (saved: Supplier) => void, onClose: () => void) {
   const write = usePurchasingWrite();
   const [draft, setDraft] = useState<SupplierDraft>(() => draftOf(supplier, creditDays));
-  const [tried, setTried] = useState(false);
-  const [refusal, setRefusal] = useState<{ nameTaken: boolean; form: string | null }>({ nameTaken: false, form: null });
+  const [feedback, setFeedback] = useState<{ tried: boolean; nameTaken: boolean; form: string | null }>({ tried: false, nameTaken: false, form: null });
   const [confirming, setConfirming] = useState(false);
   const check = checkSupplier(draft);
 
@@ -28,8 +27,8 @@ export function useSupplierForm(supplier: Supplier | null, creditDays: number, o
       await write.refresh();
     },
     onError: (error) => {
-      if (isRefusal(error) && error.code === "SUPPLIER_NAME_TAKEN") setRefusal({ nameTaken: true, form: null });
-      else if (isRefusal(error) && error.status === 400) setRefusal({ nameTaken: false, form: error.message });
+      if (isRefusal(error) && error.code === "SUPPLIER_NAME_TAKEN") setFeedback({ tried: true, nameTaken: true, form: null });
+      else if (isRefusal(error) && error.status === 400) setFeedback({ tried: true, nameTaken: false, form: error.message });
       else write.failed(error);
     },
   });
@@ -48,18 +47,18 @@ export function useSupplierForm(supplier: Supplier | null, creditDays: number, o
     },
   });
 
-  const errors = tried ? check.errors : {};
+  const errors = feedback.tried ? check.errors : {};
   return {
     draft,
     set: (patch: Partial<SupplierDraft>) => {
       setDraft((current) => ({ ...current, ...patch }));
-      if (patch.name !== undefined) setRefusal({ nameTaken: false, form: null });
+      if (patch.name !== undefined) setFeedback((current) => ({ ...current, nameTaken: false, form: null }));
     },
-    errors: { ...errors, name: errors.name ?? (refusal.nameTaken ? NAME_TAKEN : undefined) },
-    formError: refusal.form,
+    errors: { ...errors, name: errors.name ?? (feedback.nameTaken ? NAME_TAKEN : undefined) },
+    formError: feedback.form,
     pending: saving.isPending || archiving.isPending,
     save: () => {
-      setTried(true);
+      setFeedback((current) => ({ ...current, tried: true }));
       if (check.body) saving.mutate(check.body);
     },
     confirming,
