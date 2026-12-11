@@ -55,7 +55,8 @@ export class ReservationsController {
     summary: 'Bookings starting in [from, to)',
     description:
       `${staffAccess('reservation:write')} Every status and scope, ordered by startsAt then id, max 500. ` +
-      'to > from, at most 31 days. depositStatus / depositAmount come from the deposit row, null without one (PS7).',
+      'to > from, at most 31 days. depositStatus / depositAmount and feeStatus / feeAmount come from ' +
+      'reservation_payment, null without one (PS7, BRIEF-105 P-7).',
   })
   @ApiQuery({ name: 'from', required: true, schema: zodToOpenApi(IsoDateTimeSchema) })
   @ApiQuery({ name: 'to', required: true, schema: zodToOpenApi(IsoDateTimeSchema) })
