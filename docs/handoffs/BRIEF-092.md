@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-092-ml-schema-seed` (worktree `.worktrees/BRIEF-092`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `30d940a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48784575198
 
 ## Gates
 Run on the final code (`origin/main` @ `ca2938d` merged in as `fd2fffd`, which brought in BRIEF-094). `--no-verify` was not used. The host was under heavy load during this session (load average 5–25: a VM at 100 % CPU, GeForceNOW, and other sessions' e2e runs), so the e2e gate ran on its own database: `PGDATABASE_TEST=bar_test_brief092` (supported by `test/test-database.ts`). This keeps the shared `bar_test` free of this branch's migration. Redis is still shared.
