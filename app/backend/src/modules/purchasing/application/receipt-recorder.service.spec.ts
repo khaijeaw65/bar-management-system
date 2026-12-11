@@ -210,6 +210,7 @@ function createFixture() {
         paid: input.paid,
         dueDate: input.dueDate,
         paidAt: input.paidAt,
+        cancelledAt: null,
         photoKey: input.photoKey,
         lines: input.lines.map((l, idx) => ({
           id: `rl-${idx + 1}`,
@@ -220,6 +221,10 @@ function createFixture() {
         createdAt: input.receivedAt,
       });
     },
+    lockById: async () => null,
+    savePaid: async () => undefined,
+    saveCancelled: async () => undefined,
+    hasLaterActiveFor: async () => false,
   };
 
   const poRepo: IPurchaseOrderRepository = {

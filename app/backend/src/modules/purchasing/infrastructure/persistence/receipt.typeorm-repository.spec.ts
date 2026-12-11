@@ -125,6 +125,7 @@ describe('ReceiptTypeormRepository', () => {
       paid: false,
       dueDate: '2026-12-31',
       paidAt: null,
+      cancelledAt: null,
       photoKey: null,
       createdAt: '2026-12-11T14:00:00.000Z',
     };
@@ -147,6 +148,71 @@ describe('ReceiptTypeormRepository', () => {
     const view = await repo.findById(RECEIPT_ID);
     expect(view?.po).toEqual({ id: PO_ID, poNo: 'PO-0001', status: 'received' });
     expect(view?.supplierName).toBe('เจริญผล');
+    expect(view?.cancelledAt).toBeNull();
     expect(view?.lines).toHaveLength(1);
+  });
+
+  it('lockById uses pessimistic_write without joins and maps header state', async () => {
+    const entity = Object.assign(new StockReceiptEntity(), {
+      id: RECEIPT_ID,
+      poId: PO_ID,
+      paid: false,
+      paidAt: null,
+      cancelledAt: null,
+    });
+    let seenArgs: unknown = null;
+    const txHost = makeTxHost(() => ({
+      findOne: async (args: unknown) => {
+        seenArgs = args;
+        return entity;
+      },
+    }));
+
+    const repo = new ReceiptTypeormRepository(txHost);
+    const locked = await repo.lockById(RECEIPT_ID);
+    expect(seenArgs).toEqual({ where: { id: RECEIPT_ID }, lock: { mode: 'pessimistic_write' } });
+    expect(locked).toEqual({ id: RECEIPT_ID, poId: PO_ID, paid: false, paidAt: null, cancelledAt: null });
+  });
+
+  it('savePaid and saveCancelled mutate audited entities via findOneOrFail + save (NEST-50)', async () => {
+    const entity = Object.assign(new StockReceiptEntity(), {
+      id: RECEIPT_ID,
+      paid: false,
+      paidAt: null,
+      cancelledAt: null,
+      cancelledBy: null,
+    });
+    const saved: StockReceiptEntity[] = [];
+    const txHost = makeTxHost(() => ({
+      findOneOrFail: async () => entity,
+      save: async (row: StockReceiptEntity) => {
+        saved.push(row);
+        return row;
+      },
+    }));
+
+    const repo = new ReceiptTypeormRepository(txHost);
+    const paidAt = new Date('2026-12-11T15:00:00.000Z');
+    await repo.savePaid(RECEIPT_ID, paidAt);
+    expect(saved[0]).toMatchObject({ id: RECEIPT_ID, paid: true, paidAt });
+
+    const cancelledAt = new Date('2026-12-11T16:00:00.000Z');
+    await repo.saveCancelled(RECEIPT_ID, cancelledAt, SUPPLIER_ID);
+    expect(saved[1]).toMatchObject({ id: RECEIPT_ID, cancelledAt, cancelledBy: SUPPLIER_ID });
+  });
+
+  it('hasLaterActiveFor short-circuits empty itemIds and reads blocked boolean from SQL', async () => {
+    const emptyHost = makeTxHost(() => ({}));
+    const emptyRepo = new ReceiptTypeormRepository(emptyHost);
+    expect(await emptyRepo.hasLaterActiveFor(RECEIPT_ID, [])).toBe(false);
+
+    const manager: EntityManager = Object.assign(Object.create(EntityManager.prototype), {
+      getRepository: () => ({}),
+      query: async () => [{ blocked: true }],
+    });
+    const host: TransactionHost<TransactionalAdapterTypeOrm> = Object.create(TransactionHost.prototype);
+    Object.defineProperty(host, 'tx', { value: manager });
+    const repo = new ReceiptTypeormRepository(host);
+    expect(await repo.hasLaterActiveFor(RECEIPT_ID, [ITEM_ID])).toBe(true);
   });
 });
