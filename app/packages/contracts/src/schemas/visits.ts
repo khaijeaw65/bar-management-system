@@ -73,10 +73,19 @@ export const VisitSchema = z.object({
 
 export type Visit = z.infer<typeof VisitSchema>;
 
+// BRIEF-109 P-1: the booking deposit of this visit, only once paid (or applied) and above ฿0.
+export const VisitDepositSchema = z.object({
+  reservationPaymentId: UuidSchema,
+  amount: MoneySchema,
+  status: z.enum(['paid', 'applied']),
+});
+export type VisitDeposit = z.infer<typeof VisitDepositSchema>;
+
 export const VisitDetailSchema = VisitSchema.extend({
   orders: z.array(OrderSchema),
   bill: BillSchema,
   payments: z.array(PaymentAttemptSchema),
+  deposit: VisitDepositSchema.nullable(),
 });
 
 export type VisitDetail = z.infer<typeof VisitDetailSchema>;
