@@ -24,6 +24,7 @@ export function ItemSearch({ items, itemId, onItem }: Readonly<ItemSearchProps>)
       inputValue={query}
       onInputChange={setQuery}
       onSelectionChange={(key) => onItem(key === null ? null : String(key))}
+      defaultFilter={(text, input) => text.toLowerCase().includes(input.trim().toLowerCase())}
     >
       <ComboBox.InputGroup>
         <Input

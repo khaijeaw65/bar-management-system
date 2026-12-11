@@ -1,6 +1,6 @@
 "use client";
 
-import type { StockCountDraft } from "@bar/contracts";
+import type { StockCountCurrent, StockCountDraft } from "@bar/contracts";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -25,7 +25,14 @@ export function useCountSheet(rows: readonly SheetRow[], draft: StockCountDraft 
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [alert, setAlert] = useState<SheetAlert | null>(null);
   const check = checkSheet(rows, entries);
-  const refetch = () => client.invalidateQueries({ queryKey: CURRENT_COUNT_KEY });
+  // A count that moved on elsewhere: read it again and restart the sheet from it (a confirmed one reads null → empty).
+  const refetch = async () => {
+    await client.invalidateQueries({ queryKey: CURRENT_COUNT_KEY });
+    const next = client.getQueryData<StockCountCurrent>(CURRENT_COUNT_KEY);
+    if (next === undefined || (next !== null && next.status === "submitted")) return;
+    setEntries(initialEntries(rows, next));
+    setAlert(null);
+  };
 
   const failed = async (error: unknown, title: string, failure: { title: string; body: string }) => {
     if (refused(error) && (error.status === 409 || error.status === 404)) return await refetch();
@@ -64,8 +71,11 @@ export function useCountSheet(rows: readonly SheetRow[], draft: StockCountDraft 
     savedAt,
     alert,
     pending: save.isPending || submit.isPending,
-    change: (id: string, field: "containers" | "rest", value: string) =>
-      setEntries((before) => ({ ...before, [id]: { ...entryOf(before, id), [field]: value } })),
+    // An edit clears the Alert: it is recounted on the next บันทึกร่าง / ส่งยอดนับ.
+    change: (id: string, field: "containers" | "rest", value: string) => {
+      setEntries((before) => ({ ...before, [id]: { ...entryOf(before, id), [field]: value } }));
+      setAlert(null);
+    },
     saveDraft: () => {
       if (!blocked()) save.mutate();
     },

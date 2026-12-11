@@ -2,6 +2,7 @@ import {
   CheckStockOverrideSchema,
   CreateInventoryItemSchema,
   PutStockCountSchema,
+  StockCountCurrentSchema,
   CreateLossExplanationSchema,
   CreateStockAdjustmentSchema,
   OpenContainerRequestSchema,
@@ -755,7 +756,7 @@ let countLoaded = false;
 function loadCount(): StockCountCurrent {
   if (!countLoaded && typeof sessionStorage !== "undefined") {
     const stored = sessionStorage.getItem(COUNT_KEY);
-    count = stored ? (JSON.parse(stored) as StockCountCurrent) : null;
+    count = stored ? StockCountCurrentSchema.parse(JSON.parse(stored)) : null;
   }
   countLoaded = true;
   return count;
