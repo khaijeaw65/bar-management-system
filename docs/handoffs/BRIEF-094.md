@@ -150,3 +150,8 @@ None changes behaviour beyond the brief.
 - **Out-of-scope defects found:** none. One flake seen once: `menu.e2e-spec.ts` "treats a turned-off variant as sold out in getOrderable" failed in a run together with the venue specs, then passed in 2 reruns and in the full gate. `envelope.e2e-spec.ts` "maps DomainException to its code" failed once in the first full gate run (404 on its probe route) and passed 3/3 alone plus the full re-run.
 - **Compromises:** `StaffNamesService.namesOf` runs one `findById` per distinct staff id (P-13 names this call); bounded by page size (history 50, detail ≤ 200 opens).
 - **Living docs / env / migrations:** `docs/features/stock/design.md` *Slices* ④ → `built — BRIEF-094`; `docs/api/openapi.json` regenerated (§9 unlock). No new migration (columns exist since BRIEF-085). No new env keys.
+
+## Merge round — main moved during ship (BRIEF-091, PR #159)
+`origin/main` `f9e0348` conflicted with H `e3074d9` in `create-openapi-document.ts` and `errors.ts` (both sides kept — controllers, providers, error codes) and `docs/api/openapi.json` (regenerated with `pnpm --filter @bar/backend openapi:export`; carries BRIEF-091 and BRIEF-094 routes). Merge commit `f8c3034`.
+Gates after the merge: contracts 204 · backend unit 477 · e2e 57 files / 411 tests · frontend 79 / 371 · mobile typecheck — all green. e2e was red twice from other sessions sharing `bar_test` (one BRIEF-092 run at the same time; a single `menu-photos` flake that passes alone), green on the clean re-run.
+Compact re-audit needed: S..H must again hold only audit + handoff.
