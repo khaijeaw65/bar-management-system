@@ -202,3 +202,4 @@ Whole-brief checks:
 | 3 | 2026-11-15 | Linked to `features/staff-order-entry/` (Link row, Read list); feature-folder question resolved. |
 | 4 | 2026-12-09 | Kit build ccfe650 header (UI, Run with) · `e2e` on with §6 acceptance plan (B2) · no dependency on 059, FAB without permission gate (B1, AC1) · run-proof data (B3) · FAB in `orders.tsx`, merge after 059 (B4) · Step 0 = lock. Dry Run (fresh agent) walked; 15 gaps closed (cart lifetime → B5, per-visit cart now, AC9): `OrderFab` standalone, seat param, checkbox composition, required rule, copy, tokens / radius / blur, satang helpers, Read list additions, Builder's choice rows. |
 | 4 | 2026-12-09 | **Ready** — Field, in session ("ready นะ"), 2026-12-09. |
+| 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
