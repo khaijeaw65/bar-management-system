@@ -34,7 +34,9 @@ import { MenuItemWriteController } from '../dist/modules/menu/infrastructure/htt
 import { MenuController } from '../dist/modules/menu/infrastructure/http/menu.controller.js';
 import { ModifierGroupController } from '../dist/modules/menu/infrastructure/http/modifier-group.controller.js';
 import { IdempotencyService } from '../dist/common/idempotency/idempotency.service.js';
+import { RecipeService } from '../dist/modules/inventory/application/recipe.service.js';
 import { StockItemService } from '../dist/modules/inventory/application/stock-item.service.js';
+import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
@@ -82,6 +84,7 @@ const documentedControllers = [
   MenuItemWriteController,
   ModifierGroupController,
   StockItemsController,
+  RecipesController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -117,6 +120,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: MenuWriteService, useValue: {} },
       { provide: ModifierGroupService, useValue: {} },
       { provide: StockItemService, useValue: {} },
+      { provide: RecipeService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },
