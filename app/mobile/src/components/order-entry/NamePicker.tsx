@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, Chip, Input, cn } from 'heroui-native';
+import { Button, Chip, Input, cn, useBottomSheetAwareHandlers } from 'heroui-native';
 
 export interface NamePickerProps {
   /** Names already used in this visit's cart — they live only in the cart (brief §2). */
@@ -21,6 +21,8 @@ export function NamePicker({ names, value, onChange }: Readonly<NamePickerProps>
     if (name.length > 0) onChange(name.slice(0, NAME_MAX));
     setDraftName(null);
   };
+  // Lifts the sheet above the keyboard (HeroUI's sheet-aware focus handlers; no direct gorhom import, DR-050).
+  const keyboard = useBottomSheetAwareHandlers();
   return (
     <View className="gap-2">
       <Text className="text-sm font-sans-semibold text-text-muted">สั่งโดย</Text>
@@ -43,7 +45,7 @@ export function NamePicker({ names, value, onChange }: Readonly<NamePickerProps>
       </ScrollView>
       {draftName !== null && (
         <View className="flex-row gap-2 items-center">
-          <Input autoFocus value={draftName} onChangeText={setDraftName} maxLength={NAME_MAX} placeholder="ชื่อลูกค้า" onSubmitEditing={commit} className="flex-1 min-h-11 font-sans" />
+          <Input autoFocus value={draftName} onChangeText={setDraftName} maxLength={NAME_MAX} placeholder="ชื่อลูกค้า" onFocus={keyboard.onFocus} onBlur={keyboard.onBlur} onSubmitEditing={commit} className="flex-1 min-h-11 font-sans" />
           <Button variant="secondary" className="min-h-11" onPress={commit}>
             <Button.Label className="font-sans">ตกลง</Button.Label>
           </Button>

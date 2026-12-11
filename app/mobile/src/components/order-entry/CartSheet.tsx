@@ -21,7 +21,7 @@ export function CartSheet({ isOpen, seatLabel, lines, total, onQuantity, onRemov
     <BottomSheet isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
-        <BottomSheet.Content snapPoints={['60%', '92%']} enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
+        <BottomSheet.Content snapPoints={['92%']} enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
           {isOpen && (
             <View testID="cart-sheet" className="flex-1 px-4">
               <BottomSheet.Title className="text-lg font-sans-bold text-text-body pb-2">

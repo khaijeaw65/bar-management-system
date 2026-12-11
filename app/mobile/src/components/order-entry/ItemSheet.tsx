@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import { BottomSheet, Button, Input } from 'heroui-native';
+import { BottomSheet, Button, Input, useBottomSheetAwareHandlers } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
 import type { NewCartLine } from '../../lib/order/cart';
 import {
@@ -35,6 +35,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
   const [showErrors, setShowErrors] = useState(false);
   const errors = showErrors ? draftErrors(item, draft) : {};
+  const keyboard = useBottomSheetAwareHandlers();
   const add = () => {
     const line = toNewCartLine(item, draft);
     if (line) onAdd(line);
@@ -49,7 +50,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
           <OptionGroup key={group.id} group={group} draft={draft} error={errors[group.id] ?? null} onToggle={(id) => setDraft(toggleOption(draft, group, id))} />
         ))}
         <NamePicker names={names} value={draft.orderedByName} onChange={(name) => setDraft({ ...draft, orderedByName: name })} />
-        <Input value={draft.notes} onChangeText={(notes) => setDraft({ ...draft, notes })} maxLength={500} placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย" className="min-h-11 font-sans" />
+        <Input value={draft.notes} onChangeText={(notes) => setDraft({ ...draft, notes })} maxLength={500} onFocus={keyboard.onFocus} onBlur={keyboard.onBlur} placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย" className="min-h-11 font-sans" />
       </ScrollView>
       <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
         <QtyStepper testID="item-qty" size="lg" value={draft.quantity} onChange={(qty) => setDraft(setDraftQuantity(draft, qty))} />
@@ -64,6 +65,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
 /**
  * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
  * Stays mounted: HeroUI only slides a sheet in when isOpen flips false → true.
+ * One snap point: gorhom lays content out at the tallest detent, so a lower one hides the sticky footer.
  * Scrolls with react-native-gesture-handler's ScrollView: DR-050 keeps @gorhom/bottom-sheet out of app imports.
  */
 export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {
@@ -71,7 +73,7 @@ export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetPro
     <BottomSheet isOpen={item !== null} onOpenChange={(open) => !open && onClose()}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
-        <BottomSheet.Content snapPoints={['70%', '92%']} enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
+        <BottomSheet.Content snapPoints={['92%']} keyboardBehavior="interactive" android_keyboardInputMode="adjustResize" enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
           {item && <ItemForm key={item.id} item={item} names={names} onAdd={onAdd} />}
         </BottomSheet.Content>
       </BottomSheet.Portal>

@@ -22,24 +22,27 @@ interface CategoryChipsProps {
 function CategoryChips({ categories, selected, onSelect }: Readonly<CategoryChipsProps>) {
   const chips = [{ id: null, name: 'ทั้งหมด' }, ...categories];
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-4 gap-2" className="grow-0">
-      {chips.map((chip) => {
-        const active = chip.id === selected;
-        return (
-          <Chip
-            key={chip.id ?? 'all'}
-            testID={`category-chip-${chip.id ?? 'all'}`}
-            accessibilityState={{ selected: active }}
-            onPress={() => onSelect(chip.id)}
-            className={cn('px-4 rounded-full border min-h-11', active ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line')}
-          >
-            <Chip.Label className={cn('text-sm font-sans-semibold', active ? 'text-text-accent' : 'text-text-muted')}>
-              {chip.name}
-            </Chip.Label>
-          </Chip>
-        );
-      })}
-    </ScrollView>
+    // Wrapped like the queue chips: a bare ScrollView next to the flex-1 list gets squeezed and clips the chips.
+    <View className="shrink-0">
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="px-4 py-1 gap-2">
+        {chips.map((chip) => {
+          const active = chip.id === selected;
+          return (
+            <Chip
+              key={chip.id ?? 'all'}
+              testID={`category-chip-${chip.id ?? 'all'}`}
+              accessibilityState={{ selected: active }}
+              onPress={() => onSelect(chip.id)}
+              className={cn('px-4 rounded-full border min-h-11', active ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line')}
+            >
+              <Chip.Label className={cn('text-sm font-sans-semibold', active ? 'text-text-accent' : 'text-text-muted')}>
+                {chip.name}
+              </Chip.Label>
+            </Chip>
+          );
+        })}
+      </ScrollView>
+    </View>
   );
 }
 
