@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-097-ml-forecast-to-db` (worktree `.worktrees/BRIEF-097`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `1c170452e3813303a170667458e70822c3c5a90d` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48809595750
 
 ## Gates
 | Gate | Command | Exit | Result |
