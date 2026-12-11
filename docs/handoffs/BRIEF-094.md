@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-094-stock-open-loss-adjust` (worktree `.worktrees/BRIEF-094`) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `e1d263f` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48762841621
 
 ## Gates
 Merged `origin/main` (`80133f4`, BRIEF-059) before the final run. One command at a time.
