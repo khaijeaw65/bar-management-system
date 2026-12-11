@@ -1,5 +1,5 @@
 import React from 'react';
-import { screen, fireEvent, waitFor, within, cleanup } from '@testing-library/react-native';
+import { screen, fireEvent, waitFor, within, cleanup, userEvent } from '@testing-library/react-native';
 import type { Ticket } from '@bar/contracts';
 import TicketDetailScreen from '../../app/ticket/[ticketId]';
 import { ApiError } from '../../lib/api/client';
@@ -10,6 +10,8 @@ jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => mockParams,
 }));
+
+jest.mock('lucide-react-native', () => ({ ChevronLeft: () => null }));
 
 const mockShow = jest.fn();
 jest.mock('heroui-native', () => ({
@@ -78,9 +80,9 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
   it('AC-5: อื่นๆ with empty detail → field error and no request', async () => {
     await renderDetail(accepted());
     await openSheet();
-    fireEvent.press(screen.getByTestId('issue-reason-other'));
+    await userEvent.setup().press(screen.getByTestId('issue-reason-other'));
     fireEvent.changeText(screen.getByTestId('issue-note'), '   ');
-    fireEvent.press(screen.getByTestId('issue-submit'));
+    await userEvent.setup().press(screen.getByTestId('issue-submit'));
 
     await waitFor(() => expect(screen.getByText('กรอกรายละเอียดเมื่อเลือก อื่นๆ')).toBeTruthy());
     expect(posts()).toEqual([]);
@@ -93,9 +95,9 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     transport.onPost = async () => flagged(t, line.id);
     await renderDetail(t);
     await openSheet();
-    fireEvent.press(screen.getByTestId('issue-reason-out_of_stock'));
-    fireEvent.press(screen.getByTestId(`issue-item-${line.id}`));
-    fireEvent.press(screen.getByTestId('issue-submit'));
+    await userEvent.setup().press(screen.getByTestId('issue-reason-out_of_stock'));
+    await userEvent.setup().press(screen.getByTestId(`issue-item-${line.id}`));
+    await userEvent.setup().press(screen.getByTestId('issue-submit'));
 
     await waitFor(() => expect(screen.queryByTestId('issue-sheet')).toBeNull());
     expect(posts()).toEqual([{ url: `/tickets/${t.id}/flag-issue`, body: { reason: 'out_of_stock', itemId: line.id } }]);
@@ -108,7 +110,7 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
   it('AC-5: "ยกเลิก" closes the sheet without a request', async () => {
     await renderDetail(accepted());
     await openSheet();
-    fireEvent.press(screen.getByTestId('issue-cancel'));
+    await userEvent.setup().press(screen.getByTestId('issue-cancel'));
     await waitFor(() => expect(screen.queryByTestId('issue-sheet')).toBeNull());
     expect(posts()).toEqual([]);
   });
@@ -119,7 +121,7 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     transport.onPost = async () => escalated;
     await renderDetail(t);
 
-    expect(screen.getByText('การลบหรือยกเลิกรายการทำที่ POS')).toBeTruthy();
+    expect(await screen.findByText('การลบหรือยกเลิกรายการทำที่ POS')).toBeTruthy();
     fireEvent.press(screen.getByTestId('detail-resolve-escalate'));
     await waitFor(() => expect(screen.getByText('ส่งให้ POS แล้ว')).toBeTruthy());
     expect(posts()).toEqual([{ url: `/tickets/${t.id}/resolve`, body: { resolution: 'escalate' } }]);
@@ -132,7 +134,7 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     transport.onPost = async () => ({ ...t, status: 'accepted', issue: null });
     await renderDetail(t);
 
-    fireEvent.press(screen.getByTestId('detail-resolve-substitute'));
+    fireEvent.press(await screen.findByTestId('detail-resolve-substitute'));
     await waitFor(() =>
       expect(within(screen.getByTestId('detail-status')).getByText(/^กำลังเตรียม/)).toBeTruthy(),
     );
@@ -144,8 +146,8 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     const t = flagged(accepted(), null);
     await renderDetail({ ...t, issue: t.issue ? { ...t.issue, escalatedAt: at(21, 0) } : null });
     expect(screen.getByText('ส่งให้ POS แล้ว')).toBeTruthy();
+    expect(await screen.findByTestId('detail-resolve-substitute')).toBeTruthy();
     expect(screen.queryByTestId('detail-resolve-escalate')).toBeNull();
-    expect(screen.getByTestId('detail-resolve-substitute')).toBeTruthy();
   });
 
   it('AC-7: 409 on flag → sheet stays open with its input + M3 warning Toast', async () => {
@@ -154,9 +156,9 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     };
     await renderDetail(accepted());
     await openSheet();
-    fireEvent.press(screen.getByTestId('issue-reason-other'));
+    await userEvent.setup().press(screen.getByTestId('issue-reason-other'));
     fireEvent.changeText(screen.getByTestId('issue-note'), 'เครื่องปั่นเสีย');
-    fireEvent.press(screen.getByTestId('issue-submit'));
+    await userEvent.setup().press(screen.getByTestId('issue-submit'));
 
     await waitFor(() =>
       expect(mockShow).toHaveBeenCalledWith(
@@ -176,8 +178,8 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
     };
     await renderDetail(accepted());
     await openSheet();
-    fireEvent.press(screen.getByTestId('issue-reason-equipment'));
-    fireEvent.press(screen.getByTestId('issue-submit'));
+    await userEvent.setup().press(screen.getByTestId('issue-reason-equipment'));
+    await userEvent.setup().press(screen.getByTestId('issue-submit'));
 
     await waitFor(() =>
       expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'danger', label: 'บันทึกไม่สำเร็จ' })),
@@ -191,7 +193,7 @@ describe('BRIEF-060 — report / resolve issue (AC-5 … AC-7)', () => {
       throw new ApiError(409, 'CONFLICT', 'ใบงานนี้ส่งให้ POS แล้ว');
     };
     await renderDetail(t);
-    fireEvent.press(screen.getByTestId('detail-resolve-escalate'));
+    fireEvent.press(await screen.findByTestId('detail-resolve-escalate'));
     await waitFor(() => expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning' })));
     expect(screen.getByTestId('detail-resolve-escalate')).toBeTruthy();
     expect(screen.getByTestId('detail-resolve-substitute')).toBeTruthy();

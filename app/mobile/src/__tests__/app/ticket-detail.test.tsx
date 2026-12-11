@@ -25,6 +25,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
+jest.mock('lucide-react-native', () => ({ ChevronLeft: () => null }));
+
 const mockShow = jest.fn();
 jest.mock('heroui-native', () => ({
   ...jest.requireActual('heroui-native'),
@@ -180,14 +182,17 @@ describe('BRIEF-060 — ticket detail (AC-1 … AC-4, AC-9)', () => {
     expect(screen.queryByTestId('detail-report-issue')).toBeNull();
   });
 
-  it('AC-4: footer has the next step + "รายงานปัญหา"; without orders:update_status → no buttons + read-only notice', async () => {
+  it('AC-4: footer has the next step + "รายงานปัญหา"', async () => {
     const t = ticket44();
     transport.queue = { items: [t] };
     await renderDetail(t, true);
     await waitFor(() => expect(within(screen.getByTestId('detail-action')).getByText('เสิร์ฟแล้ว')).toBeTruthy());
     expect(within(screen.getByTestId('detail-report-issue')).getByText('รายงานปัญหา')).toBeTruthy();
-    cleanup();
+  });
 
+  it('AC-4: without orders:update_status → no buttons + read-only notice', async () => {
+    const t = ticket44();
+    transport.queue = { items: [t] };
     transport.perms = { ...transport.perms, permissions: ['orders:read', 'venue:read'] };
     await renderDetail(t, true);
     await waitFor(() => expect(screen.getByText('บัญชีนี้ดูได้อย่างเดียว — ให้ผู้จัดการตรวจสิทธิ์')).toBeTruthy());
