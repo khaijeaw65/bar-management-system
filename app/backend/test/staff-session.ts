@@ -32,6 +32,8 @@ export function staffSession(
 }
 
 export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> {
+  // Test-only reset of the append-only slip ledger: slip references repeat across specs and runs.
+  await dataSource.query('DELETE FROM used_slip');
   await dataSource.query('DELETE FROM stock_count_line');
   await dataSource.query('DELETE FROM stock_count');
   await dataSource.query('DELETE FROM loss_explanation');
