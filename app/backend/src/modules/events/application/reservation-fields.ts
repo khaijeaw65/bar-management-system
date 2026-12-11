@@ -129,6 +129,8 @@ export function toReservation(record: IReservationRecord): Reservation {
     visitId: record.visitId,
     depositStatus: record.depositStatus,
     depositAmount: record.depositAmount,
+    feeStatus: record.feeStatus,
+    feeAmount: record.feeAmount,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

@@ -1,12 +1,14 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuditLogService } from '../../common/audit/audit-log.service.js';
 import { Clock } from '../../common/clock.js';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
 import { StorageModule } from '../../common/storage/storage.module.js';
 import { SystemClock } from '../../common/system-clock.js';
 import { TurnstileConfigModule } from '../../providers/config/turnstile/config.module.js';
 import { RedisModule } from '../../providers/redis/redis.module.js';
+import { PaymentModule } from '../payment/payment.module.js';
 import { VenueModule } from '../venue/venue.module.js';
 import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
@@ -22,6 +24,7 @@ import { VenueProfileService } from './application/venue-profile.service.js';
 import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
 import { IEventRepository } from './domain/ports/event.repository.port.js';
+import { IPromptPayQr } from './domain/ports/promptpay-qr.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
 import { IReservationPaymentRepository } from './domain/ports/reservation-payment.repository.port.js';
 import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
@@ -38,6 +41,7 @@ import { PublicRequestsController } from './infrastructure/http/public-requests.
 import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
 import { WholeBarReservationsController } from './infrastructure/http/whole-bar-reservations.controller.js';
+import { PromptPayQrAdapter } from './infrastructure/payment/promptpay-qr.adapter.js';
 import { EventCategoryTypeormRepository } from './infrastructure/persistence/event-category.typeorm-repository.js';
 import { EventTypeormRepository } from './infrastructure/persistence/event.typeorm-repository.js';
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
@@ -61,6 +65,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     RedisModule,
     StorageModule,
     VenueModule,
+    PaymentModule,
     TurnstileConfigModule,
   ],
   controllers: [
@@ -80,10 +85,12 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     { provide: IReservationNightLock, useClass: ReservationNightLockTypeorm },
     { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IReservationPaymentRepository, useClass: ReservationPaymentTypeormRepository },
+    { provide: IPromptPayQr, useClass: PromptPayQrAdapter },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: IVisitOpener, useClass: VisitOpenerAdapter },
     { provide: ITurnstileVerifier, useClass: CloudflareTurnstileVerifier },
     { provide: Clock, useClass: SystemClock },
+    AuditLogService,
     IdempotencyService,
     EventPhotoService,
     EventCategoryService,
