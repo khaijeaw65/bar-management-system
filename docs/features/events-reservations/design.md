@@ -86,6 +86,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 - **P2 endpoints:**
   - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile` · `POST/DELETE /venue-profile/photos` · `GET/POST/PATCH /event-categories`
   - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` (≤ horizon) · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
+  - Whole bar entered by the owner (`event:manage`, BRIEF-100): `POST /reservations/whole-bar` · `PATCH /reservations/whole-bar/:id` · `POST /reservations/whole-bar/:id/cancel` — also refused over a published ticketed event (Field, 2026-12-11)
   - Reservations (`reservation:write`): `GET/POST/PATCH /reservations` · `POST /reservations/:id/{confirm|decline|arrive|extend|cancel}` · deposit: `POST /reservations/:id/deposit/qr` · `POST …/deposit/slip` · `POST …/deposit/record`
   - Owner actions (`event:manage`): confirm a whole-bar request with fee + deposit · `POST /reservations/:id/fee/qr|slip|record` · `POST /reservations/:id/deposit/refund|forfeit` · `POST /reservations/:id/fee/refund|forfeit`
   - Errors: `RESERVATION_CONFLICT 409` (overlap with a confirmed whole-bar booking) · `RESERVATION_NOT_OPEN 409` · `DEPOSIT_ALREADY_APPLIED 409` · `SLIP_ALREADY_USED 409` (existing code) · `BOT_CHECK_FAILED` 403` · `VALIDATION_ERROR 400`
@@ -143,7 +144,7 @@ Packages: none (Turnstile is a server-side HTTPS check).
 
 | I | Enforced by |
 |---|---|
-| I-1 | overlap check in `ReservationService.confirm` inside one transaction with a row lock on the night's whole-bar booking — test: confirming a seat booking that overlaps a confirmed whole-bar booking → 409 `RESERVATION_CONFLICT` |
+| I-1 | overlap check in every reservation write (create / PATCH / extend / confirm) and in the event PS4 check, inside one transaction holding `pg_advisory_xact_lock(hashtextextended('reservation-night:' || <date>, 0))` for every Bangkok date the window touches (BRIEF-100 P-6; a row lock cannot serialise when no whole-bar row exists yet) — test: a seat booking and an overlapping whole bar sent at once → one 201, one 409 `RESERVATION_CONFLICT` |
 | I-2 | deposit status moves `paid → applied` in the checkout transaction; P&L reads only forfeits — test: a deposit covering a bill appears once in the shift summary and never as revenue |
 | I-3 | daily purge job + `phone_purge_at` set at create — test: a request older than 30 days after its date has `guest_phone` NULL |
 
