@@ -44,9 +44,9 @@ docs/erd.html                ← Field-approved edits by Cowork / Codex allowed;
 ```
 docs/features/**          ← Spec-Anchored feature requirements & design. Cowork creates/revises with Field approval; executors update only `design.md` status/code map rows explicitly listed in the brief's Tasks/Build steps within the brief PR
 docs/features/*/design-source/** ← approved Claude Design snapshot: nobody edits it (agents included). A new design version = a new snapshot + new hashes in `ui.md`, Field-approved
-docs/briefs/**            ← Field only. Cowork writes Drafts and sets Ready after Field approves (uncommitted); the executor moves the brief into its worktree and commits it unchanged in the seed commit. Executors never edit briefs
+docs/briefs/**            ← Field only. Cowork writes Drafts and sets Ready after Field approves (uncommitted); the executor moves the brief into its worktree and commits it in the seed commit. Executors never write a new brief; during the brief check (workflow §3.3 step 0) they may apply an exact diff to the current brief that Field OKs in that session (Revision + 1, changelog row with Source)
 acceptance e2e files      ← written by the executor at Step 0 from the brief's test plan; LOCKED from the `test(BRIEF-###): acceptance (red)` commit on, together with the e2e runner config present at that commit (`jest-e2e.json`, `vitest*.config.*`, `playwright.config.*`). A later change needs Field's OK and a commit with `Approved-by: Field (e2e-change)`; the audit reviews the net diff since the lock
-docs/decisions/**         ← anyone may CREATE a Pending DR. Only Field writes Decision/Status (Cowork may record an explicit decision)
+docs/decisions/**         ← anyone may CREATE a Pending DR. Only Field writes Decision/Status (Cowork may record an explicit decision); a commit changing the Decision section carries `Approved-by: Field (decision)` — CI `check-decisions.sh`
 docs/audits/**            ← assigned auditor only. The executor commits the report unchanged in the ship commit (packaging only)
 docs/handoffs/**          ← the brief's executor
 docs/defects/**           ← anyone may CREATE a defect file (DEF-xx kept; new ones DEFECT-###-<slug>.md)

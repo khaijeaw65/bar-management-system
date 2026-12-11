@@ -78,7 +78,7 @@ Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Fiel
 
 ## Hard rules
 1. **Never decide alone** — Guard triggers go through a DR.
-2. **Never audit work you implemented, fixed or paired on** — audits run from the main checkout on `main` in a clean context: Cowork, or a subagent / fresh session when only the builder tool is available (`/audit` §1). CI blocks the merge when a builder tool audits without saying so.
+2. **Never audit work you implemented, fixed or paired on** — audits run from the main checkout (never the brief's worktree or branch) on the unmerged brief branch, read by ref, in a clean context: Cowork, or a subagent / fresh session when only the builder tool is available (`/audit` §1). CI blocks the merge when a builder tool audits without saying so.
 3. **Not run is never pass** — a required gate or run proof not run → status `BLOCKED`, never `Implemented`. Report exact commands, exits, limits.
 4. **2-attempt stop** — a step still red after 2 fix attempts → stop and report.
 5. **Bans (`docs/rules/core.md`):** no type cheats (`as any`, `as unknown as`, `@ts-ignore`), no silent catch or invented `?? ''` fallbacks, no fake tests, no dead code / shims.
@@ -88,9 +88,10 @@ Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Fiel
 9. **No services beyond DR-033's `web` / `api` / `worker` / `ml`, no Kubernetes/EKS** before ECS is stable and shipping. **No LLM / OpenAI dependency anywhere** (DR-032).
 10. **Architecture and database rules above are locked** — `PermissionsGuard` only, `save()` not `update()` on audited entities, `audit_log` append-only, snapshots immutable, `gateway_tx_id` checked first.
 11. **Simple before complex** — no premature abstractions; inside → out steps, 1 step = 1 commit; explain WHY a solution is chosen.
+12. **Briefs and specs are planning work** — written only in a planning session (the Claude app, or Codex / Antigravity as the planner on the main checkout), never in Claude Code, a worktree or a brief branch. An executor edits the current brief only with Field's OK during its brief check, and logs new work with `/lesson`.
 
 **Approval policy:** routine brief-scoped work and task-branch Git (commit / push / PR) proceed without repeated questions; critical decisions, destructive actions, main merges and releases need Field's explicit authority (`docs/rules/workflow.md` Section 4).
 
 ## Commands (detail: `docs/rules/workflow.md` Section 4 — work that moves to another tool or session ends with a copyable hand-off block naming tool, model and effort; a next step in the same session is just done; only a decision the owner must make is asked, as one plain question; git steps are never asked)
-`onboard kj|methee` (first session) · `/new-brief` (default entry) · `/new-feature` · `/new-defect` · `/new-dr` · `scan BRIEF-###` · `execute BRIEF-###` (`ทำ`) · `fix BRIEF-### — audit round <n>` · `ship BRIEF-###` · `audit BRIEF-###` (`ตรวจ`) · `/review` · `pr-review` (`approve merge BRIEF-###` · `อนุมัติ merge`) · `/checkpoint` · `resume` · `/autopilot` · `status BRIEF-###` (`สถานะ`) · `handoff`.
+`onboard kj|methee` (first session) · `/new-brief` (default entry) · `/new-feature` · `/new-defect` · `/new-dr` · `/lesson` · `execute BRIEF-###` (`ทำ`) · `fix BRIEF-### — audit round <n>` · `ship BRIEF-###` · `audit BRIEF-###` (`ตรวจ`) · `/review` · `pr-review` (`approve merge BRIEF-###` · `อนุมัติ merge`) · `/checkpoint` · `resume` · `/autopilot` · `status BRIEF-###` (`สถานะ`) · `handoff`.
 Tools without these skills: find the command in `docs/rules/workflow.md` Section 4 and read the section its row names before acting.
