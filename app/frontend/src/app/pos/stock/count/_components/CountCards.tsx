@@ -21,7 +21,7 @@ export function CountCards({ rows, sheet }: Readonly<{ rows: SheetRow[]; sheet: 
             </span>
             <span className="grid grid-cols-2 gap-2">
               <ContainersField {...props} />
-              <RestField {...props} />
+              {row.restUnit === null ? null : <RestField {...props} />}
             </span>
           </li>
         );

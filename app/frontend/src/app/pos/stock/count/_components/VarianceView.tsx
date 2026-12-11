@@ -42,7 +42,7 @@ export function VarianceView({ variance, items, phone }: Readonly<VarianceViewPr
       </Alert>
       {phone ? <VarianceCards {...table} /> : <VarianceTable {...table} />}
       <CountFooter note="ยืนยัน = บันทึกการนับ 1 รายการต่อสินค้า (แก้ภายหลังด้วย ปรับยอด)">
-        <Button variant="primary" className="col-span-2" isDisabled={confirm.pending} isPending={confirm.pending} onPress={confirm.confirm}>
+        <Button fullWidth variant="primary" className="col-span-2" isDisabled={confirm.pending} isPending={confirm.pending} onPress={confirm.confirm}>
           {confirm.pending ? "กำลังปรับยอด…" : confirmLabel(differing)}
         </Button>
       </CountFooter>

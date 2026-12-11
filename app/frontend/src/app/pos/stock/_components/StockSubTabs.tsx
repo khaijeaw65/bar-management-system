@@ -32,19 +32,19 @@ export function StockSubTabs({ current }: Readonly<{ current: StockSubTab }>) {
     >
       <Tabs.ListContainer className="overflow-x-auto">
         <Tabs.List aria-label="นับสต็อก / ของหาย" className="w-max">
-          <Tabs.Tab id="loss">
+          <Tabs.Tab className="whitespace-nowrap" id="loss">
             ของหาย
             <Tabs.Indicator />
           </Tabs.Tab>
-          <Tabs.Tab id="overrides">
+          <Tabs.Tab className="whitespace-nowrap" id="overrides">
             {unchecked > 0 ? `ยังมีของ (${unchecked})` : "ยังมีของ"}
             <Tabs.Indicator />
           </Tabs.Tab>
-          <Tabs.Tab id="count">
+          <Tabs.Tab className="whitespace-nowrap" id="count">
             นับสต็อก
             <Tabs.Indicator />
           </Tabs.Tab>
-          <Tabs.Tab id="history">
+          <Tabs.Tab className="whitespace-nowrap" id="history">
             ประวัติ
             <Tabs.Indicator />
           </Tabs.Tab>

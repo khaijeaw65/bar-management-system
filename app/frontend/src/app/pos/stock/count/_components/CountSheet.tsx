@@ -41,10 +41,10 @@ export function CountSheet({ rows, draft, today, phone }: Readonly<CountSheetPro
       </p>
       {phone ? <CountCards rows={rows} sheet={sheet} /> : <CountTable rows={rows} sheet={sheet} />}
       <CountFooter note="ยังไม่เห็นยอดในระบบจนกว่าจะส่ง">
-        <Button variant="secondary" isDisabled={nothingTyped || sheet.pending} onPress={sheet.saveDraft}>
+        <Button fullWidth variant="secondary" isDisabled={nothingTyped || sheet.pending} onPress={sheet.saveDraft}>
           บันทึกร่าง
         </Button>
-        <Button variant="primary" isDisabled={nothingTyped || sheet.pending} isPending={sheet.pending} onPress={sheet.submit}>
+        <Button fullWidth variant="primary" isDisabled={nothingTyped || sheet.pending} isPending={sheet.pending} onPress={sheet.submit}>
           ส่งยอดนับ
         </Button>
       </CountFooter>
