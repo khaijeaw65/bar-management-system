@@ -240,7 +240,7 @@ describe('Purchasing receipts admin API (e2e, BRIEF-104 AC 1-10)', () => {
   it('AC 4: cancels a PO receipt, reverses stock + P-5 inverse average cost, inserts negative purchase ledger rows, reopens PO to sent, and leaves restock rows unchanged', async () => {
     const { receipt, po, sentAtBefore } = await receiveDefaultPo();
     await dataSource.query(
-      `INSERT INTO restock_request (inventory_item_id, requested_by, status)
+      `INSERT INTO restock_request (inventory_item_id, created_by, status)
        VALUES ($1, $2, 'pending')`,
       [limeId, ownerId],
     );
