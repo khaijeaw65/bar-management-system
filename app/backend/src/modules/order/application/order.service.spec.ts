@@ -9,6 +9,7 @@ import { DomainException } from '../../../common/domain-exception.js';
 import { Clock } from '../../../common/clock.js';
 import type { StockDeduction } from '../../inventory/domain/stock-ledger.types.js';
 import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import { StockBlockedError } from '../../inventory/domain/stock-availability.errors.js';
 import { MenuCatalogService } from '../../menu/application/menu-catalog.service.js';
 import { NotificationRecipients } from '../../notifications/application/notification-recipients.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
@@ -152,14 +153,18 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
     unavailableReason: null,
     modifierGroups: [],
   };
-  const inserted: InsertedOrder = { orderId: ORDER_ID, lines: [{ orderItemId: LINE_ID, variantId: VARIANT, quantity: 2 }] };
+  const inserted: InsertedOrder = {
+    orderId: ORDER_ID,
+    lines: [{ orderItemId: LINE_ID, variantId: VARIANT, menuItemId: ITEM, quantity: 2 }],
+  };
   const requested: RequestedLine = { variantId: VARIANT, quantity: 2, modifierOptionIds: [], orderedByName: null, notes: null };
 
-  async function setup(failAt: 'insert' | 'deduct' | null = null) {
-    const deduction: StockDeduction = { orderId: ORDER_ID, deltas: [{ itemId: 'jameson', delta: '-90.000' }] };
+  async function setup(failAt: 'insert' | 'deduct' | 'blocked' | null = null) {
+    const deduction: StockDeduction = { orderId: ORDER_ID, deltas: [{ itemId: 'jameson', delta: '-90.000' }], crossings: [] };
     const stock = {
       deductForOrder: vi.fn(async () => {
         if (failAt === 'deduct') throw new Error('numeric field overflow');
+        if (failAt === 'blocked') throw new StockBlockedError([VARIANT]);
         return deduction;
       }),
       logDeducted: vi.fn(),
@@ -223,6 +228,22 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
   it.each(['insert', 'deduct'] as const)('(c) when %s fails, nothing is logged', async (failAt) => {
     const { service, stock } = await setup(failAt);
     await expect(service.place({ visitId: VISIT_ID, items: [requested] })).rejects.toThrow();
+    expect(stock.logDeducted).not.toHaveBeenCalled();
+  });
+
+  it('(d) translates StockBlockedError into 409 ITEM_UNAVAILABLE out_of_stock outside the transaction (BRIEF-090 P-5)', async () => {
+    const { service, stock } = await setup('blocked');
+    try {
+      await service.place({ visitId: VISIT_ID, items: [requested] });
+      throw new Error('expected DomainException');
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainException);
+      expect((error as DomainException).code).toBe('ITEM_UNAVAILABLE');
+      expect((error as DomainException).getStatus()).toBe(409);
+      expect((error as DomainException).errorData).toEqual({
+        details: [{ variantId: VARIANT, reason: 'out_of_stock' }],
+      });
+    }
     expect(stock.logDeducted).not.toHaveBeenCalled();
   });
 });

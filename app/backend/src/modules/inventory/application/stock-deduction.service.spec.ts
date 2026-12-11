@@ -1,15 +1,24 @@
 import { Logger } from '@nestjs/common';
 import {
+  IStockAvailabilityRepository,
+  type IBlockedVariantIngredient,
+  type IInventoryMenuPair,
+  type INewStockOverride,
+  type IStockOverrideRecord,
+} from '../domain/ports/stock-availability.repository.port.js';
+import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
   type IRecipeUse,
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
+import { StockBlockedError } from '../domain/stock-availability.errors.js';
 import { StockDeductionService } from './stock-deduction.service.js';
 
 const ORDER = '00000000-0000-4000-8000-00000000000a';
 const STAFF = '00000000-0000-4000-8000-00000000000b';
+const MENU_ITEM = '00000000-0000-4000-8000-00000000000c';
 const V = '00000000-0000-4000-8000-000000000101';
 const N = '00000000-0000-4000-8000-000000000102';
 const JAMESON = '00000000-0000-4000-8000-000000000203';
@@ -17,6 +26,35 @@ const LIME = '00000000-0000-4000-8000-000000000201';
 const SYRUP = '00000000-0000-4000-8000-000000000202';
 const LINE_1 = '00000000-0000-4000-8000-000000000301';
 const LINE_2 = '00000000-0000-4000-8000-000000000302';
+
+class FakeAvailability extends IStockAvailabilityRepository {
+  public openOverrides: IInventoryMenuPair[] = [];
+  public readonly cleared: string[][] = [];
+
+  public async findBlockedIngredients(): Promise<IBlockedVariantIngredient[]> {
+    return [];
+  }
+
+  public async findVariantIdsUsing(): Promise<string[]> {
+    return [];
+  }
+
+  public async findOpenOverridesForMenuItem(): Promise<IStockOverrideRecord[]> {
+    return [];
+  }
+
+  public async findOpenOverridesForPairs(pairs: readonly IInventoryMenuPair[]): Promise<IInventoryMenuPair[]> {
+    return this.openOverrides.filter((open) =>
+      pairs.some((pair) => pair.inventoryItemId === open.inventoryItemId && pair.menuItemId === open.menuItemId),
+    );
+  }
+
+  public async insertOverrides(_rows: readonly INewStockOverride[]): Promise<void> {}
+
+  public async clearOpenOverrides(inventoryItemIds: readonly string[]): Promise<void> {
+    this.cleared.push([...inventoryItemIds]);
+  }
+}
 
 /** In-memory ledger that records every call, so lock order and write counts are visible. */
 class FakeLedger extends IStockLedgerRepository {
@@ -102,21 +140,27 @@ class FakeLedger extends IStockLedgerRepository {
 
 describe('StockDeductionService', () => {
   let ledger: FakeLedger;
+  let availability: FakeAvailability;
   let service: StockDeductionService;
 
   beforeEach(() => {
     ledger = new FakeLedger();
+    availability = new FakeAvailability();
     ledger.uses = [
       { variantId: V, inventoryItemId: JAMESON, quantity: '45.000' },
       { variantId: V, inventoryItemId: LIME, quantity: '1.000' },
       { variantId: V, inventoryItemId: SYRUP, quantity: '10.000' },
     ];
-    service = new StockDeductionService(ledger);
+    service = new StockDeductionService(ledger, availability);
   });
 
   describe('deductForOrder (P-5, P-6, P-8, P-9)', () => {
     it('locks every recipe item once in id order, after the recipe read, then writes one usage row per tracked item', async () => {
-      const deduction = await service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: V, quantity: 2 }], STAFF);
+      const deduction = await service.deductForOrder(
+        ORDER,
+        [{ orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 2 }],
+        STAFF,
+      );
 
       expect(ledger.calls).toEqual(['recipe 1', `lock ${LIME},${SYRUP},${JAMESON}`, 'insert', 'save']);
       expect(ledger.entries).toEqual([
@@ -130,15 +174,29 @@ describe('StockDeductionService', () => {
         },
       ]);
       expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '2010.000' }]]);
-      expect(deduction).toEqual({ orderId: ORDER, deltas: [{ itemId: JAMESON, delta: '-90.000' }] });
+      expect(deduction).toEqual({
+        orderId: ORDER,
+        deltas: [{ itemId: JAMESON, delta: '-90.000' }],
+        crossings: [
+          {
+            inventoryItemId: JAMESON,
+            name: 'Jameson',
+            before: '2100.000',
+            after: '2010.000',
+            lowStockThreshold: '100.000',
+            auto86Tracked: true,
+            lowTracked: true,
+          },
+        ],
+      });
     });
 
     it('sums two lines of one item before the single save, one usage row per line', async () => {
       await service.deductForOrder(
         ORDER,
         [
-          { orderItemId: LINE_1, variantId: V, quantity: 2 },
-          { orderItemId: LINE_2, variantId: V, quantity: 1 },
+          { orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 2 },
+          { orderItemId: LINE_2, variantId: V, menuItemId: MENU_ITEM, quantity: 1 },
         ],
         null,
       );
@@ -150,18 +208,27 @@ describe('StockDeductionService', () => {
     });
 
     it('a variant with no recipe locks nothing and writes nothing', async () => {
-      const deduction = await service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: N, quantity: 1 }], STAFF);
+      const deduction = await service.deductForOrder(
+        ORDER,
+        [{ orderItemId: LINE_1, variantId: N, menuItemId: MENU_ITEM, quantity: 1 }],
+        STAFF,
+      );
       expect(ledger.calls).toEqual(['recipe 1']);
       expect(deduction.deltas).toEqual([]);
+      expect(deduction.crossings).toEqual([]);
     });
 
     it('only untracked or archived items → locked, but nothing written', async () => {
       ledger.uses = ledger.uses.filter((use) => use.inventoryItemId !== JAMESON);
-      await service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: V, quantity: 1 }], STAFF);
+      await service.deductForOrder(
+        ORDER,
+        [{ orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 1 }],
+        STAFF,
+      );
       expect(ledger.calls).toEqual(['recipe 1', `lock ${LIME},${SYRUP}`]);
     });
 
-    it('lets stock go negative and keeps a null cost null', async () => {
+    it('lets stock go negative when before > 0 and keeps a null cost null', async () => {
       ledger.items.set(JAMESON, {
         id: JAMESON,
         name: 'Jameson',
@@ -172,19 +239,63 @@ describe('StockDeductionService', () => {
         lowStockThreshold: null,
         averageCost: null,
       });
-      await service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: V, quantity: 1 }], STAFF);
+      await service.deductForOrder(
+        ORDER,
+        [{ orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 1 }],
+        STAFF,
+      );
       expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '-15.000' }]]);
       expect(ledger.entries[0]?.unitCostSnapshot).toBeNull();
     });
+
+    it('throws StockBlockedError before any write when locked qty <= 0 with no open override (BRIEF-090 P-5)', async () => {
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '0.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      });
+
+      await expect(
+        service.deductForOrder(ORDER, [{ orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 1 }], STAFF),
+      ).rejects.toThrow(StockBlockedError);
+      expect(ledger.entries).toHaveLength(0);
+      expect(ledger.saved).toHaveLength(0);
+    });
+
+    it('allows deduction past 0 when an open override exists for (item, menuItemId)', async () => {
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '0.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      });
+      availability.openOverrides = [{ inventoryItemId: JAMESON, menuItemId: MENU_ITEM }];
+
+      await service.deductForOrder(
+        ORDER,
+        [{ orderItemId: LINE_1, variantId: V, menuItemId: MENU_ITEM, quantity: 1 }],
+        STAFF,
+      );
+      expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '-45.000' }]]);
+    });
   });
 
-  describe('returnForVoidedLines (P-7)', () => {
+  describe('returnForVoidedLines (P-7, P-12)', () => {
     beforeEach(() => {
       ledger.usages = [{ inventoryItemId: JAMESON, orderItemId: LINE_1, deltaQuantity: '-90.000', unitCostSnapshot: '1.1143' }];
     });
 
     it('cancel: one + row per usage row, same snapshot and reference, stock raised under a lock', async () => {
-      await service.returnForVoidedLines([LINE_1], 'cancel', STAFF);
+      const change = await service.returnForVoidedLines([LINE_1], 'cancel', STAFF);
       expect(ledger.entries).toEqual([
         {
           inventoryItemId: JAMESON,
@@ -197,15 +308,46 @@ describe('StockDeductionService', () => {
       ]);
       expect(ledger.calls).toEqual([`lock ${JAMESON}`, 'insert', 'save']);
       expect(ledger.saved).toEqual([[{ id: JAMESON, quantityOnHand: '2190.000' }]]);
+      expect(change.crossings).toHaveLength(1);
+      expect(availability.cleared).toEqual([]);
     });
 
-    it('waste: a + usage row and a − waste row, no lock and no stock change', async () => {
-      await service.returnForVoidedLines([LINE_1], 'waste', null);
+    it('clears open overrides only when stock crosses from <= 0 to > 0 (P-12)', async () => {
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '-90.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      });
+      await service.returnForVoidedLines([LINE_1], 'cancel', STAFF);
+      expect(availability.cleared).toEqual([]);
+
+      ledger.items.set(JAMESON, {
+        id: JAMESON,
+        name: 'Jameson',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '0.000',
+        lowStockThreshold: '100.000',
+        averageCost: '1.1143',
+      });
+      await service.returnForVoidedLines([LINE_1], 'cancel', STAFF);
+      expect(availability.cleared).toEqual([[JAMESON]]);
+    });
+
+    it('waste: a + usage row and a − waste row, no lock, no stock change, no crossings', async () => {
+      const change = await service.returnForVoidedLines([LINE_1], 'waste', null);
       expect(ledger.entries.map((entry) => [entry.txType, entry.deltaQuantity, entry.unitCostSnapshot, entry.createdBy])).toEqual([
         ['usage', '90.000', '1.1143', null],
         ['waste', '-90.000', '1.1143', null],
       ]);
       expect(ledger.calls).toEqual(['insert']);
+      expect(change).toEqual({ crossings: [] });
     });
 
     it('a line already answered is never given back twice', async () => {
@@ -230,8 +372,8 @@ describe('StockDeductionService', () => {
   describe('logDeducted (P-10)', () => {
     it('logs only when stock moved', () => {
       const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
-      service.logDeducted({ orderId: ORDER, deltas: [] });
-      service.logDeducted({ orderId: ORDER, deltas: [{ itemId: JAMESON, delta: '-90.000' }] });
+      service.logDeducted({ orderId: ORDER, deltas: [], crossings: [] });
+      service.logDeducted({ orderId: ORDER, deltas: [{ itemId: JAMESON, delta: '-90.000' }], crossings: [] });
       expect(log).toHaveBeenCalledTimes(1);
       expect(log.mock.calls[0]?.[0]).toBe(`stock.deducted {"orderId":"${ORDER}","itemIds":["${JAMESON}"],"deltas":["-90.000"]}`);
     });

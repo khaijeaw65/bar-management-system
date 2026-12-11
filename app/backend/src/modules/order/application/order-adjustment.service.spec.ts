@@ -19,6 +19,7 @@ import type { LockedItemAdjustment } from '../domain/order.types.js';
 import type { ApprovalService } from './approval.service.js';
 import type { ApprovalOutcome } from './approval.types.js';
 import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import type { IStockAvailabilityRepository } from '../../inventory/domain/ports/stock-availability.repository.port.js';
 import {
   IStockLedgerRepository,
   type ILedgerEntry,
@@ -177,6 +178,10 @@ describe('OrderAdjustmentService', () => {
     } as unknown as StaffUserService;
 
     const ledger = new FakeLedger();
+    const availability = {
+      clearOpenOverrides: vi.fn(async () => undefined),
+      findOpenOverridesForPairs: vi.fn(async () => []),
+    } as unknown as IStockAvailabilityRepository;
     const service = new OrderAdjustmentService(
       orders,
       approval,
@@ -185,7 +190,7 @@ describe('OrderAdjustmentService', () => {
       notifications,
       staff,
       clock,
-      new StockDeductionService(ledger),
+      new StockDeductionService(ledger, availability),
     );
 
     return { service, orders, approval, auditLog, query, notifications, staff, mockAdjustedLine, ledger };
