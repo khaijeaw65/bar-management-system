@@ -111,6 +111,8 @@ jobs:
         run: bash scripts/field-kit/check-lock.sh
       - name: "Audit independence (clean context: a builder tool audits only as subagent / fresh session; runs once the audit report is on the branch)"
         run: bash scripts/field-kit/check-audit.sh
+      - name: DR decisions (a changed Decision section needs the owner's Approved-by)
+        run: bash scripts/field-kit/check-decisions.sh
 
   ci:
     if: always()

@@ -33,10 +33,10 @@ One row per commit carrying `Approved-by:` (`session` · `e2e-change`), written 
 | | | | |
 
 ## Pre-handoff review
-One line: reviewer (`subagent` / `self-review`) · findings (Must / Suggest counts) · fixed (Must items fixed).
+One line (reviews.md §5, CODE rows): `<subagent · fresh session · self-review> · <tier> · <n> Must fixed · <m> Suggest open · YYYY-MM-DD`. Runtime code changed → `self-review` only when the tool has no subagent.
 
 ## Brief check
-`pass · YYYY-MM-DD` (execute §1b) — or the gaps that sent the brief back, and the revision that closed them.
+`<pass · YYYY-MM-DD>` (execute §1b) — gaps found: <n> · closed in session (brief Rev <n>) / sent back to the planner. Gate baseline on `main`: <green · red → stopped>.
 
 ## Builder's choices
 One row per item the brief left to the executor under *Builder's choice*. None → `none`.
