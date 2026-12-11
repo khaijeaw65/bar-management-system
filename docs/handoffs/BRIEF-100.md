@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-100-events-staff-bookings` (worktree `.worktrees/BRIEF-100`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `053a49e` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48815638068
 
 ## Gates
 `main` moved during the build (BRIEF-097, PR #166 → `097802f`). It was merged as `b862ed2`; it touches only `app/ml/**` and docs, and no file on this branch, so no reconcile was needed. The gates below ran in brief §5 order.
