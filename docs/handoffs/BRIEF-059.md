@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Implementer** | methee (Claude agent, Cowork session, then Claude Code on Metee's Mac for push, gates and Sonar — executor per DR-030) · **Brief revision** 2 · **Date** 2026-11-20 |
+| **Implementer** | methee (Claude agent, Cowork session, then Claude Code on Metee's Mac for push, gates and Sonar — executor per DR-030) · **Brief revision** 2 · **Date** 2026-11-20 · fix round 1 2026-12-11 |
 | **Branch** | `feat/BRIEF-059-mobile-queue-live-actions` (worktree `.worktrees/BRIEF-059`) |
-| **Status** | BLOCKED — code + automated gates green on the Mac, Sonar run and its in-scope findings fixed; AC-10 device run and Android screenshots still need Metee's phone (see *Not run*) |
+| **Status** | Implemented — awaiting audit · **caveat:** AC-10 and the screenshots ran on an Android **emulator** (no physical Android phone available), against the real dev backend over the ngrok tunnel — Field to accept the emulator or ask for a phone run (see *Run proof*) |
 
-> Committed as S once the BLOCKED rows are closed. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+> After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
 **Work commit:** `<S>` · **CI run:** <url>
 
@@ -74,26 +74,30 @@ none
 - DR-030 — learning-mode lines in the brief are overridden.
 
 ## Run proof
-Automated only so far: the real-API branch is exercised by component tests that stub the axios transport (`/tickets`, `/venue`, `/me/permissions`, `/tickets/:id/{accept,ready,send}`) and a fake socket.io client (`order.created`, `ticket.status_changed`, drop/reconnect, `unauthorized`).
+Automated: the real-API branch is exercised by component tests that stub the axios transport (`/tickets`, `/venue`, `/me/permissions`, `/tickets/:id/{accept,ready,send}`) and a fake socket.io client (`order.created`, `ticket.status_changed`, drop/reconnect, `unauthorized`).
 
-### Not run — needs Metee (status stays BLOCKED until done)
-1. **AC-10 real device** — Android dev build against the dev backend over the ngrok tunnel: POS creates an order → card + Toast on the phone within ~2 s → phone รับออเดอร์ → POS shows "กำลังเตรียม · {name}" → phone เสิร์ฟแล้ว → gone on both → POS and phone tap รับออเดอร์ on one order within 1 s → one wins, the other gets the info Toast. Screen recording in this handoff. (Also closes BRIEF-022 AC-9, deferred here.)
-2. **Screenshots** (dark + light, `mobile.md` manual evidence) — `.field-kit/proof/AC2-orders-kitchen-off.png`, `AC3-orders-kitchen-on.png`, `AC5-orders-conflict-toast.png`, `AC6-orders-read-only.png`, `AC7-orders-new-order.png`, `AC8-orders-disconnected.png`.
-3. ~~**Sonar**~~ — done 2026-11-20 on the Mac; see *Sonar*.
+Manual, 2026-12-11, at `6ca01ed` (no app code changed since):
+- **Setup:** Android emulator `Medium_Phone_API_36.1` (API 36, 3 cores / 2 GB) running the Expo dev build, `EXPO_PUBLIC_USE_MOCKS=0`, `EXPO_PUBLIC_API_URL` = the ngrok static domain → local dev backend (built `dist/main.js`) on Docker Postgres + Redis. POS = Next dev server in this worktree, signed in as the Demo roles. Staff signed in on the emulator with real LINE login as Metee (group เจ้าของ). No mocks.
+- **AC-10:** POS sends an order → card + Toast "ออเดอร์ใหม่ …" on the emulator in about 1 s → emulator รับออเดอร์ → POS board shows "กำลังเตรียม · Metee" → emulator เสิร์ฟแล้ว → card gone on both. Race on a second order: POS and emulator taps fired at the same scheduled instant (JS timer in the browser + `adb shell input tap`) → POS won (`accepted` at 15:01:15.679 by Demo ผู้จัดการ), the emulator's `POST /accept` got 409 and showed the info Toast "Demo ผู้จัดการ รับออเดอร์ #… แล้ว"; the card refetched to "กำลังเตรียม · Demo ผู้จัดการ". Recording: `.field-kit/proof/AC10-ac10-1.mp4` … `AC10-ac10-5.mp4` (one run, in order). Repeated in light theme for AC-5 (`accepted` 15:27:42.109 by Demo เจ้าของ, phone 409 + info Toast).
+- **Screenshots:** 12 files, dark + light, listed in *AC check*. AC-6 needed a staff without `orders:update_status`; every seeded group has it, so a temporary local read-only policy was attached to Metee and Metee's group membership paused, then both reverted after the shot. AC-3 turned the venue's จอครัว on in POS settings; it was set back off (original value) afterwards.
+- **Also closes BRIEF-022 AC-9** (LINE login on an Android dev build over the tunnel), which was deferred to this run.
+
+### Not run
+- AC-11 extra: the `EXPO_PUBLIC_USE_MOCKS=1` app smoke on a device (AC-11's gate part is green; the mock-mode case is covered by `orders-live.test.tsx` AC-11).
 
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot |
 |---|---|---|---|
-| 1 | ✅ | `orders-actions.test.tsx` AC-1 · `lib/api/tickets.test.ts` | pending (device) |
-| 2 | ✅ | `orders-actions.test.tsx` AC-2 (only `accept` + `send` posted) · `next-action.test.ts` | pending |
-| 3 | ✅ | `orders-actions.test.tsx` AC-3 · `next-action.test.ts` | pending |
-| 4 | ✅ | `seat-line.test.ts` · `orders-actions.test.tsx` AC-4 | pending |
-| 5 | ✅ | `orders-actions.test.tsx` AC-5 ×2 (one POST, refetch, info / warning Toast) | pending |
-| 6 | ✅ | `orders-actions.test.tsx` AC-6 ×2 · `useVenueAndPermissions.test.tsx` (refetch on foreground) | pending |
-| 7 | ✅ | `orders-live.test.tsx` AC-7 ×2 · `socket.test.ts` | pending |
-| 8 | ✅ | `orders-live.test.tsx` AC-8 · `socket.test.ts` (exactly one refresh, new token) | pending |
-| 9 | ✅ | `orders-actions.test.tsx` AC-9 · `next-action.test.ts` | pending |
-| 10 | ⏳ | not run — device | recording pending |
+| 1 | ✅ | `orders-actions.test.tsx` AC-1 · `lib/api/tickets.test.ts` · emulator run (cards from the real `/tickets`) | every screenshot below is the real-API queue |
+| 2 | ✅ | `orders-actions.test.tsx` AC-2 (only `accept` + `send` posted) · `next-action.test.ts` | `AC2-orders-kitchen-off-dark.png` · `-light.png` |
+| 3 | ✅ | `orders-actions.test.tsx` AC-3 · `next-action.test.ts` | `AC3-orders-kitchen-on-dark.png` · `-light.png` |
+| 4 | ✅ | `seat-line.test.ts` · `orders-actions.test.tsx` AC-4 | — (only single-ticket orders on screen: no station label, the AC's second case) |
+| 5 | ✅ | `orders-actions.test.tsx` AC-5 ×2 (one POST, refetch, info / warning Toast) · emulator race (one `POST /accept` → 409) | `AC5-orders-conflict-toast-dark.png` · `-light.png` |
+| 6 | ✅ | `orders-actions.test.tsx` AC-6 ×2 · `useVenueAndPermissions.test.tsx` (refetch on foreground) | `AC6-orders-read-only-dark.png` · `-light.png` |
+| 7 | ✅ | `orders-live.test.tsx` AC-7 ×2 · `socket.test.ts` | `AC7-orders-new-order-dark.png` · `-light.png` |
+| 8 | ✅ | `orders-live.test.tsx` AC-8 · `socket.test.ts` (exactly one refresh, new token) · emulator airplane mode on/off | `AC8-orders-disconnected-dark.png` · `-light.png` |
+| 9 | ✅ | `orders-actions.test.tsx` AC-9 (chip inside the issue ticket's own card, `6ca01ed`) · `next-action.test.ts` | — (not in the screenshot list) |
+| 10 | ✅ (emulator) | *Run proof* — Android emulator, not a physical phone | `AC10-ac10-1.mp4` … `AC10-ac10-5.mp4` |
 | 11 | ✅ (gates) | gates above · `orders-live.test.tsx` AC-11 (mock mode: no socket, no banner); mock-mode app smoke on a device still pending | — |
 
 ## Disclosures
@@ -101,5 +105,20 @@ Automated only so far: the real-API branch is exercised by component tests that 
 - **Compromises:** export:check first ran on x86_64 Linux; it has since been re-run green on Metee's Mac. The Sonar mobile coverage comes from a one-off scanner override, not the committed config (see *Sonar*).
 - **For Field:** `sonar-project.properties` leaves out `app/mobile`, so `pnpm sonar` never scans the staff app. Adding `app/mobile/src` to `sonar.sources`/`sonar.tests` is a quality-config change (Field-owned), so it is not made here.
 - **Callers affected:** `lib/api/client.ts` refresh logic was moved into `refreshAccessToken()` (same behaviour, now shared with the socket) — BRIEF-022 client tests re-run green. BRIEF-010 tests updated: the พร้อมเสิร์ฟ filter now needs kitchen on, and the station label shows only on split orders (R18, as the brief says).
-- **Out-of-scope defects found:** none.
+- **Out-of-scope defects found:** BRIEF-022 — the LINE callback `barapp://auth?error=not_registered` (first login before Metee was seeded) lands on expo-router's "Unmatched Route" screen instead of the login error. Not fixed (not this brief).
+- **Seen on the emulator run, not changed:**
+  - The 409 conflict Toast is `persistent` (CD-08 §8, *Builder's choices*): it stays until swiped away and can cover the filter chips.
+  - Turning the venue's จอครัว on/off in POS, and switching the system theme, reach the open app only after it restarts (no live venue refresh in this brief).
+  - The ออเดอร์ tab badge keeps counting new orders while the user is already on the tab.
+  - The disconnect banner appeared ~15–18 s after airplane mode (socket.io ping timeout, beyond the 3 s grace); reconnect took ~65 s after the network came back.
+  - One native crash on an app relaunch (`SIGSEGV` in `UIManager::completeSurface`, Mac down to ~73 MB free RAM); the next launch was fine and it did not recur.
 - **Living docs / env keys / migrations:** none. `.env` needs `EXPO_PUBLIC_USE_MOCKS=0` + `EXPO_PUBLIC_API_URL=https://<ngrok>/api` for the device run; `SONAR_HOST_URL` for Sonar.
+
+### Fix round 1 — `6ca01ed`
+Audit report: `docs/audits/BRIEF-059.md` (2026-11-20, CHANGES REQUIRED). FIX list = #1, #2, #3.
+- #3 [A9] ✓ `6ca01ed` — status chip has `testID="ticket-status-<id>"`; AC-9 asserts "มีปัญหา" inside #0048's chip. Reproduced first: with the issue label renamed, the old test passed and the new one fails ("Unable to find an element with text: มีปัญหา"); real code passes. Gates: lint 0 · typecheck 0 · test 19 suites / 92 · export:check 0
+- #1 [A10] ✓ AC-10 run 2026-12-11 on an Android **emulator** dev build against the dev backend over the ngrok tunnel, every step shown (see *Run proof*); recording `.field-kit/proof/AC10-ac10-1..5.mp4`; AC-10 ✅ (emulator); status no longer BLOCKED. No physical Android phone was available — Field to accept the emulator or ask for a phone run
+- #2 [U2] ✓ 12 screenshots (AC2/3/5/6/7/8 × dark + light) in `.field-kit/proof/`, taken from the running app at `6ca01ed`, each showing its AC's result; *AC check* Screenshot column filled
+
+Found, not fixed: BRIEF-022 "Unmatched Route" on `error=not_registered` (see *Disclosures*).
+Waiting on Field: confirm the Claude Code audit stands in for Cowork; decide O1 / O2 (not in the FIX list, so not touched); accept the emulator for AC-10 or ask for a phone run.
