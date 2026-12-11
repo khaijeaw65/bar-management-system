@@ -56,15 +56,15 @@ async function openItem(page: Page, name: string) {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
 }
 
-test("AC-3 owner sees สต็อก in the rail; staff does not and gets the denied state by URL", async ({ page }) => {
+test("AC-3 owner and staff see สต็อก in the rail; staff gets the denied state on /pos/stock/new", async ({ page }) => {
   await page.goto("/pos/tables");
   await expect(rail(page).getByRole("link", { name: "สต็อก" })).toBeVisible();
 
   await asRole(page, "staff");
   await page.goto("/pos/tables");
   await expect(rail(page).getByRole("link", { name: "โต๊ะ" })).toBeVisible();
-  await expect(rail(page).getByRole("link", { name: "สต็อก" })).toHaveCount(0);
-  await page.goto("/pos/stock");
+  await expect(rail(page).getByRole("link", { name: "สต็อก" })).toBeVisible();
+  await page.goto("/pos/stock/new");
   await expect(page.getByRole("heading", { name: /ไม่มีสิทธิ์/ })).toBeVisible();
 });
 
