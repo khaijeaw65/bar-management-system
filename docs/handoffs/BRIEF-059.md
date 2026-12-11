@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | methee (Claude agent, Cowork session, then Claude Code on Metee's Mac for push, gates and Sonar — executor per DR-030) · **Brief revision** 2 · **Date** 2026-11-20 · fix round 1 2026-12-11 |
 | **Branch** | `feat/BRIEF-059-mobile-queue-live-actions` (worktree `.worktrees/BRIEF-059`) |
-| **Status** | Implemented — awaiting audit · **caveat:** AC-10 and the screenshots ran on an Android **emulator** (no physical Android phone available), against the real dev backend over the ngrok tunnel — Field to accept the emulator or ask for a phone run (see *Run proof*) |
+| **Status** | Audit PASS — `docs/audits/BRIEF-059.md` round 3 (2026-12-11) · AC-10 ran on an Android emulator, accepted by Field (see *Owner approvals*) |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `776770c` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48745606134 (green on attempt 2 — attempt 1 failed in backend e2e: `demo-history-seed.e2e-spec.ts` hung 120 s and later specs timed out in setup; docs-only commit, same suite green on `6ca01ed`)
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -48,7 +48,9 @@ Local SonarQube Community Build 26.9 (`http://localhost:9000`, the script's defa
 None — BRIEF-059 finishes under Rev 23 (workflow §6 *Finish under Rev 23*: no lock commit, CI `lock` skips it via `LEGACY_BRIEFS`). The brief has no e2e section; the ACs are covered by the component/unit tests below.
 
 ## Owner approvals
-none
+| What | Approved by | When / where | Proof |
+|---|---|---|---|
+| AC-10 run on an Android emulator instead of a physical phone | Field (KJ) — "run ac10 บน emu ได้เลย ตรวจก่อน ship" | LINE chat "Field", 2026-12-11 16.10 | `.field-kit/proof/AC10-field-approval-line.png` (gitignored) · audit round 3 |
 
 ## Builder's choices
 | Item | Chosen | Why (inside the bound) |
@@ -121,4 +123,4 @@ Audit report: `docs/audits/BRIEF-059.md` (2026-11-20, CHANGES REQUIRED). FIX lis
 - #2 [U2] ✓ 12 screenshots (AC2/3/5/6/7/8 × dark + light) in `.field-kit/proof/`, taken from the running app at `6ca01ed`, each showing its AC's result; *AC check* Screenshot column filled
 
 Found, not fixed: BRIEF-022 "Unmatched Route" on `error=not_registered` (see *Disclosures*).
-Waiting on Field: confirm the Claude Code audit stands in for Cowork; decide O1 / O2 (not in the FIX list, so not touched); accept the emulator for AC-10 or ask for a phone run.
+Waiting on Field: confirm the Claude Code audit stands in for Cowork; decide O1 / O2 (not in the FIX list, so not touched); ~~accept the emulator for AC-10~~ — accepted 2026-12-11 (see *Owner approvals*).
