@@ -87,6 +87,19 @@ jobs:
             echo "Skipping test:e2e — @bar/backend is not affected"
           fi
 
+      - name: Frontend e2e when affected
+        run: |
+          set -euo pipefail
+          dry=$(pnpm exec turbo run lint typecheck test --filter="...[origin/main]" --dry=json)
+          if printf '%s\n' "$dry" | jq -e 'any(.packages[]?; . == "@bar/frontend")' >/dev/null; then
+            echo "test:e2e @bar/frontend"
+            pnpm --filter @bar/contracts build
+            pnpm --filter @bar/frontend exec playwright install --with-deps chromium
+            pnpm --filter @bar/frontend test:e2e
+          else
+            echo "Skipping test:e2e — @bar/frontend is not affected"
+          fi
+
       - name: OpenAPI spec matches contracts
         run: |
           set -euo pipefail
