@@ -16,6 +16,8 @@
       --surface-card: #2C2318;
       --surface-raised: #362B1E;
       --surface-overlay: #241D15;
+      --surface-bar: rgba(28, 22, 16, 0.9);
+      --shadow-raised: 0 4px 14px rgba(0, 0, 0, 0.45);
       --surface-input: #241D15;
       --surface-hover: #423424;
       --surface-press: #362B1E;
@@ -66,6 +68,8 @@
       --surface-card: #FCF8F0;
       --surface-raised: #F2E9D8;
       --surface-overlay: #FFFBF4;
+      --surface-bar: rgba(246, 239, 226, 0.9);
+      --shadow-raised: 0 4px 14px rgba(60, 40, 20, 0.12);
       --surface-input: #FFFBF4;
       --surface-hover: #EBE0CB;
       --surface-press: #E3D6BE;
@@ -119,6 +123,7 @@
   --color-surface-card: var(--surface-card);
   --color-surface-raised: var(--surface-raised);
   --color-surface-overlay: var(--surface-overlay);
+  --color-surface-bar: var(--surface-bar);
   --color-surface-input: var(--surface-input);
   --color-surface-hover: var(--surface-hover);
   --color-surface-press: var(--surface-press);
