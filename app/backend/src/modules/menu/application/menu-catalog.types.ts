@@ -1,9 +1,10 @@
 import type {
+  BlockedIngredient,
   MenuItem,
   MenuModifierGroup,
   UnavailableReason,
 } from '@bar/contracts';
-import type { MenuItemRecord } from '../domain/menu.types.js';
+import type { MenuItemRecord, MenuVariantRecord } from '../domain/menu.types.js';
 
 export interface MenuListQuery {
   categoryId?: string;
@@ -28,4 +29,18 @@ export interface OrderableVariant {
 export interface OrderableLookup {
   found: OrderableVariant[];
   missing: string[];
+}
+
+export interface OrderableBuildInput {
+  ordered: readonly string[];
+  records: readonly MenuItemRecord[];
+  now: Date;
+  blocked: ReadonlyMap<string, BlockedIngredient[]>;
+}
+
+export interface OrderableVariantInput {
+  record: MenuItemRecord;
+  variant: MenuVariantRecord;
+  now: Date;
+  blocked: ReadonlyMap<string, BlockedIngredient[]>;
 }

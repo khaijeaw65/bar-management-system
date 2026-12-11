@@ -44,19 +44,19 @@ export function menuAvailability(
   const inside =
     input.windows.length === 0 ||
     input.windows.some((window) => windowContains(window, now));
-  const allOut = input.allVariantsOutOfStock === true;
+  const isAllOut = input.allVariantsOutOfStock === true;
   // Reason priority (BRIEF-090 P-2): manual sold_out (item or category) > out_of_window > out_of_stock.
   const unavailableReason =
     !input.categoryActive || !input.isAvailable
       ? 'sold_out'
       : input.windows.length > 0 && !inside
         ? 'out_of_window'
-        : allOut
+        : isAllOut
           ? 'out_of_stock'
           : null;
   return {
     listed: input.categoryActive,
-    availableNow: input.categoryActive && input.isAvailable && inside && !allOut,
+    availableNow: input.categoryActive && input.isAvailable && inside && !isAllOut,
     unavailableReason,
   };
 }

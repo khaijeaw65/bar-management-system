@@ -22,7 +22,13 @@ import type {
   MenuVariantRecord,
 } from '../domain/menu.types.js';
 import { menuAvailability } from './menu-availability.js';
-import type { MenuListQuery, OrderableLookup, OrderableVariant } from './menu-catalog.types.js';
+import type {
+  MenuListQuery,
+  OrderableBuildInput,
+  OrderableLookup,
+  OrderableVariant,
+  OrderableVariantInput,
+} from './menu-catalog.types.js';
 
 @Injectable()
 export class MenuCatalogService {
@@ -90,25 +96,20 @@ export class MenuCatalogService {
     const flags = options?.lock === 'share' ? await this.catalog.shareItems(ordered) : null;
     const records = (await this.catalog.findVariants(ordered)).map((record) => this.withFlag(record, flags));
     const blocked = await this.blockedMap(records);
-    return this.buildOrderableLookup(ordered, records, now, blocked);
+    return this.buildOrderableLookup({ ordered, records, now, blocked });
   }
 
-  private buildOrderableLookup(
-    ordered: readonly string[],
-    records: readonly MenuItemRecord[],
-    now: Date,
-    blocked: ReadonlyMap<string, BlockedIngredient[]>,
-  ): OrderableLookup {
-    const byVariant = this.indexVariants(records);
+  private buildOrderableLookup(input: OrderableBuildInput): OrderableLookup {
+    const byVariant = this.indexVariants(input.records);
     const found: OrderableVariant[] = [];
     const missing: string[] = [];
-    for (const id of ordered) {
+    for (const id of input.ordered) {
       const hit = byVariant.get(id);
       if (!hit) {
         missing.push(id);
         continue;
       }
-      found.push(this.toOrderable(hit.record, hit.variant, now, blocked));
+      found.push(this.toOrderable({ record: hit.record, variant: hit.variant, now: input.now, blocked: input.blocked }));
     }
     return { found, missing };
   }
@@ -201,15 +202,10 @@ export class MenuCatalogService {
     }
   }
 
-  private toOrderable(
-    record: MenuItemRecord,
-    variant: MenuVariantRecord,
-    now: Date,
-    blocked: ReadonlyMap<string, BlockedIngredient[]>,
-  ): OrderableVariant {
-    const isBlocked = (blocked.get(variant.id)?.length ?? 0) > 0;
+  private toOrderable(input: OrderableVariantInput): OrderableVariant {
+    const { record, variant, now, blocked } = input;
     const decision = menuAvailability(this.availabilityInput(record), now);
-    const unavailableReason = this.variantReason(variant, decision.unavailableReason, isBlocked);
+    const unavailableReason = this.variantReason(variant, decision.unavailableReason, blocked.get(variant.id));
     return {
       variantId: variant.id,
       menuItemId: record.id,
@@ -228,11 +224,11 @@ export class MenuCatalogService {
   private variantReason(
     variant: MenuVariantRecord,
     itemReason: UnavailableReason | null,
-    isBlocked: boolean,
+    blockedBy: readonly BlockedIngredient[] | undefined,
   ): UnavailableReason | null {
     if (!variant.isAvailable || itemReason === 'sold_out') return 'sold_out';
     if (itemReason === 'out_of_window') return 'out_of_window';
-    if (isBlocked) return 'out_of_stock';
+    if ((blockedBy?.length ?? 0) > 0) return 'out_of_stock';
     return null;
   }
 

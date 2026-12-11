@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
-import type { CreateStockOverrideRequest, MenuItem, StockOverrideList } from '@bar/contracts';
+import type { CreateStockOverrideRequest, MenuItem, StockOverride, StockOverrideList } from '@bar/contracts';
 import { Clock } from '../../../common/clock.js';
 import { StockAvailabilityService } from '../../inventory/application/stock-availability.service.js';
 import type { CreateOverrideResult } from '../../inventory/domain/stock-availability.types.js';
@@ -26,7 +26,11 @@ export class StockOverrideService {
     const item = await this.menu.getItem(input.menuItemId);
     const result = await this.applyOverride(item, staffId, input.claimedQty);
     await this.announceIfInserted(item.id, staffId, result);
-    return { menuItemId: item.id, overrides: result.overrides };
+    return this.toOverrideList(item.id, result.overrides);
+  }
+
+  private toOverrideList(menuItemId: string, overrides: StockOverride[]): StockOverrideList {
+    return { menuItemId, overrides };
   }
 
   // P-10: share-lock menu_item first (same menu -> stock order as placement and 86), then create overrides.
