@@ -340,7 +340,9 @@ def _seats(rng: np.random.Generator, created: pd.Timestamp) -> pd.DataFrame:
     )
 
 
-def _group_lines(rng: np.random.Generator, business_date: np.ndarray) -> tuple[np.ndarray, list]:
+def _group_lines(
+    rng: np.random.Generator, business_date: np.ndarray
+) -> tuple[np.ndarray, list[tuple[date, int, int]]]:
     """Order index per line, and (business_date, order_number, visit index) per order.
 
     Lines are sorted by created_at, so each business date is one consecutive block.
