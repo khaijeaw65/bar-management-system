@@ -102,7 +102,7 @@ describe('Booking arrive (e2e, BRIEF-100 AC 10-12)', () => {
         .expect(409);
       expect(busy.body.code).toBe('SEAT_IN_USE');
       expect(await reservationRow(booking.id as string)).toEqual({ status: 'booked', visit_id: null });
-      expect((await visitsOn(t6)).map((visit) => visit.id)).toEqual([walkIn.body.data.id]);
+      expect((await visitsOn(t6)).map((visit) => visit.id)).toEqual([walkIn.body.data.visit.id]);
 
       const cancelled = await createSeatBooking([await seatId('T4')]);
       await asStaff('post', `/reservations/${cancelled.id as string}/cancel`).expect(200);
