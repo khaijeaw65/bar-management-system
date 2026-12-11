@@ -114,7 +114,7 @@ export class PurchaseOrderService {
   private nextCursorOf(page: IPurchaseOrderPage): string | null {
     if (!page.hasMore) return null;
     const last = page.rows.at(-1);
-    if (!last) return null;
+    if (!last) throw new Error('page.hasMore without a last row');
     return last.id;
   }
 
