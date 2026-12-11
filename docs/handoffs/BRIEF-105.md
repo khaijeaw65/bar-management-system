@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity, Gemini 4 Neon High) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-105-events-deposit-fee-money` (worktree `.worktrees/BRIEF-105`) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `8131b6b` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48883572121
 
 ## Gates
 Full suite run at `806b13c` with `redis105` on 6395 and `PGDATABASE_TEST=bar_test_brief105` through `scripts/field-kit/run.sh`; after the pre-handoff review cleanup commit `0c04c6d`, re-ran backend lint, typecheck, openapi:check, full backend unit (123/123, 657 passed), and targeted e2e (`reservation-payments`, `reservations`, `reservations-confirm`, `slip-ledger`: 4/4, 47 passed) — all exit 0.
