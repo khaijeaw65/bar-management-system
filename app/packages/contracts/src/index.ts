@@ -13,6 +13,7 @@ export * from './schemas/common.js';
 export * from './schemas/customer.js';
 export * from './schemas/enums.js';
 export * from './schemas/errors.js';
+export * from './schemas/events.js';
 export * from './schemas/iam-admin.js';
 export * from './schemas/menu.js';
 export * from './schemas/menu-write.js';
