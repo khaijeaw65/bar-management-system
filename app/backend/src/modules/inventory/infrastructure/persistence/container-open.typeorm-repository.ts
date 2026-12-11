@@ -9,6 +9,7 @@ import { ContainerOpenEntity } from './container-open.entity.js';
 import {
   FIND_ACTIVE_BEFORE_SQL,
   SECONDS_SINCE_OPENED_SQL,
+  SUM_INTERVAL_COUNT_DELTA_SQL,
   SUM_INTERVAL_DELTA_SQL,
   isClientKeyCollision,
 } from './container-open.sql.js';
@@ -77,7 +78,15 @@ export class ContainerOpenTypeormRepository implements IContainerOpenRepository 
   }
 
   public async sumIntervalDelta(interval: IOpenInterval): Promise<string> {
-    const rows: Array<{ total: string }> = await this.txHost.tx.query(SUM_INTERVAL_DELTA_SQL, [
+    return await this.sumInterval(SUM_INTERVAL_DELTA_SQL, interval);
+  }
+
+  public async sumIntervalCountDelta(interval: IOpenInterval): Promise<string> {
+    return await this.sumInterval(SUM_INTERVAL_COUNT_DELTA_SQL, interval);
+  }
+
+  private async sumInterval(sql: string, interval: IOpenInterval): Promise<string> {
+    const rows: Array<{ total: string }> = await this.txHost.tx.query(sql, [
       interval.inventoryItemId,
       interval.previousOpenId,
       interval.currentOpenId,

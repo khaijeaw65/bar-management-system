@@ -15,6 +15,8 @@ export abstract class IContainerOpenRepository {
   public abstract saveMeasure(id: string, measure: ILossMeasure): Promise<IContainerOpen>;
   /** Σ delta of usage / cancel / waste rows with created_at in (previous.opened_at, current.opened_at] (P-2). */
   public abstract sumIntervalDelta(interval: IOpenInterval): Promise<string>;
+  /** BRIEF-096 P-8: Σ delta of `count` rows in the same interval. */
+  public abstract sumIntervalCountDelta(interval: IOpenInterval): Promise<string>;
   /** clock_timestamp() − opened_at, read after the locks (P-4). */
   public abstract secondsSinceOpened(id: string): Promise<number>;
   /** undone_at = now() (P-4). */

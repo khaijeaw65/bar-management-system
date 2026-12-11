@@ -101,6 +101,10 @@ class FakeOpens extends IContainerOpenRepository {
   public async sumIntervalDelta(_interval: IOpenInterval): Promise<string> {
     return this.intervalDelta;
   }
+  public countNet = '0.000';
+  public async sumIntervalCountDelta(_interval: IOpenInterval): Promise<string> {
+    return this.countNet;
+  }
   public secondsSinceOpened = vi.fn();
   public markUndone = vi.fn();
 
@@ -138,6 +142,7 @@ class FakeLoss extends IStockLossRepository {
   public listItemOpens = vi.fn();
   public listExplanations = vi.fn();
   public listResolvedOverrides = vi.fn();
+  public listCountResolvedOverrides = vi.fn();
   public sumExplained = vi.fn();
   public insertExplanation = vi.fn();
 }
@@ -221,6 +226,26 @@ describe('ContainerOpenService (BRIEF-094 P-1 … P-3)', () => {
     ]);
     expect(resolutions).toEqual([{ inventoryItemId: ITEM, openId: 'open-2', unmetMissing: '100.000' }]);
     expect(published.at(-1)).toEqual({ crossings: [crossing] });
+  });
+
+  it('writes off only what a count in the interval did not already take; the numbers stay as measured (BRIEF-096 P-8)', async () => {
+    await service.open({ inventoryItemId: ITEM, clientKey: 'k1', staffId: STAFF });
+    opens.countNet = '-60.000';
+    const result = await service.open({ inventoryItemId: ITEM, clientKey: 'k2', staffId: STAFF });
+
+    expect(result.previous).toMatchObject({ missing: '100.000', pct: '14.29' });
+    expect(moves.map((entries) => entries.map((entry) => entry.deltaQuantity))).toEqual([['-40.000']]);
+    expect(resolutions).toEqual([{ inventoryItemId: ITEM, openId: 'open-2', unmetMissing: '100.000' }]);
+  });
+
+  it('a count that raised stock never adds to the write-off, and one that covered it all leaves no loss row', async () => {
+    await service.open({ inventoryItemId: ITEM, clientKey: 'k1', staffId: STAFF });
+    opens.countNet = '30.000';
+    await service.open({ inventoryItemId: ITEM, clientKey: 'k2', staffId: STAFF });
+    opens.countNet = '-150.000';
+    await service.open({ inventoryItemId: ITEM, clientKey: 'k3', staffId: STAFF });
+
+    expect(moves.map((entries) => entries.map((entry) => entry.deltaQuantity))).toEqual([['-100.000']]);
   });
 
   it('resolves overrides as met within the threshold and writes no loss row when sold beyond', async () => {

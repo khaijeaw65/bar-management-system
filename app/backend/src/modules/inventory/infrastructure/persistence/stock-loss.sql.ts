@@ -10,7 +10,7 @@ export const LOSS_LIST_LIMIT = 500;
 export const LOSS_OPENS_LIMIT = 200;
 export const LOSS_CHILD_LIMIT = 2000;
 
-// P-6: active measured opens in [$1, $2). Per open: explained, unmet from the overrides it resolved, and
+// P-6: active measured opens in [$1, $2), plus count-settled unmet (BRIEF-096 P-9). Per open: explained, unmet from the overrides it resolved, and
 // (missing − explained) × the snapshot of its negative loss row; a null cost counts 0. $3 = flagged only.
 export const LOSS_LIST_SQL = `
   WITH opens AS (
@@ -29,14 +29,33 @@ export const LOSS_LIST_SQL = `
                      LIMIT 1), 0) AS loss_cost
     FROM opens
   ),
-  per_item AS (
-    SELECT i.id, i.name, i.unit, COUNT(*)::int AS opens,
+  open_items AS (
+    SELECT p.inventory_item_id, COUNT(*)::int AS opens,
            SUM(p.used_since_previous) AS used, SUM(p.missing) AS missing,
            SUM(p.explained) AS explained, SUM(p.unmet) AS unmet,
-           SUM((p.missing - p.explained) * p.loss_cost) + SUM(p.unmet) * COALESCE(i.average_cost, 0) AS value,
-           BOOL_OR(p.over_threshold OR p.sold_beyond) OR SUM(p.unmet) > 0 AS flagged
-    FROM per_open p JOIN inventory_item i ON i.id = p.inventory_item_id
-    GROUP BY i.id
+           SUM((p.missing - p.explained) * p.loss_cost) AS open_value,
+           BOOL_OR(p.over_threshold OR p.sold_beyond) AS open_flagged
+    FROM per_open p
+    GROUP BY p.inventory_item_id
+  ),
+  -- BRIEF-096 P-9: claims settled unmet by a count confirmed in the window; such an item gets a row of its own.
+  count_unmet AS (
+    SELECT s.inventory_item_id, SUM(s.unmet_qty) AS unmet
+    FROM stock_override s JOIN stock_count c ON c.id = s.resolved_by_id
+    WHERE s.resolved_by_type = 'count' AND s.status = 'unmet' AND c.confirmed_at >= $1 AND c.confirmed_at < $2
+    GROUP BY s.inventory_item_id
+  ),
+  per_item AS (
+    SELECT i.id, i.name, i.unit, COALESCE(o.opens, 0) AS opens,
+           COALESCE(o.used, 0) AS used, COALESCE(o.missing, 0) AS missing, COALESCE(o.explained, 0) AS explained,
+           COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0) AS unmet,
+           COALESCE(o.open_value, 0)
+             + (COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0)) * COALESCE(i.average_cost, 0) AS value,
+           COALESCE(o.open_flagged, FALSE) OR COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0) > 0 AS flagged
+    FROM inventory_item i
+    LEFT JOIN open_items o ON o.inventory_item_id = i.id
+    LEFT JOIN count_unmet cu ON cu.inventory_item_id = i.id
+    WHERE o.inventory_item_id IS NOT NULL OR cu.inventory_item_id IS NOT NULL
   )
   SELECT id AS "inventoryItemId", name, unit, opens,
          used::numeric(14,3)::text AS used,
@@ -87,3 +106,13 @@ export const LOSS_OVERRIDES_SQL = `
 
 export const SUM_EXPLAINED_SQL = `
   SELECT COALESCE(SUM(qty), 0)::numeric(14,3)::text AS total FROM loss_explanation WHERE container_open_id = $1`;
+
+// BRIEF-096 P-9: the item's overrides settled by a count confirmed in [$2, $3).
+export const LOSS_COUNT_OVERRIDES_SQL = `
+  SELECT s.id, s.menu_item_id AS "menuItemId", s.claimed_qty::text AS "claimedQty", s.status,
+         s.unmet_qty::text AS "unmetQty", s.created_at AS "createdAt"
+  FROM stock_override s JOIN stock_count c ON c.id = s.resolved_by_id
+  WHERE s.inventory_item_id = $1 AND s.resolved_by_type = 'count'
+    AND c.confirmed_at >= $2 AND c.confirmed_at < $3
+  ORDER BY s.created_at ASC, s.id ASC
+  LIMIT ${LOSS_CHILD_LIMIT}`;

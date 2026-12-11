@@ -9,6 +9,15 @@ export const SUM_INTERVAL_DELTA_SQL = `
     AND t.created_at > (SELECT opened_at FROM container_open WHERE id = $2)
     AND t.created_at <= (SELECT opened_at FROM container_open WHERE id = $3)`;
 
+// BRIEF-096 P-8: net of the item's `count` rows in the same interval as SUM_INTERVAL_DELTA_SQL.
+export const SUM_INTERVAL_COUNT_DELTA_SQL = `
+  SELECT COALESCE(SUM(t.delta_quantity), 0)::text AS "total"
+  FROM inventory_transaction t
+  WHERE t.inventory_item_id = $1
+    AND t.tx_type = 'count'
+    AND t.created_at > (SELECT opened_at FROM container_open WHERE id = $2)
+    AND t.created_at <= (SELECT opened_at FROM container_open WHERE id = $3)`;
+
 // P-1 replay: the latest active open ordered before this one, by (opened_at, id).
 export const FIND_ACTIVE_BEFORE_SQL = `
   SELECT o.id

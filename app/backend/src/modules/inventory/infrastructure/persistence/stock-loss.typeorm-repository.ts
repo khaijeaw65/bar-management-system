@@ -20,6 +20,7 @@ import {
   LOSS_ITEM_OPENS_SQL,
   LOSS_ITEM_SQL,
   LOSS_LIST_SQL,
+  LOSS_COUNT_OVERRIDES_SQL,
   LOSS_OVERRIDES_SQL,
   SUM_EXPLAINED_SQL,
   VENUE_LOSS_RULES_SQL,
@@ -94,6 +95,19 @@ export class StockLossTypeormRepository implements IStockLossRepository {
   public async listResolvedOverrides(openIds: readonly string[]): Promise<ILossOverrideRow[]> {
     if (openIds.length === 0) return [];
     const rows: ILossOverrideRow[] = await this.txHost.tx.query(LOSS_OVERRIDES_SQL, [[...openIds]]);
+    return this.toOverrideRows(rows);
+  }
+
+  public async listCountResolvedOverrides(query: IItemLossQuery): Promise<ILossOverrideRow[]> {
+    const rows: ILossOverrideRow[] = await this.txHost.tx.query(LOSS_COUNT_OVERRIDES_SQL, [
+      query.inventoryItemId,
+      query.start,
+      query.end,
+    ]);
+    return this.toOverrideRows(rows);
+  }
+
+  private toOverrideRows(rows: readonly ILossOverrideRow[]): ILossOverrideRow[] {
     return rows.map((row) => ({
       id: row.id,
       menuItemId: row.menuItemId,
