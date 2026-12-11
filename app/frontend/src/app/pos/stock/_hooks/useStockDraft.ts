@@ -1,10 +1,10 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { useState } from "react";
 import { draftOfItem, emptyStockDraft, isStockDirty, type StockDraft } from "../_lib/draft";
 
-export function useStockDraft(item: InventoryItem | undefined) {
+export function useStockDraft(item: StockListItem | undefined) {
   const [base] = useState(() => (item ? draftOfItem(item) : emptyStockDraft()));
   const [draft, setDraft] = useState(base);
 

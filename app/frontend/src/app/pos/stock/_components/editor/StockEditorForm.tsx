@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { Alert } from "@heroui/react";
 import type { StockDraft, StockErrors } from "../../_lib/draft";
 import { AlertSection } from "./AlertSection";
@@ -16,7 +16,7 @@ export function StockEditorForm({
   unitLocked,
   onChange,
 }: Readonly<{
-  item?: InventoryItem;
+  item?: StockListItem;
   draft: StockDraft;
   errors: StockErrors;
   unitLocked: boolean;

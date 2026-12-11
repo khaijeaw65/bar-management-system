@@ -1,31 +1,31 @@
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import Link from "next/link";
 import { baseToTyped, formatStock, trimQuantity, UNIT_WORDS } from "@/lib/stock/quantity";
 import { cn } from "@/lib/utils/cn";
 import { CATEGORY_LABELS } from "../_lib/filter";
 import { StockStatusBadge } from "./StockStatusBadge";
 
-function metaOf(item: InventoryItem): string {
+function metaOf(item: StockListItem): string {
   if (item.category === "C") return "ไม่มีคงเหลือ";
   const word = UNIT_WORDS[item.unit];
   if (item.containerName === null || item.containerSize === null) return word;
   return `${word} · ${item.containerName} ${trimQuantity(item.containerSize)} ${word}`;
 }
 
-function warningOf(item: InventoryItem): string | null {
+function warningOf(item: StockListItem): string | null {
   if (item.category === "C" || item.lowStockThreshold === null) return null;
   const unit = item.containerName ?? UNIT_WORDS[item.unit];
   return `เตือนที่ ${baseToTyped(item.lowStockThreshold, item.containerName ? item.containerSize : null)} ${unit}`;
 }
 
-function autoOf(item: InventoryItem): string {
+function autoOf(item: StockListItem): string {
   if (item.category === "C") return "—";
   return item.auto86Enabled ? "เปิด" : "ปิด";
 }
 
 const cell = "border-b border-line-hairline px-3 py-3 align-top";
 
-export function StockRow({ item }: Readonly<{ item: InventoryItem }>) {
+export function StockRow({ item }: Readonly<{ item: StockListItem }>) {
   const warning = warningOf(item);
 
   return (

@@ -1,4 +1,4 @@
-import type { InventoryItem, MenuItem, MenuItemRecipes, ReplaceRecipeRequest } from "@bar/contracts";
+import type { StockListItem, MenuItem, MenuItemRecipes, ReplaceRecipeRequest } from "@bar/contracts";
 import { toScaled } from "@/lib/stock/decimal";
 import { trimQuantity } from "@/lib/stock/quantity";
 import { variantNameKey, type DraftErrors, type MenuDraft, type VariantDraft } from "./draft";
@@ -7,8 +7,8 @@ import { variantNameKey, type DraftErrors, type MenuDraft, type VariantDraft } f
 export interface RecipeLineDraft {
   inventoryItemId: string;
   name: string;
-  category: InventoryItem["category"];
-  unit: InventoryItem["unit"];
+  category: StockListItem["category"];
+  unit: StockListItem["unit"];
   quantity: string;
   isActive: boolean;
 }
@@ -33,7 +33,7 @@ export function recipeDraftOf(recipes: MenuItemRecipes | undefined): RecipeDraft
   return draft;
 }
 
-export function lineFromItem(item: InventoryItem): RecipeLineDraft {
+export function lineFromItem(item: StockListItem): RecipeLineDraft {
   return {
     inventoryItemId: item.id,
     name: item.name,

@@ -1,11 +1,11 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { ListBox, Modal, SearchField } from "@heroui/react";
 import { useState } from "react";
 import { UNIT_WORDS } from "@/lib/stock/quantity";
 
-const optionLabel = (item: InventoryItem) => `${item.name} · ${item.category === "C" ? "ไม่นับ" : UNIT_WORDS[item.unit]}`;
+const optionLabel = (item: StockListItem) => `${item.name} · ${item.category === "C" ? "ไม่นับ" : UNIT_WORDS[item.unit]}`;
 
 // menu-recipe·2: active items with their unit, searchable; items already on this option are not offered again.
 export function RecipePicker({
@@ -13,7 +13,7 @@ export function RecipePicker({
   taken,
   onPick,
   onClose,
-}: Readonly<{ items: InventoryItem[]; taken: ReadonlySet<string>; onPick: (item: InventoryItem) => void; onClose: () => void }>) {
+}: Readonly<{ items: StockListItem[]; taken: ReadonlySet<string>; onPick: (item: StockListItem) => void; onClose: () => void }>) {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
   const offered = items.filter((item) => !taken.has(item.id) && item.name.toLowerCase().includes(needle));
