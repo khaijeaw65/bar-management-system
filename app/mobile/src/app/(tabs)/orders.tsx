@@ -9,6 +9,7 @@ import { useNewOrders } from '../../lib/realtime/new-orders';
 import { QueueFilterChips } from '../../components/order/QueueFilterChips';
 import { QueueNotices } from '../../components/order/QueueNotices';
 import { QueueList } from '../../components/order/QueueList';
+import { OrderFab } from '../../components/order-entry/OrderFab';
 
 export default function OrdersScreen() {
   const { data, isLoading, isError, isRefetching, refetch } = useTicketQueue();
@@ -27,6 +28,7 @@ export default function OrdersScreen() {
         {[1, 2, 3, 4].map((i) => (
           <Skeleton key={i} testID="order-skeleton" isLoading className="h-28 rounded-xl bg-surface-card" />
         ))}
+        <OrderFab />
       </View>
     );
   }
@@ -45,6 +47,7 @@ export default function OrdersScreen() {
         >
           <Button.Label className="text-sm font-semibold text-text-body font-sans">ลองอีกครั้ง</Button.Label>
         </Button>
+        <OrderFab />
       </View>
     );
   }
@@ -68,6 +71,7 @@ export default function OrdersScreen() {
         isRefetching={isRefetching}
         onRefresh={refetch}
       />
+      <OrderFab />
     </View>
   );
 }

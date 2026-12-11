@@ -1,0 +1,120 @@
+import { Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { Alert, BottomSheet, Button, Skeleton } from 'heroui-native';
+import type { TableList, TableSummary } from '@bar/contracts';
+import { getTables } from '../../lib/api/tables';
+import { SeatTile } from '../table/SeatTile';
+
+export interface SeatSheetProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+const LOCKED_NOTICE = 'บัญชีนี้สั่งได้เฉพาะโต๊ะที่เปิดแล้ว — โต๊ะว่างให้ POS หรือผู้จัดการเปิด';
+
+function bySortOrder(seats: TableSummary[], kind: TableSummary['kind']): TableSummary[] {
+  return seats.filter((seat) => seat.kind === kind).sort((left, right) => left.sortOrder - right.sortOrder);
+}
+
+/** Tiles 3 per row (CD-14 R2); the last row is padded so tiles keep their width. */
+function rowsOf(seats: TableSummary[]): (TableSummary | null)[][] {
+  const rows: (TableSummary | null)[][] = [];
+  for (let index = 0; index < seats.length; index += 3) {
+    const row: (TableSummary | null)[] = seats.slice(index, index + 3);
+    while (row.length < 3) row.push(null);
+    rows.push(row);
+  }
+  return rows;
+}
+
+interface SeatSectionProps {
+  title: string;
+  seats: TableSummary[];
+  onPick: (visitId: string, label: string) => void;
+}
+
+function SeatSection({ title, seats, onPick }: Readonly<SeatSectionProps>) {
+  if (seats.length === 0) return null;
+  return (
+    <View className="gap-2">
+      <Text className="text-sm font-semibold font-sans text-text-muted">{title}</Text>
+      {rowsOf(seats).map((row) => (
+        <View key={row.map((seat) => seat?.id ?? 'pad').join()} className="flex-row gap-2">
+          {row.map((seat, index) =>
+            seat ? (
+              <SeatTile key={seat.id} label={seat.label} visitId={seat.currentVisit?.id ?? null} onPressSeated={onPick} />
+            ) : (
+              <View key={`pad-${index}`} className="flex-1" />
+            ),
+          )}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+interface SeatBodyProps {
+  tables: UseQueryResult<TableList>;
+  onPick: (visitId: string, label: string) => void;
+}
+
+function SeatBody({ tables, onPick }: Readonly<SeatBodyProps>) {
+  if (tables.isPending) {
+    return (
+      <View testID="seat-sheet-loading" className="gap-2">
+        {[1, 2].map((row) => (
+          <Skeleton key={row} isLoading className="h-18 rounded-xl bg-surface-card" />
+        ))}
+      </View>
+    );
+  }
+  if (tables.isError) {
+    return (
+      <View className="gap-3">
+        <Alert status="danger">
+          <Alert.Content>
+            <Alert.Title className="text-sm font-sans">โหลดโต๊ะไม่สำเร็จ</Alert.Title>
+          </Alert.Content>
+        </Alert>
+        <Button variant="secondary" className="min-h-11" onPress={() => tables.refetch()}>
+          <Button.Label className="font-sans">ลองอีกครั้ง</Button.Label>
+        </Button>
+      </View>
+    );
+  }
+  const seats = tables.data.items;
+  return (
+    <View className="gap-4">
+      {seats.some((seat) => seat.currentVisit === null) && (
+        <Text className="text-xs font-sans text-text-muted">{LOCKED_NOTICE}</Text>
+      )}
+      <SeatSection title="เคาน์เตอร์" seats={bySortOrder(seats, 'counter')} onPick={onPick} />
+      <SeatSection title="โต๊ะ" seats={bySortOrder(seats, 'table')} onPick={onPick} />
+    </View>
+  );
+}
+
+/** CD-14 seat sheet: seated seat → menu for its visit; free seats stay locked (BRIEF-076 opens them). */
+export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
+  const router = useRouter();
+  // Queried here, outside the portal: HeroUI renders sheet content above QueryClientProvider.
+  const tables = useQuery({ queryKey: ['tables'], queryFn: getTables });
+  const pick = (visitId: string, label: string) => {
+    onClose();
+    router.push(`/order/${visitId}?seat=${encodeURIComponent(label)}`);
+  };
+  return (
+    <BottomSheet isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <BottomSheet.Portal>
+        <BottomSheet.Overlay />
+        <BottomSheet.Content backgroundClassName="rounded-t-xl bg-surface-overlay">
+          <View className="px-4 pb-8 gap-4">
+            <BottomSheet.Title className="text-lg font-bold font-sans text-text-body">สั่งให้โต๊ะไหน?</BottomSheet.Title>
+            <SeatBody tables={tables} onPick={pick} />
+          </View>
+        </BottomSheet.Content>
+      </BottomSheet.Portal>
+    </BottomSheet>
+  );
+}

@@ -9,6 +9,9 @@ import { getFreshMockTickets } from '../../mocks/tickets';
 import { getMockVenue } from '../../mocks/venue';
 import { getMockPermissions } from '../../mocks/permissions';
 
+// OrdersScreen mounts the order FAB, whose seat sheet navigates with expo-router (BRIEF-074).
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
 const mockShow = jest.fn();
 jest.mock('heroui-native', () => ({
   ...jest.requireActual('heroui-native'),
