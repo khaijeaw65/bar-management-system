@@ -1,4 +1,9 @@
-import type { ReservationScope, ReservationSource, ReservationStatus } from '@bar/contracts';
+import type {
+  ReservationDepositStatus,
+  ReservationScope,
+  ReservationSource,
+  ReservationStatus,
+} from '@bar/contracts';
 
 /** Domain shapes for staff bookings E② (BRIEF-100) and guest requests E③ (BRIEF-101). */
 
@@ -22,6 +27,9 @@ export interface IReservationRecord {
   /** Ordered by `sort_order, label` (P-10a). */
   seats: IReservationSeat[];
   visitId: string | null;
+  /** The `deposit` row's status and amount (PS7, BRIEF-103 P-5); both null without one. */
+  depositStatus: ReservationDepositStatus | null;
+  depositAmount: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -119,6 +127,13 @@ export interface IArrivedBooking {
   visitId: string;
   headcount: number;
   scope: ReservationScope;
+}
+
+/** A pending money row written at confirm (BRIEF-103 P-3): the amount stays a decimal string, always > 0. */
+export interface INewReservationPayment {
+  reservationId: string;
+  kind: 'deposit' | 'fee';
+  amount: string;
 }
 
 /** One purge batch (BRIEF-101 P-7): ids selected vs rows cleared. */

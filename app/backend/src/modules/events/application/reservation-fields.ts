@@ -106,7 +106,7 @@ export function toConflictData(overlapping: IOverlappingReservation[]): Reservat
   };
 }
 
-/** P-4. Deposit fields stay null until E⑥ writes `reservation_payment`. */
+/** P-4; the deposit fields come from the `deposit` row, null without one (BRIEF-103 P-5). */
 export function toReservation(record: IReservationRecord): Reservation {
   return {
     id: record.id,
@@ -122,8 +122,8 @@ export function toReservation(record: IReservationRecord): Reservation {
     note: record.note,
     seats: record.seats.map((seat) => ({ id: seat.id, label: seat.label })),
     visitId: record.visitId,
-    depositStatus: null,
-    depositAmount: null,
+    depositStatus: record.depositStatus,
+    depositAmount: record.depositAmount,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

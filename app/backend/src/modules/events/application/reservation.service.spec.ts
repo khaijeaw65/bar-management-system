@@ -93,6 +93,8 @@ class MemoryReservationRepository extends IReservationRepository {
       note: reservation.fields.note,
       seats: this.seats.filter((seat) => reservation.tableSeatIds.includes(seat.id)),
       visitId: null,
+      depositStatus: null,
+      depositAmount: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });

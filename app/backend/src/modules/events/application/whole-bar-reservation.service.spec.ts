@@ -87,6 +87,8 @@ class MemoryReservationRepository extends IReservationRepository {
       note: reservation.fields.note,
       seats: [],
       visitId: null,
+      depositStatus: null,
+      depositAmount: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });
