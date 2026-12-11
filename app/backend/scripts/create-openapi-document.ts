@@ -57,10 +57,14 @@ import { SuppliersController } from '../dist/modules/purchasing/infrastructure/h
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
+import { ReservationService } from '../dist/modules/events/application/reservation.service.js';
+import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
+import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
+import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
 import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
@@ -122,6 +126,8 @@ const documentedControllers = [
   EventCategoriesController,
   VenueProfileController,
   PublicController,
+  WholeBarReservationsController,
+  ReservationsController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -172,6 +178,8 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },
+      { provide: ReservationService, useValue: {} },
+      { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },

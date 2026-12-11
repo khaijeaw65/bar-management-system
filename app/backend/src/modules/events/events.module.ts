@@ -10,7 +10,9 @@ import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
 import { EventService } from './application/event.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
+import { ReservationService } from './application/reservation.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
+import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
 import { IEventRepository } from './domain/ports/event.repository.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
@@ -21,7 +23,9 @@ import { IVenueProfileRepository } from './domain/ports/venue-profile.repository
 import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
 import { EventsController } from './infrastructure/http/events.controller.js';
 import { PublicController } from './infrastructure/http/public.controller.js';
+import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
+import { WholeBarReservationsController } from './infrastructure/http/whole-bar-reservations.controller.js';
 import { EventCategoryTypeormRepository } from './infrastructure/persistence/event-category.typeorm-repository.js';
 import { EventTypeormRepository } from './infrastructure/persistence/event.typeorm-repository.js';
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
@@ -34,7 +38,14 @@ import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-bookin
 @Module({
   // VenueModule: VenueSettingsService owns the venue booking settings (P-9).
   imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule],
-  controllers: [EventCategoriesController, EventsController, VenueProfileController, PublicController],
+  controllers: [
+    EventCategoriesController,
+    EventsController,
+    VenueProfileController,
+    PublicController,
+    WholeBarReservationsController,
+    ReservationsController,
+  ],
   providers: [
     { provide: IEventCategoryRepository, useClass: EventCategoryTypeormRepository },
     { provide: IEventRepository, useClass: EventTypeormRepository },
@@ -50,6 +61,8 @@ import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-bookin
     EventService,
     VenueProfileService,
     PublicEventsService,
+    ReservationService,
+    WholeBarReservationService,
   ],
 })
 export class EventsModule {}
