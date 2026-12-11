@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
-import { View, Text } from 'react-native';
-import { Card, Chip } from 'heroui-native';
+import { View, Text, Pressable } from 'react-native';
+import { Card } from 'heroui-native';
 import type { Ticket } from '@bar/contracts';
 import { timeAgo } from '../../lib/utils';
 import { orderTag } from '../../lib/tickets/copy';
 import { seatLine } from '../../lib/tickets/seat-line';
 import { OrderItemLines } from './OrderItemLines';
+import { TicketStatusChip } from './TicketStatusChip';
 
 export interface OrderCardProps {
   ticket: Ticket;
@@ -15,60 +16,43 @@ export interface OrderCardProps {
   highlighted?: boolean;
   /** Status button or read-only line, bottom-left (R7). */
   footer?: ReactNode;
+  /** Card tap outside its button opens detail (CD-08 §9 card tap). */
+  onPress?: () => void;
 }
 
-type TicketStatus = Ticket['status'];
+export function OrderCard({ ticket, isSplit, highlighted = false, footer, onPress }: Readonly<OrderCardProps>) {
+  const seat = seatLine(ticket, isSplit);
 
-interface StatusMeta {
-  label: string;
-  bgClass: string;
-  textClass: string;
-}
-
-const STATUS_MAP: Record<TicketStatus, StatusMeta> = {
-  pending: { label: 'ใหม่', bgClass: 'bg-status-new-bg', textClass: 'text-status-new-fg' },
-  accepted: { label: 'กำลังเตรียม', bgClass: 'bg-status-making-bg', textClass: 'text-status-making-fg' },
-  ready: { label: 'พร้อมเสิร์ฟ', bgClass: 'bg-status-served-bg', textClass: 'text-status-served-fg' },
-  issue: { label: 'มีปัญหา', bgClass: 'bg-status-void-bg', textClass: 'text-status-void-fg' },
-  sent: { label: 'เสิร์ฟแล้ว', bgClass: 'bg-status-neutral-bg', textClass: 'text-status-neutral-fg' },
-  cancelled: { label: 'ยกเลิก', bgClass: 'bg-status-void-bg', textClass: 'text-status-void-fg' },
-};
-
-/** "กำลังเตรียม · บีม" — the acceptor's name rides on the accepted chip (R14). */
-function chipLabel(ticket: Ticket): string {
-  const base = STATUS_MAP[ticket.status].label;
-  return ticket.status === 'accepted' && ticket.acceptedBy ? `${base} · ${ticket.acceptedBy.displayName}` : base;
-}
-
-export function OrderCard({ ticket, isSplit, highlighted = false, footer }: Readonly<OrderCardProps>) {
-  const statusMeta = STATUS_MAP[ticket.status];
-
+  // RN: the inner button is its own Pressable, so its press never reaches this one (CD-08 §9).
   return (
-    <Card
-      testID={highlighted ? 'order-card-highlighted' : 'order-card'}
-      className={`border p-4 rounded-xl gap-2 ${
-        highlighted ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line'
-      }`}
+    <Pressable
+      testID={`order-card-press-${ticket.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${orderTag(ticket.orderNumber)} ${seat}`}
+      onPress={onPress}
     >
-      <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2 flex-shrink">
-          <Text className="text-base font-bold text-text-body font-sans">{orderTag(ticket.orderNumber)}</Text>
-          <Chip testID={`ticket-status-${ticket.id}`} className={`px-2 py-0.5 rounded-full ${statusMeta.bgClass}`}>
-            <Chip.Label className={`text-xs font-semibold font-sans ${statusMeta.textClass}`}>
-              {chipLabel(ticket)}
-            </Chip.Label>
-          </Chip>
+      <Card
+        testID={highlighted ? 'order-card-highlighted' : 'order-card'}
+        className={`border p-4 rounded-xl gap-2 ${
+          highlighted ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line'
+        }`}
+      >
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row items-center gap-2 flex-shrink">
+            <Text className="text-base font-bold text-text-body font-sans">{orderTag(ticket.orderNumber)}</Text>
+            <TicketStatusChip ticket={ticket} testID={`ticket-status-${ticket.id}`} />
+          </View>
+          <Text className="text-sm text-text-muted font-sans">{timeAgo(ticket.createdAt)}</Text>
         </View>
-        <Text className="text-sm text-text-muted font-sans">{timeAgo(ticket.createdAt)}</Text>
-      </View>
 
-      <Text numberOfLines={1} className="text-sm font-medium text-text-muted font-sans">
-        {seatLine(ticket, isSplit)}
-      </Text>
+        <Text numberOfLines={1} className="text-sm font-medium text-text-muted font-sans">
+          {seat}
+        </Text>
 
-      <OrderItemLines items={ticket.items} />
+        <OrderItemLines items={ticket.items} />
 
-      {footer}
-    </Card>
+        {footer}
+      </Card>
+    </Pressable>
   );
 }
