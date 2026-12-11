@@ -49,3 +49,17 @@ export interface IEventWindow {
   startsAt: Date;
   endsAt: Date;
 }
+
+/** What the PS4 check needs: the kind decides whether it applies, the window what it overlaps. */
+export interface IScheduledEvent extends IEventWindow {
+  kind: EventKind;
+}
+
+/** An upload copied out of `tmp/` into its own folder, before the DB write (P-10). */
+export interface IAttachedPhoto {
+  key: string;
+  tmpKey: string;
+}
+
+/** Where an attached photo is copied: the cover, the gallery, or one event's poster. */
+export type PhotoFolder = 'venue/cover' | 'venue/gallery' | `events/${string}`;
