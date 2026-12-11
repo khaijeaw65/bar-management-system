@@ -1,5 +1,5 @@
 import type { OrderLine, Ticket, TicketList } from '@bar/contracts';
-import { changeNotices } from '../../../lib/tickets/change-notices';
+import { changeNotices, departedPending } from '../../../lib/tickets/change-notices';
 import { getFreshMockTickets } from '../../../mocks/tickets';
 
 const staffBeam = { staffId: '00000000-0000-4000-8000-000000000001', displayName: 'บีม' };
@@ -46,6 +46,22 @@ const t48: Ticket = {
 };
 
 describe('changeNotices (BRIEF-060 AC-8)', () => {
+  it('(a) B2: a ticket that left the queue is diffed through its final state → warning Toast', () => {
+    const t43 = fixture(43);
+    const gone: Ticket = { ...t43, status: 'cancelled', items: t43.items.map((l) => cancel(l, true)) };
+    expect(changeNotices(list(t43, t44), list(t44), [gone])).toEqual([
+      { variant: 'warning', label: 'สิงห์ หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0043 · แจ้งลูกค้าโต๊ะ C2' },
+      { variant: 'warning', label: 'ไฮเนเก้น หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0043 · แจ้งลูกค้าโต๊ะ C2' },
+    ]);
+  });
+
+  it('B2: departedPending lists only pending tickets that left the queue (sold-out voids only those)', () => {
+    const t43 = fixture(43);
+    expect(departedPending(list(t43, t44), list())).toEqual([t43]);
+    expect(departedPending(list(t43, t44), list(t43, t44))).toEqual([]);
+    expect(departedPending(undefined, list())).toEqual([]);
+  });
+
   it('(a) a line newly cancelled by the system → one warning Toast naming seat + item', () => {
     const before = list(t44);
     const after = list(withLine(t44, 0, (l) => cancel(l, true)));

@@ -49,16 +49,34 @@ function posResolvedNotice(before: Ticket, after: Ticket, cancelled: OrderLine[]
  * The only place that decides the queue-change Toasts (brief §6). Pure: it compares two queue
  * snapshots, so the same refetch twice yields nothing the second time — a change is a difference
  * between `before` and `after`, never a property of `after` alone.
+ * `departed` = the final state of tickets that left the queue (B2: a sold-out on a ticket's last
+ * waiting line cancels the whole ticket, so it is no longer in `after`).
  */
-export function changeNotices(before: TicketList | undefined, after: TicketList): ChangeNotice[] {
+export function changeNotices(
+  before: TicketList | undefined,
+  after: TicketList,
+  departed: readonly Ticket[] = [],
+): ChangeNotice[] {
   if (!before) return [];
   const previous = new Map(before.items.map((t) => [t.id, t]));
-  const split = splitOrderIds(after.items);
-  return after.items.flatMap((ticket) => {
+  const current = [...after.items, ...departed];
+  const split = splitOrderIds(current);
+  return current.flatMap((ticket) => {
     const prior = previous.get(ticket.id);
     if (!prior) return [];
     const cancelled = newlyCancelled(prior, ticket);
     const resolved = posResolvedNotice(prior, ticket, cancelled);
     return [...soldOutNotices(ticket, cancelled, split.has(ticket.orderId)), ...(resolved ? [resolved] : [])];
   });
+}
+
+/**
+ * Tickets that were waiting (`pending`) and are no longer in the queue. Sold-out voids lines only on
+ * pending tickets (backend `sold-out.service.ts`), so these are the only ones whose final state can
+ * hold a new system cancel — a colleague's "เสิร์ฟแล้ว" moves accepted / ready tickets, never these.
+ */
+export function departedPending(before: TicketList | undefined, after: TicketList): Ticket[] {
+  if (!before) return [];
+  const still = new Set(after.items.map((t) => t.id));
+  return before.items.filter((t) => t.status === 'pending' && !still.has(t.id));
 }

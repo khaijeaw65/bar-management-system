@@ -47,6 +47,9 @@ export function useStaffRealtime(): void {
       onTicketStatusChanged: () => {
         void refetchQueue();
       },
+      onMenuAvailabilityChanged: () => {
+        void refetchQueue();
+      },
       onReconnect: () => {
         void refetchQueue();
       },

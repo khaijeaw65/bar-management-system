@@ -42,6 +42,7 @@ jest.mock('expo-router', () => {
 
 const fixtures = getFreshMockTickets().items;
 let queue: TicketList;
+let orders: Map<string, Order>;
 const venue: VenueSettings = { ...getMockVenue(), kitchenDisplayEnabled: false };
 const perms: MyPermissions = getMockPermissions();
 let getSpy: jest.SpyInstance;
@@ -103,11 +104,14 @@ describe('Orders queue live updates (AC-7, AC-8, AC-11)', () => {
     mockSockets.length = 0;
     mockShow.mockClear();
     queue = { items: fixtures };
+    orders = new Map();
     await saveTokens({ accessToken: 'access-1', refreshToken: 'refresh-1' });
     getSpy = jest.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
       if (url === '/tickets') return queue;
       if (url === '/venue') return venue;
       if (url === '/me/permissions') return perms;
+      const order = url.startsWith('/orders/') ? orders.get(url.slice('/orders/'.length)) : undefined;
+      if (order) return order;
       throw new Error(`unexpected GET ${url}`);
     });
   });
@@ -154,6 +158,38 @@ describe('Orders queue live updates (AC-7, AC-8, AC-11)', () => {
     expect(mockShow).not.toHaveBeenCalled();
     expect(screen.queryAllByTestId('order-card-highlighted')).toHaveLength(0);
     expect(screen.queryByTestId('badge-orders')).toBeNull();
+  });
+
+  it('BRIEF-060 B2: menu.availability_changed (sold out) refetches the queue', async () => {
+    await renderApp();
+    const before = ticketCalls();
+    await act(async () => socket().fire('menu.availability_changed', { isAvailable: false }));
+    await waitFor(() => expect(ticketCalls()).toBe(before + 1));
+  });
+
+  it('BRIEF-060 B2: the last waiting line sells out → ticket leaves the queue → GET /orders → warning Toast', async () => {
+    const at = '2026-12-11T14:00:00.000Z';
+    const base = fixtures.find((t) => t.orderNumber === 43);
+    if (!base) throw new Error('fixture #43');
+    const [singha, heineken] = base.items;
+    if (!singha || !heineken) throw new Error('fixture #43 lines');
+    const posCancel = { at, reason: 'customer_changed_mind', by: null, system: false, approvedBy: null, selfApproved: false };
+    const waiting: Ticket = { ...base, items: [singha, { ...heineken, cancelledAt: at, cancellation: posCancel }] };
+    queue = { items: fixtures.map((t) => (t.id === base.id ? waiting : t)) };
+    await renderApp();
+
+    const soldOut = { ...posCancel, reason: 'out_of_stock', system: true };
+    const gone: Ticket = { ...waiting, status: 'cancelled', items: [{ ...singha, cancelledAt: at, cancellation: soldOut }, waiting.items[1] ?? heineken] };
+    orders.set(base.orderId, { id: base.orderId, visitId: '88888888-8888-4888-8888-888888888888', orderNumber: 43, businessDate: '2026-12-11', createdAt: base.createdAt, createdBy: null, tickets: [gone], total: '0.00' });
+    queue = { items: fixtures.filter((t) => t.id !== base.id) };
+    await act(async () => socket().fire('menu.availability_changed', { isAvailable: false }));
+
+    await waitFor(() =>
+      expect(mockShow).toHaveBeenCalledWith(
+        expect.objectContaining({ variant: 'warning', label: 'สิงห์ หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0043 · แจ้งลูกค้าโต๊ะ C2' }),
+      ),
+    );
+    expect(getSpy.mock.calls.filter(([u]) => u === `/orders/${base.orderId}`)).toHaveLength(1);
   });
 
   it('AC-8: banner only after > 3 s disconnected; reconnect hides it and refetches', async () => {

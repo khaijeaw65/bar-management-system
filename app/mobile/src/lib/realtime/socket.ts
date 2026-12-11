@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { ORDER_CREATED, TICKET_STATUS_CHANGED } from '@bar/contracts';
+import { MENU_AVAILABILITY_CHANGED, ORDER_CREATED, TICKET_STATUS_CHANGED } from '@bar/contracts';
 import { getApiBaseUrl, refreshAccessToken } from '../api/client';
 import { readTokens } from '../auth/token-storage';
 
@@ -8,6 +8,8 @@ type StatusListener = (connected: boolean) => void;
 export interface StaffEventHandlers {
   onOrderCreated: (payload: unknown) => void;
   onTicketStatusChanged: (payload: unknown) => void;
+  /** Sold out / back in stock — a sold-out may have auto-cancelled waiting lines (DR-014 #3). */
+  onMenuAvailabilityChanged: () => void;
   /** A connect that follows a drop — the cache may have missed events. */
   onReconnect: () => void;
 }
@@ -63,6 +65,7 @@ function wire(live: Socket): void {
   live.on(TICKET_STATUS_CHANGED, (payload: unknown) =>
     handlerSets.forEach((h) => h.onTicketStatusChanged(payload)),
   );
+  live.on(MENU_AVAILABILITY_CHANGED, () => handlerSets.forEach((h) => h.onMenuAvailabilityChanged()));
 }
 
 /** Opens the one staff socket with the current access token. Call only while signed in. */
