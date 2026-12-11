@@ -17,8 +17,10 @@ import { StockAvailabilityService } from './application/stock-availability.servi
 import { StockCountService } from './application/stock-count.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
 import { StockItemService } from './application/stock-item.service.js';
+import { StockReceiveService } from './application/stock-receive.service.js';
 import { IContainerOpenRepository } from './domain/ports/container-open.repository.port.js';
 import { IRecipeRepository } from './domain/ports/recipe.repository.port.js';
+import { IRestockRequestRepository } from './domain/ports/restock-request.repository.port.js';
 import { IStockAvailabilityRepository } from './domain/ports/stock-availability.repository.port.js';
 import { IStockCountRepository } from './domain/ports/stock-count.repository.port.js';
 import { IStockLedgerRepository } from './domain/ports/stock-ledger.repository.port.js';
@@ -35,6 +37,7 @@ import { StockTransactionsController } from './infrastructure/http/stock-transac
 import { ContainerOpenTypeormRepository } from './infrastructure/persistence/container-open.typeorm-repository.js';
 import { inventoryEntities } from './infrastructure/persistence/inventory.entities.js';
 import { RecipeTypeormRepository } from './infrastructure/persistence/recipe.typeorm-repository.js';
+import { RestockRequestTypeormRepository } from './infrastructure/persistence/restock-request.typeorm-repository.js';
 import { StockAvailabilityTypeormRepository } from './infrastructure/persistence/stock-availability.typeorm-repository.js';
 import { StockCountTypeormRepository } from './infrastructure/persistence/stock-count.typeorm-repository.js';
 import { StockLedgerTypeormRepository } from './infrastructure/persistence/stock-ledger.typeorm-repository.js';
@@ -63,12 +66,14 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     { provide: IStockLossRepository, useClass: StockLossTypeormRepository },
     { provide: IStockHistoryRepository, useClass: StockHistoryTypeormRepository },
     { provide: IStockCountRepository, useClass: StockCountTypeormRepository },
+    { provide: IRestockRequestRepository, useClass: RestockRequestTypeormRepository },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
     RecipeService,
     StockAvailabilityService,
     StockDeductionService,
+    StockReceiveService,
     ContainerOpenService,
     ContainerUndoService,
     StaffNamesService,
@@ -78,6 +83,6 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     StockHistoryQuery,
     StockCountService,
   ],
-  exports: [StockDeductionService, StockAvailabilityService, RecipeService],
+  exports: [StockDeductionService, StockAvailabilityService, StockReceiveService, RecipeService],
 })
 export class InventoryModule {}

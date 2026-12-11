@@ -14,6 +14,10 @@ const ExpectedUnitCostInputSchema = MoneySchema.refine(
 
 const ScaledQuantitySchema = z.string().regex(/^\d+\.\d{3}$/);
 
+const ScaledUnitCostSchema = z.string().regex(/^\d+\.\d{4}$/);
+
+const ReceiptDueDateSchema = z.iso.date({ message: 'วันครบกำหนดต้องเป็นรูปแบบ YYYY-MM-DD' });
+
 export const SupplierSchema = z.object({
   id: UuidSchema,
   name: z.string(),
@@ -154,3 +158,131 @@ export const SendPurchaseOrderResultSchema = z.object({
   message: z.string(),
 });
 export type SendPurchaseOrderResult = z.infer<typeof SendPurchaseOrderResultSchema>;
+
+export const ReceiptSourceSchema = z.enum(['po', 'cash_buy']);
+export type ReceiptSource = z.infer<typeof ReceiptSourceSchema>;
+
+export const ReceiptPaymentMethodSchema = z.enum(['transfer', 'cash']);
+export type ReceiptPaymentMethod = z.infer<typeof ReceiptPaymentMethodSchema>;
+
+export const ReceiptLineInputSchema = z
+  .object({
+    inventoryItemId: UuidSchema.nullable(),
+    description: z
+      .string()
+      .trim()
+      .min(1, 'กรุณากรอกรายละเอียด')
+      .max(200, 'รายละเอียดยาวเกิน 200 ตัวอักษร')
+      .nullable(),
+    qtyPurchaseUnits: PositivePurchaseQtyInputSchema.nullable(),
+    lineTotal: ExpectedUnitCostInputSchema,
+  })
+  .superRefine((line, ctx) => {
+    const hasItem = line.inventoryItemId !== null;
+    const hasDescription = line.description !== null;
+    if (hasItem === hasDescription) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [hasItem ? 'description' : 'inventoryItemId'],
+        message: 'ต้องระบุรายการสต็อกหรือรายละเอียดค่าใช้จ่ายอย่างใดอย่างหนึ่ง',
+      });
+    }
+    if (hasItem && line.qtyPurchaseUnits === null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['qtyPurchaseUnits'],
+        message: 'กรุณากรอกจำนวนที่รับ',
+      });
+    }
+    if (!hasItem && line.qtyPurchaseUnits !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['qtyPurchaseUnits'],
+        message: 'รายการค่าใช้จ่ายไม่ต้องระบุจำนวน',
+      });
+    }
+  });
+export type ReceiptLineInput = z.infer<typeof ReceiptLineInputSchema>;
+
+export const CreateReceiptSchema = z
+  .object({
+    clientKey: UuidSchema,
+    source: ReceiptSourceSchema,
+    poId: UuidSchema.nullable(),
+    supplierId: UuidSchema.nullable(),
+    lines: z
+      .array(ReceiptLineInputSchema)
+      .min(1, 'ต้องมีอย่างน้อย 1 รายการ')
+      .max(100, 'มีได้ไม่เกิน 100 รายการ'),
+    paymentMethod: ReceiptPaymentMethodSchema,
+    paid: z.boolean(),
+    dueDate: ReceiptDueDateSchema.nullable(),
+    photoKey: z.string().max(500).nullable(),
+  })
+  .superRefine((input, ctx) => {
+    const seen = new Set<string>();
+    input.lines.forEach((line, index) => {
+      if (line.inventoryItemId === null) return;
+      if (seen.has(line.inventoryItemId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['lines', index, 'inventoryItemId'],
+          message: 'รายการสต็อกซ้ำในใบรับของ',
+        });
+      }
+      seen.add(line.inventoryItemId);
+    });
+    if (input.source === 'po' && input.poId === null) {
+      ctx.addIssue({ code: 'custom', path: ['poId'], message: 'กรุณาระบุใบสั่งซื้อ' });
+    }
+    if (input.source === 'po' && input.supplierId !== null) {
+      ctx.addIssue({ code: 'custom', path: ['supplierId'], message: 'ใบรับจากใบสั่งซื้อไม่ต้องระบุผู้ขาย' });
+    }
+    if (input.source === 'cash_buy' && input.poId !== null) {
+      ctx.addIssue({ code: 'custom', path: ['poId'], message: 'ซื้อหน้าร้านต้องไม่ระบุใบสั่งซื้อ' });
+    }
+    if (!input.paid && input.dueDate === null) {
+      ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'กรุณาระบุวันครบกำหนดชำระ' });
+    }
+    if (input.paid && input.dueDate !== null) {
+      ctx.addIssue({ code: 'custom', path: ['dueDate'], message: 'รายการที่จ่ายแล้วต้องไม่ระบุวันครบกำหนด' });
+    }
+  });
+export type CreateReceipt = z.infer<typeof CreateReceiptSchema>;
+
+export const ReceiptLineSchema = z.object({
+  id: UuidSchema,
+  inventoryItemId: UuidSchema.nullable(),
+  description: z.string(),
+  qtyPurchaseUnits: ScaledQuantitySchema.nullable(),
+  qtyBaseUnits: ScaledQuantitySchema.nullable(),
+  lineTotal: MoneySchema,
+  unitCostBase: ScaledUnitCostSchema.nullable(),
+  isExpense: z.boolean(),
+  overOrdered: z.boolean(),
+});
+export type ReceiptLine = z.infer<typeof ReceiptLineSchema>;
+
+export const ReceiptSchema = z.object({
+  id: UuidSchema,
+  source: ReceiptSourceSchema,
+  po: z
+    .object({
+      id: UuidSchema,
+      poNo: z.string(),
+      status: PurchaseOrderStatusSchema,
+    })
+    .nullable(),
+  supplierId: UuidSchema.nullable(),
+  supplierName: z.string().nullable(),
+  receivedAt: IsoDateTimeSchema,
+  total: MoneySchema,
+  paymentMethod: ReceiptPaymentMethodSchema,
+  paid: z.boolean(),
+  dueDate: z.iso.date().nullable(),
+  paidAt: IsoDateTimeSchema.nullable(),
+  photoUrl: z.url().nullable(),
+  lines: z.array(ReceiptLineSchema),
+  createdAt: IsoDateTimeSchema,
+});
+export type Receipt = z.infer<typeof ReceiptSchema>;

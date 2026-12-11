@@ -181,6 +181,10 @@ class MemoryPoStore extends IPurchaseOrderRepository {
     return this.orders.get(id) ?? null;
   }
 
+  public async findLines(poId: string): Promise<IPurchaseOrderLineRecord[]> {
+    return [...(this.lines.get(poId) ?? [])];
+  }
+
   public async replaceAndSave(id: string, input: IPurchaseOrderSaveFields): Promise<IPurchaseOrderWithLines> {
     const current = this.orders.get(id)!;
     const updated: IPurchaseOrderRecord = { ...current, supplierId: input.supplierId, note: input.note };

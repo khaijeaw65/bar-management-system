@@ -52,16 +52,22 @@ import { StockTransactionsController } from '../dist/modules/inventory/infrastru
 import { StockCountsController } from '../dist/modules/inventory/infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
+import { ReceiptService } from '../dist/modules/purchasing/application/receipt.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
 import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
+import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
+import { ReservationService } from '../dist/modules/events/application/reservation.service.js';
+import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
+import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
+import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
 import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
@@ -119,10 +125,13 @@ const documentedControllers = [
   StockCountsController,
   SuppliersController,
   PurchaseOrdersController,
+  ReceiptsController,
   EventsController,
   EventCategoriesController,
   VenueProfileController,
   PublicController,
+  WholeBarReservationsController,
+  ReservationsController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -170,10 +179,13 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: StockCountService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
+      { provide: ReceiptService, useValue: {} },
       { provide: EventService, useValue: {} },
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },
+      { provide: ReservationService, useValue: {} },
+      { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },

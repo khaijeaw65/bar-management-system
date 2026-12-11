@@ -222,4 +222,28 @@ describe('VisitService', () => {
       }),
     ).rejects.toBeInstanceOf(DomainException);
   });
+  describe('openReserved (BRIEF-100 P-8)', () => {
+    const input = {
+      tableSeatId: SEAT.id,
+      guestLabel: 'คุณเอ',
+      via: 'pos' as const,
+      staffId: '33333333-3333-4333-8333-333333333333',
+    };
+
+    it('opens a new visit on the seat and emits nothing itself', async () => {
+      visits.insert.mockResolvedValue({ kind: 'created', visit: visit({ guestLabel: 'คุณเอ' }) });
+
+      await expect(service.openReserved(input)).resolves.toBe(visit().id);
+      expect(visits.insert).toHaveBeenCalledWith(input);
+      expect(visits.findLiveBySeat).not.toHaveBeenCalled();
+      expect(notifications.emitToPos).not.toHaveBeenCalled();
+    });
+
+    it('refuses a seat with a live visit instead of attaching to it', async () => {
+      visits.insert.mockResolvedValue({ kind: 'taken' });
+
+      await expect(service.openReserved(input)).rejects.toMatchObject({ code: 'SEAT_IN_USE', status: 409 });
+      expect(visits.findLiveBySeat).not.toHaveBeenCalled();
+    });
+  });
 });

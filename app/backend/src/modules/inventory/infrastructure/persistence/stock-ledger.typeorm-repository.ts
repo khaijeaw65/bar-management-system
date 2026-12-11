@@ -56,6 +56,14 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     await this.items().save(rows);
   }
 
+  public async saveAverageCost(updates: Array<{ id: string; averageCost: string }>): Promise<void> {
+    if (updates.length === 0) return;
+    const rows = await this.items().findBy({ id: In(updates.map((update) => update.id)) });
+    if (rows.length !== updates.length) throw new Error(`Stock items missing: ${updates.length - rows.length}`);
+    for (const row of rows) row.averageCost = this.newAverageCostOf(updates, row.id);
+    await this.items().save(rows);
+  }
+
   public async insertEntries(entries: ILedgerEntry[]): Promise<void> {
     await this.ledger().insert(
       entries.map((entry) => ({
@@ -121,6 +129,12 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const update = updates.find((candidate) => candidate.id === id);
     if (!update) throw new Error(`No new quantity for stock item ${id}`);
     return update.quantityOnHand;
+  }
+
+  private newAverageCostOf(updates: Array<{ id: string; averageCost: string }>, id: string): string {
+    const update = updates.find((candidate) => candidate.id === id);
+    if (!update) throw new Error(`No new average cost for stock item ${id}`);
+    return update.averageCost;
   }
 
   private toLedgerRow(row: InventoryTransactionEntity): ILedgerRow {

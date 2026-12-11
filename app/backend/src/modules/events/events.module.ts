@@ -10,33 +10,53 @@ import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
 import { EventService } from './application/event.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
+import { ReservationService } from './application/reservation.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
+import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
 import { IEventRepository } from './domain/ports/event.repository.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
+import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
+import { IReservationRepository } from './domain/ports/reservation.repository.port.js';
 import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
+import { IVisitOpener } from './domain/ports/visit-opener.port.js';
 import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
 import { EventsController } from './infrastructure/http/events.controller.js';
 import { PublicController } from './infrastructure/http/public.controller.js';
+import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
+import { WholeBarReservationsController } from './infrastructure/http/whole-bar-reservations.controller.js';
 import { EventCategoryTypeormRepository } from './infrastructure/persistence/event-category.typeorm-repository.js';
 import { EventTypeormRepository } from './infrastructure/persistence/event.typeorm-repository.js';
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
 import { PublicEventsQuery } from './infrastructure/persistence/public-events.query.js';
+import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
+import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
 import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
+import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.js';
 
 @Module({
-  // VenueModule: VenueSettingsService owns the venue booking settings (P-9).
+  // VenueModule: VenueSettingsService owns the venue booking settings (P-9); VisitService opens arrive visits (BRIEF-100 P-8).
   imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule],
-  controllers: [EventCategoriesController, EventsController, VenueProfileController, PublicController],
+  controllers: [
+    EventCategoriesController,
+    EventsController,
+    VenueProfileController,
+    PublicController,
+    WholeBarReservationsController,
+    ReservationsController,
+  ],
   providers: [
     { provide: IEventCategoryRepository, useClass: EventCategoryTypeormRepository },
     { provide: IEventRepository, useClass: EventTypeormRepository },
     { provide: IVenueProfileRepository, useClass: VenueProfileTypeormRepository },
     { provide: IPublicEventsReader, useClass: PublicEventsQuery },
+    { provide: IReservationNightLock, useClass: ReservationNightLockTypeorm },
+    { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
+    { provide: IVisitOpener, useClass: VisitOpenerAdapter },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     EventPhotoService,
@@ -44,6 +64,8 @@ import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-bookin
     EventService,
     VenueProfileService,
     PublicEventsService,
+    ReservationService,
+    WholeBarReservationService,
   ],
 })
 export class EventsModule {}

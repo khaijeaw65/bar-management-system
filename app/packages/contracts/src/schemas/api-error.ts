@@ -5,12 +5,14 @@ import { ReservationNotOpenDataSchema } from './events.js';
 import { MenuItemSchema, UnavailableReasonSchema } from './menu.js';
 import { MissingPermissionsSchema } from './permissions.js';
 import { PaymentAttemptSchema } from './payments.js';
+import { ReservationConflictDataSchema } from './reservations.js';
 import { IamLockoutDataSchema } from './staff.js';
 
 // Null on every error except ITEM_UNAVAILABLE (per-line reasons),
 // PAYMENT_IN_FLIGHT (the attempt already waiting on the visit) and
 // MENU_ITEM_STALE (the item as stored now) and FORBIDDEN from the permission guard (the codes the caller lacked)
-// and IAM_LOCKOUT (why the write was refused) and RESERVATION_NOT_OPEN (why the month or booking is not open).
+// and IAM_LOCKOUT (why the write was refused) and RESERVATION_NOT_OPEN (why the month or booking is not open)
+// and RESERVATION_CONFLICT from whole-bar writes (the bookings in the way).
 export const ApiErrorDataSchema = z.union([
   z.null(),
   z.object({
@@ -30,6 +32,7 @@ export const ApiErrorDataSchema = z.union([
   MissingPermissionsSchema,
   IamLockoutDataSchema,
   ReservationNotOpenDataSchema,
+  ReservationConflictDataSchema,
 ]);
 
 export const ApiErrorSchema = z.object({
