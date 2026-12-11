@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** kj (Claude Code) · **Auditor** Cowork |
 | **Type** | Feature |
 | **Link** | `Feature: stock` → [requirements](../features/stock/requirements.md) · [design](../features/stock/design.md) *Slices* ④ |
-| **Status** | Ready · **Revision** 4 |
+| **Status** | Ready · **Revision** 5 |
 | **Depends on** | BRIEF-090 — merged (`main` @ `6d62154`) · BRIEF-091 (purchasing) not merged — it also appends to `errors.ts` and touches the OpenAPI script / file: whichever merges second rebases, appends its error code after the other's and regenerates `openapi.json` · **Unblocks** stock ⑤ (count), ⑦ ⑧ (CD-17 screens) |
 | **Sections on** | `e2e` `runproof` `guard` |
 | **UI** | none |
@@ -119,12 +119,12 @@ Fixture: `Jameson` A, ml, container ขวด 700, threshold 100, opening `2100`
 |---|---|---|---|---|
 | 1 | fixture | Staff open, key K1 | as AC 1 | `stock-open.e2e-spec.ts` |
 | 2 | open K1; 12 orders × 1 `V` (600 ml) | open K2 | as AC 2; Jameson `1400.000` (2100 − 600 − 100) | same |
-| 3 | open K1; 13 orders × 1 `V` + 1 order of a second variant with recipe [Jameson 10] (660) | open K2 | as AC 3 | same |
+| 3 | open K1; 13 orders × 1 `V` + 1 order of `เนโกรนี / ปกติ` (no modifier groups) with recipe [Jameson 10] (660) | open K2 | as AC 3 | same |
 | 4 | open K1; 18 orders (900) | open K2 | as AC 4 | same |
 | 5 | open K1; 12 orders × 1 `V`: 10 plain (one of them comped), 1 voided after `accept` (waste, counts), 1 voided while `pending` (cancel, 0) | open K2 | `used "550.000"`, `missing "150.000"`, `pct "21.43"` | same |
 | 6 | open K1 on Jameson; second item `Gin` A, ml, container 700 | K1 again · `Promise.all` of two K3 on Jameson · K1 on Gin | same bodies, row counts as AC 6 · 409 | same |
 | 7 | item without container · `Lime` C · archived item · random uuid | open | as AC 7 | same |
-| 8 | **Item A** (opening 600): K1; 12 orders → 0; overrides on menu X (`claimedQty "30"`) and Y (no claim); `in` adjust 100 (clears them, status stays open); K2 → missing 100 (14.29 %). **Item B** (opening 650): K1; 13 orders → 0; override on Z; `in` adjust 100; K2 → missing 50 (7.14 %). X, Y, Z = three seeded menu items whose recipes use A or B | — | X `unmet "30.000"`, Y `unmet "100.000"`, Z `met` (`unmet_qty` null); each `resolved_by_*` = its item's K2. Separately, a first open (K1) with an open override leaves it `open` | same |
+| 8 | **Item A** (opening 600): K1; 12 orders → 0; overrides on menu X (`claimedQty "30"`) and Y (no claim); `in` adjust 100 (clears them, status stays open); K2 → missing 100 (14.29 %). **Item B** (opening 650): K1; 13 orders → 0; override on Z; `in` adjust 100; K2 → missing 50 (7.14 %). X, Y, Z = three seeded menu items whose recipes use A or B | — | X `unmet "30.000"`, Y `unmet "100.000"`, Z `met` (`unmet_qty` null); each `resolved_by_*` = its item's K2. Separately, a first open (K1) of `Gin` (opening 50, recipe of `เนโกรนี / ปกติ` [Gin 50], one order → 0, override on เนโกรนี) leaves that override `open` | same |
 | 9 | Jameson opening 600: K1; 12 orders (→ 0); override on `V`'s menu item (no claim); K2 → loss 100, on-hand −100, override `unmet` 100 | undo K2 as its opener | as AC 9; on-hand 0; override `open`; then K3 → `used "600.000"` | same |
 | 10 | AC 9 setup up to K2 | undo after the 6 s SQL shift · undo by Manager · undo K1 while K2 exists · undo K2 twice | as AC 10 | same |
 | 11 | (a) opening 700; K1; 14 orders → 0; override on `V`'s menu item; `in` adjust 100 · (b) opening 700; K1; 12 orders → 100; K2 → loss 100 → 0 | events | (a) `menu.availability_changed` available, override `cleared_at` set, no `stock.low` · (b) `stock.low` `out` + `menu.availability_changed` | same |
@@ -209,6 +209,7 @@ If a `jq` path returns `null`, record the raw response and the path used. The ha
     — Source: design L3 / L4 (any path that raises stock restores) + BRIEF-090 P-1, P-12 · shape: Cowork proposal from the Dry Run, confirmed by Field at Ready.
   - **P-12** Plain entities for `container_open`, `loss_explanation` (no audit or `updated_at` columns). `UNDO_WINDOW_EXPIRED` 409 added to `ErrorCodeSchema`. — Source: design P2 *Errors*.
   - **P-13** Module wiring (Field, in session, 2026-12-11): `InventoryModule` imports `IamModule` (no cycle — `IamModule` imports only TypeORM) and gets display names from `StaffUserService.findById`, once per distinct staff id per response (unknown id → `null`). It does **not** import `VenueModule` (cycle Venue → Order → Inventory): `venue.loss_threshold_pct` and `business_day_cutoff` are read with its own read-only SQL in the `stock-loss` repository (precedent `reports/infrastructure/persistence/reports.sql.ts`). `inventory.module.ts` provides `{ provide: Clock, useClass: SystemClock }` (as `reports.module.ts`). — Source: Field, in session, 2026-12-11.
+  - **P-15** Locked e2e edit (Field, in session, 2026-12-11 17:01 — `/new-brief` request on builder finding at Step 4): `app/backend/test/stock-open.e2e-spec.ts` (lock `244e688`) ordered `โอลด์แฟชั่น`, whose required `น้ำแข็ง` group (`seed-menu-catalog.ts:44-52`, `:102`) makes every order without a modifier 400 (AC 3, AC 8 Gin case). Change: the `oldFashioned` fixture → `variantByName(dataSource, 'เนโกรนี')` (single variant, no modifier groups, `seed-menu-catalog.ts:91`) and its uses at `:207`, `:210`, `:335-339`; **no assertion changes**. Own commit with `Approved-by: Field (e2e-change)` + *Owner approvals* row; the brief Rev 5 edit is committed with `Approved-by: Field (session)`.
   - **P-14** Locked e2e edit (Field, in session, 2026-12-11 — "Yes, that exact edit"): `app/backend/test/menu.e2e-spec.ts:136-142`, add `lossThresholdPct: '10.00'` to the expected venue object; nothing else; own commit with `Approved-by: Field (e2e-change)` + *Owner approvals* row.
 
 ## 10. Dry Run — walk the build steps (before Ready)
@@ -261,3 +262,4 @@ Whole-brief checks:
 | 2 | 2026-12-11 | Dry Run (fresh agent, 16 gaps) + BR-10 agent (12) closed. Field in session: interval boundary stamped after the lock (P-2), `IamModule` import + own venue SQL (P-13), optional `Idempotency-Key` on explanations (P-7), locked `menu.e2e-spec.ts` edit approved (P-14). Also: key reuse on another item → 409, replay before checks, adjust DB backstop, general ledger entry + `applyStockMoves`, sink object, id cursor, venue fixtures, §6 fixtures for AC 5 / 8 / 9 / 10 / 11 / 16 / 17. |
 | 3 | 2026-12-11 | Implementer → kj (Claude Code) — Field, in session. **Ready** — Field, in session, 2026-12-11 16:30 ("ready"); confirms the Cowork proposals marked "confirmed by Field at Ready" (P-1 id / replay / errors, P-3, P-4, P-6, P-8, P-9, P-11) and the §10 *Accepted* row. |
 | 4 | 2026-12-11 | Builder brief check gap 1 (execute §1b): P-8 adjust — `reason 'other'` needs a note (CD-17 `REASONS` `Screen.dc.html:543`, shared adjust / explain drawer); AC 15 + §6 row 15 case added. Source: Field, session (2026-12-11 16:36). |
+| 5 | 2026-12-11 | Builder finding at Step 4: locked `stock-open.e2e-spec.ts` fixture used `โอลด์แฟชั่น` (required ice modifier → 400). §6 rows 3 / 8 name `เนโกรนี / ปกติ`; P-15 e2e-change (fixture swap only, no assertion change). Source: Field, session (2026-12-11 17:01). |
