@@ -17,6 +17,9 @@ const LOCKED: LockedVenueSettings = {
   businessDayCutoff: '06:00',
   counterQrEnabled: false,
   lossThresholdPct: '10.00',
+  bookingShowBeforeMin: 60,
+  depositPerHead: null,
+  bookingHorizonMonths: 6,
 };
 
 const RECORD: VenueRecord = {
@@ -26,6 +29,9 @@ const RECORD: VenueRecord = {
   businessDayCutoff: '06:00:00',
   counterQrEnabled: false,
   lossThresholdPct: '10.00',
+  bookingShowBeforeMin: 60,
+  depositPerHead: null,
+  bookingHorizonMonths: 6,
   paymentMode: 'own_promptpay',
   promptpayId: null,
   promptpayIdType: null,
@@ -122,5 +128,32 @@ describe('VenueSettingsService cut-off grace', () => {
 
     expect(venues.saveSettings).not.toHaveBeenCalled();
     expect(notifications.emitToStaff).not.toHaveBeenCalled();
+  });
+
+  it('saves changed booking settings, audits them and emits nothing (BRIEF-093 P-9)', async () => {
+    await service().updateBookingSettings({ depositPerHead: '100', bookingShowBeforeMin: 90, bookingHorizonMonths: 6 });
+
+    expect(venues.saveSettings).toHaveBeenCalledWith(LOCKED.id, { depositPerHead: '100.00', bookingShowBeforeMin: 90 });
+    expect(auditLog.record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        changedFields: {
+          deposit_per_head: { from: 'null', to: '100.00' },
+          booking_show_before_min: { from: '60', to: '90' },
+        },
+      }),
+    );
+    expect(notifications.emitToStaff).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the booking settings are equal in value (P-9)', async () => {
+    venues.lockTheVenueSettings.mockResolvedValue({ ...LOCKED, depositPerHead: '100.00' });
+    await service().updateBookingSettings({ depositPerHead: '100', bookingShowBeforeMin: 60, bookingHorizonMonths: 6 });
+
+    expect(venues.saveSettings).not.toHaveBeenCalled();
+    expect(auditLog.record).not.toHaveBeenCalled();
+  });
+
+  it('reads the booking settings from the venue row', async () => {
+    expect(await service().bookingSettings()).toEqual({ depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 });
   });
 });

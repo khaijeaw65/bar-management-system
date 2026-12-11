@@ -58,7 +58,7 @@ describe('IAM seed (e2e)', () => {
       [
         'menu:read', 'menu:toggle_availability', 'orders:read', 'orders:create', 'orders:update_status',
         'tables:read', 'visits:read', 'visits:open', 'visits:close', 'payments:read', 'payments:create', 'venue:read',
-        'inventory:open_container',
+        'inventory:open_container', 'reservation:write',
       ].sort(),
     );
     const names: Array<{ id: string; name: string }> = await dataSource.query(`SELECT id, name FROM staff_group`);
