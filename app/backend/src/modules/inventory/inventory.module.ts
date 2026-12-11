@@ -5,6 +5,8 @@ import { IdempotencyService } from '../../common/idempotency/idempotency.service
 import { SystemClock } from '../../common/system-clock.js';
 import { RedisModule } from '../../providers/redis/redis.module.js';
 import { IamModule } from '../iam/iam.module.js';
+import { ContainerOpenService } from './application/container-open.service.js';
+import { ContainerUndoService } from './application/container-undo.service.js';
 import { RecipeService } from './application/recipe.service.js';
 import { StockAvailabilityService } from './application/stock-availability.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
@@ -15,6 +17,7 @@ import { IStockAvailabilityRepository } from './domain/ports/stock-availability.
 import { IStockLedgerRepository } from './domain/ports/stock-ledger.repository.port.js';
 import { IStockItemRepository } from './domain/ports/stock-item.repository.port.js';
 import { IStockLossRepository } from './domain/ports/stock-loss.repository.port.js';
+import { ContainerOpensController } from './infrastructure/http/container-opens.controller.js';
 import { RecipesController } from './infrastructure/http/recipes.controller.js';
 import { StockItemsController } from './infrastructure/http/stock-items.controller.js';
 import { ContainerOpenTypeormRepository } from './infrastructure/persistence/container-open.typeorm-repository.js';
@@ -28,7 +31,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
 @Module({
   // BRIEF-094 P-13: IamModule for staff display names (it imports only TypeORM, so no cycle).
   imports: [TypeOrmModule.forFeature(inventoryEntities), RedisModule, IamModule],
-  controllers: [StockItemsController, RecipesController],
+  controllers: [StockItemsController, RecipesController, ContainerOpensController],
   providers: [
     { provide: IStockItemRepository, useClass: StockItemTypeormRepository },
     { provide: IRecipeRepository, useClass: RecipeTypeormRepository },
@@ -42,6 +45,8 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     RecipeService,
     StockAvailabilityService,
     StockDeductionService,
+    ContainerOpenService,
+    ContainerUndoService,
   ],
   exports: [StockDeductionService, StockAvailabilityService],
 })
