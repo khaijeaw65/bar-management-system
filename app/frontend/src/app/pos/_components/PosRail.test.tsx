@@ -63,7 +63,7 @@ test("shows the pending ticket count on ออเดอร์", async () => {
   expect(screen.getByRole("link", { name: /ออเดอร์/ })).toHaveAttribute("href", "/pos/orders");
 });
 
-test("พนักงาน sees only โต๊ะ, ออเดอร์, ชำระเงิน and เมนู", async () => {
+test("พนักงาน sees only โต๊ะ, ออเดอร์, ชำระเงิน, เมนู and สต็อก (BRIEF-102 P-5)", async () => {
   posMockControls.setRole("staff");
   render(<PosRail />);
   expect(await screen.findByRole("link", { name: "เมนู" })).toBeInTheDocument();
@@ -72,9 +72,9 @@ test("พนักงาน sees only โต๊ะ, ออเดอร์, ช�
   expect(screen.getByRole("link", { name: "ชำระเงิน" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "รายงาน" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "ตั้งค่า" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("link", { name: "สต็อก" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "สต็อก" })).toHaveAttribute("href", "/pos/stock");
   expect(screen.queryByTitle("เร็ว ๆ นี้")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("link")).toHaveLength(4);
+  expect(screen.getAllByRole("link")).toHaveLength(5);
 });
 
 test("ผู้จัดการ keeps every rail item", async () => {

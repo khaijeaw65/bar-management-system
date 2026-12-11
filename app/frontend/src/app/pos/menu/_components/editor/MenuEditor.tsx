@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import type { InventoryItem, MenuCategory, MenuItem, MenuItemRecipes, ModifierGroupAdmin } from "@bar/contracts";
+import type { StockListItem, MenuCategory, MenuItem, MenuItemRecipes, ModifierGroupAdmin } from "@bar/contracts";
 import { LeaveDialog } from "@/components/ui/LeaveDialog";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useMenuDraft } from "../../_hooks/useMenuDraft";
@@ -28,7 +28,7 @@ export function MenuEditor({
   categories: MenuCategory[];
   groups: ModifierGroupAdmin[];
   recipes?: MenuItemRecipes;
-  stockItems?: InventoryItem[];
+  stockItems?: StockListItem[];
 }>) {
   const state = useMenuDraft(item);
   const recipes = useRecipeDraft(loadedRecipes);

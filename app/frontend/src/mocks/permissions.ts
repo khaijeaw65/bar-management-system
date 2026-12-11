@@ -22,7 +22,8 @@ const STAFF_CODES: readonly PermissionCode[] = [
 export const ROLE_CODES: Record<MockRole, readonly PermissionCode[]> = {
   owner: PERMISSION_CODES,
   manager: PERMISSION_CODES.filter((code) => code !== "staff:manage" && code !== "venue:update_payment"),
-  staff: STAFF_CODES,
+  // BRIEF-102 P-11: the พนักงาน group opens containers (StockCore.ts); menu_writer keeps STAFF_CODES as before.
+  staff: [...STAFF_CODES, "inventory:open_container"],
   // BRIEF-099 P-13: edits menus but holds no inventory:manage (ui.md S3 read-only recipe count).
   menu_writer: [...STAFF_CODES, "menu:write"],
 };

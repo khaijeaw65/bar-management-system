@@ -1,26 +1,26 @@
 import { expect, test } from "vitest";
-import { firstAllowedPage, permissionForPath } from "./pos-routes";
+import { canOpenPath, firstAllowedPage, permissionsForPath } from "./pos-routes";
 
-test("every POS page maps to one permission", () => {
-  expect(permissionForPath("/pos/tables")).toBe("tables:read");
-  expect(permissionForPath("/pos/tables/abc/order")).toBe("orders:create");
-  expect(permissionForPath("/pos/orders")).toBe("orders:read");
-  expect(permissionForPath("/pos/payment")).toBe("payments:read");
-  expect(permissionForPath("/pos/menu")).toBe("menu:read");
-  expect(permissionForPath("/pos/menu/modifiers")).toBe("menu:read");
-  expect(permissionForPath("/pos/menu/new")).toBe("menu:write");
-  expect(permissionForPath("/pos/menu/7f2c")).toBe("menu:write");
-  expect(permissionForPath("/pos/stock")).toBe("inventory:manage");
-  expect(permissionForPath("/pos/stock/new")).toBe("inventory:manage");
-  expect(permissionForPath("/pos/stock/7f2c")).toBe("inventory:manage");
-  expect(permissionForPath("/pos/reports")).toBe("reports:read");
-  expect(permissionForPath("/pos/settings")).toBe("venue:update");
-  expect(permissionForPath("/pos/settings/tables")).toBe("tables:manage");
-  expect(permissionForPath("/pos/settings/staff")).toBe("staff:manage");
-  expect(permissionForPath("/pos/settings/staff/7f2c")).toBe("staff:manage");
-  expect(permissionForPath("/pos/settings/groups")).toBe("staff:manage");
-  expect(permissionForPath("/pos/settings/policies")).toBe("staff:manage");
-  expect(permissionForPath("/login")).toBeNull();
+test("every POS page maps to the codes that open it", () => {
+  expect(permissionsForPath("/pos/tables")).toEqual(["tables:read"]);
+  expect(permissionsForPath("/pos/tables/abc/order")).toEqual(["orders:create"]);
+  expect(permissionsForPath("/pos/orders")).toEqual(["orders:read"]);
+  expect(permissionsForPath("/pos/payment")).toEqual(["payments:read"]);
+  expect(permissionsForPath("/pos/menu")).toEqual(["menu:read"]);
+  expect(permissionsForPath("/pos/menu/modifiers")).toEqual(["menu:read"]);
+  expect(permissionsForPath("/pos/menu/new")).toEqual(["menu:write"]);
+  expect(permissionsForPath("/pos/menu/7f2c")).toEqual(["menu:write"]);
+  expect(permissionsForPath("/pos/stock")).toEqual(["inventory:manage", "inventory:open_container"]);
+  expect(permissionsForPath("/pos/stock/new")).toEqual(["inventory:manage"]);
+  expect(permissionsForPath("/pos/stock/7f2c")).toEqual(["inventory:manage"]);
+  expect(permissionsForPath("/pos/reports")).toEqual(["reports:read"]);
+  expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
+  expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);
+  expect(permissionsForPath("/pos/settings/staff")).toEqual(["staff:manage"]);
+  expect(permissionsForPath("/pos/settings/staff/7f2c")).toEqual(["staff:manage"]);
+  expect(permissionsForPath("/pos/settings/groups")).toEqual(["staff:manage"]);
+  expect(permissionsForPath("/pos/settings/policies")).toEqual(["staff:manage"]);
+  expect(permissionsForPath("/login")).toBeNull();
 });
 
 test("the way back is the first page the person can open", () => {
@@ -29,4 +29,14 @@ test("the way back is the first page the person can open", () => {
   expect(firstAllowedPage((code) => code === "reports:read")?.href).toBe("/pos/reports");
   expect(firstAllowedPage((code) => code === "venue:update")?.href).toBe("/pos/settings");
   expect(firstAllowedPage(() => false)).toBeNull();
+});
+
+test("P-5: /pos/stock opens with either stock code; deeper stock pages need inventory:manage", () => {
+  const bar = (code: string) => code === "inventory:open_container";
+  expect(canOpenPath("/pos/stock", bar)).toBe(true);
+  expect(canOpenPath("/pos/stock/", bar)).toBe(true);
+  expect(canOpenPath("/pos/stock/new", bar)).toBe(false);
+  expect(canOpenPath("/pos/stock/7f2c/loss", bar)).toBe(false);
+  expect(canOpenPath("/pos/stock/new", (code) => code === "inventory:manage")).toBe(true);
+  expect(canOpenPath("/login", () => false)).toBe(true);
 });

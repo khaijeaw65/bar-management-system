@@ -127,8 +127,20 @@ export const InventoryItemListQuerySchema = z.object({
 });
 export type InventoryItemListQuery = z.infer<typeof InventoryItemListQuerySchema>;
 
+// BRIEF-102 P-3: how much of the container that is open now has been sold, in base units.
+export const SinceOpenSchema = z.object({ used: QuantitySchema, size: QuantitySchema });
+export type SinceOpen = z.infer<typeof SinceOpenSchema>;
+
+// BRIEF-102 P-2 (DR-048 A1): a list item. averageCost only for inventory:manage — absent means "no cost", never a value;
+// sinceOpen null = never opened, category C or no container. Writes still answer InventoryItemSchema.
+export const StockListItemSchema = InventoryItemSchema.extend({
+  averageCost: UnitCostSchema.nullable().optional(),
+  sinceOpen: SinceOpenSchema.nullable(),
+});
+export type StockListItem = z.infer<typeof StockListItemSchema>;
+
 // Active items only, ordered by name, at most 500 rows (no cursor).
-export const InventoryItemListSchema = z.array(InventoryItemSchema);
+export const InventoryItemListSchema = z.array(StockListItemSchema);
 export type InventoryItemList = z.infer<typeof InventoryItemListSchema>;
 
 // BRIEF-087 P-2: a variant's recipe, replaced whole. At most 50 lines (NEST-44), each item once.

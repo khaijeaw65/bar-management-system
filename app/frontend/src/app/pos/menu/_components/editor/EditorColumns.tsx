@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem, MenuCategory, ModifierGroupAdmin } from "@bar/contracts";
+import type { StockListItem, MenuCategory, ModifierGroupAdmin } from "@bar/contracts";
 import type { useMenuDraft } from "../../_hooks/useMenuDraft";
 import type { usePhotoUpload } from "../../_hooks/usePhotoUpload";
 import type { useRecipeDraft } from "../../_hooks/useRecipeDraft";
@@ -28,7 +28,7 @@ export function EditorColumns({
   errors: DraftErrors;
   categories: MenuCategory[];
   groups: ModifierGroupAdmin[];
-  stockItems?: InventoryItem[];
+  stockItems?: StockListItem[];
 }>) {
   const { draft } = state;
   const photo = (

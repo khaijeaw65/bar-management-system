@@ -1,6 +1,13 @@
 import { Body, Controller, Headers, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { ReservationSchema, UuidSchema, WholeBarWriteSchema, type Reservation, type WholeBarWrite } from '@bar/contracts';
+import {
+  ConfirmWholeBarSchema,
+  ReservationSchema,
+  UuidSchema,
+  WholeBarWriteSchema,
+  type Reservation,
+  type WholeBarWrite,
+} from '@bar/contracts';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
 import { requireUuid, staffAccess } from '../../../../common/http/http-input.js';
 import { idempotencyKey } from '../../../../common/idempotency/idempotency-key.js';
@@ -63,6 +70,26 @@ export class WholeBarReservationsController {
   public async update(@Param('id') id: string, @Body() body: unknown): Promise<Reservation> {
     const parsed = WholeBarWriteSchema.parse(body);
     return await this.wholeBarService.update(requireUuid(id, NOT_FOUND), parsed);
+  }
+
+  @Post(':id/confirm')
+  @HttpCode(200)
+  @RequirePermissions('event:manage')
+  @ApiOperation({
+    summary: 'Confirm a guest whole-bar request: set the fee and the deposit',
+    description:
+      `${staffAccess('event:manage')} requested → booked over the row's own window. feeAmount and depositAmount ` +
+      'are both required; each above 0.00 writes a pending reservation_payment row (promptpay), 0.00 writes ' +
+      'none. A private event (งานส่วนตัว, published) appears on the calendar. A seat request or an unknown id ' +
+      '→ 404; a row that is not requested → 409 RESERVATION_NOT_OPEN, data.reason not_pending (also on a ' +
+      `retry). ${NIGHT_RULE}`,
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiBody({ schema: zodToOpenApi(ConfirmWholeBarSchema) })
+  @ApiEnvelopedOk(ReservationSchema)
+  public async confirm(@Param('id') id: string, @Body() body: unknown): Promise<Reservation> {
+    const parsed = ConfirmWholeBarSchema.parse(body);
+    return await this.wholeBarService.confirm(requireUuid(id, NOT_FOUND), parsed);
   }
 
   @Post(':id/cancel')

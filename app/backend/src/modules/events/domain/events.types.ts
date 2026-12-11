@@ -45,6 +45,14 @@ export interface IEventFields {
   performerFee: string | null;
 }
 
+/** The private event a confirmed whole bar shows as on the calendar (BRIEF-103 P-4). */
+export interface INewPrivateEvent {
+  reservationId: string;
+  title: string;
+  startsAt: Date;
+  endsAt: Date;
+}
+
 export interface IEventWindow {
   startsAt: Date;
   endsAt: Date;

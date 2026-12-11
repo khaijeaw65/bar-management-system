@@ -11,6 +11,7 @@ import {
   StockLossQuerySchema,
   CreateStockOverrideRequestSchema,
   InventoryItemListQuerySchema,
+  InventoryItemListSchema,
   InventoryItemSchema,
   MenuItemRecipesSchema,
   RecipeSchema,
@@ -130,6 +131,44 @@ describe('InventoryItemSchema', () => {
     };
     expect(InventoryItemSchema.safeParse(item).success).toBe(true);
     expect(InventoryItemSchema.safeParse({ ...item, quantityOnHand: '2' }).success).toBe(false);
+  });
+});
+
+describe('InventoryItemListSchema (BRIEF-102 P-2, P-3)', () => {
+  const listed = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Jameson',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantityOnHand: '1400.000',
+    lowStockThreshold: '100.000',
+    auto86Enabled: true,
+    purchaseUnit: null,
+    unitsPerPurchase: null,
+    averageCost: '1.0000',
+    isActive: true,
+    status: 'ok',
+    createdAt: '2026-12-11T05:00:00.000Z',
+    updatedAt: '2026-12-11T05:00:00.000Z',
+    sinceOpen: { used: '100.000', size: '700.000' },
+  };
+
+  it('accepts an item with or without averageCost, with sinceOpen or null', () => {
+    const { averageCost: _cost, ...withoutCost } = listed;
+    expect(InventoryItemListSchema.safeParse([listed, { ...withoutCost, sinceOpen: null }]).success).toBe(true);
+  });
+
+  it('needs sinceOpen on every item, at DB scale', () => {
+    const { sinceOpen: _since, ...withoutSince } = listed;
+    expect(InventoryItemListSchema.safeParse([withoutSince]).success).toBe(false);
+    expect(InventoryItemListSchema.safeParse([{ ...listed, sinceOpen: { used: '100', size: '700.000' } }]).success).toBe(false);
+  });
+
+  it('leaves the write shape unchanged: averageCost stays required there', () => {
+    const { averageCost: _cost, sinceOpen: _since, ...withoutCost } = listed;
+    expect(InventoryItemSchema.safeParse(withoutCost).success).toBe(false);
   });
 });
 

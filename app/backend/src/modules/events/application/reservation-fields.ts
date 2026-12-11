@@ -95,6 +95,11 @@ export function isWithinReleaseLimit(startsAt: Date, releaseAt: Date): boolean {
   return releaseAt.getTime() - startsAt.getTime() <= MAX_RELEASE_MS;
 }
 
+/** BRIEF-103 P-3: "> 0" is decided on the decimal string — the amount never becomes a JS number. */
+export function isPositiveAmount(amount: string): boolean {
+  return /[1-9]/.test(amount);
+}
+
 export function toConflictData(overlapping: IOverlappingReservation[]): ReservationConflictData {
   return {
     overlapping: overlapping.map((booking) => ({
@@ -106,7 +111,7 @@ export function toConflictData(overlapping: IOverlappingReservation[]): Reservat
   };
 }
 
-/** P-4. Deposit fields stay null until E⑥ writes `reservation_payment`. */
+/** P-4; the deposit fields come from the `deposit` row, null without one (BRIEF-103 P-5). */
 export function toReservation(record: IReservationRecord): Reservation {
   return {
     id: record.id,
@@ -122,8 +127,8 @@ export function toReservation(record: IReservationRecord): Reservation {
     note: record.note,
     seats: record.seats.map((seat) => ({ id: seat.id, label: seat.label })),
     visitId: record.visitId,
-    depositStatus: null,
-    depositAmount: null,
+    depositStatus: record.depositStatus,
+    depositAmount: record.depositAmount,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };

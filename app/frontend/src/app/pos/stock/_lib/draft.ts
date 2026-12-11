@@ -3,12 +3,15 @@ import {
   UpdateInventoryItemSchema,
   type CreateInventoryItem,
   type InvCategory,
-  type InventoryItem,
+  type StockListItem,
   type InventoryUnit,
   type UpdateInventoryItem,
 } from "@bar/contracts";
 import { baseToTyped } from "@/lib/stock/quantity";
 import { costPerBase, openingToBase, typedToBase } from "@/lib/stock/units";
+
+// The form needs neither the cost nor the open container: a list item (BRIEF-102) and a saved item both fit.
+type EditableItem = Omit<StockListItem, "sinceOpen">;
 
 /** The editor form as typed. With a container, amounts are in containers and cost per container (P-6). */
 export interface StockDraft {
@@ -48,7 +51,7 @@ export function emptyStockDraft(): StockDraft {
   };
 }
 
-export function draftOfItem(item: InventoryItem): StockDraft {
+export function draftOfItem(item: EditableItem): StockDraft {
   const size = item.containerName === null ? null : item.containerSize;
   return {
     name: item.name,
@@ -99,7 +102,7 @@ function amount(convert: Converter, key: string, typed: string, kept: string | n
   return base ?? typed.trim();
 }
 
-function itemFields(draft: StockDraft, convert: Converter, initial?: StockDraft, item?: InventoryItem) {
+function itemFields(draft: StockDraft, convert: Converter, initial?: StockDraft, item?: EditableItem) {
   const tracked = draft.category !== "C";
   const container = draft.hasContainer;
   return {
@@ -156,7 +159,7 @@ export function validateNew(draft: StockDraft): StockValidation<CreateInventoryI
 }
 
 /** Edit: the whole form; untouched amounts keep their stored base value. */
-export function validateEdit(draft: StockDraft, initial: StockDraft, item: InventoryItem): StockValidation<UpdateInventoryItem> {
+export function validateEdit(draft: StockDraft, initial: StockDraft, item: EditableItem): StockValidation<UpdateInventoryItem> {
   const convert = converter(draft, initial);
   const parsed = UpdateInventoryItemSchema.safeParse(itemFields(draft, convert, initial, item));
   if (parsed.success && Object.keys(convert.errors).length === 0) return { ok: true, payload: parsed.data };

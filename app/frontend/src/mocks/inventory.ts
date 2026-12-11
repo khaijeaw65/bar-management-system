@@ -1,14 +1,18 @@
 import {
   CreateInventoryItemSchema,
+  OpenContainerRequestSchema,
   ReplaceRecipeRequestSchema,
   UpdateInventoryItemSchema,
+  type ContainerOpenPrevious,
   type InventoryItem,
   type MenuItem,
   type MenuItemRecipes,
+  type StockListItem,
   type StockStatus,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { toFixedScaled, toScaled } from "@/lib/stock/decimal";
+import { mockRoleCan } from "./permissions";
 
 // BRIEF-099 P-13: every stock / recipe write and the menu POST / PATCH, in arrival order, for e2e read-back.
 export interface MockWrite {
@@ -84,6 +88,35 @@ export const recipeSeed: Record<string, Array<{ inventoryItemId: string; quantit
   "33333333-3333-4333-8333-333333333333": [{ inventoryItemId: stockIds.wings, quantity: "6.000" }],
 };
 
+// ---------- open / undo (BRIEF-102 P-11) ----------
+
+type SinceOpen = StockListItem["sinceOpen"];
+export type OpenResultKind = "first" | "normal" | "over" | "beyond";
+
+// §6 AC 10 values, measured on a 700 ml container.
+const OPEN_RESULTS: Record<OpenResultKind, ContainerOpenPrevious | null> = {
+  first: null,
+  normal: { used: "630.000", size: "700.000", missing: "70.000", pct: "10.00", overThreshold: false, soldBeyond: false },
+  over: { used: "510.000", size: "700.000", missing: "190.000", pct: "27.14", overThreshold: true, soldBeyond: false },
+  beyond: { used: "1050.000", size: "700.000", missing: "0.000", pct: "0.00", overThreshold: false, soldBeyond: true },
+};
+
+// The server's answers for the 4xx codes a test may ask the open to fail with (container-open.service.ts).
+const OPEN_REFUSALS = {
+  INVENTORY_ITEM_ARCHIVED: { status: 409, message: "รายการนี้ปิดใช้งานแล้ว" },
+  IDEMPOTENCY_KEY_REUSED: { status: 409, message: "รหัสคำขอนี้ใช้กับรายการอื่นแล้ว" },
+  VALIDATION_ERROR: { status: 400, message: "รายการนี้ไม่มีขนาดบรรจุ" },
+} as const;
+
+export type OpenRefusal = keyof typeof OPEN_REFUSALS;
+
+const UNDO_REFUSALS = {
+  409: { code: "UNDO_WINDOW_EXPIRED", message: "เลิกทำไม่ได้แล้ว" },
+  403: { code: "FORBIDDEN", message: "เลิกทำได้เฉพาะคนที่กดเปิด" },
+} as const;
+
+const sinceOpenSeed = (): Record<string, SinceOpen> => ({ [stockIds.jameson]: { used: "510.000", size: "700.000" } });
+
 // ---------- state (rebuilt per test by resetInventory) ----------
 
 type Lines = Array<{ inventoryItemId: string; quantity: string }>;
@@ -91,6 +124,9 @@ type Lines = Array<{ inventoryItemId: string; quantity: string }>;
 let items: InventoryItem[] | null = null;
 let recipes: Record<string, Lines> | null = null;
 const createdByKey = new Map<string, InventoryItem>();
+let sinceOpen = sinceOpenSeed();
+// open id → its item and what the row showed before, so an undo puts it back.
+let opens = new Map<string, { itemId: string; before: SinceOpen }>();
 
 const itemState = () => (items ??= structuredClone(stockSeed));
 const recipeState = () => (recipes ??= structuredClone(recipeSeed));
@@ -100,7 +136,12 @@ export type StockControl =
   | { kind: "listMode"; mode: "empty" | "error" | null }
   | { kind: "writeDelay"; ms: number }
   | { kind: "failNextItemWrite"; code: "INVENTORY_UNIT_IN_USE" | "INVENTORY_ITEM_ARCHIVED" }
-  | { kind: "failRecipePut"; nth: number };
+  | { kind: "failRecipePut"; nth: number }
+  // BRIEF-102 P-11
+  | { kind: "openResult"; value: OpenResultKind }
+  | { kind: "failOpenOnce"; value: "network" | OpenRefusal }
+  | { kind: "undoFailOnce"; status: 409 | 403 }
+  | { kind: "sinceOpen"; item: string; value: StockListItem["sinceOpen"] };
 
 const defaults = () => ({
   listDelay: 0,
@@ -109,6 +150,9 @@ const defaults = () => ({
   failNextItemWrite: null as "INVENTORY_UNIT_IN_USE" | "INVENTORY_ITEM_ARCHIVED" | null,
   failRecipePutAt: null as number | null,
   recipePuts: 0,
+  openResult: "first" as OpenResultKind,
+  failOpenOnce: null as "network" | OpenRefusal | null,
+  undoFailOnce: null as 409 | 403 | null,
 });
 let controls = defaults();
 
@@ -116,6 +160,8 @@ export function resetInventory(): void {
   items = null;
   recipes = null;
   createdByKey.clear();
+  sinceOpen = sinceOpenSeed();
+  opens = new Map();
   controls = defaults();
   resetWrites();
 }
@@ -128,6 +174,10 @@ export const stockMockControls = {
     if (value.kind === "writeDelay") controls.writeDelay = value.ms;
     if (value.kind === "failNextItemWrite") controls.failNextItemWrite = value.code;
     if (value.kind === "failRecipePut") controls.failRecipePutAt = controls.recipePuts + value.nth;
+    if (value.kind === "openResult") controls.openResult = value.value;
+    if (value.kind === "failOpenOnce") controls.failOpenOnce = value.value;
+    if (value.kind === "undoFailOnce") controls.undoFailOnce = value.status;
+    if (value.kind === "sinceOpen") sinceOpen = { ...sinceOpen, [value.item]: value.value };
   },
   writes: () => mockWrites(),
   items: () => itemState(),
@@ -160,6 +210,13 @@ const activeItems = () =>
     .filter((item) => item.isActive)
     .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0))
     .map(withStatus);
+
+// BRIEF-102 P-2 / P-11: the list as the mock role may read it — no averageCost key without inventory:manage.
+function listed(item: InventoryItem): StockListItem {
+  const row: StockListItem = { ...item, sinceOpen: sinceOpen[item.id] ?? null };
+  if (!mockRoleCan("inventory:manage")) delete row.averageCost;
+  return row;
+}
 
 function nameTaken(name: string, exceptId?: string) {
   return itemState().some((item) => item.isActive && item.id !== exceptId && sameName(item.name, name));
@@ -295,17 +352,49 @@ async function replaceRecipe(request: Request, variantId: string) {
   return json({ variantId, lines });
 }
 
+async function openItem(request: Request, id: string) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.writeDelay);
+  const failure = controls.failOpenOnce;
+  controls.failOpenOnce = null;
+  if (failure === "network") return HttpResponse.error();
+  if (failure) return json(null, OPEN_REFUSALS[failure].status, failure, OPEN_REFUSALS[failure].message);
+  const parsed = OpenContainerRequestSchema.safeParse(body);
+  const item = itemState().find((candidate) => candidate.id === id);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "ข้อมูลไม่ถูกต้อง");
+  if (!item?.containerSize) return json(null, 404, "NOT_FOUND", "ไม่พบรายการสต็อก");
+  const openId = crypto.randomUUID();
+  opens = new Map(opens).set(openId, { itemId: id, before: sinceOpen[id] ?? null });
+  sinceOpen = { ...sinceOpen, [id]: { used: "0.000", size: item.containerSize } };
+  return json({ id: openId, openedAt: new Date().toISOString(), previous: OPEN_RESULTS[controls.openResult] });
+}
+
+async function undoOpen(request: Request, openId: string) {
+  logWrite(request, null);
+  await delay(controls.writeDelay);
+  const refusal = controls.undoFailOnce;
+  controls.undoFailOnce = null;
+  if (refusal) return json(null, refusal, UNDO_REFUSALS[refusal].code, UNDO_REFUSALS[refusal].message);
+  const open = opens.get(openId);
+  if (!open) return json(null, 404, "NOT_FOUND", "ไม่พบการเปิดนี้");
+  sinceOpen = { ...sinceOpen, [open.itemId]: open.before };
+  return json({ id: openId, undoneAt: new Date().toISOString() });
+}
+
 /** `menuItems` reads the menu mock's state, so this file never imports menu.ts (menu.ts imports logWrite from here). */
 export function createInventoryHandlers(menuItems: () => MenuItem[]) {
   return [
     http.get("*/api/inventory/items", async () => {
       await delay(controls.listDelay);
       if (controls.listMode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
-      return json(controls.listMode === "empty" ? [] : activeItems());
+      return json(controls.listMode === "empty" ? [] : activeItems().map(listed));
     }),
     http.post("*/api/inventory/items", ({ request }) => createItem(request)),
     http.patch("*/api/inventory/items/:id", ({ request, params }) => updateItem(request, String(params.id))),
     http.post("*/api/inventory/items/:id/archive", ({ request, params }) => archiveItem(request, String(params.id))),
+    http.post("*/api/inventory/items/:id/open", ({ request, params }) => openItem(request, String(params.id))),
+    http.delete("*/api/inventory/opens/:id", ({ request, params }) => undoOpen(request, String(params.id))),
     http.get("*/api/menu/items/:id/ingredients", ({ params }) => {
       const menu = menuItems().find((item) => item.id === params.id);
       return menu ? json(recipesOf(menu)) : json(null, 404, "NOT_FOUND", "ไม่พบเมนู");

@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { useState } from "react";
 import type { DraftErrors, MenuDraft } from "../../_lib/draft";
 import { linesOf, type RecipeDraft } from "../../_lib/recipe";
@@ -24,13 +24,14 @@ export function RecipeSection({
   menu: MenuDraft;
   recipes: RecipeDraft;
   errors: DraftErrors;
-  stockItems?: InventoryItem[];
-  onAdd: (variantKey: string, item: InventoryItem) => void;
+  stockItems?: StockListItem[];
+  onAdd: (variantKey: string, item: StockListItem) => void;
   onQuantity: (variantKey: string, itemId: string, quantity: string) => void;
   onRemove: (variantKey: string, itemId: string) => void;
 }>) {
   const [picking, setPicking] = useState<string | null>(null);
-  const costs = stockItems ? new Map(stockItems.map((item) => [item.id, item.averageCost])) : undefined;
+  // BRIEF-102 P-2: a list without averageCost means no cost known, never a value.
+  const costs = stockItems ? new Map(stockItems.map((item) => [item.id, item.averageCost ?? null])) : undefined;
 
   return (
     <section aria-label="ตัดสต็อก">

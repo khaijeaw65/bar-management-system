@@ -16,14 +16,16 @@ const BLOCKING = `r.status IN ('booked', 'arrived')`;
 export const RESERVATION_SELECT = `
   SELECT r.id, r.scope, r.source, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.guest_phone,
          r.headcount, r.note, r.visit_id, r.created_at, r.updated_at,
+         d.status AS deposit_status, d.amount::text AS deposit_amount,
          COALESCE((SELECT json_agg(json_build_object('id', s.id, 'label', s.label) ORDER BY s.sort_order, s.label)
                      FROM reservation_seat rs
                      JOIN table_seat s ON s.id = rs.table_seat_id
                     WHERE rs.reservation_id = r.id), '[]'::json) AS seats
-    FROM reservation r`;
+    FROM reservation r
+    LEFT JOIN reservation_payment d ON d.reservation_id = r.id AND d.kind = 'deposit'`;
 
 export const LOCK_RESERVATION = `
-  SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.guest_name, r.headcount,
+  SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.headcount,
          ARRAY(SELECT rs.table_seat_id::text FROM reservation_seat rs WHERE rs.reservation_id = r.id) AS seat_ids
     FROM reservation r
    WHERE r.id = $1

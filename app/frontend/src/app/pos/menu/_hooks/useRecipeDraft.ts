@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem, MenuItemRecipes } from "@bar/contracts";
+import type { StockListItem, MenuItemRecipes } from "@bar/contracts";
 import { useState } from "react";
 import { lineFromItem, recipeDraftOf, type RecipeDraft, type RecipeLineDraft } from "../_lib/recipe";
 
@@ -15,7 +15,7 @@ export function useRecipeDraft(recipes: MenuItemRecipes | undefined) {
   return {
     base,
     draft,
-    add: (variantKey: string, item: InventoryItem) => update(variantKey, (lines) => [...lines, lineFromItem(item)]),
+    add: (variantKey: string, item: StockListItem) => update(variantKey, (lines) => [...lines, lineFromItem(item)]),
     setQuantity: (variantKey: string, itemId: string, quantity: string) =>
       update(variantKey, (lines) => lines.map((line) => (line.inventoryItemId === itemId ? { ...line, quantity } : line))),
     remove: (variantKey: string, itemId: string) =>
