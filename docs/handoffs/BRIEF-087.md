@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-087-stock-recipe-deduction` (worktree `.worktrees/BRIEF-087`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS (Cowork, on S `ea9cc2a`, 2026-12-11 — `docs/audits/BRIEF-087.md`; 0 Must fix, 1 Suggest) |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `ea9cc2a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48727040563 (success: `lock`, `checks`, `ci`)
 
 ## Gates
 Run one at a time from the worktree, with no dev backend running, on `080e5b0`. After the pre-handoff review fix (`fa1fee9`, one service file), backend lint, typecheck, unit (365) and e2e (49 / 346) were run again: all exit 0. That code is identical to S. `main` had not moved (`2bbf8da`). `--no-verify` was not used.
