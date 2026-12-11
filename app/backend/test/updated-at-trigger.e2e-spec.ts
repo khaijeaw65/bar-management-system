@@ -213,9 +213,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const PurchasingCore = migrations.find((registered) => registered.name === 'PurchasingCore1763900000000');
     assert(PurchasingCore, 'PurchasingCore1763900000000 is registered in migrations.ts');
     const purchasingCore = new PurchasingCore();
+    const MlInsightCore = migrations.find((registered) => registered.name === 'MlInsightCore1764000000000');
+    assert(MlInsightCore, 'MlInsightCore1764000000000 is registered in migrations.ts');
+    const mlInsightCore = new MlInsightCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await mlInsightCore.down(runner); // ml_forecast points at inventory_item
       await purchasingCore.down(runner); // purchasing triggers depend on the function too
       await stockCore.down(runner); // the stock triggers depend on the function too
       await orderItemAdjustment.down(runner);
@@ -235,6 +239,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await orderItemAdjustment.up(runner);
       await stockCore.up(runner);
       await purchasingCore.up(runner);
+      await mlInsightCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();

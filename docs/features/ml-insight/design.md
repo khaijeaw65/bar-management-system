@@ -222,7 +222,7 @@ Packages: Python stack per DR-032 (versions pinned in the first ML brief).
 | # | Slice | Surface | Hard flag | Depends on |
 |---|---|---|---|---|
 | ML-demo | **BRIEF-088** — offline demo for 14 Dec (R16, requirements Q2): generator (schema-shaped frames) · calendar CSV + `fetch_holidays.py` (R17) · read layer · LightGBM forecast vs seasonal-naive · WAPE · one PNG, labelled "tuning"; no DB / API / UI · **status: built — BRIEF-088** | ml (Python) | none (new pattern) | — |
-| ① | schema + DB writer: P1 migration (`ml_*`, drop `ai_insight`) · generator → seed SQL + `scripts/seed-demo.sh` (R18) · Postgres table source | backend + ml | migration | ML-demo · stock ② (BRIEF-087) |
+| ① | schema + DB writer: P1 migration (`ml_*`, drop `ai_insight`) · generator → seed SQL + `scripts/seed-demo.sh` (R18) · Postgres table source · **status: built — BRIEF-092** | backend + ml | migration | ML-demo · stock ② (BRIEF-087) |
 | ② | forecast + baseline + busy level written to `ml_forecast` / `ml_busy_level` | ml | none | ① |
 | ③ | anomaly (7 kinds, R11) — blocked by review #4, #5 | ml | none | ① |
 | ④ | item pairs `ml_item_pair` (R19) | ml | none | ① |
