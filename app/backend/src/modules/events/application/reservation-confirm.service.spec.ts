@@ -223,6 +223,8 @@ describe('ReservationConfirmService', () => {
       errorData: { reason: 'not_pending' },
     });
     await expect(service.confirm('r3', input())).rejects.toMatchObject({ code: 'INVALID_STATE_TRANSITION' });
+    repository.add('r5', { scope: 'whole_bar', status: 'booked', endsAt: new Date('2027-01-16T02:00:00.000Z') });
+    await expect(service.confirm('r5', input())).rejects.toMatchObject({ code: 'INVALID_STATE_TRANSITION' });
     expect(repository.confirmations).toEqual([]);
     expect(payments.rows).toEqual([]);
   });

@@ -46,8 +46,9 @@ export class ReservationConfirmService {
 
   @Transactional()
   private async confirmSeatRequest(id: string, input: ConfirmSeatRequest): Promise<void> {
-    const locked = await this.lockRequested(id);
+    const locked = await this.lockExisting(id);
     if (locked.scope === 'whole_bar') throw wholeBarNeedsOwnerRoute();
+    this.verifyRequested(locked);
     const releaseAt = this.verifiedRelease(locked, input.releaseAt);
     await this.verifySeats(input.tableSeatIds);
     await this.verifyNightFree(locked, releaseAt);
@@ -63,10 +64,19 @@ export class ReservationConfirmService {
   }
 
   private async lockRequested(id: string): Promise<ILockedReservation> {
+    const locked = await this.lockExisting(id);
+    this.verifyRequested(locked);
+    return locked;
+  }
+
+  private async lockExisting(id: string): Promise<ILockedReservation> {
     const locked = await this.reservationRepository.lockById(id);
     if (!locked) throw reservationNotFound();
-    if (locked.status !== 'requested') throw reservationNotOpen();
     return locked;
+  }
+
+  private verifyRequested(locked: ILockedReservation): void {
+    if (locked.status !== 'requested') throw reservationNotOpen();
   }
 
   /** P-2: the release comes after the booking time and at most 12 h after it; `null` keeps the start as the window. */
