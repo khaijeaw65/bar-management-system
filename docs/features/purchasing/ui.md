@@ -121,6 +121,7 @@ No spec file was edited here. Cowork (spec session) writes PS1–PS3 into `desig
 | PG2 | `over_ordered` flag on a receive line | **drawn** (Field: as recommended) — warning Badge "เกินที่สั่ง 1 ลัง" on Jim Beam in receive·3; a warning, not an error (over-receive is allowed) |
 | PG3 | `SUPPLIER_NAME_TAKEN` inline error in the supplier drawer | reuse CD-16 editor·7 |
 | PG4 | Cancel receipt success + cancelled row | Toast + ยกเลิก badge, row stays visible |
+| PG5 | Default-supplier picker on reorder's ยังไม่มีผู้ขายประจำ group (design Q1, Field, in session, 2026-12-11) | **not drawn** — reuse the cash-buy supplier picker per row; choosing a supplier moves the item into that supplier's group (checked) |
 
 ## Design input (what goes into Claude Design)
 

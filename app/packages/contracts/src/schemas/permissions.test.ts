@@ -1,8 +1,8 @@
 import { MyPermissionsSchema, PERMISSION_CODES, PermissionCodeSchema } from './permissions.js';
 
 describe('PermissionCodeSchema', () => {
-  it('has the 24 catalog codes, all resource:action', () => {
-    expect(PERMISSION_CODES).toHaveLength(24);
+  it('has the 25 catalog codes, all resource:action', () => {
+    expect(PERMISSION_CODES).toHaveLength(25);
     for (const code of PERMISSION_CODES) expect(code).toMatch(/^[a-z]+:[a-z_]+$/);
   });
 
