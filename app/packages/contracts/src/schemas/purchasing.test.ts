@@ -1,8 +1,12 @@
+import { ErrorCodeSchema } from './errors.js';
 import {
   CreatePurchaseOrderSchema,
   CreateReceiptSchema,
   CreateSupplierSchema,
+  MarkReceiptPaidSchema,
   PurchaseOrderListQuerySchema,
+  ReceiptListQuerySchema,
+  ReceiptListSchema,
   ReceiptPaymentMethodSchema,
   ReceiptSchema,
   UpdatePurchaseOrderSchema,
@@ -168,6 +172,7 @@ describe('Receipt schemas (BRIEF-098 P-6, P-10, DR-050)', () => {
       paid: false,
       dueDate: '2026-12-31',
       paidAt: null,
+      cancelledAt: null,
       photoUrl: null,
       lines: [
         {
@@ -281,5 +286,47 @@ describe('Receipt schemas (BRIEF-098 P-6, P-10, DR-050)', () => {
     ['rule 10: paid with dueDate', { ...VALID_CASH_RECEIPT, paid: true, dueDate: '2026-12-31' }],
   ])('rejects %s', (_label, payload) => {
     expect(CreateReceiptSchema.safeParse(payload).success).toBe(false);
+  });
+});
+
+describe('Receipt admin schemas (BRIEF-104 P-6, P-7, P-11)', () => {
+  it('validates ReceiptListQuerySchema defaults, filters, and rejects invalid ranges/limits', () => {
+    expect(ReceiptListQuerySchema.parse({})).toEqual({ limit: 50 });
+    expect(
+      ReceiptListQuerySchema.parse({
+        paid: 'false',
+        from: '2026-12-01',
+        to: '2026-12-31',
+        cursor: CLIENT_KEY,
+        limit: '2',
+      }),
+    ).toEqual({
+      paid: 'false',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      cursor: CLIENT_KEY,
+      limit: 2,
+    });
+
+    expect(ReceiptListQuerySchema.safeParse({ from: '2026-12-10', to: '2026-12-09' }).success).toBe(false);
+    expect(ReceiptListQuerySchema.safeParse({ from: '2026-13-01' }).success).toBe(false);
+    expect(ReceiptListQuerySchema.safeParse({ limit: '0' }).success).toBe(false);
+    expect(ReceiptListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+    expect(ReceiptListQuerySchema.safeParse({ paid: 'yes' }).success).toBe(false);
+  });
+
+  it('validates ReceiptListSchema, MarkReceiptPaidSchema, and RECEIPT_CANCEL_BLOCKED error code', () => {
+    const list = ReceiptListSchema.parse({
+      items: [],
+      nextCursor: null,
+      counts: { all: 0, unpaid: 0, overdue: 0 },
+    });
+    expect(list.counts.all).toBe(0);
+    expect(MarkReceiptPaidSchema.parse({})).toEqual({});
+    expect(MarkReceiptPaidSchema.parse({ paidAt: '2026-12-01T10:00:00.000Z' }).paidAt).toBe(
+      '2026-12-01T10:00:00.000Z',
+    );
+    expect(MarkReceiptPaidSchema.safeParse({ paidAt: '2026-12-01' }).success).toBe(false);
+    expect(ErrorCodeSchema.parse('RECEIPT_CANCEL_BLOCKED')).toBe('RECEIPT_CANCEL_BLOCKED');
   });
 });

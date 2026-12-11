@@ -54,6 +54,7 @@ export const ErrorCodeSchema = z.enum([
   'EVENT_CATEGORY_NAME_TAKEN',
   'VENUE_PHOTO_LIMIT',
   'BOT_CHECK_FAILED',
+  'RECEIPT_CANCEL_BLOCKED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
