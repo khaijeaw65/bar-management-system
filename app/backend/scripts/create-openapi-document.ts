@@ -56,6 +56,14 @@ import { SupplierService } from '../dist/modules/purchasing/application/supplier
 import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
 import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
+import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
+import { EventService } from '../dist/modules/events/application/event.service.js';
+import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
+import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
+import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
+import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
+import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
+import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
 import { OrderAdjustmentService } from '../dist/modules/order/application/order-adjustment.service.js';
@@ -113,6 +121,10 @@ const documentedControllers = [
   SuppliersController,
   PurchaseOrdersController,
   ReceiptsController,
+  EventsController,
+  EventCategoriesController,
+  VenueProfileController,
+  PublicController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -160,6 +172,10 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
       { provide: ReceiptService, useValue: {} },
+      { provide: EventService, useValue: {} },
+      { provide: EventCategoryService, useValue: {} },
+      { provide: VenueProfileService, useValue: {} },
+      { provide: PublicEventsService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },

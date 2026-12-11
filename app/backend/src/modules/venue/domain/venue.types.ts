@@ -7,6 +7,9 @@ export interface VenueRecord {
   businessDayCutoff: string | Date;
   counterQrEnabled: boolean;
   lossThresholdPct: string;
+  bookingShowBeforeMin: number;
+  depositPerHead: string | null;
+  bookingHorizonMonths: number;
   paymentMode: VenuePaymentMode;
   promptpayId: string | null;
   promptpayIdType: PromptpayIdType | null;
@@ -29,6 +32,16 @@ export interface LockedVenueSettings {
   businessDayCutoff: string;
   counterQrEnabled: boolean;
   lossThresholdPct: string;
+  bookingShowBeforeMin: number;
+  depositPerHead: string | null;
+  bookingHorizonMonths: number;
+}
+
+/** BRIEF-093 P-9: the three booking settings, saved with the venue profile. */
+export interface VenueBookingSettings {
+  depositPerHead: string | null;
+  bookingShowBeforeMin: number;
+  bookingHorizonMonths: number;
 }
 
 export type VenueSettingsPatch = Partial<Omit<LockedVenueSettings, 'id'>>;

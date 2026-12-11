@@ -43,6 +43,16 @@ export class Venue extends BaseEntity {
   @Column({ type: COL.DECIMAL, precision: 5, scale: 2, default: 10 })
   public lossThresholdPct!: string;
 
+  // BRIEF-093 P-9 (events P1): booking settings, edited with the venue profile.
+  @Column({ type: COL.INT, default: 60 })
+  public bookingShowBeforeMin!: number;
+
+  @Column({ type: COL.DECIMAL, precision: 12, scale: 2, nullable: true })
+  public depositPerHead!: string | null;
+
+  @Column({ type: COL.INT, default: 6 })
+  public bookingHorizonMonths!: number;
+
   @Column({ type: COL.BOOLEAN, default: false })
   public shiftCloseEnabled!: boolean;
 }
