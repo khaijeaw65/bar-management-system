@@ -43,20 +43,26 @@ export function CustomRange({
           </DateField.Suffix>
         </DateField.Group>
         {error ? <FieldError>{error}</FieldError> : null}
-        <DateRangePicker.Popover>
-          <RangeCalendar aria-label="ช่วงวันที่">
-            <RangeCalendar.Header>
-              <RangeCalendar.Heading />
-              <RangeCalendar.NavButton slot="previous" />
-              <RangeCalendar.NavButton slot="next" />
-            </RangeCalendar.Header>
-            <RangeCalendar.Grid>
-              <RangeCalendar.GridHeader>{(day) => <RangeCalendar.HeaderCell>{day}</RangeCalendar.HeaderCell>}</RangeCalendar.GridHeader>
-              <RangeCalendar.GridBody>{(date) => <RangeCalendar.Cell date={date} />}</RangeCalendar.GridBody>
-            </RangeCalendar.Grid>
-          </RangeCalendar>
-        </DateRangePicker.Popover>
+        <RangePopover />
       </DateRangePicker>
     </I18nProvider>
+  );
+}
+
+function RangePopover() {
+  return (
+    <DateRangePicker.Popover>
+      <RangeCalendar aria-label="ช่วงวันที่">
+        <RangeCalendar.Header>
+          <RangeCalendar.Heading />
+          <RangeCalendar.NavButton slot="previous" />
+          <RangeCalendar.NavButton slot="next" />
+        </RangeCalendar.Header>
+        <RangeCalendar.Grid>
+          <RangeCalendar.GridHeader>{(day) => <RangeCalendar.HeaderCell>{day}</RangeCalendar.HeaderCell>}</RangeCalendar.GridHeader>
+          <RangeCalendar.GridBody>{(date) => <RangeCalendar.Cell date={date} />}</RangeCalendar.GridBody>
+        </RangeCalendar.Grid>
+      </RangeCalendar>
+    </DateRangePicker.Popover>
   );
 }
