@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
 import type { ReservationRequestWrite } from '@bar/contracts';
 import { businessDate } from '../../../common/business-date.js';
-import type { IBookingWindow, IReservationFields } from '../domain/reservations.types.js';
+import type { IBookingWindow, INewReservationRequest, IReservationFields } from '../domain/reservations.types.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
 import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.port.js';
@@ -30,7 +30,7 @@ export class ReservationRequestWriter {
     await this.nightLock.acquire(requestWindow(fields));
     await this.verifyWithinHorizon(fields, receivedAt);
     await this.verifyNoWholeBar(requestWindow(fields));
-    return await this.reservationRepository.insertRequest({ scope: input.scope, fields, consentAt: receivedAt });
+    return await this.reservationRepository.insertRequest(this.toNewRequest(input, fields, receivedAt));
   }
 
   private async verifyWithinHorizon(fields: IReservationFields, receivedAt: Date): Promise<void> {
@@ -38,6 +38,10 @@ export class ReservationRequestWriter {
     const { bookingHorizonMonths } = await this.bookingSettings.bookingSettings();
     const target = businessDate(fields.startsAt, cutoff);
     if (isBeyondHorizon(target, businessDate(receivedAt, cutoff), bookingHorizonMonths)) throw reservationBeyondHorizon();
+  }
+
+  private toNewRequest(input: ReservationRequestWrite, fields: IReservationFields, receivedAt: Date): INewReservationRequest {
+    return { scope: input.scope, fields, consentAt: receivedAt };
   }
 
   /** PS5 / R14: only a confirmed (`booked` / `arrived`) whole bar blocks; a `requested` one does not. */
