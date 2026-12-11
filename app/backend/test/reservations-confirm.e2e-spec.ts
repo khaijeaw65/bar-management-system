@@ -116,7 +116,7 @@ describe('Confirm or decline guest requests (e2e, BRIEF-103 AC 1-13)', () => {
     expect(badSeat.status).toBe(400);
     expect(badSeat.body.code).toBe('VALIDATION_ERROR');
 
-    const notOpen = await confirmSeats(booked, [t1], null, '100.00');
+    const notOpen = await confirmSeats(booked.id, [t1], null, '100.00');
     expect(notOpen.status).toBe(409);
     expect(notOpen.body.code).toBe('RESERVATION_NOT_OPEN');
     expect(notOpen.body.data).toEqual({ reason: 'not_pending' });
@@ -128,7 +128,7 @@ describe('Confirm or decline guest requests (e2e, BRIEF-103 AC 1-13)', () => {
     expect(await paymentCount()).toBe(0);
     expect(await statusOf(taken)).toBe('requested');
     expect(await statusOf(inactive)).toBe('requested');
-    expect(await statusOf(booked)).toBe('booked');
+    expect(await statusOf(booked.id)).toBe('booked');
     expect(await statusOf(wholeBarRequest)).toBe('requested');
   });
 
