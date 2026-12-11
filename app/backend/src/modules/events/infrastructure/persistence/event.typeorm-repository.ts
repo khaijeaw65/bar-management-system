@@ -52,7 +52,7 @@ export class EventTypeormRepository implements IEventRepository {
     await this.events().save(row);
   }
 
-  public async insertPrivate(event: INewPrivateEvent): Promise<void> {
+  public async insertPrivate(event: INewPrivateEvent): Promise<string> {
     const row = this.events().create({
       kind: 'private',
       status: 'published',
@@ -62,7 +62,8 @@ export class EventTypeormRepository implements IEventRepository {
       endsAt: event.endsAt,
       reservationId: event.reservationId,
     });
-    await this.events().save(row);
+    const saved = await this.events().save(row);
+    return saved.id;
   }
 
   public async lockByReservation(reservationId: string): Promise<IEventRecord | null> {

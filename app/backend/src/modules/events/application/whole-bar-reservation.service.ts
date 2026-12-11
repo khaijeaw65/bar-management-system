@@ -1,13 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
-import type { Reservation, WholeBarWrite } from '@bar/contracts';
+import type { ConfirmWholeBar, Reservation, WholeBarWrite } from '@bar/contracts';
 import type { IEventRecord } from '../domain/events.types.js';
-import type { IBookingWindow, ILockedReservation } from '../domain/reservations.types.js';
+import type { IBookingWindow, ILockedReservation, IPrivateBooking } from '../domain/reservations.types.js';
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
+import { IReservationPaymentRepository } from '../domain/ports/reservation-payment.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from '../domain/ports/reservation.repository.port.js';
 import { nightNotFree, reservationNotFound, reservationNotOpen } from './reservation-errors.js';
-import { toConflictData, toReservation, wholeBarFields, wholeBarWindow } from './reservation-fields.js';
+import { isPositiveAmount, toConflictData, toReservation, wholeBarFields, wholeBarWindow } from './reservation-fields.js';
 
 // The CMS list is shared with managers, so the title never carries the guest's name (BRIEF-103 P-4).
 const PRIVATE_EVENT_TITLE = 'งานส่วนตัว';
@@ -15,7 +16,8 @@ const PRIVATE_EVENT_TITLE = 'งานส่วนตัว';
 /**
  * Whole bar entered by the owner (`event:manage`, BRIEF-100 P-1, P-3). Same transaction shape as seat
  * bookings: row lock (P-11) → the private event row (BRIEF-103 P-4) → night locks (P-6) → overlap reads →
- * save. A confirmed whole bar shows on the calendar as a `private` event that follows its times.
+ * save. A confirmed whole bar shows on the calendar as a `private` event that follows its times. Confirming a
+ * guest's request (P-1, P-3) also freezes its fee and deposit as pending rows; no money moves here (E⑥).
  */
 @Injectable()
 export class WholeBarReservationService {
@@ -25,11 +27,21 @@ export class WholeBarReservationService {
     private readonly reservationRepository: IReservationRepository,
     private readonly nightLock: IReservationNightLock,
     private readonly eventRepository: IEventRepository,
+    private readonly paymentRepository: IReservationPaymentRepository,
   ) {}
 
   public async create(input: WholeBarWrite): Promise<Reservation> {
-    const id = await this.insertWholeBar(input);
-    this.logger.log(`reservation.created id=${id} scope=whole_bar`);
+    const booking = await this.insertWholeBar(input);
+    this.logger.log(`reservation.created id=${booking.reservationId} scope=whole_bar`);
+    this.logPrivateEvent(booking);
+    return await this.view(booking.reservationId);
+  }
+
+  /** `requested` → `booked` for the owner: fee and deposit start as pending rows, and the private event appears. */
+  public async confirm(id: string, input: ConfirmWholeBar): Promise<Reservation> {
+    const booking = await this.confirmRequest(id, input);
+    this.logger.log(`reservation.confirmed id=${id} scope=whole_bar`);
+    this.logPrivateEvent(booking);
     return await this.view(id);
   }
 
@@ -46,7 +58,7 @@ export class WholeBarReservationService {
   }
 
   @Transactional()
-  private async insertWholeBar(input: WholeBarWrite): Promise<string> {
+  private async insertWholeBar(input: WholeBarWrite): Promise<IPrivateBooking> {
     const window = wholeBarWindow(input);
     await this.verifyNightFree(window, null);
     const id = await this.reservationRepository.insert({
@@ -54,8 +66,19 @@ export class WholeBarReservationService {
       fields: wholeBarFields(input),
       tableSeatIds: [],
     });
-    await this.insertPrivateEvent(id, window);
-    return id;
+    return await this.insertPrivateEvent(id, window);
+  }
+
+  /** The request has no private event yet, so only the row lock precedes the night locks (P-4). */
+  @Transactional()
+  private async confirmRequest(id: string, input: ConfirmWholeBar): Promise<IPrivateBooking> {
+    const locked = await this.lockRequestedWholeBar(id);
+    const window = this.requestWindow(locked);
+    await this.verifyNightFree(window, id);
+    await this.reservationRepository.markBookedWholeBar(id);
+    await this.writePendingPayment(id, 'fee', input.feeAmount);
+    await this.writePendingPayment(id, 'deposit', input.depositAmount);
+    return await this.insertPrivateEvent(id, window);
   }
 
   @Transactional()
@@ -76,13 +99,24 @@ export class WholeBarReservationService {
     await this.cancelEvent(event);
   }
 
-  private async insertPrivateEvent(reservationId: string, window: IBookingWindow): Promise<void> {
-    await this.eventRepository.insertPrivate({
+  private async insertPrivateEvent(reservationId: string, window: IBookingWindow): Promise<IPrivateBooking> {
+    const eventId = await this.eventRepository.insertPrivate({
       reservationId,
       title: PRIVATE_EVENT_TITLE,
       startsAt: window.startsAt,
       endsAt: window.endsAt,
     });
+    return { reservationId, eventId };
+  }
+
+  /** DR-039 step 1 (P-3): an amount above ฿0 starts as a pending row; ฿0 writes nothing. */
+  private async writePendingPayment(reservationId: string, kind: 'fee' | 'deposit', amount: string): Promise<void> {
+    if (!isPositiveAmount(amount)) return;
+    await this.paymentRepository.insertPending({ reservationId, kind, amount });
+  }
+
+  private logPrivateEvent(booking: IPrivateBooking): void {
+    this.logger.log(`event.private_created eventId=${booking.eventId} reservationId=${booking.reservationId}`);
   }
 
   /** A booking entered before E④ has no private event: nothing to move or cancel, and no backfill (P-4). */
@@ -94,6 +128,20 @@ export class WholeBarReservationService {
   private async cancelEvent(event: IEventRecord | null): Promise<void> {
     if (!event) return;
     await this.eventRepository.markCancelled(event.id);
+  }
+
+  /** P-1: a seat row or an unknown id is not found; a row past `requested` is `not_pending`. */
+  private async lockRequestedWholeBar(id: string): Promise<ILockedReservation> {
+    const locked = await this.reservationRepository.lockById(id);
+    if (!locked || locked.scope !== 'whole_bar') throw reservationNotFound();
+    if (locked.status !== 'requested') throw reservationNotOpen();
+    return locked;
+  }
+
+  /** The window comes from the locked row: a whole-bar request always has its end (P-2). */
+  private requestWindow(locked: ILockedReservation): IBookingWindow {
+    if (locked.endsAt === null) throw new Error(`whole-bar reservation ${locked.id} has no end time`);
+    return { startsAt: locked.startsAt, endsAt: locked.endsAt };
   }
 
   /** P-3: a seat row is not found on the owner's whole-bar routes. */

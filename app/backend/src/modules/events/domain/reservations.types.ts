@@ -138,6 +138,12 @@ export interface IArrivedBooking {
   scope: ReservationScope;
 }
 
+/** A whole bar and the private event written with it, for the after-commit log (BRIEF-103 P-7). */
+export interface IPrivateBooking {
+  reservationId: string;
+  eventId: string;
+}
+
 /** A pending money row written at confirm (BRIEF-103 P-3): the amount stays a decimal string, always > 0. */
 export interface INewReservationPayment {
   reservationId: string;

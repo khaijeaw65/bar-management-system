@@ -51,7 +51,7 @@ class MemoryEventRepository extends IEventRepository {
     this.rows.set(id, { ...current, status: 'published' });
   }
 
-  public async insertPrivate(): Promise<void> {
+  public async insertPrivate(): Promise<string> {
     throw new Error('private events belong to whole-bar bookings');
   }
 
