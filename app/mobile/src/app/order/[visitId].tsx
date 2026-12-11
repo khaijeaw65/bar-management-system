@@ -14,6 +14,7 @@ import { CartSheet } from '../../components/order-entry/CartSheet';
 /**
  * CD-14 J1: menu for one visit. The seat label rides in the route (`?seat=T3`) — no extra request.
  * Sheets get cart data as props: HeroUI portals render above CartProvider, so they cannot read its context.
+ * Both sheets stay mounted: HeroUI only slides a sheet in when isOpen flips false → true.
  */
 export default function OrderMenuScreen() {
   const { visitId, seat } = useLocalSearchParams<{ visitId: string; seat?: string }>();
@@ -29,28 +30,24 @@ export default function OrderMenuScreen() {
       <OrderHeader seatLabel={seatLabel} onBack={router.back} />
       <MenuList menu={menu} cartCounts={entry.counts} onPickItem={setPicked} />
       <CartBar count={entry.cart.summary.count} total={entry.cart.summary.total} hidden={keyboardOpen} onOpen={() => setCartOpen(true)} />
-      {picked && (
-        <ItemSheet
-          key={picked.id}
-          item={picked}
-          names={entry.names}
-          onAdd={(line) => {
-            entry.addLine(line);
-            setPicked(null);
-          }}
-          onClose={() => setPicked(null)}
-        />
-      )}
-      {cartOpen && (
-        <CartSheet
-          seatLabel={seatLabel}
-          lines={entry.cart.lines}
-          total={entry.cart.summary.total}
-          onQuantity={entry.cart.setQuantity}
-          onRemove={entry.cart.remove}
-          onClose={() => setCartOpen(false)}
-        />
-      )}
+      <ItemSheet
+        item={picked}
+        names={entry.names}
+        onAdd={(line) => {
+          entry.addLine(line);
+          setPicked(null);
+        }}
+        onClose={() => setPicked(null)}
+      />
+      <CartSheet
+        isOpen={cartOpen}
+        seatLabel={seatLabel}
+        lines={entry.cart.lines}
+        total={entry.cart.summary.total}
+        onQuantity={entry.cart.setQuantity}
+        onRemove={entry.cart.remove}
+        onClose={() => setCartOpen(false)}
+      />
     </View>
   );
 }

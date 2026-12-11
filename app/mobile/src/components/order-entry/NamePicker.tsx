@@ -23,7 +23,7 @@ export function NamePicker({ names, value, onChange }: Readonly<NamePickerProps>
   };
   return (
     <View className="gap-2">
-      <Text className="text-sm font-semibold font-sans text-text-muted">สั่งโดย</Text>
+      <Text className="text-sm font-sans-semibold text-text-muted">สั่งโดย</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" keyboardShouldPersistTaps="handled">
         {shown.map((name) => (
           <Chip

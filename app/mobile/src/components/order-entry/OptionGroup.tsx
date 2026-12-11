@@ -40,7 +40,7 @@ export function OptionGroup({ group, draft, error, onToggle }: Readonly<OptionGr
   const maxNote = groupMaxNote(draft, group);
   return (
     <View className="gap-2" testID={`option-group-${group.id}`}>
-      <Text className="text-sm font-semibold font-sans text-text-muted">{`${group.name} · ${groupLabel(group)}`}</Text>
+      <Text className="text-sm font-sans-semibold text-text-muted">{`${group.name} · ${groupLabel(group)}`}</Text>
       {group.maxSelect === 1 ? (
         <RadioGroup value={chosen?.id} onValueChange={onToggle} isInvalid={error !== null} className="gap-2">
           {group.options.map((option) => (

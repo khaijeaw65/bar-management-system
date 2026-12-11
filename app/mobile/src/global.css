@@ -117,6 +117,10 @@
 
 @theme inline static {
   --font-sans: NotoSansThai_400Regular;
+  /* Real weight files: font-bold on the Regular family is synthesised, and Android then measures Thai
+     a few px narrower than it draws — the last syllable wraps out of a content-sized pill. */
+  --font-sans-semibold: NotoSansThai_600SemiBold;
+  --font-sans-bold: NotoSansThai_700Bold;
 
   --color-bg-app: var(--bg-app);
   --color-bg-sunken: var(--bg-sunken);

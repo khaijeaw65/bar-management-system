@@ -26,7 +26,7 @@ export function SeatTile({ label, visitId, onPressSeated }: Readonly<SeatTilePro
         seated ? 'bg-surface-card border-line-accent' : 'bg-bg-sunken border-line',
       )}
     >
-      <Text className={cn('text-lg font-bold font-sans', seated ? 'text-text-body' : 'text-text-faint')}>{label}</Text>
+      <Text className={cn('text-lg font-sans-bold', seated ? 'text-text-body' : 'text-text-faint')}>{label}</Text>
       <Text className={cn('text-xs font-sans', seated ? 'text-text-accent' : 'text-text-faint')}>
         {seated ? 'มีแขก' : 'ให้ POS เปิด'}
       </Text>

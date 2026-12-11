@@ -37,7 +37,7 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
       className={cn('min-h-15 px-4 py-3 flex-row items-center gap-3 border-b border-line-hairline', unavailable && 'opacity-50')}
     >
       <View className="flex-1 gap-1">
-        <Text testID="menu-row-name" numberOfLines={2} className="text-base font-semibold font-sans text-text-body">
+        <Text testID="menu-row-name" numberOfLines={2} className="text-base font-sans-semibold text-text-body">
           {item.name}
         </Text>
         <View className="flex-row flex-wrap gap-1">
@@ -48,10 +48,10 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
       </View>
       {inCart > 0 && (
         <View testID={`menu-row-badge-${item.id}`} className="min-w-7 h-7 px-2 rounded-full bg-accent items-center justify-center">
-          <Text className="text-sm font-bold font-sans text-text-on-accent tabular-nums">{inCart}</Text>
+          <Text className="text-sm font-sans-bold text-text-on-accent tabular-nums">{inCart}</Text>
         </View>
       )}
-      <Text className="text-base font-bold font-sans text-text-accent tabular-nums">{priceLabel(item)}</Text>
+      <Text className="text-base font-sans-bold text-text-accent tabular-nums">{priceLabel(item)}</Text>
     </Pressable>
   );
 }

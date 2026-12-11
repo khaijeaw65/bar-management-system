@@ -25,7 +25,7 @@ export function OrderHeader({ seatLabel, onBack }: Readonly<OrderHeaderProps>) {
           />
         </Svg>
       </Button>
-      <Text numberOfLines={1} className="flex-1 text-xl font-bold font-sans text-text-body">
+      <Text numberOfLines={1} className="flex-1 text-xl font-sans-bold text-text-body">
         {seatLabel ? `สั่งออเดอร์ — ${seatLabel}` : 'สั่งออเดอร์'}
       </Text>
     </View>

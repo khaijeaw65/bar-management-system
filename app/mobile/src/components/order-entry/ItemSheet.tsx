@@ -21,17 +21,17 @@ import { QtyStepper } from './QtyStepper';
 import { VariantPicker } from './VariantPicker';
 
 export interface ItemSheetProps {
-  item: MenuItem;
+  /** The item being ordered; null keeps the sheet closed. */
+  item: MenuItem | null;
   names: string[];
   onAdd: (line: NewCartLine) => void;
   onClose: () => void;
 }
 
-/**
- * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
- * Scrolls with react-native-gesture-handler's ScrollView: DR-050 keeps @gorhom/bottom-sheet out of app imports.
- */
-export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {
+type ItemFormProps = Omit<ItemSheetProps, 'item' | 'onClose'> & { item: MenuItem };
+
+/** Draft state lives here, keyed by item id, so each opened item starts from a fresh draft. */
+function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
   const [showErrors, setShowErrors] = useState(false);
   const errors = showErrors ? draftErrors(item, draft) : {};
@@ -41,27 +41,38 @@ export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetPro
     else setShowErrors(true);
   };
   return (
-    <BottomSheet isOpen onOpenChange={(open) => !open && onClose()}>
+    <View testID="item-sheet" className="flex-1">
+      <ScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
+        <BottomSheet.Title className="text-lg font-sans-bold text-text-body">{item.name}</BottomSheet.Title>
+        <VariantPicker variants={item.variants} value={draft.variantId} onChange={(id) => setDraft(chooseVariant(draft, id))} />
+        {selectedVariant(item, draft).modifierGroups.map((group) => (
+          <OptionGroup key={group.id} group={group} draft={draft} error={errors[group.id] ?? null} onToggle={(id) => setDraft(toggleOption(draft, group, id))} />
+        ))}
+        <NamePicker names={names} value={draft.orderedByName} onChange={(name) => setDraft({ ...draft, orderedByName: name })} />
+        <Input value={draft.notes} onChangeText={(notes) => setDraft({ ...draft, notes })} maxLength={500} placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย" className="min-h-11 font-sans" />
+      </ScrollView>
+      <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
+        <QtyStepper testID="item-qty" size="lg" value={draft.quantity} onChange={(qty) => setDraft(setDraftQuantity(draft, qty))} />
+        <Button testID="item-add" size="lg" className="flex-1 min-h-13 bg-accent" onPress={add}>
+          <Button.Label className="font-sans-bold text-text-on-accent">{`เพิ่มลงตะกร้า · ${formatMoney(draftTotal(item, draft))}`}</Button.Label>
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+/**
+ * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
+ * Stays mounted: HeroUI only slides a sheet in when isOpen flips false → true.
+ * Scrolls with react-native-gesture-handler's ScrollView: DR-050 keeps @gorhom/bottom-sheet out of app imports.
+ */
+export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {
+  return (
+    <BottomSheet isOpen={item !== null} onOpenChange={(open) => !open && onClose()}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
         <BottomSheet.Content snapPoints={['70%', '92%']} enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
-          <View testID="item-sheet" className="flex-1">
-            <ScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
-              <BottomSheet.Title className="text-lg font-bold font-sans text-text-body">{item.name}</BottomSheet.Title>
-              <VariantPicker variants={item.variants} value={draft.variantId} onChange={(id) => setDraft(chooseVariant(draft, id))} />
-              {selectedVariant(item, draft).modifierGroups.map((group) => (
-                <OptionGroup key={group.id} group={group} draft={draft} error={errors[group.id] ?? null} onToggle={(id) => setDraft(toggleOption(draft, group, id))} />
-              ))}
-              <NamePicker names={names} value={draft.orderedByName} onChange={(name) => setDraft({ ...draft, orderedByName: name })} />
-              <Input value={draft.notes} onChangeText={(notes) => setDraft({ ...draft, notes })} maxLength={500} placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย" className="min-h-11 font-sans" />
-            </ScrollView>
-            <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
-              <QtyStepper testID="item-qty" size="lg" value={draft.quantity} onChange={(qty) => setDraft(setDraftQuantity(draft, qty))} />
-              <Button testID="item-add" size="lg" className="flex-1 min-h-13 bg-accent" onPress={add}>
-                <Button.Label className="font-bold font-sans text-text-on-accent">{`เพิ่มลงตะกร้า · ${formatMoney(draftTotal(item, draft))}`}</Button.Label>
-              </Button>
-            </View>
-          </View>
+          {item && <ItemForm key={item.id} item={item} names={names} onAdd={onAdd} />}
         </BottomSheet.Content>
       </BottomSheet.Portal>
     </BottomSheet>

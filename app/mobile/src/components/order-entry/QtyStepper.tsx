@@ -21,9 +21,9 @@ export function QtyStepper({ value, onChange, size, testID }: Readonly<QtySteppe
         className={box}
         onPress={() => onChange(value - 1)}
       >
-        <Button.Label className="text-lg font-bold font-sans">−</Button.Label>
+        <Button.Label className="text-lg font-sans-bold">−</Button.Label>
       </Button>
-      <Text className={cn('text-center font-bold font-sans text-text-body tabular-nums', size === 'lg' ? 'w-10 text-lg' : 'w-8 text-base')}>
+      <Text className={cn('text-center font-sans-bold text-text-body tabular-nums', size === 'lg' ? 'w-10 text-lg' : 'w-8 text-base')}>
         {value}
       </Text>
       <Button
@@ -34,7 +34,7 @@ export function QtyStepper({ value, onChange, size, testID }: Readonly<QtySteppe
         className={box}
         onPress={() => onChange(value + 1)}
       >
-        <Button.Label className="text-lg font-bold font-sans">+</Button.Label>
+        <Button.Label className="text-lg font-sans-bold">+</Button.Label>
       </Button>
     </View>
   );

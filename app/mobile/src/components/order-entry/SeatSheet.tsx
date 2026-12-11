@@ -38,7 +38,7 @@ function SeatSection({ title, seats, onPick }: Readonly<SeatSectionProps>) {
   if (seats.length === 0) return null;
   return (
     <View className="gap-2">
-      <Text className="text-sm font-semibold font-sans text-text-muted">{title}</Text>
+      <Text className="text-sm font-sans-semibold text-text-muted">{title}</Text>
       {rowsOf(seats).map((row) => (
         <View key={row.map((seat) => seat?.id ?? 'pad').join()} className="flex-row gap-2">
           {row.map((seat, index) =>
@@ -99,7 +99,7 @@ function SeatBody({ tables, onPick }: Readonly<SeatBodyProps>) {
 export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
   const router = useRouter();
   // Queried here, outside the portal: HeroUI renders sheet content above QueryClientProvider.
-  const tables = useQuery({ queryKey: ['tables'], queryFn: getTables });
+  const tables = useQuery({ queryKey: ['tables'], queryFn: getTables, enabled: isOpen });
   const pick = (visitId: string, label: string) => {
     onClose();
     router.push(`/order/${visitId}?seat=${encodeURIComponent(label)}`);
@@ -109,10 +109,13 @@ export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
         <BottomSheet.Content backgroundClassName="rounded-t-xl bg-surface-overlay">
-          <View className="px-4 pb-8 gap-4">
-            <BottomSheet.Title className="text-lg font-bold font-sans text-text-body">สั่งให้โต๊ะไหน?</BottomSheet.Title>
-            <SeatBody tables={tables} onPick={pick} />
-          </View>
+          {/* Body only while open: the portal keeps a closed sheet mounted off-screen. */}
+          {isOpen && (
+            <View className="px-4 pb-8 gap-4">
+              <BottomSheet.Title className="text-lg font-sans-bold text-text-body">สั่งให้โต๊ะไหน?</BottomSheet.Title>
+              <SeatBody tables={tables} onPick={pick} />
+            </View>
+          )}
         </BottomSheet.Content>
       </BottomSheet.Portal>
     </BottomSheet>

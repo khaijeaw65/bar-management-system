@@ -14,7 +14,7 @@ export function VariantPicker({ variants, value, onChange }: Readonly<VariantPic
   if (variants.length < 2) return null;
   return (
     <View className="gap-2">
-      <Text className="text-sm font-semibold font-sans text-text-muted">ตัวเลือก · ต้องเลือก 1</Text>
+      <Text className="text-sm font-sans-semibold text-text-muted">ตัวเลือก · ต้องเลือก 1</Text>
       <RadioGroup value={value} onValueChange={onChange} className="gap-2">
         {variants.map((variant) => (
           <RadioGroup.Item

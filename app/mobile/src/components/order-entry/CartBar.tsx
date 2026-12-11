@@ -14,9 +14,9 @@ export function CartBar({ count, total, hidden, onOpen }: Readonly<CartBarProps>
   if (count === 0 || hidden) return null;
   return (
     <View testID="cart-bar" className="absolute left-0 right-0 bottom-0 px-4 pt-3 pb-8 flex-row items-center gap-3 bg-surface-bar border-t border-line">
-      <Text className="flex-1 text-base font-bold font-sans text-text-body tabular-nums">{`ตะกร้า ${count} รายการ · ${formatMoney(total)}`}</Text>
+      <Text className="flex-1 text-base font-sans-bold text-text-body tabular-nums">{`ตะกร้า ${count} รายการ · ${formatMoney(total)}`}</Text>
       <Button size="lg" className="min-h-13 bg-accent" onPress={onOpen}>
-        <Button.Label className="font-bold font-sans text-text-on-accent">ดูตะกร้า</Button.Label>
+        <Button.Label className="font-sans-bold text-text-on-accent">ดูตะกร้า</Button.Label>
       </Button>
     </View>
   );

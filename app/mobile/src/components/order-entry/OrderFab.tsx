@@ -18,10 +18,11 @@ export function OrderFab() {
           className="min-h-13 px-6 rounded-full bg-accent shadow-(--shadow-raised)"
           onPress={() => setIsOpen(true)}
         >
-          <Button.Label className="text-base font-bold font-sans text-text-on-accent">+ ออเดอร์</Button.Label>
+          <Button.Label className="text-base font-sans-bold text-text-on-accent">+ ออเดอร์</Button.Label>
         </Button>
       </View>
-      {isOpen && <SeatSheet isOpen={isOpen} onClose={() => setIsOpen(false)} />}
+      {/* Always mounted: HeroUI only slides a sheet in when isOpen flips false → true. */}
+      <SeatSheet isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 }

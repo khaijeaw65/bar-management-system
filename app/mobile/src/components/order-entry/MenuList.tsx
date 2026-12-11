@@ -33,7 +33,7 @@ function CategoryChips({ categories, selected, onSelect }: Readonly<CategoryChip
             onPress={() => onSelect(chip.id)}
             className={cn('px-4 rounded-full border min-h-11', active ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line')}
           >
-            <Chip.Label className={cn('text-sm font-semibold font-sans', active ? 'text-text-accent' : 'text-text-muted')}>
+            <Chip.Label className={cn('text-sm font-sans-semibold', active ? 'text-text-accent' : 'text-text-muted')}>
               {chip.name}
             </Chip.Label>
           </Chip>
@@ -46,7 +46,7 @@ function CategoryChips({ categories, selected, onSelect }: Readonly<CategoryChip
 function MenuMessage({ title, body }: Readonly<{ title: string; body: string }>) {
   return (
     <View className="items-center px-8 py-12 gap-1">
-      <Text className="text-base font-semibold font-sans text-text-body">{title}</Text>
+      <Text className="text-base font-sans-semibold text-text-body">{title}</Text>
       <Text className="text-sm font-sans text-text-muted text-center">{body}</Text>
     </View>
   );
