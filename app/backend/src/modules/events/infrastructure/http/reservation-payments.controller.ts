@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, Param, Post } from '@nestjs/common';
-import { ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   ForfeitReservationPaymentSchema,
   RecordReservationPaymentSchema,
@@ -7,6 +7,7 @@ import {
   ReservationPaymentQrSchema,
   ReservationPaymentViewSchema,
   UuidSchema,
+  VerifySlipSchema,
   type ReservationPaymentKind,
   type ReservationPaymentQr,
   type ReservationPaymentView,
@@ -17,14 +18,19 @@ import { RequirePermissions } from '../../../../common/decorators/require-permis
 import { blankToNull, requireUuid, staffAccess } from '../../../../common/http/http-input.js';
 import { ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
+import type { SlipCheck } from '../../../payment/domain/ports/slip-verifier.port.js';
 import { ReservationPaymentService } from '../../application/reservation-payment.service.js';
 import type { IReservationPaymentTarget } from '../../application/reservation-payment.types.js';
+import { ReservationSlipService } from '../../application/reservation-slip.service.js';
 
 const NOT_FOUND = 'ไม่พบการจอง';
 const PAY_ERRORS =
   'Booking must be booked or arrived (else 409 RESERVATION_NOT_OPEN not_pending); payment row must exist ' +
   '(else 404) and be pending (else 409 INVALID_STATE_TRANSITION).';
 const QR_ERRORS = `${PAY_ERRORS} Venue must have PromptPay configured in own_promptpay mode (else 409 PROMPTPAY_NOT_SET or PAYMENT_MODE_UNAVAILABLE).`;
+const SLIP_ERRORS =
+  `${PAY_ERRORS} Slip errors: SLIP_INVALID, SLIP_PENDING, SLIP_SERVICE_UNAVAILABLE, SLIP_WRONG_RECEIVER, ` +
+  'SLIP_RECEIVER_UNCLEAR, SLIP_AMOUNT_SHORT, SLIP_ALREADY_USED.';
 const RESOLVE_ERRORS =
   'Booking must be cancelled (else 409 RESERVATION_NOT_OPEN not_pending); payment row must exist (else 404) ' +
   'and be paid (else 409 INVALID_STATE_TRANSITION).';
@@ -32,7 +38,10 @@ const RESOLVE_ERRORS =
 @ApiTags('reservations')
 @Controller('reservations')
 export class ReservationPaymentsController {
-  public constructor(private readonly paymentService: ReservationPaymentService) {}
+  public constructor(
+    private readonly paymentService: ReservationPaymentService,
+    private readonly slipService: ReservationSlipService,
+  ) {}
 
   @Post(':id/deposit/qr')
   @HttpCode(200)
@@ -44,7 +53,23 @@ export class ReservationPaymentsController {
   @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
   @ApiEnvelopedOk(ReservationPaymentQrSchema)
   public async depositQr(@Param('id') id: string): Promise<ReservationPaymentQr> {
-    return await this.paymentService.qr({ reservationId: requireUuid(id, NOT_FOUND), kind: 'deposit' });
+    return await this.paymentService.qr(this.target(id, 'deposit'));
+  }
+
+  @Post(':id/deposit/slip')
+  @HttpCode(200)
+  @RequirePermissions('reservation:write')
+  @ApiOperation({
+    summary: 'Verify a PromptPay transfer slip for a pending booking deposit',
+    description: `${staffAccess('reservation:write')} ${SLIP_ERRORS}`,
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiBody({ schema: zodToOpenApi(VerifySlipSchema) })
+  @ApiEnvelopedOk(ReservationPaymentViewSchema)
+  @ApiResponse({ status: 422, description: 'Slip rejected', schema: { $ref: '#/components/schemas/ApiError' } })
+  @ApiResponse({ status: 503, description: 'Slip service unavailable', schema: { $ref: '#/components/schemas/ApiError' } })
+  public async depositSlip(@Param('id') id: string, @Body() body: unknown): Promise<ReservationPaymentView> {
+    return await this.verifySlip(this.target(id, 'deposit'), body);
   }
 
   @Post(':id/deposit/record')
@@ -71,7 +96,23 @@ export class ReservationPaymentsController {
   @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
   @ApiEnvelopedOk(ReservationPaymentQrSchema)
   public async feeQr(@Param('id') id: string): Promise<ReservationPaymentQr> {
-    return await this.paymentService.qr({ reservationId: requireUuid(id, NOT_FOUND), kind: 'fee' });
+    return await this.paymentService.qr(this.target(id, 'fee'));
+  }
+
+  @Post(':id/fee/slip')
+  @HttpCode(200)
+  @RequirePermissions('event:manage')
+  @ApiOperation({
+    summary: 'Verify a PromptPay transfer slip for a pending whole-bar fee',
+    description: `${staffAccess('event:manage')} ${SLIP_ERRORS}`,
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiBody({ schema: zodToOpenApi(VerifySlipSchema) })
+  @ApiEnvelopedOk(ReservationPaymentViewSchema)
+  @ApiResponse({ status: 422, description: 'Slip rejected', schema: { $ref: '#/components/schemas/ApiError' } })
+  @ApiResponse({ status: 503, description: 'Slip service unavailable', schema: { $ref: '#/components/schemas/ApiError' } })
+  public async feeSlip(@Param('id') id: string, @Body() body: unknown): Promise<ReservationPaymentView> {
+    return await this.verifySlip(this.target(id, 'fee'), body);
   }
 
   @Post(':id/fee/record')
@@ -162,6 +203,20 @@ export class ReservationPaymentsController {
 
   private target(id: string, kind: ReservationPaymentKind): IReservationPaymentTarget {
     return { reservationId: requireUuid(id, NOT_FOUND), kind };
+  }
+
+  private async verifySlip(target: IReservationPaymentTarget, body: unknown): Promise<ReservationPaymentView> {
+    return await this.slipService.verify({
+      reservationId: target.reservationId,
+      kind: target.kind,
+      slip: this.parseSlip(body),
+    });
+  }
+
+  private parseSlip(body: unknown): SlipCheck {
+    const parsed = VerifySlipSchema.parse(body);
+    if (parsed.payload !== undefined) return { payload: parsed.payload };
+    return { image: parsed.image ?? '' };
   }
 
   private async recordPayment(
