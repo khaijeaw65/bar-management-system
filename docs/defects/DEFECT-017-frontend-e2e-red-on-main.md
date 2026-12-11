@@ -20,7 +20,7 @@ Expected: the full frontend e2e suite is green on `main`. Actual: 4 cases fail d
 |---|---|---|
 | 1 | `e2e/pos-permissions.spec.ts:17` (staff) | rail links: expected 3, received 4 |
 | 2 | `e2e/pos-permissions.spec.ts:70` (owner) | rail links: expected 5, received 6 |
-| 3 | `e2e/settings.spec.ts:17` (test at `:3`) | `getByRole('link', { name: 'โต๊ะ' })` strict-mode violation — 2 links |
+| 3 | `e2e/settings.spec.ts:17` and `:28` (test at `:3`) | `getByRole('link', { name: 'โต๊ะ' })` strict-mode violation — 2 links; `:28` clicks the same link after saving and fails the same way once `:17` is fixed |
 | 4 | `e2e/order-entry.spec.ts:26` (test at `:5`) | drawer `getByText(/สิงห์/)` strict-mode violation — "2× สิงห์" twice; `:27` (โมฮิโต้) has the same cause and would fail next |
 
 Source: BRIEF-099 executor state, baseline run 2026-12-11.
@@ -33,6 +33,6 @@ Source: BRIEF-099 executor state, baseline run 2026-12-11.
 ## 5. Fix options
 - **A (chosen by Field, 2026-12-11 — inside BRIEF-099):** fix the four assertions without weakening them, as e2e-changes with Field's approval:
   - `pos-permissions.spec.ts:17` 3 → 4 · `:70` 5 → 6
-  - `settings.spec.ts:17` `{ name: 'โต๊ะ', exact: true }`
+  - `settings.spec.ts:17` and `:28` `{ name: 'โต๊ะ', exact: true }`
   - `order-entry.spec.ts:26` and `:27` `toHaveCount(2)` (the seeded line plus the new one)
 - **B (chosen by Field, 2026-12-11 — also inside BRIEF-099):** A, plus a frontend e2e step in CI (`.github/workflows/ci.yml` — protected, host tool, Field's OK on the exact diff), so a red suite blocks the merge next time.
