@@ -5,3 +5,11 @@ export class ReceiptKeyTakenError extends Error {
     this.name = 'ReceiptKeyTakenError';
   }
 }
+
+/** Thrown when GET /purchasing/receipts receives a cursor UUID that does not exist (BRIEF-104 P-6). */
+export class InvalidReceiptCursorError extends Error {
+  public constructor(message = 'Unknown receipt cursor') {
+    super(message);
+    this.name = 'InvalidReceiptCursorError';
+  }
+}

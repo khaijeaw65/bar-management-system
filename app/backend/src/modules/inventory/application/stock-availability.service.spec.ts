@@ -123,6 +123,9 @@ class FakeLedgerRepository extends IStockLedgerRepository {
   public async findManualAdjustment(): Promise<ILedgerRow | null> {
     return null;
   }
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
+  }
 }
 
 describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {

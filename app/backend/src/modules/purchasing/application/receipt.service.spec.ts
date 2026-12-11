@@ -69,6 +69,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
           paid: true,
           dueDate: null,
           paidAt: NOW,
+          cancelledAt: null,
           photoKey: 'receipts/11111111-1111-4111-8111-111111111111/winner.jpg',
           lines: [
             {
@@ -107,6 +108,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
           paid: true,
           dueDate: null,
           paidAt: NOW,
+          cancelledAt: null,
           photoKey: 'receipts/11111111-1111-4111-8111-111111111111/winner.jpg',
           lines: [],
           createdAt: NOW,
@@ -127,11 +129,16 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
         paid: input.paid,
         dueDate: input.dueDate,
         paidAt: input.paidAt,
+        cancelledAt: null,
         photoKey: input.photoKey,
         lines: input.lines.map((l, idx) => ({ id: `rl-${idx + 1}`, receiptId: input.id, lineNo: idx + 1, ...l })),
         createdAt: input.receivedAt,
       });
     },
+    lockById: async () => null,
+    savePaid: async () => undefined,
+    saveCancelled: async () => undefined,
+    hasLaterActiveFor: async () => false,
   };
 
   const poRepo: IPurchaseOrderRepository = {
@@ -174,6 +181,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findManualAdjustment: async () => null,
     usageRowsFor: async () => [],
     answeredLineIds: async () => new Set(),
+    purchaseRowsFor: async () => [],
   };
   const availabilityRepo: IStockAvailabilityRepository = {
     findBlockedIngredients: async () => [],

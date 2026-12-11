@@ -1,5 +1,6 @@
 import type {
   CreateReceipt,
+  MarkReceiptPaid,
   PurchaseOrderStatus,
   ReceiptPaymentMethod,
   ReceiptSource,
@@ -40,9 +41,52 @@ export interface IReceiptView {
   paid: boolean;
   dueDate: string | null;
   paidAt: Date | null;
+  cancelledAt: Date | null;
   photoKey: string | null;
   lines: IReceiptLineRecord[];
   createdAt: Date;
+}
+
+export interface ILockedReceipt {
+  id: string;
+  poId: string | null;
+  paid: boolean;
+  paidAt: Date | null;
+  cancelledAt: Date | null;
+}
+
+export interface IReceiptHeaderPage {
+  headers: IReceiptView[];
+  hasMore: boolean;
+}
+
+export interface IReceiptCounts {
+  all: number;
+  unpaid: number;
+  overdue: number;
+}
+
+export interface IReceiptListPage {
+  items: IReceiptWithPhotoUrl[];
+  nextCursor: string | null;
+  counts: IReceiptCounts;
+}
+
+export interface IMarkReceiptPaidCommand {
+  receiptId: string;
+  input: MarkReceiptPaid;
+}
+
+export interface ICancelReceiptCommand {
+  receiptId: string;
+  actorId: string;
+}
+
+export interface ICancelReceiptResult {
+  receipt: IReceiptView;
+  change: StockChange;
+  replayed: boolean;
+  lineCount: number;
 }
 
 export interface IReceiptLineInsert {

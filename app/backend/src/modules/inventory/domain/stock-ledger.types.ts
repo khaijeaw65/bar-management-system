@@ -48,3 +48,9 @@ export interface IStockReceiveInput {
   actorId: string | null;
   lines: readonly IStockReceiveLine[];
 }
+
+/** Input to StockReceiveService.reverseReceive — joins the caller's transaction (BRIEF-104 P-4). */
+export interface IStockReverseInput {
+  receiptId: string;
+  actorId: string | null;
+}

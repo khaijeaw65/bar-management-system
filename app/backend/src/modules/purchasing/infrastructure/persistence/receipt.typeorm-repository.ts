@@ -5,16 +5,18 @@ import type { Repository } from 'typeorm';
 import { IReceiptRepository } from '../../domain/ports/receipt.repository.port.js';
 import { ReceiptKeyTakenError } from '../../domain/receipt.errors.js';
 import type {
+  ILockedReceipt,
   IReceiptInsertInput,
   IReceiptLineInsert,
-  IReceiptLineRecord,
-  IReceiptPoSummary,
   IReceiptView,
 } from '../../domain/receipt.types.js';
 import {
   FIND_RECEIPT_BY_CLIENT_KEY_SQL,
   FIND_RECEIPT_BY_ID_SQL,
+  HAS_LATER_ACTIVE_RECEIPT_SQL,
   isReceiptClientKeyCollision,
+  toReceiptLineRecord,
+  toReceiptView,
   type IReceiptHeaderRow,
 } from './receipt.sql.js';
 import { StockReceiptLineEntity } from './stock-receipt-line.entity.js';
@@ -38,9 +40,38 @@ export class ReceiptTypeormRepository implements IReceiptRepository {
     return await this.attachLines(header);
   }
 
+  public async lockById(id: string): Promise<ILockedReceipt | null> {
+    // Header row only; Postgres rejects FOR UPDATE with joins (BRIEF-104 §4).
+    const row = await this.receipts().findOne({ where: { id }, lock: { mode: 'pessimistic_write' } });
+    return row ? this.toLockedReceipt(row) : null;
+  }
+
   public async insert(input: IReceiptInsertInput): Promise<void> {
     await this.insertHeader(input);
     await this.insertLines(input.id, input.lines);
+  }
+
+  public async savePaid(id: string, paidAt: Date): Promise<void> {
+    const row = await this.receipts().findOneOrFail({ where: { id } });
+    row.paid = true;
+    row.paidAt = paidAt;
+    await this.receipts().save(row);
+  }
+
+  public async saveCancelled(id: string, cancelledAt: Date, cancelledBy: string): Promise<void> {
+    const row = await this.receipts().findOneOrFail({ where: { id } });
+    row.cancelledAt = cancelledAt;
+    row.cancelledBy = cancelledBy;
+    await this.receipts().save(row);
+  }
+
+  public async hasLaterActiveFor(receiptId: string, itemIds: readonly string[]): Promise<boolean> {
+    if (itemIds.length === 0) return false;
+    const rows: Array<{ blocked: boolean }> = await this.txHost.tx.query(HAS_LATER_ACTIVE_RECEIPT_SQL, [
+      receiptId,
+      [...itemIds],
+    ]);
+    return Boolean(rows[0]?.blocked);
   }
 
   private async insertHeader(input: IReceiptInsertInput): Promise<void> {
@@ -93,55 +124,20 @@ export class ReceiptTypeormRepository implements IReceiptRepository {
       where: { receiptId: header.id },
       order: { lineNo: 'ASC' },
     });
-    return {
-      id: header.id,
-      clientKey: header.clientKey,
-      source: header.source,
-      po: this.toPoSummary(header),
-      supplierId: header.supplierId,
-      supplierName: header.supplierName,
-      receivedAt: this.toDate(header.receivedAt),
-      total: header.total,
-      paymentMethod: header.paymentMethod,
-      paid: header.paid,
-      dueDate: header.dueDate,
-      paidAt: header.paidAt !== null ? this.toDate(header.paidAt) : null,
-      photoKey: header.photoKey,
-      lines: lineRows.map((line) => this.toLineRecord(line)),
-      createdAt: this.toDate(header.createdAt),
-    };
+    return toReceiptView(
+      header,
+      lineRows.map((line) => toReceiptLineRecord(line)),
+    );
   }
 
-  private toPoSummary(header: IReceiptHeaderRow): IReceiptPoSummary | null {
-    if (header.poId === null) return null;
-    if (header.poNo === null || header.poStatus === null) {
-      throw new Error(`Receipt ${header.id} references missing PO ${header.poId}`);
-    }
-    return {
-      id: header.poId,
-      poNo: header.poNo,
-      status: header.poStatus,
-    };
-  }
-
-  private toLineRecord(row: StockReceiptLineEntity): IReceiptLineRecord {
+  private toLockedReceipt(row: StockReceiptEntity): ILockedReceipt {
     return {
       id: row.id,
-      receiptId: row.receiptId,
-      lineNo: row.lineNo,
-      inventoryItemId: row.inventoryItemId,
-      description: row.description,
-      qtyPurchaseUnits: row.qtyPurchaseUnits,
-      qtyBaseUnits: row.qtyBaseUnits,
-      lineTotal: row.lineTotal,
-      unitCostBase: row.unitCostBase,
-      isExpense: row.isExpense,
-      overOrdered: row.overOrdered,
+      poId: row.poId,
+      paid: row.paid,
+      paidAt: row.paidAt,
+      cancelledAt: row.cancelledAt,
     };
-  }
-
-  private toDate(value: Date | string): Date {
-    return value instanceof Date ? value : new Date(value);
   }
 
   private receipts(): Repository<StockReceiptEntity> {

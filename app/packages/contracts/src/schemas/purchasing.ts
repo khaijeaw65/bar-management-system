@@ -281,8 +281,49 @@ export const ReceiptSchema = z.object({
   paid: z.boolean(),
   dueDate: z.iso.date().nullable(),
   paidAt: IsoDateTimeSchema.nullable(),
+  cancelledAt: IsoDateTimeSchema.nullable(),
   photoUrl: z.url().nullable(),
   lines: z.array(ReceiptLineSchema),
   createdAt: IsoDateTimeSchema,
 });
 export type Receipt = z.infer<typeof ReceiptSchema>;
+
+export const ReceiptListQuerySchema = z
+  .object({
+    paid: z.enum(['true', 'false']).optional(),
+    from: z.iso.date({ message: 'วันที่เริ่มต้นต้องเป็นรูปแบบ YYYY-MM-DD' }).optional(),
+    to: z.iso.date({ message: 'วันที่สิ้นสุดต้องเป็นรูปแบบ YYYY-MM-DD' }).optional(),
+    cursor: UuidSchema.optional(),
+    limit: z.coerce
+      .number({ message: 'limit ต้องเป็นตัวเลข' })
+      .int('limit ต้องเป็นจำนวนเต็ม')
+      .min(1, 'limit ต้องอยู่ระหว่าง 1–100')
+      .max(100, 'limit ต้องอยู่ระหว่าง 1–100')
+      .default(50),
+  })
+  .superRefine((query, ctx) => {
+    if (query.from && query.to && query.from > query.to) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['from'],
+        message: 'วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด',
+      });
+    }
+  });
+export type ReceiptListQuery = z.infer<typeof ReceiptListQuerySchema>;
+
+export const ReceiptListSchema = z.object({
+  items: z.array(ReceiptSchema),
+  nextCursor: UuidSchema.nullable(),
+  counts: z.object({
+    all: z.number().int().min(0),
+    unpaid: z.number().int().min(0),
+    overdue: z.number().int().min(0),
+  }),
+});
+export type ReceiptList = z.infer<typeof ReceiptListSchema>;
+
+export const MarkReceiptPaidSchema = z.object({
+  paidAt: IsoDateTimeSchema.optional(),
+});
+export type MarkReceiptPaid = z.infer<typeof MarkReceiptPaidSchema>;

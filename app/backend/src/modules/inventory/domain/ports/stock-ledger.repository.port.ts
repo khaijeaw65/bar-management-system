@@ -67,4 +67,6 @@ export abstract class IStockLedgerRepository {
   public abstract usageRowsFor(orderItemIds: string[]): Promise<IUsageRow[]>;
   /** Lines that already have a `cancel` or `waste` row — never given back twice (P-7). */
   public abstract answeredLineIds(orderItemIds: string[]): Promise<Set<string>>;
+  /** Original positive purchase ledger rows written for a stock receipt (BRIEF-104 P-3). */
+  public abstract purchaseRowsFor(receiptId: string): Promise<ILedgerRow[]>;
 }
