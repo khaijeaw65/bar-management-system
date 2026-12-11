@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { IamModule } from '../iam/iam.module.js';
+import { VenueModule } from '../venue/venue.module.js';
+import { PoMessageContextService } from './application/po-message-context.service.js';
+import { PurchaseOrderService } from './application/purchase-order.service.js';
+import { SupplierService } from './application/supplier.service.js';
+import { IPoItemReader } from './domain/ports/po-item.reader.port.js';
+import { IPurchaseOrderQuery } from './domain/ports/purchase-order.query.port.js';
+import { IPurchaseOrderRepository } from './domain/ports/purchase-order.repository.port.js';
+import { ISupplierRepository } from './domain/ports/supplier.repository.port.js';
+import { PurchaseOrdersController } from './infrastructure/http/purchase-orders.controller.js';
+import { SuppliersController } from './infrastructure/http/suppliers.controller.js';
+import { PoItemTypeormReader } from './infrastructure/persistence/po-item.typeorm-reader.js';
+import { PurchaseOrderTypeormQuery } from './infrastructure/persistence/purchase-order.typeorm-query.js';
+import { PurchaseOrderTypeormRepository } from './infrastructure/persistence/purchase-order.typeorm-repository.js';
+import { purchasingEntities } from './infrastructure/persistence/purchasing.entities.js';
+import { SupplierTypeormRepository } from './infrastructure/persistence/supplier.typeorm-repository.js';
+
+@Module({
+  imports: [TypeOrmModule.forFeature(purchasingEntities), VenueModule, IamModule],
+  controllers: [SuppliersController, PurchaseOrdersController],
+  providers: [
+    { provide: ISupplierRepository, useClass: SupplierTypeormRepository },
+    { provide: IPurchaseOrderRepository, useClass: PurchaseOrderTypeormRepository },
+    { provide: IPurchaseOrderQuery, useClass: PurchaseOrderTypeormQuery },
+    { provide: IPoItemReader, useClass: PoItemTypeormReader },
+    PoMessageContextService,
+    SupplierService,
+    PurchaseOrderService,
+  ],
+})
+export class PurchasingModule {}

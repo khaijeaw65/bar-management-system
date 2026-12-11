@@ -1,0 +1,49 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { Clock } from '../../common/clock.js';
+import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
+import { StorageModule } from '../../common/storage/storage.module.js';
+import { SystemClock } from '../../common/system-clock.js';
+import { RedisModule } from '../../providers/redis/redis.module.js';
+import { VenueModule } from '../venue/venue.module.js';
+import { EventCategoryService } from './application/event-category.service.js';
+import { EventPhotoService } from './application/event-photo.service.js';
+import { EventService } from './application/event.service.js';
+import { PublicEventsService } from './application/public-events.service.js';
+import { VenueProfileService } from './application/venue-profile.service.js';
+import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
+import { IEventRepository } from './domain/ports/event.repository.port.js';
+import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
+import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
+import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
+import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
+import { EventsController } from './infrastructure/http/events.controller.js';
+import { PublicController } from './infrastructure/http/public.controller.js';
+import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
+import { EventCategoryTypeormRepository } from './infrastructure/persistence/event-category.typeorm-repository.js';
+import { EventTypeormRepository } from './infrastructure/persistence/event.typeorm-repository.js';
+import { eventsEntities } from './infrastructure/persistence/events.entities.js';
+import { PublicEventsQuery } from './infrastructure/persistence/public-events.query.js';
+import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
+import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
+
+@Module({
+  // VenueModule: VenueSettingsService owns the venue booking settings (P-9).
+  imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule],
+  controllers: [EventCategoriesController, EventsController, VenueProfileController, PublicController],
+  providers: [
+    { provide: IEventCategoryRepository, useClass: EventCategoryTypeormRepository },
+    { provide: IEventRepository, useClass: EventTypeormRepository },
+    { provide: IVenueProfileRepository, useClass: VenueProfileTypeormRepository },
+    { provide: IPublicEventsReader, useClass: PublicEventsQuery },
+    { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
+    { provide: Clock, useClass: SystemClock },
+    IdempotencyService,
+    EventPhotoService,
+    EventCategoryService,
+    EventService,
+    VenueProfileService,
+    PublicEventsService,
+  ],
+})
+export class EventsModule {}

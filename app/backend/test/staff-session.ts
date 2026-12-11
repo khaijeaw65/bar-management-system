@@ -34,6 +34,10 @@ export function staffSession(
 export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> {
   // Test-only reset of the append-only slip ledger: slip references repeat across specs and runs.
   await dataSource.query('DELETE FROM used_slip');
+  await dataSource.query('DELETE FROM stock_receipt_line');
+  await dataSource.query('DELETE FROM stock_receipt');
+  await dataSource.query('DELETE FROM purchase_order_line');
+  await dataSource.query('DELETE FROM purchase_order');
   await dataSource.query('DELETE FROM stock_count_line');
   await dataSource.query('DELETE FROM stock_count');
   await dataSource.query('DELETE FROM loss_explanation');
@@ -43,9 +47,22 @@ export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> 
   await dataSource.query('DELETE FROM inventory_transaction');
   await dataSource.query('DELETE FROM menu_variant_ingredient');
   await dataSource.query('DELETE FROM inventory_item');
+  await dataSource.query('DELETE FROM supplier');
   await dataSource.query('DELETE FROM payment_charge_item');
   await dataSource.query('DELETE FROM payment_order');
+  await dataSource.query('DELETE FROM payment_refund');
   await dataSource.query('DELETE FROM payment');
+  await dataSource.query('DELETE FROM reservation_payment');
+  await dataSource.query('DELETE FROM reservation_seat');
+  await dataSource.query('DELETE FROM event');
+  await dataSource.query('DELETE FROM reservation');
+  await dataSource.query('DELETE FROM venue_photo');
+  await dataSource.query('DELETE FROM event_category');
+  await dataSource.query(
+    `INSERT INTO event_category (name, sort_order) VALUES ('Live', 1), ('DJ', 2), ('ธีมไนท์', 3), ('ดูบอล', 4)`,
+  );
+  await dataSource.query('DELETE FROM venue_profile');
+  await dataSource.query(`INSERT INTO venue_profile (name) VALUES ('ร้านทดสอบ')`);
   await dataSource.query('DELETE FROM notification');
   await dataSource.query('DELETE FROM order_item_modifier');
   await dataSource.query('UPDATE order_ticket SET issue_item_id = NULL');

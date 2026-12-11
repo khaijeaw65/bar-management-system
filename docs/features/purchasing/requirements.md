@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P3 rev 2 approved 2026-12-09 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Purchasing · Reorder list → PO |
 | **UI** | [ui.md](ui.md) — from CD-18 rev 1 (question — R1–R7 open) · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced ①–⑧ — [design.md → Slices](design.md#slices-approved--field-in-session-2026-12-11) (Field, in session, 2026-12-11) · ① [BRIEF-091](../../briefs/BRIEF-091-purchasing-suppliers-po.md) Ready |
 | **Sources** | DR-031 #2, #11 · notes Topic 3 · CD-18 |
 
 ## Why / who

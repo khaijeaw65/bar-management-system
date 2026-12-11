@@ -21,6 +21,7 @@ import {
   type LockedVenueSettings,
   type VenueSettingsPatch,
   type StoredPromptPay,
+  type VenueBookingSettings,
   type VenuePaymentAccount,
   type VenueRecord,
 } from '../domain/venue.repository.js';
@@ -48,6 +49,7 @@ export class VenueSettingsService {
       kitchenDisplayEnabled: venue.kitchenDisplayEnabled,
       businessDayCutoff: hhmm(venue.businessDayCutoff),
       counterQrEnabled: venue.counterQrEnabled,
+      lossThresholdPct: venue.lossThresholdPct,
     };
   }
 
@@ -69,6 +71,27 @@ export class VenueSettingsService {
       });
     }
     return outcome.settings;
+  }
+
+  /** BRIEF-093 P-9: read for GET /venue-profile. */
+  public async bookingSettings(): Promise<VenueBookingSettings> {
+    const venue = await this.requireVenue();
+    return {
+      depositPerHead: venue.depositPerHead,
+      bookingShowBeforeMin: venue.bookingShowBeforeMin,
+      bookingHorizonMonths: venue.bookingHorizonMonths,
+    };
+  }
+
+  /**
+   * BRIEF-093 P-9: joins the caller's transaction (the venue-profile save) and writes the same audit row as
+   * updateSettings. No WebSocket emit: the VenueSettings payload carries no booking settings (Rev 2).
+   */
+  @Transactional()
+  public async updateBookingSettings(input: VenueBookingSettings): Promise<void> {
+    const venue = await this.lockVenueSettings();
+    const patch = this.bookingChangesOf(venue, input);
+    await this.saveBookingChanges(venue, patch);
   }
 
   public async lockedPaymentAccount(): Promise<VenuePaymentAccount> {
@@ -130,7 +153,48 @@ export class VenueSettingsService {
     if (input.counterQrEnabled !== undefined && input.counterQrEnabled !== venue.counterQrEnabled) {
       patch.counterQrEnabled = input.counterQrEnabled;
     }
+    if (this.isThresholdChange(venue, input.lossThresholdPct)) {
+      patch.lossThresholdPct = Number(input.lossThresholdPct).toFixed(2);
+    }
     return patch;
+  }
+
+  private async lockVenueSettings(): Promise<LockedVenueSettings> {
+    const venue = await this.venues.lockTheVenueSettings();
+    if (!venue) throw new DomainException('NOT_FOUND', 'ไม่พบร้าน', 404);
+    return venue;
+  }
+
+  private async saveBookingChanges(venue: LockedVenueSettings, patch: VenueSettingsPatch): Promise<void> {
+    if (Object.keys(patch).length === 0) return;
+    await this.venues.saveSettings(venue.id, patch);
+    await this.auditLog.record(this.settingsChangeOf(venue, patch));
+  }
+
+  private bookingChangesOf(venue: LockedVenueSettings, input: VenueBookingSettings): VenueSettingsPatch {
+    const patch: VenueSettingsPatch = {};
+    if (this.isDepositChange(venue.depositPerHead, input.depositPerHead)) {
+      patch.depositPerHead = input.depositPerHead === null ? null : Number(input.depositPerHead).toFixed(2);
+    }
+    if (input.bookingShowBeforeMin !== venue.bookingShowBeforeMin) {
+      patch.bookingShowBeforeMin = input.bookingShowBeforeMin;
+    }
+    if (input.bookingHorizonMonths !== venue.bookingHorizonMonths) {
+      patch.bookingHorizonMonths = input.bookingHorizonMonths;
+    }
+    return patch;
+  }
+
+  // Compared as numbers, so "100" against a stored "100.00" is no change.
+  private isDepositChange(stored: string | null, requested: string | null): boolean {
+    if (stored === null || requested === null) return stored !== requested;
+    return Number(stored) !== Number(requested);
+  }
+
+  // P-10: compared as numbers, so "12.5" against a stored "12.50" is no change.
+  private isThresholdChange(venue: LockedVenueSettings, lossThresholdPct: string | undefined): boolean {
+    if (lossThresholdPct === undefined) return false;
+    return Number(lossThresholdPct) !== Number(venue.lossThresholdPct);
   }
 
   private settingsChangeOf(venue: LockedVenueSettings, patch: VenueSettingsPatch): AuditRecord {
@@ -139,6 +203,10 @@ export class VenueSettingsService {
       businessDayCutoff: 'business_day_cutoff',
       kitchenDisplayEnabled: 'kitchen_display_enabled',
       counterQrEnabled: 'counter_qr_enabled',
+      lossThresholdPct: 'loss_threshold_pct',
+      bookingShowBeforeMin: 'booking_show_before_min',
+      depositPerHead: 'deposit_per_head',
+      bookingHorizonMonths: 'booking_horizon_months',
     };
     const changedFields: AuditRecord['changedFields'] = {};
     for (const key of Object.keys(patch) as (keyof VenueSettingsPatch)[]) {

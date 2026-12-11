@@ -420,6 +420,7 @@ const initialVenue = {
   kitchenDisplayEnabled: false,
   businessDayCutoff: "06:00",
   counterQrEnabled: false,
+  lossThresholdPct: "10.00",
 };
 let venueSettings = { ...initialVenue };
 

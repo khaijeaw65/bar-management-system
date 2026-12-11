@@ -6,6 +6,7 @@ import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
   type IRecipeUse,
   type IUsageRow,
 } from '../../domain/ports/stock-ledger.repository.port.js';
@@ -15,6 +16,8 @@ import { MenuVariantIngredientEntity } from './menu-variant-ingredient.entity.js
 import { lockItemsQuery } from './stock-ledger.query.js';
 
 const ORDER_ITEM = 'order_item';
+const CONTAINER_OPEN = 'container_open';
+const MANUAL = 'manual';
 
 @Injectable()
 export class StockLedgerTypeormRepository implements IStockLedgerRepository {
@@ -59,14 +62,30 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
         inventoryItemId: entry.inventoryItemId,
         txType: entry.txType,
         deltaQuantity: entry.deltaQuantity,
-        reason: null,
+        reason: entry.reason,
         unitCostSnapshot: entry.unitCostSnapshot,
-        referenceType: ORDER_ITEM,
-        referenceId: entry.orderItemId,
-        notes: null,
+        referenceType: entry.referenceType,
+        referenceId: entry.referenceId,
+        notes: entry.notes,
         createdBy: entry.createdBy,
+        // P-2: the statement's time, so a row counts before an open exactly when it committed before the open's lock.
+        createdAt: () => 'statement_timestamp()',
       })),
     );
+  }
+
+  public async findOpenLoss(openId: string): Promise<ILedgerRow | null> {
+    const row = await this.ledger().findOne({
+      where: { txType: 'loss', referenceType: CONTAINER_OPEN, referenceId: openId, deltaQuantity: LessThan('0') },
+    });
+    return row ? this.toLedgerRow(row) : null;
+  }
+
+  public async findManualAdjustment(clientKey: string): Promise<ILedgerRow | null> {
+    const row = await this.ledger().findOne({
+      where: { txType: 'adjustment', referenceType: MANUAL, referenceId: clientKey },
+    });
+    return row ? this.toLedgerRow(row) : null;
   }
 
   public async usageRowsFor(orderItemIds: string[]): Promise<IUsageRow[]> {
@@ -102,6 +121,15 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const update = updates.find((candidate) => candidate.id === id);
     if (!update) throw new Error(`No new quantity for stock item ${id}`);
     return update.quantityOnHand;
+  }
+
+  private toLedgerRow(row: InventoryTransactionEntity): ILedgerRow {
+    return {
+      id: row.id,
+      inventoryItemId: row.inventoryItemId,
+      deltaQuantity: row.deltaQuantity,
+      unitCostSnapshot: row.unitCostSnapshot,
+    };
   }
 
   private referenceOf(row: InventoryTransactionEntity): string {

@@ -60,6 +60,7 @@ const kitchenVenue = {
   kitchenDisplayEnabled: true,
   businessDayCutoff: "06:00",
   counterQrEnabled: false,
+  lossThresholdPct: "10.00",
 };
 
 function Events() {

@@ -42,7 +42,7 @@
 
 | Assumption | Who verifies | When |
 |---|---|---|
-| Cloudflare Turnstile site / secret keys available for the public request form (DR-034) | executor | guest-request brief run proof |
+| Cloudflare Turnstile site / secret keys available for the public request form (DR-040) | executor | guest-request brief run proof |
 
 ## Flow
 
@@ -77,7 +77,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 
 ## Contracts (approved — P1–P4 rev 2, Field, in session, 2026-12-09)
 
-- **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
+- **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023). Exact DDL: `docs/schema.sql` §13 — synced to this list on 2026-12-11 (Field, in session): `venue_photo` soft delete (`deleted_at`, `deleted_by`, NEST-50), `event_category` unique active name + seed, `venue_profile` single row seeded by the migration from `venue.name`, `event.max_per_order` / `max_per_phone` created here for ticketing:
   - `event (id, kind 'ticketed'|'open'|'private', category_id NULL, title, poster_key NULL, description, starts_at, ends_at, performer NULL, performer_fee NUMERIC(12,2) NULL, ticket_price NULL, capacity NULL, early_bird_price NULL, early_bird_until NULL, status 'draft'|'published'|'cancelled', reservation_id NULL, audit columns)` — `reservation_id` set for ③ private.
   - `venue_profile` (single row: name, tagline, about_text, cover_photo_key NULL, address, map_url, phone NULL, line_oa_url NULL, email NULL, socials JSONB, hours JSONB (per weekday: open, close, closed), getting_here_note NULL, privacy_notice TEXT) + `venue_photo (id, photo_key, sort_order)` ≤ 8 · `event_category (id, name, sort_order, is_active)` seeded Live · DJ · ธีมไนท์ · ดูบอล · `venue` settings + `booking_show_before_min INT DEFAULT 60`, `deposit_per_head NUMERIC(12,2) NULL`, `booking_horizon_months INT DEFAULT 6`.
   - `reservation (id, scope 'seats'|'whole_bar', source 'staff'|'guest', starts_at, release_at NULL, ends_at NULL (whole bar), guest_name, guest_phone NULL, headcount, note NULL, consent_at NULL, status 'requested'|'booked'|'arrived'|'released'|'cancelled'|'declined', visit_id NULL, phone_purge_at NULL, audit columns)` + `reservation_seat (reservation_id, table_seat_id)`.
@@ -106,14 +106,26 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 - `RESERVATION_NOT_OPEN` 409 carries `reason: 'beyond_horizon' | 'not_pending'` — public form: date past `booking_horizon_months` · POS: confirm / decline on a booking that is no longer pending; UI copy per reason (Field, in session, 2026-12-10).
 - POS nav: rail item "การจอง" with sub-tabs [การจอง] [อีเวนต์] [ตรวจตั๋ว]; venue profile / public page settings under ตั้งค่า (reviewer R1).
 
+### Contract additions — E① triage (Field, in session, 2026-12-11)
+- **Public rate limit lands in E③.** The three public GETs ship in E① with `Cache-Control: public, max-age=60` and no limiter; E③ builds the Redis per-IP limiter (429 `RATE_LIMITED` + `Retry-After`, PS3) and applies it to every `/public/*` route, GETs included.
+- **Uploads reuse the menu pattern (DR-020):** one `POST /venue-profile/image-upload-url` (`event:manage`) presigns a `tmp/` slot; the key is sent on save (`PUT /venue-profile` cover, `POST /venue-profile/photos` gallery, events `posterKey`) and copied out of `tmp/` server-side.
+- **`venue_profile` row** is seeded by the E① migration from `venue.name`; `GET` always returns it, `PUT` only updates.
+
 ## Code map
 
 | File | Owns |
 |---|---|
-| `modules/events/application/event.service.ts` | events, CMS, report (E4 baseline) |
+| `providers/database/migrations/1764100000000-EventsCore.ts` | P1 schema (all §13 tables, `payment_refund`, `payment.reservation_payment_id`, the 3 `venue` booking columns), P4 permission seed — E① |
+| `modules/events/application/event.service.ts` | events create / PATCH / publish + PS4 whole-bar check (E①); report (E4 baseline, E⑧) |
+| `modules/events/application/event-category.service.ts` | event categories (R19) — E① |
+| `modules/events/application/venue-profile.service.ts` | venue profile, gallery ≤ 8, upload URL (R18, R21) — E① |
+| `modules/events/application/event-photo.service.ts` | `tmp/` → `venue/cover` · `venue/gallery` · `events/<id>` copy and cleanup (DR-020) — E① |
+| `modules/events/application/public-events.service.ts` · `infrastructure/persistence/public-events.query.ts` | public venue / events / whole-bar availability reads, horizon (R20) — E① |
+| `modules/venue/application/venue-settings.service.ts` | `updateBookingSettings()` / `bookingSettings()` — the `venue` booking columns (E① P-9) |
+| `packages/contracts/src/schemas/events.ts` | events DTOs, public shapes, `ReservationNotOpenData` — E① |
 | `modules/events/application/reservation.service.ts` | bookings, requests, confirm, arrive, cancel |
 | `modules/events/application/reservation-payment.service.ts` | deposit + fee (`reservation_payment.kind`) QR / slip / record / refund / forfeit |
-| `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints + Turnstile check |
+| `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints (3 GETs, cache header — E①) + Turnstile check (E③) |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` | daily phone purge (I-3) |
 | `modules/payment/application/bill.service.ts` · checkout | apply deposit part (DR-039) |
 | `app/frontend/src/app/(public)/events/**` | public page + request form |
@@ -148,6 +160,36 @@ Log `reservation.created/arrived/cancelled` (id, scope). Guest phone never logge
 | P3 | Deposit applied at checkout (DR-039 Option A) | approve DR-039 | **Approved** via DR-039 A — Field, in session, 2026-12-09 |
 | P4 | Permissions `event:manage`, `reservation:write` | approve | **Approved** — Field, in session, 2026-12-09 |
 | P5 | `reservation_payment` (deposit + fee) and the `used_slip` ledger | approve DR-041 | **Approved** via DR-041 A — Field, in session, 2026-12-10 |
+
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (E③, E⑤ — Field, in session, 2026-12-11). E① carries every events table to `main`, including `payment.reservation_payment_id` and `payment_refund`, so checkout (E⑦) keeps only the money flag. Owners: backend + back office / POS = KJ; public web pages = Metee (KJ when Metee is busy).
+
+**Backend**
+
+| # | Slice | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|
+| E① | **Built — BRIEF-093 (audit pending).** CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
+| E② | Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
+| E③ | Guest request intake: `POST /public/reservation-requests` (Turnstile DR-040, Redis per-IP rate limit 429 on every `/public/*` route incl. E①'s GETs, consent, PS5, horizon `RESERVATION_NOT_OPEN beyond_horizon`) + daily phone purge job (I-3) | external integration + personal data — **accepted oversize** (Field, in session, 2026-12-11: DR-040 fail-closed check and the phone belong to the same form) | R13 R14 R16 R20 · Flow 4, 6 · PS3 PS5 · *Jobs* · I-3 · DR-040 *Locks* · Assumed (Turnstile keys) | E① |
+| E④ | Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
+| E⑤ | Slip ledger (DR-041): `used_slip` + back-fill from `payment.slip_trans_ref`, `PaymentService.verifySlip()` inserts in its transaction, INV-06 row — payments module; ticketing depends on it | migration on existing rows + money — **accepted oversize** (Field, in session, 2026-12-11: a split leaves new bill slips outside the ledger) | DR-041 Option A + *Locks* · payments design I-2 + "Planned (DR-041)" · INV-06 | — |
+| E⑥ | Deposit + fee: QR / slip / record / refund / forfeit for both kinds, cancel + no-show (R6, R15, PS1) | money | R6 R15 R17 · Flow 5, 7, 11 · P2 deposit / fee rows · Rules (slip once) · DR-039 | E④ E⑤ |
+| E⑦ | Checkout applies the deposit (DR-039): completed part, remainder refund (PS2), `DEPOSIT_ALREADY_APPLIED` | money (I-2) | R10 R15 · Flow 10 · P3 · PS2 · I-2 · DR-039 | E⑥ |
+| E⑧ | Event report: last 4 same weekdays baseline, performer fee (PS8) | none | R2 · Flow 12 · Decision E4 · PS8 | E① |
+
+**Web**
+
+| # | Slice | Owner | Read list seeds (ui.md boards) | Depends on |
+|---|---|---|---|---|
+| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
+| W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) | Metee (KJ if busy) | CD-20/public home + 390 · no events | E① |
+| W3 | Public request forms (table + whole-bar calendar) + Turnstile widget | Metee (KJ if busy) | CD-20/public form states · calendar · 390 | E③ W2 |
+| W4 | POS bookings: list + 5-min warning timers + floor tiles + new / edit / extend / cancel + arrive | KJ | CD-21/bookings · journey-5 · pos · 390 | E② |
+| W5 | POS requests + confirm / decline + whole-bar overlap | KJ | CD-21/bookings (requests, confirm, overlaps) · journey-4 | E④ W4 |
+| W6 | POS deposit / fee: QR, slip, record, refund / forfeit | KJ | CD-21/bookings (deposit QR → paid, cancel, no-show) | E⑥ W5 |
+| W7 | Checkout with a deposit | KJ | CD-21/checkout | E⑦ |
+| W8 | Event report screen | KJ | CD-20 report states | E⑧ W1 |
 
 ## Not applicable
 

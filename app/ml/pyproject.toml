@@ -11,3 +11,5 @@ known-first-party = ["generator", "sources", "models", "jobs"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+markers = ["db: needs DATABASE_URL pointing at a seeded demo database"]
+addopts = "-m 'not db'"

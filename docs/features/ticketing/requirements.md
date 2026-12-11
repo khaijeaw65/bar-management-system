@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed 2026-12-09 · Turnstile → [DR-040](../../decisions/DR-040-turnstile-bot-check.md) (Approved) |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Ticketing |
 | **UI** | not yet — CD-20 in the design plan · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced T①–T⑧ — [design.md → Slices](design.md) (Field, in session, 2026-12-11); no brief yet |
 | **Sources** | DR-031 #9 · notes Topic 5 T1–T2 |
 
 ## Why / who

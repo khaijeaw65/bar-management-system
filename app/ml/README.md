@@ -1,4 +1,4 @@
-# app/ml — ML demo (BRIEF-088)
+# app/ml — ML demo (BRIEF-088) + demo database (BRIEF-092)
 
 Offline demo: 180 days of synthetic bar sales shaped like `docs/schema.sql` → LightGBM forecast of
 daily stock usage vs a "same weekday last week" baseline → WAPE for both + one PNG, labelled
@@ -32,6 +32,31 @@ cd app/ml
 .venv/bin/python -m pytest
 ```
 
+`pytest` skips nothing silently: tests marked `db` are deselected by default (`addopts`) and run
+with `-m db` against a seeded demo database (below). Without `DATABASE_URL` they fail.
+
+## Demo database (BRIEF-092)
+
+Loads the same synthetic data into Postgres so the ML code can read it back through
+`sources/postgres.py`. The seed only goes into a **fresh** database whose name contains `demo` —
+never the dev (`bar`) or e2e (`bar_test`) database. From the repo root, Docker running:
+
+```bash
+docker compose -f infra/docker-compose.yml up -d postgres
+psql postgresql://bar:bar@localhost:5432/bar -c 'DROP DATABASE IF EXISTS bar_ml_demo' -c 'CREATE DATABASE bar_ml_demo'
+(cd app/backend && PGDATABASE=bar_ml_demo pnpm migration:run)
+cd app/ml
+.venv/bin/python -m generator.seed_sql --out out/seed_demo.sql          # seed 42, 2026-06-04..2026-11-30
+DATABASE_URL=postgresql://bar:bar@localhost:5432/bar_ml_demo sh scripts/seed-demo.sh out/seed_demo.sql
+DATABASE_URL=postgresql://bar:bar@localhost:5432/bar_ml_demo .venv/bin/python -m pytest -m db
+```
+
+`seed-demo.sh` exits 2 without `DATABASE_URL`, without a file, or when the database name has no
+`demo`; it loads in one transaction, and the file's guard refuses a second load (any target table
+not empty). `psql` comes with `brew install libpq` (add `$(brew --prefix libpq)/bin` to `PATH`).
+`menu_item.is_alcohol` is generated but not seeded until compliance-lock has its migration
+(`generator/seed_sql.py` `NOT_MIGRATED`).
+
 ## Holiday calendar (yearly, manual)
 
 ```bash
@@ -50,8 +75,9 @@ plain data folder: no `__init__.py`, so `import calendar` stays the standard lib
 | Folder | Holds |
 |---|---|
 | `calendar/` | holiday CSV per year + `fetch_holidays.py` |
-| `generator/` | synthetic tables (`generate(seed, start, end, calendar)`) |
-| `sources/` | read layer: table source, calendar loader, daily usage |
+| `generator/` | synthetic tables (`generate(seed, start, end, calendar)`) + seed SQL (`seed_sql.py`) |
+| `sources/` | read layer: synthetic / Postgres table source, calendar loader, daily usage |
 | `models/` | seasonal-naive baseline, LightGBM forecast, WAPE — DataFrames in, DataFrames out |
 | `jobs/` | the demo command |
+| `scripts/` | `seed-demo.sh` — loads seed SQL into a demo database |
 | `tests/` | pytest |
