@@ -17,7 +17,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { usePendingRequestCount } from "@/hooks/useAccessRequests";
 import { usePendingTicketCount } from "@/hooks/useTicketBoard";
-import { permissionForPath } from "@/lib/permissions/pos-routes";
+import { canOpenPath } from "@/lib/permissions/pos-routes";
 import { usePermissions } from "@/lib/permissions/usePermissions";
 import { cn } from "@/lib/utils/cn";
 
@@ -79,7 +79,7 @@ export function PosRail() {
   const pendingAccess = usePendingRequestCount();
   const { can } = usePermissions();
   // Items without a page yet ("เร็ว ๆ นี้") follow the back-office tier until their pages exist.
-  const shown = items.filter((item) => (item.href ? can(permissionForPath(item.href) ?? "tables:read") : can("reports:read")));
+  const shown = items.filter((item) => (item.href ? canOpenPath(item.href, can) : can("reports:read")));
 
   return (
     <div className="flex w-22 shrink-0 flex-col border-r border-line-hairline bg-bg-sunken">
