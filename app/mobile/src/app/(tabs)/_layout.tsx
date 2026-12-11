@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
-import { ClipboardList, Menu } from 'lucide-react-native';
+import { ClipboardList, LayoutGrid, Menu } from 'lucide-react-native';
 import { useCSSVariable } from 'uniwind';
 import { useStaffRealtime } from '../../hooks/useStaffRealtime';
+import { useMyPermissions } from '../../hooks/useMyPermissions';
+import { useStaffCallToasts } from '../../hooks/useStaffCallToasts';
 import { clearUnseenOrders, useNewOrders } from '../../lib/realtime/new-orders';
 
 function asColor(value: unknown): string | undefined {
@@ -14,6 +16,8 @@ export default function TabsLayout() {
   const activeTint = asColor(useCSSVariable('--accent'));
   const inactiveTint = asColor(useCSSVariable('--text-muted'));
   useStaffRealtime();
+  const { canReadTables } = useMyPermissions();
+  useStaffCallToasts(canReadTables);
   const { unseen } = useNewOrders();
 
   return (
@@ -36,6 +40,15 @@ export default function TabsLayout() {
           title: 'ออเดอร์',
           tabBarBadge: unseen > 0 ? unseen : undefined,
           tabBarIcon: ({ color, size }) => <ClipboardList color={color} size={size} />,
+        }}
+      />
+      <Tabs.Screen
+        name="tables"
+        options={{
+          title: 'โต๊ะ',
+          // Without tables:read the tab is not in the bar at all (AC-1).
+          href: canReadTables ? undefined : null,
+          tabBarIcon: ({ color, size }) => <LayoutGrid color={color} size={size} />,
         }}
       />
       <Tabs.Screen
