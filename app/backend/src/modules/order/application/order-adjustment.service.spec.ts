@@ -74,6 +74,10 @@ class FakeLedger extends IStockLedgerRepository {
   public async findOpenLoss(): Promise<ILedgerRow | null> {
     return null;
   }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
+  }
 }
 
 describe('OrderAdjustmentService', () => {

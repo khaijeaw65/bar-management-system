@@ -60,6 +60,8 @@ export abstract class IStockLedgerRepository {
   public abstract insertEntries(entries: ILedgerEntry[]): Promise<void>;
   /** The negative `loss` row an open wrote, if any (BRIEF-094 P-4). */
   public abstract findOpenLoss(openId: string): Promise<ILedgerRow | null>;
+  /** The `adjustment` row written for this clientKey (reference 'manual'), if any (BRIEF-094 P-8 backstop). */
+  public abstract findManualAdjustment(clientKey: string): Promise<ILedgerRow | null>;
   public abstract usageRowsFor(orderItemIds: string[]): Promise<IUsageRow[]>;
   /** Lines that already have a `cancel` or `waste` row — never given back twice (P-7). */
   public abstract answeredLineIds(orderItemIds: string[]): Promise<Set<string>>;

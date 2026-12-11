@@ -17,6 +17,7 @@ import { lockItemsQuery } from './stock-ledger.query.js';
 
 const ORDER_ITEM = 'order_item';
 const CONTAINER_OPEN = 'container_open';
+const MANUAL = 'manual';
 
 @Injectable()
 export class StockLedgerTypeormRepository implements IStockLedgerRepository {
@@ -77,13 +78,14 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const row = await this.ledger().findOne({
       where: { txType: 'loss', referenceType: CONTAINER_OPEN, referenceId: openId, deltaQuantity: LessThan('0') },
     });
-    if (!row) return null;
-    return {
-      id: row.id,
-      inventoryItemId: row.inventoryItemId,
-      deltaQuantity: row.deltaQuantity,
-      unitCostSnapshot: row.unitCostSnapshot,
-    };
+    return row ? this.toLedgerRow(row) : null;
+  }
+
+  public async findManualAdjustment(clientKey: string): Promise<ILedgerRow | null> {
+    const row = await this.ledger().findOne({
+      where: { txType: 'adjustment', referenceType: MANUAL, referenceId: clientKey },
+    });
+    return row ? this.toLedgerRow(row) : null;
   }
 
   public async usageRowsFor(orderItemIds: string[]): Promise<IUsageRow[]> {
@@ -119,6 +121,15 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const update = updates.find((candidate) => candidate.id === id);
     if (!update) throw new Error(`No new quantity for stock item ${id}`);
     return update.quantityOnHand;
+  }
+
+  private toLedgerRow(row: InventoryTransactionEntity): ILedgerRow {
+    return {
+      id: row.id,
+      inventoryItemId: row.inventoryItemId,
+      deltaQuantity: row.deltaQuantity,
+      unitCostSnapshot: row.unitCostSnapshot,
+    };
   }
 
   private referenceOf(row: InventoryTransactionEntity): string {
