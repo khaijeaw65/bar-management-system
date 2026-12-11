@@ -1,13 +1,25 @@
 import { io, type Socket } from 'socket.io-client';
-import { ORDER_CREATED, TICKET_STATUS_CHANGED } from '@bar/contracts';
+import {
+  ORDER_CREATED,
+  TABLE_STAFF_CALLED,
+  TABLE_STAFF_CALL_CLEARED,
+  TICKET_STATUS_CHANGED,
+  VISIT_OPENED,
+  VISIT_STATE_CHANGED,
+} from '@bar/contracts';
 import { getApiBaseUrl, refreshAccessToken } from '../api/client';
 import { readTokens } from '../auth/token-storage';
 
 type StatusListener = (connected: boolean) => void;
 
+/** Seat-level events the tables tab listens to (BRIEF-062 §2 Live). */
+export const TABLE_EVENTS = [VISIT_OPENED, VISIT_STATE_CHANGED, TABLE_STAFF_CALLED, TABLE_STAFF_CALL_CLEARED] as const;
+export type TableEventName = (typeof TABLE_EVENTS)[number];
+
 export interface StaffEventHandlers {
   onOrderCreated: (payload: unknown) => void;
   onTicketStatusChanged: (payload: unknown) => void;
+  onTableEvent: (event: TableEventName, payload: unknown) => void;
   /** A connect that follows a drop — the cache may have missed events. */
   onReconnect: () => void;
 }
@@ -62,6 +74,9 @@ function wire(live: Socket): void {
   live.on(ORDER_CREATED, (payload: unknown) => handlerSets.forEach((h) => h.onOrderCreated(payload)));
   live.on(TICKET_STATUS_CHANGED, (payload: unknown) =>
     handlerSets.forEach((h) => h.onTicketStatusChanged(payload)),
+  );
+  TABLE_EVENTS.forEach((event) =>
+    live.on(event, (payload: unknown) => handlerSets.forEach((h) => h.onTableEvent(event, payload))),
   );
 }
 

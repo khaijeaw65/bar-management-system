@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from 'heroui-native';
-import { OrderCreatedPayloadSchema } from '@bar/contracts';
+import { OrderCreatedPayloadSchema, TABLE_STAFF_CALL_CLEARED } from '@bar/contracts';
 import {
   connectStaffSocket,
   disconnectStaffSocket,
@@ -12,6 +12,8 @@ import {
 import { markNewOrder, resetNewOrders } from '../lib/realtime/new-orders';
 import { activeLineCount, newOrderToast } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
+import { useTablesRefetch } from './useTablesRefetch';
+import { useCallCleared } from './useCallCleared';
 
 export function realtimeEnabled(): boolean {
   return process.env.EXPO_PUBLIC_USE_MOCKS !== '1';
@@ -29,6 +31,9 @@ export function useStaffRealtime(): void {
     showRef.current = toast.show;
   }, [toast.show]);
 
+  const refetchTables = useTablesRefetch();
+  const onCallCleared = useCallCleared();
+
   useEffect(() => {
     if (!realtimeEnabled()) return undefined;
     const refetchQueue = () => queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
@@ -36,6 +41,7 @@ export function useStaffRealtime(): void {
     const unsubscribe = subscribeStaffEvents({
       onOrderCreated: (payload) => {
         void refetchQueue();
+        refetchTables();
         const order = OrderCreatedPayloadSchema.safeParse(payload);
         if (!order.success) return;
         const [first] = order.data.tickets;
@@ -46,9 +52,15 @@ export function useStaffRealtime(): void {
       },
       onTicketStatusChanged: () => {
         void refetchQueue();
+        refetchTables();
+      },
+      onTableEvent: (event, payload) => {
+        if (event === TABLE_STAFF_CALL_CLEARED) onCallCleared(payload);
+        refetchTables();
       },
       onReconnect: () => {
         void refetchQueue();
+        refetchTables();
       },
     });
     void connectStaffSocket();
@@ -62,5 +74,5 @@ export function useStaffRealtime(): void {
       disconnectStaffSocket();
       resetNewOrders();
     };
-  }, [queryClient]);
+  }, [queryClient, refetchTables, onCallCleared]);
 }
