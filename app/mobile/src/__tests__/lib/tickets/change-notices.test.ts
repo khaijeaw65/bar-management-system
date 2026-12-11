@@ -50,6 +50,15 @@ describe('changeNotices (BRIEF-060 AC-8)', () => {
     const before = list(t44);
     const after = list(withLine(t44, 0, (l) => cancel(l, true)));
     expect(changeNotices(before, after)).toEqual([
+      { variant: 'warning', label: 'จินโทนิค หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0044 · แจ้งลูกค้าโต๊ะ T3' },
+    ]);
+  });
+
+  it('(a) on a split order the sold-out Toast names the station (R18)', () => {
+    const food: Ticket = { ...fixture(45), orderId: t44.orderId, station: 'food' };
+    const before = list(t44, food);
+    const after = list(withLine(t44, 0, (l) => cancel(l, true)), food);
+    expect(changeNotices(before, after)).toEqual([
       { variant: 'warning', label: 'จินโทนิค หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0044 · บาร์ · แจ้งลูกค้าโต๊ะ T3' },
     ]);
   });

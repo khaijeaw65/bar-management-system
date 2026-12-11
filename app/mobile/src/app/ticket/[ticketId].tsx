@@ -1,7 +1,8 @@
 import { UuidSchema } from '@bar/contracts';
 import { useLocalSearchParams } from 'expo-router';
 import { z } from 'zod';
-import { TicketDetailUnavailable, TicketDetailView } from '../../components/order/TicketDetailView';
+import { TicketDetailUnavailable } from '../../components/order/TicketDetailUnavailable';
+import { TicketDetailView } from '../../components/order/TicketDetailView';
 
 /** Route params are untrusted input (a stale or hand-made link): both must be ids before anything is fetched. */
 const DetailParamsSchema = z.object({ ticketId: UuidSchema, orderId: UuidSchema });

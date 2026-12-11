@@ -1,6 +1,6 @@
 import type { OrderLine, Ticket, TicketList } from '@bar/contracts';
 import { orderTag } from './copy';
-import { STATION_LABEL } from './seat-line';
+import { STATION_LABEL, splitOrderIds } from './seat-line';
 
 export interface ChangeNotice {
   variant: 'warning' | 'default';
@@ -16,14 +16,15 @@ function newlyCancelled(before: Ticket, after: Ticket): OrderLine[] {
 
 /**
  * DR-014 #3 / CD-08 §6: the system cancelled waiting lines because the item sold out — one Toast per
- * item, "{item} หมด — ยกเลิกอัตโนมัติ {n} รายการ" / "#{n} · {station} · แจ้งลูกค้าโต๊ะ {seat}".
+ * item, "{item} หมด — ยกเลิกอัตโนมัติ {n} รายการ" / "#{n} · {station} · แจ้งลูกค้าโต๊ะ {seat}" —
+ * the station only on a split order (R18), as on the card.
  */
-function soldOutNotices(ticket: Ticket, cancelled: OrderLine[]): ChangeNotice[] {
+function soldOutNotices(ticket: Ticket, cancelled: OrderLine[], isSplit: boolean): ChangeNotice[] {
   const counts = new Map<string, number>();
   for (const line of cancelled.filter((l) => l.cancellation?.system === true)) {
     counts.set(line.name, (counts.get(line.name) ?? 0) + 1);
   }
-  const where = [orderTag(ticket.orderNumber), ticket.station ? STATION_LABEL[ticket.station] : null]
+  const where = [orderTag(ticket.orderNumber), isSplit && ticket.station ? STATION_LABEL[ticket.station] : null]
     .filter((part) => part !== null)
     .concat(`แจ้งลูกค้าโต๊ะ ${ticket.seat.label}`)
     .join(' · ');
@@ -52,11 +53,12 @@ function posResolvedNotice(before: Ticket, after: Ticket, cancelled: OrderLine[]
 export function changeNotices(before: TicketList | undefined, after: TicketList): ChangeNotice[] {
   if (!before) return [];
   const previous = new Map(before.items.map((t) => [t.id, t]));
+  const split = splitOrderIds(after.items);
   return after.items.flatMap((ticket) => {
     const prior = previous.get(ticket.id);
     if (!prior) return [];
     const cancelled = newlyCancelled(prior, ticket);
     const resolved = posResolvedNotice(prior, ticket, cancelled);
-    return [...soldOutNotices(ticket, cancelled), ...(resolved ? [resolved] : [])];
+    return [...soldOutNotices(ticket, cancelled, split.has(ticket.orderId)), ...(resolved ? [resolved] : [])];
   });
 }
