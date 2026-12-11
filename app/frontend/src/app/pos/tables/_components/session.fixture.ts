@@ -95,4 +95,5 @@ export const venueOn = {
   kitchenDisplayEnabled: true,
   businessDayCutoff: "06:00",
   counterQrEnabled: false,
+  lossThresholdPct: "10.00",
 };

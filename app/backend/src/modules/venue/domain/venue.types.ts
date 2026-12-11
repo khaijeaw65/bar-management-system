@@ -6,6 +6,7 @@ export interface VenueRecord {
   kitchenDisplayEnabled: boolean;
   businessDayCutoff: string | Date;
   counterQrEnabled: boolean;
+  lossThresholdPct: string;
   paymentMode: VenuePaymentMode;
   promptpayId: string | null;
   promptpayIdType: PromptpayIdType | null;
@@ -27,6 +28,7 @@ export interface LockedVenueSettings {
   kitchenDisplayEnabled: boolean;
   businessDayCutoff: string;
   counterQrEnabled: boolean;
+  lossThresholdPct: string;
 }
 
 export type VenueSettingsPatch = Partial<Omit<LockedVenueSettings, 'id'>>;

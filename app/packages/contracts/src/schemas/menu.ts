@@ -99,6 +99,8 @@ export const VenueSettingsSchema = z.object({
   kitchenDisplayEnabled: z.boolean(),
   businessDayCutoff: z.string().regex(/^\d{2}:\d{2}$/),
   counterQrEnabled: z.boolean(),
+  // BRIEF-094 P-10: loss flag threshold, always 2 decimals.
+  lossThresholdPct: z.string().regex(/^\d{1,3}\.\d{2}$/),
 });
 export type VenueSettings = z.infer<typeof VenueSettingsSchema>;
 

@@ -53,6 +53,7 @@ async function refetchWithKitchenOn(client: QueryClient) {
           kitchenDisplayEnabled: true,
           businessDayCutoff: "06:00",
           counterQrEnabled: false,
+          lossThresholdPct: "10.00",
         }),
       ),
     ),

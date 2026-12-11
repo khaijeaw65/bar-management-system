@@ -14,6 +14,7 @@ export function getMockVenue(): VenueSettings {
     kitchenDisplayEnabled,
     businessDayCutoff: '05:00',
     counterQrEnabled: true,
+    lossThresholdPct: '10.00',
   };
 }
 

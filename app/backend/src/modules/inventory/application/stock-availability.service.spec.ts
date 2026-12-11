@@ -10,10 +10,12 @@ import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
   type IRecipeUse,
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
-import type { VariantMenuPair } from '../domain/stock-availability.types.js';
+import type { OverrideResolution, VariantMenuPair } from '../domain/stock-availability.types.js';
+import type { StockChange } from '../domain/stock-ledger.types.js';
 import { StockAvailabilityService } from './stock-availability.service.js';
 
 const VARIANT_1 = '00000000-0000-4000-8000-000000000101';
@@ -67,6 +69,14 @@ class FakeAvailabilityRepository extends IStockAvailabilityRepository {
   }
 
   public async clearOpenOverrides(): Promise<void> {}
+  public readonly resolutions: OverrideResolution[] = [];
+  public readonly reopened: string[] = [];
+  public async resolveOpenOverrides(resolution: OverrideResolution): Promise<void> {
+    this.resolutions.push(resolution);
+  }
+  public async reopenOverridesResolvedBy(openId: string): Promise<void> {
+    this.reopened.push(openId);
+  }
 }
 
 class FakeLedgerRepository extends IStockLedgerRepository {
@@ -93,6 +103,13 @@ class FakeLedgerRepository extends IStockLedgerRepository {
   }
   public async answeredLineIds(): Promise<Set<string>> {
     return new Set();
+  }
+  public async findOpenLoss(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
   }
 }
 
@@ -148,11 +165,26 @@ describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {
     expect(await service.variantsUsing([JAMESON])).toEqual([VARIANT_1, VARIANT_2]);
 
     const notified: string[] = [];
-    service.registerChangeSink((id) => {
-      notified.push(id);
+    const changes: StockChange[] = [];
+    service.registerChangeSink({
+      itemChanged: (id) => {
+        notified.push(id);
+      },
+      stockChanged: (change) => {
+        changes.push(change);
+      },
     });
     await service.notifyItemChanged(JAMESON);
+    await service.notifyStockChanged({ crossings: [] });
     expect(notified).toEqual([JAMESON]);
+    expect(changes).toEqual([{ crossings: [] }]);
+  });
+
+  it('passes open resolutions and undo reopenings to the repository (BRIEF-094 P-3, P-4)', async () => {
+    await service.resolveOverridesAtOpen({ inventoryItemId: JAMESON, openId: VARIANT_1, unmetMissing: '100.000' });
+    await service.reopenOverridesOf(VARIANT_1);
+    expect(repo.resolutions).toEqual([{ inventoryItemId: JAMESON, openId: VARIANT_1, unmetMissing: '100.000' }]);
+    expect(repo.reopened).toEqual([VARIANT_1]);
   });
 
   it('locks recipe items in id order and stores claimedQty at DB scale when one ingredient blocks', async () => {

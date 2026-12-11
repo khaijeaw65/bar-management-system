@@ -46,3 +46,29 @@ export const CLEAR_OPEN_OVERRIDES_SQL = `
   WHERE inventory_item_id = ANY($1::uuid[])
     AND cleared_at IS NULL
 `;
+
+// BRIEF-094 P-3 (L2): an open with a previous settles every still-open claim on the item; cleared_at is not touched.
+export const MARK_OVERRIDES_MET_SQL = `
+  UPDATE stock_override
+  SET status = 'met', unmet_qty = NULL, resolved_by_type = 'container_open', resolved_by_id = $2
+  WHERE inventory_item_id = $1
+    AND status = 'open'
+`;
+
+export const MARK_OVERRIDES_UNMET_SQL = `
+  UPDATE stock_override
+  SET status = 'unmet',
+      unmet_qty = LEAST(COALESCE(claimed_qty, $3::numeric), $3::numeric),
+      resolved_by_type = 'container_open',
+      resolved_by_id = $2
+  WHERE inventory_item_id = $1
+    AND status = 'open'
+`;
+
+// BRIEF-094 P-4: an undone open hands its claims back to the next open or count.
+export const REOPEN_OVERRIDES_SQL = `
+  UPDATE stock_override
+  SET status = 'open', unmet_qty = NULL, resolved_by_type = NULL, resolved_by_id = NULL
+  WHERE resolved_by_type = 'container_open'
+    AND resolved_by_id = $1
+`;

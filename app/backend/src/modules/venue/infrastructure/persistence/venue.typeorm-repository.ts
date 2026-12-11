@@ -46,6 +46,7 @@ export class VenueTypeormRepository implements VenueRepository {
       kitchenDisplayEnabled: venue.kitchenDisplayEnabled,
       businessDayCutoff: hhmm(venue.businessDayCutoff),
       counterQrEnabled: venue.counterQrEnabled,
+      lossThresholdPct: venue.lossThresholdPct,
     };
   }
 
@@ -86,6 +87,7 @@ export class VenueTypeormRepository implements VenueRepository {
       kitchenDisplayEnabled: venue.kitchenDisplayEnabled,
       businessDayCutoff: venue.businessDayCutoff,
       counterQrEnabled: venue.counterQrEnabled,
+      lossThresholdPct: venue.lossThresholdPct,
       paymentMode: venue.paymentMode,
       promptpayId: venue.promptpayId,
       promptpayIdType: venue.promptpayIdType,

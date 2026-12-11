@@ -22,4 +22,14 @@ describe('UpdateVenueSettingsSchema', () => {
     expect(UpdateVenueSettingsSchema.safeParse({ name: '   ' }).success).toBe(false);
     expect(UpdateVenueSettingsSchema.safeParse({ name: 'ก'.repeat(201) }).success).toBe(false);
   });
+
+  it('accepts a loss threshold 0–100 with up to 2 decimals (BRIEF-094 P-10)', () => {
+    expect(UpdateVenueSettingsSchema.parse({ lossThresholdPct: '12.5' })).toEqual({ lossThresholdPct: '12.5' });
+    for (const value of ['0', '100', '100.00', '9.99']) {
+      expect(UpdateVenueSettingsSchema.safeParse({ lossThresholdPct: value }).success).toBe(true);
+    }
+    for (const value of ['101', '100.01', '-1', '12.345', '1e2', '']) {
+      expect(UpdateVenueSettingsSchema.safeParse({ lossThresholdPct: value }).success).toBe(false);
+    }
+  });
 });

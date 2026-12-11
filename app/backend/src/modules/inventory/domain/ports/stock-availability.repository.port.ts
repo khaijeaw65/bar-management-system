@@ -1,5 +1,5 @@
 import type { InventoryUnit } from '@bar/contracts';
-import type { VariantMenuPair } from '../stock-availability.types.js';
+import type { OverrideResolution, VariantMenuPair } from '../stock-availability.types.js';
 
 export interface IBlockedVariantIngredient {
   variantId: string;
@@ -32,7 +32,7 @@ export interface IInventoryMenuPair {
   menuItemId: string;
 }
 
-/** Derived availability and stock_override persistence (BRIEF-090 P-4, P-10, P-12). */
+/** Derived availability and stock_override persistence (BRIEF-090 P-4, P-10, P-12; BRIEF-094 P-3, P-4). */
 export abstract class IStockAvailabilityRepository {
   public abstract findBlockedIngredients(pairs: readonly VariantMenuPair[]): Promise<IBlockedVariantIngredient[]>;
   public abstract findVariantIdsUsing(inventoryItemIds: readonly string[]): Promise<string[]>;
@@ -40,4 +40,8 @@ export abstract class IStockAvailabilityRepository {
   public abstract findOpenOverridesForPairs(pairs: readonly IInventoryMenuPair[]): Promise<IInventoryMenuPair[]>;
   public abstract insertOverrides(rows: readonly INewStockOverride[]): Promise<void>;
   public abstract clearOpenOverrides(inventoryItemIds: readonly string[]): Promise<void>;
+  /** BRIEF-094 P-3 / P-5: the caller holds the item's FOR UPDATE lock. */
+  public abstract resolveOpenOverrides(resolution: OverrideResolution): Promise<void>;
+  /** BRIEF-094 P-4: overrides resolved by this open go back to status 'open'. */
+  public abstract reopenOverridesResolvedBy(openId: string): Promise<void>;
 }

@@ -36,7 +36,17 @@ import { ModifierGroupController } from '../dist/modules/menu/infrastructure/htt
 import { IdempotencyService } from '../dist/common/idempotency/idempotency.service.js';
 import { RecipeService } from '../dist/modules/inventory/application/recipe.service.js';
 import { StockItemService } from '../dist/modules/inventory/application/stock-item.service.js';
+import { ContainerOpenService } from '../dist/modules/inventory/application/container-open.service.js';
+import { ContainerUndoService } from '../dist/modules/inventory/application/container-undo.service.js';
+import { LossExplanationService } from '../dist/modules/inventory/application/loss-explanation.service.js';
+import { StockAdjustmentService } from '../dist/modules/inventory/application/stock-adjustment.service.js';
+import { StockHistoryQuery } from '../dist/modules/inventory/application/stock-history.query.js';
+import { StockLossReport } from '../dist/modules/inventory/application/stock-loss.query.js';
+import { ContainerOpensController } from '../dist/modules/inventory/infrastructure/http/container-opens.controller.js';
 import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
+import { StockAdjustmentsController } from '../dist/modules/inventory/infrastructure/http/stock-adjustments.controller.js';
+import { StockLossController } from '../dist/modules/inventory/infrastructure/http/stock-loss.controller.js';
+import { StockTransactionsController } from '../dist/modules/inventory/infrastructure/http/stock-transactions.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
@@ -91,6 +101,10 @@ const documentedControllers = [
   ModifierGroupController,
   StockItemsController,
   RecipesController,
+  ContainerOpensController,
+  StockLossController,
+  StockAdjustmentsController,
+  StockTransactionsController,
   SuppliersController,
   PurchaseOrdersController,
   OrdersController,
@@ -130,6 +144,12 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ModifierGroupService, useValue: {} },
       { provide: StockItemService, useValue: {} },
       { provide: RecipeService, useValue: {} },
+      { provide: ContainerOpenService, useValue: {} },
+      { provide: ContainerUndoService, useValue: {} },
+      { provide: StockLossReport, useValue: {} },
+      { provide: LossExplanationService, useValue: {} },
+      { provide: StockAdjustmentService, useValue: {} },
+      { provide: StockHistoryQuery, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
       { provide: OrderService, useValue: {} },
