@@ -1,20 +1,33 @@
 import { Injectable } from '@nestjs/common';
+import type { StockOverride } from '@bar/contracts';
+import { DomainException } from '../../../common/domain-exception.js';
 import {
   IStockAvailabilityRepository,
   type IBlockedVariantIngredient,
+  type IStockOverrideRecord,
 } from '../domain/ports/stock-availability.repository.port.js';
+import {
+  IStockLedgerRepository,
+  type ILedgerItem,
+} from '../domain/ports/stock-ledger.repository.port.js';
 import type {
   BlockedIngredient,
+  CreateOverrideCommand,
+  CreateOverrideResult,
   StockChangeSink,
   VariantMenuPair,
 } from '../domain/stock-availability.types.js';
+import { fromThousandths, toThousandths } from '../domain/stock-quantity.js';
 
-/** Derived stock availability and after-commit sink registration (BRIEF-090 P-1, P-4, P-16). */
+/** Derived stock availability, override writes, and sink registration (BRIEF-090 P-1, P-4, P-10, P-11, P-16). */
 @Injectable()
 export class StockAvailabilityService {
   private changeSink: StockChangeSink | null = null;
 
-  public constructor(private readonly availabilityRepository: IStockAvailabilityRepository) {}
+  public constructor(
+    private readonly availabilityRepository: IStockAvailabilityRepository,
+    private readonly ledgerRepository: IStockLedgerRepository,
+  ) {}
 
   public registerChangeSink(sink: StockChangeSink): void {
     this.changeSink = sink;
@@ -32,6 +45,17 @@ export class StockAvailabilityService {
 
   public async variantsUsing(inventoryItemIds: readonly string[]): Promise<string[]> {
     return await this.availabilityRepository.findVariantIdsUsing(inventoryItemIds);
+  }
+
+  /**
+   * Joins the caller's transaction (no @Transactional here, P-10). Locks recipe items FOR UPDATE in id order,
+   * inserts one open override row per blocking ingredient without one, and returns the item's open overrides.
+   */
+  public async createOverride(command: CreateOverrideCommand): Promise<CreateOverrideResult> {
+    const locked = await this.lockRecipeItems(command.pairs);
+    const existing = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
+    const blocking = this.newBlockingItems(locked, existing);
+    return await this.insertAndReadOverrides(command, blocking, existing);
   }
 
   private async invokeSink(inventoryItemId: string): Promise<void> {
@@ -61,6 +85,76 @@ export class StockAvailabilityService {
       containerName: row.containerName,
       containerSize: row.containerSize,
       unit: row.unit,
+    };
+  }
+
+  private async lockRecipeItems(pairs: readonly VariantMenuPair[]): Promise<ILedgerItem[]> {
+    const variantIds = [...new Set(pairs.map((pair) => pair.variantId))].sort();
+    if (variantIds.length === 0) return [];
+    const uses = await this.ledgerRepository.recipeUsesFor(variantIds);
+    const itemIds = [...new Set(uses.map((use) => use.inventoryItemId))].sort();
+    if (itemIds.length === 0) return [];
+    return await this.ledgerRepository.lockItems(itemIds);
+  }
+
+  private newBlockingItems(locked: readonly ILedgerItem[], existing: readonly IStockOverrideRecord[]): ILedgerItem[] {
+    const openIds = new Set(existing.map((row) => row.inventoryItemId));
+    return locked.filter((item) => this.isAuto86Depleted(item) && !openIds.has(item.id));
+  }
+
+  private isAuto86Depleted(item: ILedgerItem): boolean {
+    if (item.category === 'C' || !item.isActive || !item.auto86Enabled) return false;
+    return toThousandths(item.quantityOnHand) <= 0;
+  }
+
+  private async insertAndReadOverrides(
+    command: CreateOverrideCommand,
+    blocking: readonly ILedgerItem[],
+    existing: readonly IStockOverrideRecord[],
+  ): Promise<CreateOverrideResult> {
+    if (blocking.length === 0) {
+      return {
+        overrides: existing.map((row) => this.toOverrideDto(row)),
+        insertedItemIds: [],
+        systemQty: [],
+        claimedQty: null,
+      };
+    }
+    const claimedQty = this.resolveClaimedQty(command.claimedQty, blocking.length);
+    await this.availabilityRepository.insertOverrides(
+      blocking.map((item) => ({
+        inventoryItemId: item.id,
+        menuItemId: command.menuItemId,
+        staffId: command.staffId,
+        systemQty: item.quantityOnHand,
+        claimedQty,
+      })),
+    );
+    const open = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
+    return {
+      overrides: open.map((row) => this.toOverrideDto(row)),
+      insertedItemIds: blocking.map((item) => item.id),
+      systemQty: blocking.map((item) => item.quantityOnHand),
+      claimedQty,
+    };
+  }
+
+  // P-11: claimedQty is allowed only when exactly one ingredient blocks this menu item.
+  private resolveClaimedQty(claimedQty: string | undefined, blockingCount: number): string | null {
+    if (claimedQty === undefined) return null;
+    if (blockingCount > 1) {
+      throw new DomainException('VALIDATION_ERROR', 'ระบุจำนวนคงเหลือได้เมื่อมีวัตถุดิบหมดเพียง 1 รายการ', 400);
+    }
+    return fromThousandths(toThousandths(claimedQty));
+  }
+
+  private toOverrideDto(row: IStockOverrideRecord): StockOverride {
+    return {
+      id: row.id,
+      inventoryItemId: row.inventoryItemId,
+      systemQty: row.systemQty,
+      claimedQty: row.claimedQty,
+      createdAt: row.createdAt.toISOString(),
     };
   }
 }
