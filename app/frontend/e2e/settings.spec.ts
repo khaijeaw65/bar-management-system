@@ -14,7 +14,7 @@ test("edits the name and cut-off, saves once, and guards unsaved changes", async
 
   const name = page.getByRole("textbox", { name: "ชื่อร้าน" });
   await name.fill("The Loft 2");
-  await page.getByRole("link", { name: "โต๊ะ" }).click();
+  await page.getByRole("link", { name: "โต๊ะ", exact: true }).click();
   await expect(page.getByRole("dialog")).toContainText("ยังไม่ได้บันทึก");
   await page.getByRole("button", { name: "อยู่ต่อ" }).click();
   await expect(page).toHaveURL(/\/pos\/settings$/);
@@ -25,6 +25,6 @@ test("edits the name and cut-off, saves once, and guards unsaved changes", async
   await expect(page.getByText("บันทึกแล้ว")).toBeVisible();
   expect(patches).toEqual([{ name: "The Loft 2", businessDayCutoff: "05:00" }]);
 
-  await page.getByRole("link", { name: "โต๊ะ" }).click();
+  await page.getByRole("link", { name: "โต๊ะ", exact: true }).click();
   await expect(page).toHaveURL(/\/pos\/tables$/);
 });
