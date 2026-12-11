@@ -8,6 +8,8 @@ import { MenuRow } from './MenuRow';
 
 export interface MenuListProps {
   menu: OrderMenu;
+  /** itemId → quantity already in this visit's cart. */
+  cartCounts: Record<string, number>;
   onPickItem: (item: MenuItem) => void;
 }
 
@@ -51,7 +53,7 @@ function MenuMessage({ title, body }: Readonly<{ title: string; body: string }>)
 }
 
 /** CD-14 menu·1–4: search + category chips + rows; filtering never refetches (AC-4). */
-export function MenuList({ menu, onPickItem }: Readonly<MenuListProps>) {
+export function MenuList({ menu, cartCounts, onPickItem }: Readonly<MenuListProps>) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   if (menu.isError) {
@@ -93,10 +95,11 @@ export function MenuList({ menu, onPickItem }: Readonly<MenuListProps>) {
       <CategoryChips categories={menu.categories} selected={categoryId} onSelect={setCategoryId} />
       <FlatList
         data={rows}
+        extraData={cartCounts}
         keyExtractor={(item) => item.id}
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="pb-32"
-        renderItem={({ item }) => <MenuRow item={item} onPress={onPickItem} />}
+        renderItem={({ item }) => <MenuRow item={item} inCart={cartCounts[item.id] ?? 0} onPress={onPickItem} />}
         ListEmptyComponent={<MenuMessage title="ไม่พบเมนูที่ค้นหา" body="ลองค้นหาด้วยคำอื่น หรือเลือกหมวด ทั้งหมด" />}
       />
     </View>

@@ -5,6 +5,8 @@ import { hasOptions, isOrderable, priceLabel, unavailableLabel } from '../../lib
 
 export interface MenuRowProps {
   item: MenuItem;
+  /** Quantity of this item already in the cart — the row badge (CD-14 J1 E4). */
+  inCart: number;
   onPress: (item: MenuItem) => void;
 }
 
@@ -22,7 +24,7 @@ function RowChip({ label, tone }: Readonly<{ label: string; tone: 'neutral' | 'v
 }
 
 /** CD-14 §7 menu row: 2-line name, price right; unavailable rows muted and not tappable (AC-5). */
-export function MenuRow({ item, onPress }: Readonly<MenuRowProps>) {
+export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
   const unavailable = unavailableLabel(item);
   const orderable = isOrderable(item);
   return (
@@ -44,6 +46,11 @@ export function MenuRow({ item, onPress }: Readonly<MenuRowProps>) {
           {hasOptions(item) && <RowChip label="มีตัวเลือก" tone="neutral" />}
         </View>
       </View>
+      {inCart > 0 && (
+        <View testID={`menu-row-badge-${item.id}`} className="min-w-7 h-7 px-2 rounded-full bg-accent items-center justify-center">
+          <Text className="text-sm font-bold font-sans text-text-on-accent tabular-nums">{inCart}</Text>
+        </View>
+      )}
       <Text className="text-base font-bold font-sans text-text-accent tabular-nums">{priceLabel(item)}</Text>
     </Pressable>
   );
