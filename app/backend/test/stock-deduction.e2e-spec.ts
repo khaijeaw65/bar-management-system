@@ -133,6 +133,7 @@ describe('Stock deduction on order, give-back on void (e2e, BRIEF-087 AC 4-17)',
     expect(await onHand(syrupId)).toBe('500.000');
     expect(await orderRows()).toEqual([
       {
+        id: expect.any(String),
         inventory_item_id: jamesonId,
         tx_type: 'usage',
         delta_quantity: '-90.000',

@@ -87,6 +87,7 @@ describe('Recipe replace API (e2e, BRIEF-087 AC 1-3)', () => {
   beforeEach(async () => {
     await clearStaffAndVenue(dataSource);
     await app.get(RedisService).client.flushdb();
+    await insertStaff(dataSource, 'Owner');
     managerToken = (await staffSession(app, await insertStaff(dataSource, 'Manager M', 'ผู้จัดการ'))).accessToken;
     staffToken = (await staffSession(app, await insertStaff(dataSource, 'Staff S', 'พนักงาน'))).accessToken;
     await seedVenue(dataSource);
