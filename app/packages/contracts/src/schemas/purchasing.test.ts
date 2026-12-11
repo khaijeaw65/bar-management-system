@@ -1,7 +1,10 @@
 import {
   CreatePurchaseOrderSchema,
+  CreateReceiptSchema,
   CreateSupplierSchema,
   PurchaseOrderListQuerySchema,
+  ReceiptPaymentMethodSchema,
+  ReceiptSchema,
   UpdatePurchaseOrderSchema,
   UpdateSupplierSchema,
 } from './purchasing.js';
@@ -110,5 +113,173 @@ describe('PurchaseOrder schemas', () => {
       cursor: SUPPLIER_ID,
     });
     expect(PurchaseOrderListQuerySchema.safeParse({ limit: '101' }).success).toBe(false);
+  });
+});
+
+const CLIENT_KEY = '44444444-4444-4444-8444-444444444444';
+const PO_ID = '55555555-5555-4555-8555-555555555555';
+
+const VALID_PO_RECEIPT = {
+  clientKey: CLIENT_KEY,
+  source: 'po' as const,
+  poId: PO_ID,
+  supplierId: null,
+  lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '2', lineTotal: '17040.00' }],
+  paymentMethod: 'transfer' as const,
+  paid: false,
+  dueDate: '2026-12-31',
+  photoKey: null,
+};
+
+const VALID_CASH_RECEIPT = {
+  clientKey: CLIENT_KEY,
+  source: 'cash_buy' as const,
+  poId: null,
+  supplierId: SUPPLIER_ID,
+  lines: [
+    { inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1', lineTotal: '0.00' },
+    { inventoryItemId: null, description: '  น้ำแข็ง 2 ถุง ', qtyPurchaseUnits: null, lineTotal: '40.00' },
+    { inventoryItemId: null, description: 'ถุงขยะ', qtyPurchaseUnits: null, lineTotal: '25.00' },
+  ],
+  paymentMethod: 'cash' as const,
+  paid: true,
+  dueDate: null,
+  photoKey: 'tmp/00000000-0000-4000-8000-000000000001.jpg',
+};
+
+describe('Receipt schemas (BRIEF-098 P-6, P-10, DR-050)', () => {
+  it('accepts valid PO and cash_buy receipts including zero lineTotal and multiple expense lines', () => {
+    expect(ReceiptPaymentMethodSchema.options).toEqual(['transfer', 'cash']);
+    expect(CreateReceiptSchema.parse(VALID_PO_RECEIPT).source).toBe('po');
+    const parsedCash = CreateReceiptSchema.parse(VALID_CASH_RECEIPT);
+    expect(parsedCash.lines[1]?.description).toBe('น้ำแข็ง 2 ถุง');
+  });
+
+  it('validates ReceiptSchema response shape', () => {
+    const parsed = ReceiptSchema.parse({
+      id: CLIENT_KEY,
+      source: 'po',
+      po: { id: PO_ID, poNo: 'PO-0001', status: 'received' },
+      supplierId: SUPPLIER_ID,
+      supplierName: 'เจริญผล',
+      receivedAt: '2026-12-11T14:00:00.000Z',
+      total: '17040.00',
+      paymentMethod: 'transfer',
+      paid: false,
+      dueDate: '2026-12-31',
+      paidAt: null,
+      photoUrl: null,
+      lines: [
+        {
+          id: ITEM_A,
+          inventoryItemId: ITEM_A,
+          description: 'Jim Beam',
+          qtyPurchaseUnits: '2.000',
+          qtyBaseUnits: '16800.000',
+          lineTotal: '17040.00',
+          unitCostBase: '1.0143',
+          isExpense: false,
+          overOrdered: false,
+        },
+      ],
+      createdAt: '2026-12-11T14:00:00.000Z',
+    });
+    expect(parsed.total).toBe('17040.00');
+  });
+
+  it.each([
+    ['rule 1: empty lines', { ...VALID_CASH_RECEIPT, lines: [] }],
+    [
+      'rule 1: 101 lines',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: Array.from({ length: 101 }, (_, idx) => ({
+          inventoryItemId: null,
+          description: `Item ${idx + 1}`,
+          qtyPurchaseUnits: null,
+          lineTotal: '1.00',
+        })),
+      },
+    ],
+    [
+      'rule 2: neither item nor description',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: null, description: null, qtyPurchaseUnits: null, lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 2: both item and description',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: 'Lime', qtyPurchaseUnits: '1', lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 3: item without qty',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: null, lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 3: expense with qty',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: null, description: 'Ice', qtyPurchaseUnits: '1', lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 3: zero qty',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '0', lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 3: >3 decimals qty',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1.2345', lineTotal: '10.00' }],
+      },
+    ],
+    [
+      'rule 4: lineTotal without 2 decimals',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1', lineTotal: '10' }],
+      },
+    ],
+    [
+      'rule 4: negative lineTotal',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1', lineTotal: '-1.00' }],
+      },
+    ],
+    [
+      'rule 4: lineTotal > 10 integer digits',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [{ inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1', lineTotal: '12345678901.00' }],
+      },
+    ],
+    [
+      'rule 5: duplicate item',
+      {
+        ...VALID_CASH_RECEIPT,
+        lines: [
+          { inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '1', lineTotal: '10.00' },
+          { inventoryItemId: ITEM_A, description: null, qtyPurchaseUnits: '2', lineTotal: '20.00' },
+        ],
+      },
+    ],
+    ['rule 7: po with poId null', { ...VALID_PO_RECEIPT, poId: null }],
+    ['rule 7: po with supplierId set', { ...VALID_PO_RECEIPT, supplierId: SUPPLIER_ID }],
+    ['rule 7: cash_buy with poId set', { ...VALID_CASH_RECEIPT, poId: PO_ID }],
+    ['rule 10: unpaid without dueDate', { ...VALID_PO_RECEIPT, paid: false, dueDate: null }],
+    ['rule 10: paid with dueDate', { ...VALID_CASH_RECEIPT, paid: true, dueDate: '2026-12-31' }],
+  ])('rejects %s', (_label, payload) => {
+    expect(CreateReceiptSchema.safeParse(payload).success).toBe(false);
   });
 });

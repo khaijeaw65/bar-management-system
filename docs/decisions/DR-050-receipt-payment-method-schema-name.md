@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved |
 | **Raised by** | kj (Antigravity) · 2026-12-11 |
 | **Brief / Feature** | `BRIEF-098` / `docs/features/purchasing/design.md` |
 | **Category** | Brief deviation |
@@ -44,6 +44,6 @@ Choose **Option A (`ReceiptPaymentMethodSchema` / `ReceiptPaymentMethod`)**. It 
 ---
 
 ## Decision — Field only
-**Decision:**
-**Why:**
-**Date:**
+**Decision:** Approved: A — `ReceiptPaymentMethodSchema` / `ReceiptPaymentMethod` (`'transfer' | 'cash'`) exported from `purchasing.ts`; wire field stays `paymentMethod`; customer `PaymentMethodSchema` unchanged.
+**Why:** Field, in session ("yep approve A"), recorded by Cowork — no collision with the customer enum, and slices ③ / ⑥ / ⑦ import it by name.
+**Date:** 2026-12-11
