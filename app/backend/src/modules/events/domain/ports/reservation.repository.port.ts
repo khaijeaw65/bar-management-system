@@ -1,6 +1,7 @@
 import type {
   ILockedReservation,
   INewReservation,
+  INewReservationRequest,
   IBookingWindow,
   IOverlapQuery,
   IOverlappingReservation,
@@ -20,6 +21,8 @@ export abstract class IReservationRepository {
   public abstract findSeats(ids: string[]): Promise<ISeatState[]>;
   /** Writes a `booked` row from staff (P-1) and its seats; returns the new id. */
   public abstract insert(reservation: INewReservation): Promise<string>;
+  /** Writes a `requested` row from a guest (BRIEF-101 P-1), no seats; returns the new id. */
+  public abstract insertRequest(request: INewReservationRequest): Promise<string>;
   public abstract update(change: IReservationUpdate): Promise<void>;
   public abstract saveReleaseAt(id: string, releaseAt: Date): Promise<void>;
   public abstract markCancelled(id: string): Promise<void>;
@@ -28,6 +31,10 @@ export abstract class IReservationRepository {
   public abstract overlapsWholeBar(window: IBookingWindow): Promise<boolean>;
   /** P-5: every `booked` / `arrived` booking (any scope) overlapping the window, ordered `starts_at, id`. */
   public abstract findOverlapping(query: IOverlapQuery): Promise<IOverlappingReservation[]>;
+  /** I-3 (BRIEF-101 P-7): ids with a phone past `phone_purge_at`, ordered by id, at most `limit`. */
+  public abstract findPhonesDueForPurge(limit: number): Promise<string[]>;
+  /** Sets `guest_phone` NULL on these rows through `save()`; returns how many rows it found. */
+  public abstract clearPhones(ids: string[]): Promise<number>;
   /** P-5: a `published` ticketed event overlaps the window. */
   public abstract overlapsPublishedTicketedEvent(window: IBookingWindow): Promise<boolean>;
 }

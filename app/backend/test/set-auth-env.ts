@@ -19,6 +19,8 @@ export function applyTestEnv(): void {
   process.env.FRONTEND_URL ??= 'http://localhost:3000';
   process.env.AWS_REGION ??= 'ap-southeast-1';
   process.env.S3_BUCKET ??= 'bar-test';
+  // Cloudflare's published always-pass test secret (DR-040); request specs swap in a scripted verifier.
+  process.env.TURNSTILE_SECRET_KEY ??= '1x0000000000000000000000000000000AA';
   // Forced empty (BRIEF-039 AC-6): the suite runs with no AWS keys; photo tests swap in FakeStorage.
   process.env.AWS_ACCESS_KEY_ID = '';
   process.env.AWS_SECRET_ACCESS_KEY = '';

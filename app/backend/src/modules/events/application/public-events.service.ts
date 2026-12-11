@@ -17,7 +17,9 @@ import type {
 } from '../domain/events.types.js';
 import { IPublicEventsReader } from '../domain/ports/public-events.reader.port.js';
 import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.port.js';
+import { isBeyondHorizon, monthIndex, monthsAhead } from './booking-horizon.js';
 import { EventPhotoService } from './event-photo.service.js';
+import { reservationBeyondHorizon } from './reservation-errors.js';
 
 const PUBLIC_EVENT_LIMIT = 50;
 
@@ -53,17 +55,10 @@ export class PublicEventsService {
   /** P-8: open when 0 ≤ months from today's business month ≤ booking_horizon_months. */
   private async openMonth(month: string, cutoff: string): Promise<IMonthRange> {
     const today = businessDate(this.clock.now(), cutoff);
-    const diff = this.monthIndex(month) - this.monthIndex(today.slice(0, 7));
-    if (diff < 0) throw new DomainException('VALIDATION_ERROR', 'เดือนนี้ผ่านไปแล้ว', 400);
+    if (monthsAhead(month, today) < 0) throw new DomainException('VALIDATION_ERROR', 'เดือนนี้ผ่านไปแล้ว', 400);
     const { bookingHorizonMonths } = await this.bookingSettings.bookingSettings();
-    if (diff > bookingHorizonMonths) {
-      throw new DomainException('RESERVATION_NOT_OPEN', 'ยังไม่เปิดรับจองช่วงนั้น', 409, { reason: 'beyond_horizon' });
-    }
-    return this.monthRange(this.monthIndex(month));
-  }
-
-  private monthIndex(month: string): number {
-    return Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+    if (isBeyondHorizon(month, today, bookingHorizonMonths)) throw reservationBeyondHorizon();
+    return this.monthRange(monthIndex(month));
   }
 
   private monthRange(index: number): IMonthRange {

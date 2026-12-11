@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
 
-// Staff bookings E② (BRIEF-100 P-2, P-4, P-7). Requests, confirm / decline and deposits come in E③–E⑥.
+// Staff bookings E② (BRIEF-100 P-2, P-4, P-7) · guest requests E③ (BRIEF-101 P-2, P-8). Confirm / decline and
+// deposits come in E④–E⑥.
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -29,6 +30,8 @@ const GuestPhoneSchema = z
   .trim()
   .regex(/^[0-9+\- ]{6,20}$/, 'เบอร์โทรไม่ถูกต้อง')
   .nullable();
+// A guest request always carries a phone: the shop calls back to confirm (BRIEF-101 P-2).
+const RequestPhoneSchema = z.string().trim().regex(/^[0-9+\- ]{6,20}$/, 'เบอร์โทรไม่ถูกต้อง');
 const HeadcountSchema = z
   .number()
   .int('จำนวนคนต้องเป็นจำนวนเต็ม')
@@ -152,3 +155,46 @@ export const ReservationConflictDataSchema = z.object({
   ),
 });
 export type ReservationConflictData = z.infer<typeof ReservationConflictDataSchema>;
+
+/**
+ * Guest booking request from the public page (BRIEF-101 P-2): seats or whole bar, consent ticked, a Turnstile
+ * token. `endsAt` only for a whole bar. "In the future" is checked by the API against its own clock.
+ */
+export const ReservationRequestWriteSchema = z
+  .strictObject({
+    scope: ReservationScopeSchema,
+    startsAt: IsoDateTimeSchema,
+    endsAt: IsoDateTimeSchema.optional(),
+    guestName: GuestNameSchema,
+    guestPhone: RequestPhoneSchema,
+    headcount: HeadcountSchema,
+    note: NoteSchema,
+    consent: z.literal(true, 'กรุณายินยอมให้ร้านเก็บชื่อและเบอร์โทร'),
+    turnstileToken: z.string().min(1, 'กรุณายืนยันว่าไม่ใช่บอท').max(2048, 'โทเคนยืนยันยาวเกินไป'),
+  })
+  .refine((body) => body.scope === 'whole_bar' || body.endsAt === undefined, {
+    message: 'คำขอจองโต๊ะไม่มีเวลาจบ',
+    path: ['endsAt'],
+  })
+  .refine((body) => body.scope === 'seats' || body.endsAt !== undefined, {
+    message: 'กรุณาระบุเวลาจบ',
+    path: ['endsAt'],
+  })
+  .refine((body) => body.endsAt === undefined || hoursAfter(body.endsAt, body.startsAt) > 0, {
+    message: 'เวลาจบต้องหลังเวลาเริ่ม',
+    path: ['endsAt'],
+  })
+  .refine((body) => body.endsAt === undefined || hoursAfter(body.endsAt, body.startsAt) <= MAX_WHOLE_BAR_HOURS, {
+    message: 'เหมาร้านได้ไม่เกิน 24 ชั่วโมง',
+    path: ['endsAt'],
+  });
+export type ReservationRequestWrite = z.infer<typeof ReservationRequestWriteSchema>;
+
+/** What the guest gets back (AC 1): nothing beyond the id, status, scope and time. */
+export const ReservationRequestReceiptSchema = z.object({
+  id: UuidSchema,
+  status: ReservationStatusSchema,
+  scope: ReservationScopeSchema,
+  startsAt: IsoDateTimeSchema,
+});
+export type ReservationRequestReceipt = z.infer<typeof ReservationRequestReceiptSchema>;
