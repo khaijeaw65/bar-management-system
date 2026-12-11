@@ -18,7 +18,7 @@ export function ReasonFields({ reason, note, noteError, onReason, onNote }: Read
       <ChoiceRadios legend="เหตุผล" name="reason" value={reason} options={REASON_RADIOS} onChange={onReason} />
       <TextField value={note} isInvalid={noteError !== null} onChange={onNote} className="flex flex-col gap-1.5">
         <Label>{reason === "other" ? "หมายเหตุ (บังคับ)" : "หมายเหตุ (ไม่บังคับ)"}</Label>
-        <TextArea rows={2} placeholder="เช่น ขวดหล่นตอนเปิด" />
+        <TextArea rows={2} placeholder="เช่น ขวดหล่นตอนเปิด" className="border border-line bg-surface-input" />
         {noteError ? <FieldError>{noteError}</FieldError> : null}
       </TextField>
     </>

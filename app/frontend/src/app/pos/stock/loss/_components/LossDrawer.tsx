@@ -56,10 +56,10 @@ export function LossDrawer({ title, sub, saveLabel, pending, formError, onSave, 
             </p>
           ) : null}
           <div className="grid grid-cols-2 gap-2.5">
-            <Button variant="secondary" isDisabled={pending} onPress={onClose}>
+            <Button variant="secondary" fullWidth isDisabled={pending} onPress={onClose}>
               ยกเลิก
             </Button>
-            <Button isDisabled={pending} onPress={onSave}>
+            <Button fullWidth isDisabled={pending} onPress={onSave}>
               {pending ? null : <Check aria-hidden size={18} />}
               {pending ? "กำลังบันทึก…" : saveLabel}
             </Button>
