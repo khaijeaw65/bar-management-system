@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-103-events-confirm-decline` (worktree `.worktrees/BRIEF-103`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `953a575` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48868715337
 
 ## Gates
 Run at the branch tip (before this handoff commit) with `redis103` on 6393 and `PGDATABASE_TEST=bar_test_brief103`.
