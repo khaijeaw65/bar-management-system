@@ -43,6 +43,9 @@ const TRIGGERED_TABLES = [
   'inventory_item',
   'restock_request',
   'stock_count',
+  'supplier',
+  'purchase_order',
+  'stock_receipt',
 ];
 
 describe('Database-owned updated_at (e2e, DR-023)', () => {
@@ -75,7 +78,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     await seedMenu(dataSource);
   });
 
-  it('attaches the trigger to the 20 tables that have updated_at', async () => {
+  it('attaches the trigger to the 23 tables that have updated_at', async () => {
     const rows: Array<{ tgname: string }> = await dataSource.query(
       `SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE 'trg\\_%\\_updated\\_at' ORDER BY tgname`,
     );
@@ -196,7 +199,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     });
   });
 
-  it('AC-5: revert drops the 20 triggers and the function, run brings them back', async () => {
+  it('AC-5: revert drops the 23 triggers and the function, run brings them back', async () => {
     const migration = new UpdatedAtTrigger1762500000000();
     const guestSession = new GuestSession1762900000000();
     const customerOrder = new CustomerOrderCallStaff1763000000000();
@@ -207,9 +210,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const StockCore = migrations.find((registered) => registered.name === 'StockCore1763700000000');
     assert(StockCore, 'StockCore1763700000000 is registered in migrations.ts');
     const stockCore = new StockCore();
+    const PurchasingCore = migrations.find((registered) => registered.name === 'PurchasingCore1763900000000');
+    assert(PurchasingCore, 'PurchasingCore1763900000000 is registered in migrations.ts');
+    const purchasingCore = new PurchasingCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await purchasingCore.down(runner); // purchasing triggers depend on the function too
       await stockCore.down(runner); // the stock triggers depend on the function too
       await orderItemAdjustment.down(runner);
       await iamCore.down(runner); // staff_group and policy triggers depend on the function too
@@ -227,6 +234,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await iamCore.up(runner);
       await orderItemAdjustment.up(runner);
       await stockCore.up(runner);
+      await purchasingCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();
