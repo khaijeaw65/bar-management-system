@@ -1,6 +1,7 @@
+import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReservationPaymentKind, ReservationStatus } from '@bar/contracts';
-import type { AuditLogService } from '../../../common/audit/audit-log.service.js';
+import { AuditLogService } from '../../../common/audit/audit-log.service.js';
 import type { AuditRecord } from '../../../common/audit/audit-log.types.js';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
@@ -211,31 +212,31 @@ function makePayment(overrides: Partial<IReservationPaymentRecord> = {}): IReser
   };
 }
 
-function setup() {
+async function setup() {
   const reservations = new MemoryReservationRepo();
   const payments = new MemoryPaymentRepo(reservations);
   const ledger = new MemorySlipLedger(reservations.order);
   const verifier = new StubSlipVerifier();
   const audit = new MemoryAudit();
-  const completer = new ReservationSlipCompleter(
-    reservations,
-    payments,
-    ledger,
-    audit as unknown as AuditLogService,
-    new FixedClock(),
-  );
-  const service = new ReservationSlipService(
-    payments,
-    verifier,
-    completer,
-    audit as unknown as AuditLogService,
-  );
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      ReservationSlipCompleter,
+      ReservationSlipService,
+      { provide: IReservationRepository, useValue: reservations },
+      { provide: IReservationPaymentRepository, useValue: payments },
+      { provide: ISlipLedger, useValue: ledger },
+      { provide: SlipVerifier, useValue: verifier },
+      { provide: AuditLogService, useValue: audit },
+      { provide: Clock, useValue: new FixedClock() },
+    ],
+  }).compile();
+  const service = moduleRef.get(ReservationSlipService);
   return { reservations, payments, ledger, verifier, audit, service };
 }
 
 describe('ReservationSlipService', () => {
   it('completes a verified slip in lock order reservation → payment → ledger and records overpay in audit', async () => {
-    const { reservations, payments, ledger, verifier, audit, service } = setup();
+    const { reservations, payments, ledger, verifier, audit, service } = await setup();
     reservations.add('res-1', 'booked');
     payments.add(makePayment());
     verifier.next = { kind: 'verified', transRef: 'DEP-OVER', amount: '1000.00', receiverMatch: 'matched' };
@@ -272,7 +273,7 @@ describe('ReservationSlipService', () => {
   });
 
   it('skips the verifier when booking or payment is not payable before the external call', async () => {
-    const { reservations, payments, verifier, service } = setup();
+    const { reservations, payments, verifier, service } = await setup();
     reservations.add('res-declined', 'declined');
     await expect(
       service.verify({ reservationId: 'res-declined', kind: 'deposit', slip: { payload: 'QR' } }),
@@ -288,7 +289,7 @@ describe('ReservationSlipService', () => {
   });
 
   it('audits REJECT rows for provider errors and in-tx slip rejections without spending the ledger', async () => {
-    const { reservations, payments, ledger, verifier, audit, service } = setup();
+    const { reservations, payments, ledger, verifier, audit, service } = await setup();
     reservations.add('res-1', 'booked');
     payments.add(makePayment());
     ledger.spent.set('DEP-USED', { transRef: 'DEP-USED', ownerType: 'payment', ownerId: 'bill-1' });
@@ -322,7 +323,7 @@ describe('ReservationSlipService', () => {
   });
 
   it('writes a REJECT audit row when booking cancels or payment is recorded during external verify', async () => {
-    const { reservations, payments, verifier, audit, service } = setup();
+    const { reservations, payments, verifier, audit, service } = await setup();
     reservations.add('res-1', 'booked');
     payments.add(makePayment());
     verifier.next = { kind: 'verified', transRef: 'DEP-LATE', amount: '600.00', receiverMatch: 'matched' };

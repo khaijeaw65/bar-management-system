@@ -15,6 +15,7 @@ import {
 import { CurrentUser } from '../../../../common/decorators/current-user.decorator.js';
 import type { CurrentUserPayload } from '../../../../common/decorators/current-user.types.js';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
+import { DomainException } from '../../../../common/domain-exception.js';
 import { blankToNull, requireUuid, staffAccess } from '../../../../common/http/http-input.js';
 import { ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
@@ -83,7 +84,7 @@ export class ReservationPaymentsController {
   @ApiBody({ schema: zodToOpenApi(RecordReservationPaymentSchema) })
   @ApiEnvelopedOk(ReservationPaymentViewSchema)
   public async depositRecord(@Param('id') id: string, @Body() body: unknown): Promise<ReservationPaymentView> {
-    return await this.recordPayment(id, 'deposit', body);
+    return await this.recordPayment(this.target(id, 'deposit'), body);
   }
 
   @Post(':id/fee/qr')
@@ -126,7 +127,7 @@ export class ReservationPaymentsController {
   @ApiBody({ schema: zodToOpenApi(RecordReservationPaymentSchema) })
   @ApiEnvelopedOk(ReservationPaymentViewSchema)
   public async feeRecord(@Param('id') id: string, @Body() body: unknown): Promise<ReservationPaymentView> {
-    return await this.recordPayment(id, 'fee', body);
+    return await this.recordPayment(this.target(id, 'fee'), body);
   }
 
   @Post(':id/deposit/refund')
@@ -216,18 +217,15 @@ export class ReservationPaymentsController {
   private parseSlip(body: unknown): SlipCheck {
     const parsed = VerifySlipSchema.parse(body);
     if (parsed.payload !== undefined) return { payload: parsed.payload };
-    return { image: parsed.image ?? '' };
+    if (parsed.image !== undefined) return { image: parsed.image };
+    throw new DomainException('VALIDATION_ERROR', 'ต้องส่ง payload หรือรูปอย่างใดอย่างหนึ่ง', 400);
   }
 
-  private async recordPayment(
-    id: string,
-    kind: ReservationPaymentKind,
-    body: unknown,
-  ): Promise<ReservationPaymentView> {
+  private async recordPayment(target: IReservationPaymentTarget, body: unknown): Promise<ReservationPaymentView> {
     const parsed = RecordReservationPaymentSchema.parse(body);
     return await this.paymentService.record({
-      reservationId: requireUuid(id, NOT_FOUND),
-      kind,
+      reservationId: target.reservationId,
+      kind: target.kind,
       method: parsed.method,
       note: blankToNull(parsed.note),
     });

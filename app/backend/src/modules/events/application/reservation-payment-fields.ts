@@ -1,5 +1,6 @@
 import type {
   PaymentMethod,
+  ReservationPaymentQr,
   ReservationPaymentView,
   ReservationRefundMethod,
   ReservationStatus,
@@ -18,6 +19,13 @@ export function paymentNotFound(): DomainException {
 
 export function invalidPaymentTransition(): DomainException {
   return new DomainException('INVALID_STATE_TRANSITION', 'สถานะรายการชำระเงินไม่ถูกต้อง', 409);
+}
+
+export function toReservationPaymentQr(
+  record: IReservationPaymentRecord,
+  qrPayload: string,
+): ReservationPaymentQr {
+  return { qrPayload, amount: record.amount, kind: record.kind };
 }
 
 export function toReservationPaymentView(record: IReservationPaymentRecord): ReservationPaymentView {

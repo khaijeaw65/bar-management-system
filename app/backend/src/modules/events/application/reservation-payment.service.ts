@@ -20,6 +20,7 @@ import {
   invalidPaymentTransition,
   isPayableBooking,
   paymentNotFound,
+  toReservationPaymentQr,
   toReservationPaymentView,
 } from './reservation-payment-fields.js';
 import type {
@@ -50,7 +51,7 @@ export class ReservationPaymentService {
     const payment = await this.lockPendingForPay(target.reservationId, target.kind);
     const payload = await this.promptPayQr.payloadFor(payment.amount);
     await this.persistQrIfChanged(payment, payload);
-    return { qrPayload: payload, amount: payment.amount, kind: payment.kind };
+    return toReservationPaymentQr(payment, payload);
   }
 
   public async record(command: IRecordReservationPaymentCommand): Promise<ReservationPaymentView> {

@@ -42,15 +42,19 @@ export class ReservationSlipCompleter {
   ): Promise<IReservationPaymentRecord> {
     const payment = await this.lockPendingPayment(target);
     this.verifySlipMatches(payment, result);
-    // DR-041 lock order: reservation → reservation_payment → used_slip; a spent slip aborts this transaction.
-    await this.slipLedger.spend({
-      transRef: result.transRef,
-      ownerType: 'reservation_payment',
-      ownerId: payment.id,
-    });
+    await this.spendSlip(payment.id, result.transRef);
     const saved = await this.savePaidPayment(payment, result);
     await this.writePaidAudit(saved.id, result);
     return saved;
+  }
+
+  // DR-041 lock order: reservation → reservation_payment → used_slip; a spent slip aborts this transaction.
+  private async spendSlip(paymentId: string, transRef: string): Promise<void> {
+    await this.slipLedger.spend({
+      transRef,
+      ownerType: 'reservation_payment',
+      ownerId: paymentId,
+    });
   }
 
   private async lockPendingPayment(target: IReservationPaymentTarget): Promise<IReservationPaymentRecord> {

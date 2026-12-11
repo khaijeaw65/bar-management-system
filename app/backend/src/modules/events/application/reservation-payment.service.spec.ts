@@ -1,6 +1,7 @@
+import { Test } from '@nestjs/testing';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReservationPaymentKind, ReservationStatus } from '@bar/contracts';
-import type { AuditLogService } from '../../../common/audit/audit-log.service.js';
+import { AuditLogService } from '../../../common/audit/audit-log.service.js';
 import type { AuditRecord } from '../../../common/audit/audit-log.types.js';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
@@ -185,24 +186,28 @@ function makePayment(overrides: Partial<IReservationPaymentRecord> = {}): IReser
   };
 }
 
-function setup() {
+async function setup() {
   const reservations = new MemoryReservationRepo();
   const payments = new MemoryPaymentRepo(reservations.order);
   const qr = new StubPromptPayQr(reservations.order);
   const audit = new MemoryAudit();
-  const service = new ReservationPaymentService(
-    reservations,
-    payments,
-    qr,
-    audit as unknown as AuditLogService,
-    new FixedClock(),
-  );
+  const moduleRef = await Test.createTestingModule({
+    providers: [
+      ReservationPaymentService,
+      { provide: IReservationRepository, useValue: reservations },
+      { provide: IReservationPaymentRepository, useValue: payments },
+      { provide: IPromptPayQr, useValue: qr },
+      { provide: AuditLogService, useValue: audit },
+      { provide: Clock, useValue: new FixedClock() },
+    ],
+  }).compile();
+  const service = moduleRef.get(ReservationPaymentService);
   return { reservations, payments, qr, audit, service };
 }
 
 describe('ReservationPaymentService', () => {
   it('rebuilds QR in lock order reservation → payment → venue and saves only when payload changes', async () => {
-    const { reservations, payments, qr, service } = setup();
+    const { reservations, payments, qr, service } = await setup();
     reservations.add('res-1', 'booked');
     payments.add(makePayment());
 
@@ -224,7 +229,7 @@ describe('ReservationPaymentService', () => {
   });
 
   it('rejects QR for unknown booking, cancelled booking, missing row, paid row, and missing PromptPay', async () => {
-    const { reservations, payments, qr, service } = setup();
+    const { reservations, payments, qr, service } = await setup();
     await expect(service.qr({ reservationId: 'missing', kind: 'deposit' })).rejects.toMatchObject({
       code: 'NOT_FOUND',
       status: 404,
@@ -256,7 +261,7 @@ describe('ReservationPaymentService', () => {
   });
 
   it('records cash and manual promptpay payments, allows arrived bookings, and audits note only when given', async () => {
-    const { reservations, payments, audit, service } = setup();
+    const { reservations, payments, audit, service } = await setup();
     reservations.add('res-1', 'arrived');
     payments.add(makePayment());
 
@@ -299,7 +304,7 @@ describe('ReservationPaymentService', () => {
   });
 
   it('refunds and forfeits paid rows on cancelled bookings without changing method', async () => {
-    const { reservations, payments, audit, service } = setup();
+    const { reservations, payments, audit, service } = await setup();
     reservations.add('res-1', 'cancelled');
     payments.add(makePayment({ status: 'paid', method: 'promptpay', confirmedVia: 'slip_verify', paidAt: NOW }));
 
@@ -338,7 +343,7 @@ describe('ReservationPaymentService', () => {
   });
 
   it('refuses refund or forfeit when booking is not cancelled or payment is not paid', async () => {
-    const { reservations, payments, service } = setup();
+    const { reservations, payments, service } = await setup();
     reservations.add('res-booked', 'booked');
     payments.add(makePayment({ reservationId: 'res-booked', status: 'paid' }));
     await expect(
