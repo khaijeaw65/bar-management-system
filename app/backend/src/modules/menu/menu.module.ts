@@ -8,6 +8,7 @@ import { RedisModule } from '../../providers/redis/redis.module.js';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { MenuCatalogService } from './application/menu-catalog.service.js';
 import { MenuPhotoService } from './application/menu-photo.service.js';
+import { MenuRecipeQuery } from './application/menu-recipe.query.js';
 import { MenuWriteService } from './application/menu-write.service.js';
 import { ModifierGroupService } from './application/modifier-group.service.js';
 import { MenuCatalogRepository } from './domain/menu-catalog.repository.js';
@@ -35,6 +36,7 @@ import { ModifierGroupTypeormRepository } from './infrastructure/persistence/mod
     IdempotencyService,
     MenuCatalogService,
     MenuPhotoService,
+    MenuRecipeQuery,
     MenuWriteService,
     ModifierGroupService,
   ],

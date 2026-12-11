@@ -2,11 +2,17 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { In, type Repository } from 'typeorm';
-import { IRecipeRepository, type IRecipe, type IRecipeItemState, type IRecipeLine } from '../../domain/ports/recipe.repository.port.js';
+import {
+  IRecipeRepository,
+  type IRecipe,
+  type IRecipeItemState,
+  type IRecipeLine,
+  type IVariantRecipeLineRow,
+} from '../../domain/ports/recipe.repository.port.js';
 import { RecipeVariantNotFoundError } from '../../domain/recipe.errors.js';
 import { InventoryItemEntity } from './inventory-item.entity.js';
 import { MenuVariantIngredientEntity } from './menu-variant-ingredient.entity.js';
-import { isUnknownVariant, LOCK_RECIPE_SQL } from './recipe.sql.js';
+import { FIND_RECIPE_DETAILS_SQL, isUnknownVariant, LOCK_RECIPE_SQL } from './recipe.sql.js';
 
 @Injectable()
 export class RecipeTypeormRepository implements IRecipeRepository {
@@ -53,6 +59,24 @@ export class RecipeTypeormRepository implements IRecipeRepository {
       variantId,
       lines: rows.map((row) => ({ inventoryItemId: row.inventoryItemId, quantity: row.quantityUsed })),
     };
+  }
+
+  public async findLineDetails(variantIds: readonly string[]): Promise<IVariantRecipeLineRow[]> {
+    if (variantIds.length === 0) return [];
+    const rows: IVariantRecipeLineRow[] = await this.txHost.tx.query(FIND_RECIPE_DETAILS_SQL, [
+      [...variantIds],
+    ]);
+    return rows.map((row) => ({
+      variantId: row.variantId,
+      inventoryItemId: row.inventoryItemId,
+      name: row.name,
+      category: row.category,
+      unit: row.unit,
+      containerName: row.containerName,
+      containerSize: row.containerSize,
+      quantity: row.quantity,
+      isActive: row.isActive,
+    }));
   }
 
   private ingredients(): Repository<MenuVariantIngredientEntity> {

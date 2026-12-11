@@ -1,5 +1,11 @@
 import { DomainException } from '../../../common/domain-exception.js';
-import { IRecipeRepository, type IRecipe, type IRecipeItemState, type IRecipeLine } from '../domain/ports/recipe.repository.port.js';
+import {
+  IRecipeRepository,
+  type IRecipe,
+  type IRecipeItemState,
+  type IRecipeLine,
+  type IVariantRecipeLineRow,
+} from '../domain/ports/recipe.repository.port.js';
 import { RecipeVariantNotFoundError } from '../domain/recipe.errors.js';
 import { RecipeService } from './recipe.service.js';
 
@@ -46,6 +52,13 @@ class FakeRecipeRepository extends IRecipeRepository {
   public async findRecipe(variantId: string): Promise<IRecipe> {
     this.calls.push('find');
     return { variantId, lines: this.lines };
+  }
+
+  public details: IVariantRecipeLineRow[] = [];
+
+  public async findLineDetails(variantIds: readonly string[]): Promise<IVariantRecipeLineRow[]> {
+    this.calls.push(`details ${variantIds.join(',')}`);
+    return this.details.filter((row) => variantIds.includes(row.variantId));
   }
 }
 
@@ -105,5 +118,36 @@ describe('RecipeService.replace (P-4)', () => {
   it('an unknown variant with no lines writes nothing and answers empty', async () => {
     repository.knownVariant = false;
     expect(await service.replace(VARIANT, { lines: [] })).toEqual({ variantId: VARIANT, lines: [] });
+  });
+});
+
+describe('RecipeService.findForVariants (BRIEF-099 P-2)', () => {
+  const OTHER = '44444444-4444-4444-8444-444444444444';
+  const row = (variantId: string, inventoryItemId: string, name: string): IVariantRecipeLineRow => ({
+    variantId,
+    inventoryItemId,
+    name,
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantity: '30.000',
+    isActive: true,
+  });
+
+  it('groups the joined rows per variant in the given order, keeping the row order, one read', async () => {
+    const repository = new FakeRecipeRepository();
+    repository.details = [row(VARIANT, SYRUP, 'Campari'), row(VARIANT, JAMESON, 'Gin')];
+    const result = await new RecipeService(repository).findForVariants([OTHER, VARIANT]);
+
+    expect(result.map((variant) => variant.variantId)).toEqual([OTHER, VARIANT]);
+    expect(result[0]?.lines).toEqual([]);
+    expect(result[1]?.lines.map((line) => line.name)).toEqual(['Campari', 'Gin']);
+    expect(result[1]?.lines[0]).not.toHaveProperty('variantId');
+    expect(repository.calls).toEqual([`details ${OTHER},${VARIANT}`]);
+  });
+
+  it('no variants → an empty list', async () => {
+    expect(await new RecipeService(new FakeRecipeRepository()).findForVariants([])).toEqual([]);
   });
 });

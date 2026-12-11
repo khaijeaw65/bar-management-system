@@ -7,6 +7,9 @@ import {
   type IRecipe,
   type IRecipeItemState,
   type IRecipeLine,
+  type IRecipeLineDetail,
+  type IVariantRecipeLineRow,
+  type IVariantRecipeDetail,
 } from '../domain/ports/recipe.repository.port.js';
 import { RecipeVariantNotFoundError } from '../domain/recipe.errors.js';
 
@@ -23,6 +26,12 @@ export class RecipeService {
     }
   }
 
+  /** BRIEF-099 P-2: one entry per variant id, in the given order; a variant without lines gets `lines: []`. */
+  public async findForVariants(variantIds: readonly string[]): Promise<IVariantRecipeDetail[]> {
+    const lines = await this.recipeRepository.findLineDetails(variantIds);
+    return this.groupByVariant(variantIds, lines);
+  }
+
   // P-4 lock order: variant advisory lock → items FOR SHARE in id order → delete + insert in id order.
   @Transactional()
   private async replaceLocked(variantId: string, lines: IRecipeLine[]): Promise<IRecipe> {
@@ -31,6 +40,29 @@ export class RecipeService {
     await this.verifyItems(lines, currentIds);
     await this.recipeRepository.replaceLines(variantId, lines);
     return await this.recipeRepository.findRecipe(variantId);
+  }
+
+  private groupByVariant(
+    variantIds: readonly string[],
+    lines: IVariantRecipeLineRow[],
+  ): IVariantRecipeDetail[] {
+    return variantIds.map((variantId) => ({
+      variantId,
+      lines: lines.filter((line) => line.variantId === variantId).map((line) => this.toLineDetail(line)),
+    }));
+  }
+
+  private toLineDetail(line: IRecipeLineDetail): IRecipeLineDetail {
+    return {
+      inventoryItemId: line.inventoryItemId,
+      name: line.name,
+      category: line.category,
+      unit: line.unit,
+      containerName: line.containerName,
+      containerSize: line.containerSize,
+      quantity: line.quantity,
+      isActive: line.isActive,
+    };
   }
 
   private async verifyItems(lines: IRecipeLine[], currentIds: string[]): Promise<void> {
