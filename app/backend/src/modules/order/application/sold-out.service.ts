@@ -12,13 +12,14 @@ import {
 } from '@bar/contracts';
 import { Clock } from '../../../common/clock.js';
 import { StaffUserService } from '../../iam/application/staff-user.service.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
 import { MenuCatalogService } from '../../menu/application/menu-catalog.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { VisitService } from '../../venue/application/visit.service.js';
 import { OrderRepository } from '../domain/order.repository.js';
 import type { PendingItemLine } from '../domain/order.types.js';
 import type { TicketView } from './present-order.js';
-import type { SeatRef, ToggleOutcome, VoidTicketsOutcome } from './sold-out.types.js';
+import type { SeatRef, ToggleOutcome, VoidedLines, VoidTicketsOutcome } from './sold-out.types.js';
 import { TicketService } from './ticket.service.js';
 
 const SOLD_OUT_REASON = 'ของหมด';
@@ -34,6 +35,7 @@ export class SoldOutService {
     private readonly staff: StaffUserService,
     private readonly notifications: NotificationsService,
     private readonly cls: ClsService,
+    private readonly stock: StockDeductionService,
   ) {}
 
   public async markUnavailable(itemId: string, staffId: string): Promise<MarkAvailabilityResult> {
@@ -59,27 +61,43 @@ export class SoldOutService {
     return { ...empty, ...voided };
   }
 
-  private async voidLines(lines: readonly PendingItemLine[]): Promise<Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled' | 'voidedVisits'>> {
+  // System cancel: cancelled_by stays null, and the subscriber must stamp neither the order lines nor the stock items
+  // with the staff who tapped 86 (P-7, P-10). One clear around the whole visit loop and the stock give-back.
+  private async voidLines(lines: readonly PendingItemLine[]): Promise<VoidedLines> {
+    const actor = this.cls.get('userId');
+    this.cls.set('userId', undefined);
+    try {
+      return await this.voidVisitsAndReturnStock(lines);
+    } finally {
+      if (typeof actor === 'string') this.cls.set('userId', actor);
+    }
+  }
+
+  // Stock items are locked once, after every visit and ticket lock (P-9), so a placement cannot cross this 86.
+  private async voidVisitsAndReturnStock(lines: readonly PendingItemLine[]): Promise<VoidedLines> {
     const autoVoided: AvailabilityTicket[] = [];
     const notVoided: NotVoidedTicket[] = [];
     const cancelled: TicketView[] = [];
     const voidedVisits: string[] = [];
+    const cancelledLineIds: string[] = [];
     for (const visitId of this.visitIds(lines)) {
       const visitLines = lines.filter((line) => line.visitId === visitId);
       const outcome = await this.voidVisit(visitId, visitLines);
       autoVoided.push(...outcome.autoVoided);
       notVoided.push(...outcome.notVoided);
       cancelled.push(...outcome.cancelled);
+      cancelledLineIds.push(...outcome.cancelledLineIds);
       if (outcome.autoVoided.length > 0) voidedVisits.push(visitId);
     }
+    await this.stock.returnForVoidedLines(cancelledLineIds, 'cancel', null);
     return { autoVoided: this.bySeat(autoVoided), notVoided: this.bySeat(notVoided), cancelled, voidedVisits };
   }
 
   private async voidVisit(
     visitId: string,
     lines: readonly PendingItemLine[],
-  ): Promise<Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled'>> {
-    const skipped = { autoVoided: [], notVoided: [], cancelled: [] };
+  ): Promise<VoidTicketsOutcome> {
+    const skipped = { autoVoided: [], notVoided: [], cancelled: [], cancelledLineIds: [] };
     if (!(await this.visits.lockIfLive(visitId))) return skipped;
     if (await this.orders.hasPendingPayment(visitId)) {
       return { ...skipped, notVoided: this.groups(lines).map((group) => this.held(group, this.heldReason(group))) };
@@ -87,24 +105,13 @@ export class SoldOutService {
     return this.voidTickets(lines);
   }
 
-  private async voidTickets(
-    lines: readonly PendingItemLine[],
-  ): Promise<Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled'>> {
-    const autoVoided: AvailabilityTicket[] = [];
-    const notVoided: NotVoidedTicket[] = [];
-    const cancelled: TicketView[] = [];
+  private async voidTickets(lines: readonly PendingItemLine[]): Promise<VoidTicketsOutcome> {
+    const outcome: VoidTicketsOutcome = { autoVoided: [], notVoided: [], cancelled: [], cancelledLineIds: [] };
     const now = this.clock.now();
-    // System cancel: cancelled_by stays null, and the subscriber must not stamp the staff who tapped 86.
-    const actor = this.cls.get('userId');
-    this.cls.set('userId', undefined);
-    try {
-      for (const group of this.groups(lines)) {
-        await this.voidTicketGroup(group, now, { autoVoided, notVoided, cancelled });
-      }
-    } finally {
-      if (typeof actor === 'string') this.cls.set('userId', actor);
+    for (const group of this.groups(lines)) {
+      await this.voidTicketGroup(group, now, outcome);
     }
-    return { autoVoided, notVoided, cancelled };
+    return outcome;
   }
 
   private async voidTicketGroup(
@@ -119,7 +126,8 @@ export class SoldOutService {
       outcome.notVoided.push(this.held(group, 'in_progress'));
       return;
     }
-    await this.orders.cancelLines(group.map((line) => line.itemId), now, SOLD_OUT_REASON);
+    const cancelledIds = await this.orders.cancelLines(group.map((line) => line.itemId), now, SOLD_OUT_REASON);
+    outcome.cancelledLineIds.push(...cancelledIds);
     const emptied = await this.tickets.cancelWhenEmpty(ticketId);
     if (emptied) outcome.cancelled.push(emptied);
     outcome.autoVoided.push(this.voided(group, emptied ? 'cancelled' : 'pending'));

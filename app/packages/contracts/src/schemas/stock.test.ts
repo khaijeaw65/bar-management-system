@@ -2,6 +2,8 @@ import {
   CreateInventoryItemSchema,
   InventoryItemListQuerySchema,
   InventoryItemSchema,
+  RecipeSchema,
+  ReplaceRecipeRequestSchema,
   UpdateInventoryItemSchema,
 } from './stock.js';
 
@@ -127,5 +129,37 @@ describe('InventoryItemListQuerySchema', () => {
   it('rejects an unknown category or status', () => {
     expect(InventoryItemListQuerySchema.safeParse({ category: 'X' }).success).toBe(false);
     expect(InventoryItemListQuerySchema.safeParse({ status: 'ok' }).success).toBe(false);
+  });
+});
+
+describe('ReplaceRecipeRequestSchema', () => {
+  const jameson = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+  const lime = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b22';
+
+  it('accepts lines and an empty list', () => {
+    expect(ReplaceRecipeRequestSchema.parse({ lines: [{ inventoryItemId: jameson, quantity: '45' }] })).toEqual({
+      lines: [{ inventoryItemId: jameson, quantity: '45' }],
+    });
+    expect(ReplaceRecipeRequestSchema.parse({ lines: [] })).toEqual({ lines: [] });
+  });
+
+  it.each(['0', '-1', 'abc', '1.2345'])('rejects quantity %s', (quantity) => {
+    expect(ReplaceRecipeRequestSchema.safeParse({ lines: [{ inventoryItemId: jameson, quantity }] }).success).toBe(false);
+  });
+
+  it('rejects the same item twice and more than 50 lines', () => {
+    const twice = { lines: [{ inventoryItemId: jameson, quantity: '45' }, { inventoryItemId: jameson, quantity: '30' }] };
+    expect(ReplaceRecipeRequestSchema.safeParse(twice).success).toBe(false);
+    const many = { lines: Array.from({ length: 51 }, () => ({ inventoryItemId: lime, quantity: '1' })) };
+    expect(ReplaceRecipeRequestSchema.safeParse(many).success).toBe(false);
+  });
+});
+
+describe('RecipeSchema', () => {
+  it('accepts quantities at DB scale only', () => {
+    const variantId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b33';
+    const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+    expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
+    expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
   });
 });

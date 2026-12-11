@@ -1,6 +1,7 @@
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { IamModule } from '../iam/iam.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 import { MenuModule } from '../menu/menu.module.js';
 import { VenueModule } from '../venue/venue.module.js';
 import { AuditLogService } from '../../common/audit/audit-log.service.js';
@@ -31,6 +32,7 @@ import { OrderTypeormRepository } from './infrastructure/persistence/order.typeo
     forwardRef(() => VenueModule),
     MenuModule,
     IamModule,
+    InventoryModule,
     RedisModule,
   ],
   controllers: [OrdersController, TicketsController, MenuAvailabilityController, OrderItemsController],

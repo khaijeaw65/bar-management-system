@@ -130,3 +130,33 @@ export type InventoryItemListQuery = z.infer<typeof InventoryItemListQuerySchema
 // Active items only, ordered by name, at most 500 rows (no cursor).
 export const InventoryItemListSchema = z.array(InventoryItemSchema);
 export type InventoryItemList = z.infer<typeof InventoryItemListSchema>;
+
+// BRIEF-087 P-2: a variant's recipe, replaced whole. At most 50 lines (NEST-44), each item once.
+export const RecipeLineInputSchema = z.object({
+  inventoryItemId: UuidSchema,
+  quantity: PositiveQuantityInputSchema,
+});
+export type RecipeLineInput = z.infer<typeof RecipeLineInputSchema>;
+
+export const ReplaceRecipeRequestSchema = z.object({
+  lines: z
+    .array(RecipeLineInputSchema)
+    .max(50, 'สูตรมีได้ไม่เกิน 50 รายการ')
+    .superRefine((lines, ctx) => {
+      const seen = new Set<string>();
+      lines.forEach((line, index) => {
+        if (seen.has(line.inventoryItemId)) {
+          ctx.addIssue({ code: 'custom', path: [index, 'inventoryItemId'], message: 'รายการสต็อกซ้ำในสูตร' });
+        }
+        seen.add(line.inventoryItemId);
+      });
+    }),
+});
+export type ReplaceRecipeRequest = z.infer<typeof ReplaceRecipeRequestSchema>;
+
+// P-3: quantities at DB scale, lines ordered by inventoryItemId.
+export const RecipeSchema = z.object({
+  variantId: UuidSchema,
+  lines: z.array(z.object({ inventoryItemId: UuidSchema, quantity: QuantitySchema })),
+});
+export type Recipe = z.infer<typeof RecipeSchema>;

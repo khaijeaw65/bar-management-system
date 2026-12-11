@@ -6,6 +6,8 @@ import { businessDateLockKey } from '../../../../common/business-date.js';
 import type { OrderRepository } from '../../domain/order.repository.js';
 import type {
   BillRow,
+  InsertedLine,
+  InsertedOrder,
   LineAdjustmentWrite,
   LockedItemAdjustment,
   LockedTicket,
@@ -15,7 +17,6 @@ import type {
   OrderTotal,
   PendingItemLine,
   PricedLine,
-  TicketBucket,
   TicketIssueWrite,
   TicketLineState,
 } from '../../domain/order.types.js';
@@ -28,6 +29,7 @@ import {
   readOptionalDate,
   readOptionalText,
 } from '../../../../common/persistence/row-values.js';
+import { itemValues, ticketValues } from './order-insert.rows.js';
 import { toOrderRow } from './order-row.mapper.js';
 import { orderWhere, rowList } from './order-query.js';
 import {
@@ -59,12 +61,13 @@ export class OrderTypeormRepository implements OrderRepository {
     return Number(row?.next ?? 1);
   }
 
-  public async insert(order: NewOrder): Promise<string> {
+  public async insert(order: NewOrder): Promise<InsertedOrder> {
     const saved = await this.manager.getRepository(OrderRecord).save(this.orderRow(order));
+    const lines: InsertedLine[] = [];
     for (const ticket of order.tickets) {
-      await this.insertTicket(saved.id, ticket, order.placedAt);
+      lines.push(...(await this.insertTicket(saved.id, ticket, order.placedAt)));
     }
-    return saved.id;
+    return { orderId: saved.id, lines };
   }
 
   public async lockTicket(id: string): Promise<LockedTicket | null> {
@@ -137,8 +140,9 @@ export class OrderTypeormRepository implements OrderRepository {
     return rowList(result).length > 0;
   }
 
-  public async cancelLines(ids: readonly string[], at: Date, reason: string): Promise<void> {
+  public async cancelLines(ids: readonly string[], at: Date, reason: string): Promise<string[]> {
     const items = this.manager.getRepository(OrderItem);
+    const cancelled: string[] = [];
     for (const id of ids) {
       const item = await items.findOne({ where: { id } });
       if (!item || item.cancelledAt) continue;
@@ -147,7 +151,9 @@ export class OrderTypeormRepository implements OrderRepository {
       item.cancelReason = reason;
       item.cancelKind = 'void';
       await items.save(item);
+      cancelled.push(id);
     }
+    return cancelled;
   }
 
   public async countActiveLines(ticketId: string): Promise<number> {
@@ -165,6 +171,7 @@ export class OrderTypeormRepository implements OrderRepository {
       orderId: String(row.order_id),
       visitId: String(row.visit_id),
       visitState: String(row.visit_state),
+      ticketStatus: this.statusOf(this.required(row.ticket_status)),
       cancelledAt: readOptionalDate(row.cancelled_at),
       cancelKind: (readOptionalText(row.cancel_kind) as 'void' | 'comp' | null) ?? null,
     };
@@ -203,49 +210,19 @@ export class OrderTypeormRepository implements OrderRepository {
     });
   }
 
-  private async insertTicket(orderId: string, ticket: NewTicket, placedAt: Date): Promise<void> {
-    const saved = await this.manager.getRepository(OrderTicket).save(this.ticketRow(orderId, ticket, placedAt));
-    for (const line of ticket.lines) await this.insertItem(saved.id, line);
+  private async insertTicket(orderId: string, ticket: NewTicket, placedAt: Date): Promise<InsertedLine[]> {
+    const tickets = this.manager.getRepository(OrderTicket);
+    const saved = await tickets.save(tickets.create(ticketValues(orderId, ticket, placedAt)));
+    const lines: InsertedLine[] = [];
+    for (const line of ticket.lines) lines.push(await this.insertItem(saved.id, line));
+    return lines;
   }
 
-  private ticketRow(orderId: string, ticket: NewTicket, placedAt: Date): OrderTicket {
-    const charge = ticket.bucket === 'charge';
-    return this.manager.getRepository(OrderTicket).create({
-      orderId,
-      station: this.stationColumn(ticket.bucket),
-      status: charge ? 'sent' : 'pending',
-      sentAt: charge ? placedAt : null,
-      issueReason: null,
-      issueItemId: null,
-      issueNote: null,
-      issueReportedBy: null,
-      issueEscalatedAt: null,
-    });
-  }
-
-  private async insertItem(ticketId: string, line: PricedLine): Promise<void> {
-    const saved = await this.manager.getRepository(OrderItem).save(this.itemRow(ticketId, line));
+  private async insertItem(ticketId: string, line: PricedLine): Promise<InsertedLine> {
+    const items = this.manager.getRepository(OrderItem);
+    const saved = await items.save(items.create(itemValues(ticketId, line)));
     for (const modifier of line.modifiers) await this.insertModifier(saved.id, modifier);
-  }
-
-  private itemRow(ticketId: string, line: PricedLine): OrderItem {
-    return this.manager.getRepository(OrderItem).create({
-      ticketId,
-      menuItemVariantId: line.variantId,
-      itemNameSnapshot: line.itemName,
-      variantNameSnapshot: line.variantName,
-      lineNo: line.lineNo,
-      quantity: line.quantity,
-      unitPriceSnapshot: line.unitPrice,
-      orderedByName: line.orderedByName,
-      notes: line.notes,
-      cancelledAt: null,
-      cancelledBy: null,
-      cancelReason: null,
-      cancelNote: null,
-      cancelKind: null,
-      approvedBy: null,
-    });
+    return { orderItemId: saved.id, variantId: line.variantId, quantity: line.quantity };
   }
 
   private async insertModifier(
@@ -268,11 +245,6 @@ export class OrderTypeormRepository implements OrderRepository {
     ticket.issueNote = issue.note;
     ticket.issueReportedBy = issue.reportedBy;
     ticket.issueEscalatedAt = issue.escalatedAt;
-  }
-
-  private stationColumn(bucket: TicketBucket): 'bar' | 'food' | null {
-    if (bucket === 'bar' || bucket === 'food') return bucket;
-    return null;
   }
 
   private toLocked(row: Record<string, unknown>): LockedTicket {

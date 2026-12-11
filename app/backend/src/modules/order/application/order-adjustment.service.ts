@@ -10,6 +10,7 @@ import { AuditLogService } from '../../../common/audit/audit-log.service.js';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import { StaffUserService } from '../../iam/application/staff-user.service.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { OrderRepository } from '../domain/order.repository.js';
 import type { LockedItemAdjustment } from '../domain/order.types.js';
@@ -27,6 +28,7 @@ export class OrderAdjustmentService {
     private readonly notifications: NotificationsService,
     private readonly staff: StaffUserService,
     private readonly clock: Clock,
+    private readonly stock: StockDeductionService,
   ) {}
 
   public async adjust(
@@ -67,6 +69,7 @@ export class OrderAdjustmentService {
     await this.recordAudit(itemId, kind, input, approval.approvedBy, approval.selfApproved);
 
     const ticketCancelled = await this.cancelTicketIfEmpty(locked.ticketId, kind);
+    await this.returnStock(locked, kind, callerId);
 
     return {
       orderId: locked.orderId,
@@ -129,6 +132,14 @@ export class OrderAdjustmentService {
     if (activeCount > 0) return false;
     await this.orders.saveStatus(ticketId, 'cancelled', null);
     return true;
+  }
+
+  // P-7: the last write, after every order lock. Before the bar starts (pending) the stock comes back;
+  // after that it was made, so it stays taken and is recorded as waste. A comp counts as used (design L1).
+  private async returnStock(locked: LockedItemAdjustment, kind: 'void' | 'comp', callerId: string): Promise<void> {
+    if (kind !== 'void') return;
+    const mode = locked.ticketStatus === 'pending' ? 'cancel' : 'waste';
+    await this.stock.returnForVoidedLines([locked.itemId], mode, callerId);
   }
 
   private async publishEvents(outcome: AdjustmentOutcome, callerId: string): Promise<void> {
