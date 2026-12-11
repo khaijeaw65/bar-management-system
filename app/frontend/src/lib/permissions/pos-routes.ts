@@ -12,6 +12,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/menu\/?$/, needs: ["menu:read"] },
   // DR-048 A1: bar staff read the list and open containers; adding, editing and every deeper stock page stay manager-only.
   { pattern: /^\/pos\/stock\/?$/, needs: ["inventory:manage", "inventory:open_container"] },
+  // BRIEF-107 P-1: before the deeper-stock rule (first match wins) — purchasing is its own permission.
+  { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
   // Tables administration (BRIEF-069, CD-13)
