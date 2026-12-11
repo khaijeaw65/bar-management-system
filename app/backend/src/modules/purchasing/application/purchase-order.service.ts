@@ -15,6 +15,8 @@ import type {
   IPurchaseOrderPage,
   IPurchaseOrderRecord,
   IPurchaseOrderSaveFields,
+  IPurchaseOrderStatusCounts,
+  IPurchaseOrderWithLines,
   ISupplier,
 } from '../domain/purchasing.types.js';
 import { multiplyMoneyHalfUp, sumMoney } from './decimal-text.js';
@@ -45,8 +47,7 @@ export class PurchaseOrderService {
     const page = await this.loadPage(query);
     const counts = await this.poQuery.countByStatus();
     const items = await this.assemblePage(page.rows);
-    const nextCursor = page.hasMore ? (page.rows.at(-1)?.id ?? null) : null;
-    return { items, nextCursor, counts };
+    return this.buildListView(page, items, counts);
   }
 
   @Transactional()
@@ -55,7 +56,7 @@ export class PurchaseOrderService {
     const itemsById = await this.requireActiveItems(input.lines);
     const poNo = await this.poRepository.nextPoNumber();
     const saved = await this.poRepository.insert(poNo, this.toSaveFields(input));
-    return this.assembleOrder({ order: saved.order, lines: saved.lines, supplier, itemsById });
+    return this.buildSavedView(saved, supplier, itemsById);
   }
 
   @Transactional()
@@ -65,7 +66,7 @@ export class PurchaseOrderService {
     const supplier = await this.requireActiveSupplier(input.supplierId);
     const itemsById = await this.requireActiveItems(input.lines);
     const saved = await this.poRepository.replaceAndSave(id, this.toSaveFields(input));
-    return this.assembleOrder({ order: saved.order, lines: saved.lines, supplier, itemsById });
+    return this.buildSavedView(saved, supplier, itemsById);
   }
 
   public async send(id: string): Promise<ISendPurchaseOrderView> {
@@ -73,7 +74,7 @@ export class PurchaseOrderService {
     const context = await this.messageContext.load();
     const sent = await this.markSentInTx(id);
     this.logSentIfTransitioned(sent);
-    return { order: sent.order, message: this.formatSentMessage(sent, context) };
+    return this.buildSendView(sent, context);
   }
 
   @Transactional()
@@ -102,6 +103,29 @@ export class PurchaseOrderService {
     }
   }
 
+  private buildListView(
+    page: IPurchaseOrderPage,
+    items: IPurchaseOrderView[],
+    counts: IPurchaseOrderStatusCounts,
+  ): IPurchaseOrderListView {
+    return { items, nextCursor: this.nextCursorOf(page), counts };
+  }
+
+  private nextCursorOf(page: IPurchaseOrderPage): string | null {
+    if (!page.hasMore) return null;
+    const last = page.rows.at(-1);
+    if (!last) return null;
+    return last.id;
+  }
+
+  private buildSavedView(
+    saved: IPurchaseOrderWithLines,
+    supplier: ISupplier,
+    itemsById: ReadonlyMap<string, IPoItemInfo>,
+  ): IPurchaseOrderView {
+    return this.assembleOrder({ order: saved.order, lines: saved.lines, supplier, itemsById });
+  }
+
   @Transactional()
   private async markSentInTx(id: string): Promise<ISentPoOutcome> {
     const existing = await this.getLockedOrder(id);
@@ -116,6 +140,10 @@ export class PurchaseOrderService {
   private logSentIfTransitioned(sent: ISentPoOutcome): void {
     if (!sent.transitioned) return;
     this.logger.log(`po.sent ${JSON.stringify({ poId: sent.order.id, supplierId: sent.order.supplierId })}`);
+  }
+
+  private buildSendView(sent: ISentPoOutcome, context: IPoMessageContext): ISendPurchaseOrderView {
+    return { order: sent.order, message: this.formatSentMessage(sent, context) };
   }
 
   private formatSentMessage(sent: ISentPoOutcome, context: IPoMessageContext): string {
