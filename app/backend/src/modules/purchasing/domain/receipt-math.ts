@@ -66,11 +66,11 @@ export function computeQtyBaseUnits(
   containerSize: string | null,
 ): QtyBaseResult {
   const q = parseNonNegative(qtyPurchaseUnits);
-  const upp = parseNonNegative(unitsPerPurchase ?? '1');
+  const perPurchase = parseNonNegative(unitsPerPurchase ?? '1');
   const container = parseNonNegative(containerSize ?? '1');
 
-  const product = q.scaled * upp.scaled * container.scaled;
-  const totalScale = q.scale + upp.scale + container.scale;
+  const product = q.scaled * perPurchase.scaled * container.scaled;
+  const totalScale = q.scale + perPurchase.scale + container.scale;
   const thousandths = roundHalfUpToScale(product, totalScale, 3);
 
   if (thousandths === 0n) return { ok: false, reason: 'rounds_to_zero' };

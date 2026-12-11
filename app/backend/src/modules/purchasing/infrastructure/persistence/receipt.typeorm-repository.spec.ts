@@ -1,6 +1,6 @@
-import type { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
-import { QueryFailedError } from 'typeorm';
+import { EntityManager, QueryFailedError } from 'typeorm';
 import { ReceiptKeyTakenError } from '../../domain/receipt.errors.js';
 import type { IReceiptInsertInput } from '../../domain/receipt.types.js';
 import { RECEIPT_CLIENT_KEY_INDEX, type IReceiptHeaderRow } from './receipt.sql.js';
@@ -43,11 +43,24 @@ function makeInsertInput(): IReceiptInsertInput {
   };
 }
 
+function makeTxHost(
+  getRepository: (entity: unknown) => object,
+  queryResult: readonly IReceiptHeaderRow[] = [],
+): TransactionHost<TransactionalAdapterTypeOrm> {
+  const manager: EntityManager = Object.assign(Object.create(EntityManager.prototype), {
+    getRepository,
+    query: async () => [...queryResult],
+  });
+  const host: TransactionHost<TransactionalAdapterTypeOrm> = Object.create(TransactionHost.prototype);
+  Object.defineProperty(host, 'tx', { value: manager });
+  return host;
+}
+
 describe('ReceiptTypeormRepository', () => {
   it('maps 23505 on stock_receipt_client_key_key to ReceiptKeyTakenError without inserting lines', async () => {
-    const savedLines: unknown[] = [];
+    const savedLines: StockReceiptLineEntity[] = [];
     const receiptRepo = {
-      create: (data: unknown) => data,
+      create: (data: Partial<StockReceiptEntity>) => Object.assign(new StockReceiptEntity(), data),
       save: async () => {
         throw new QueryFailedError(
           'INSERT',
@@ -57,16 +70,13 @@ describe('ReceiptTypeormRepository', () => {
       },
     };
     const lineRepo = {
-      create: (data: unknown) => data,
-      save: async (rows: unknown[]) => {
+      create: (data: Partial<StockReceiptLineEntity>) => Object.assign(new StockReceiptLineEntity(), data),
+      save: async (rows: StockReceiptLineEntity[]) => {
         savedLines.push(...rows);
+        return rows;
       },
     };
-    const txHost = {
-      tx: {
-        getRepository: (entity: unknown) => (entity === StockReceiptEntity ? receiptRepo : lineRepo),
-      },
-    } as unknown as TransactionHost<TransactionalAdapterTypeOrm>;
+    const txHost = makeTxHost((entity) => (entity === StockReceiptEntity ? receiptRepo : lineRepo));
 
     const repo = new ReceiptTypeormRepository(txHost);
     await expect(repo.insert(makeInsertInput())).rejects.toThrow(ReceiptKeyTakenError);
@@ -74,32 +84,28 @@ describe('ReceiptTypeormRepository', () => {
   });
 
   it('inserts header with app-made id and lines numbered 1..n', async () => {
-    const savedHeaders: unknown[] = [];
-    const savedLines: Array<Record<string, unknown>> = [];
+    const savedHeaders: StockReceiptEntity[] = [];
+    const savedLines: StockReceiptLineEntity[] = [];
     const receiptRepo = {
-      create: (data: unknown) => data,
-      save: async (row: unknown) => {
+      create: (data: Partial<StockReceiptEntity>) => Object.assign(new StockReceiptEntity(), data),
+      save: async (row: StockReceiptEntity) => {
         savedHeaders.push(row);
         return row;
       },
     };
     const lineRepo = {
-      create: (data: Record<string, unknown>) => data,
-      save: async (rows: Array<Record<string, unknown>>) => {
+      create: (data: Partial<StockReceiptLineEntity>) => Object.assign(new StockReceiptLineEntity(), data),
+      save: async (rows: StockReceiptLineEntity[]) => {
         savedLines.push(...rows);
         return rows;
       },
     };
-    const txHost = {
-      tx: {
-        getRepository: (entity: unknown) => (entity === StockReceiptEntity ? receiptRepo : lineRepo),
-      },
-    } as unknown as TransactionHost<TransactionalAdapterTypeOrm>;
+    const txHost = makeTxHost((entity) => (entity === StockReceiptEntity ? receiptRepo : lineRepo));
 
     const repo = new ReceiptTypeormRepository(txHost);
     await repo.insert(makeInsertInput());
     expect(savedHeaders).toHaveLength(1);
-    expect((savedHeaders[0] as { id: string }).id).toBe(RECEIPT_ID);
+    expect(savedHeaders[0]?.id).toBe(RECEIPT_ID);
     expect(savedLines).toMatchObject([{ receiptId: RECEIPT_ID, lineNo: 1, description: 'Jim Beam' }]);
   });
 
@@ -135,12 +141,7 @@ describe('ReceiptTypeormRepository', () => {
       isExpense: false,
       overOrdered: false,
     });
-    const txHost = {
-      tx: {
-        query: async () => [headerRow],
-        getRepository: () => ({ find: async () => [lineRow] }),
-      },
-    } as unknown as TransactionHost<TransactionalAdapterTypeOrm>;
+    const txHost = makeTxHost(() => ({ find: async () => [lineRow] }), [headerRow]);
 
     const repo = new ReceiptTypeormRepository(txHost);
     const view = await repo.findById(RECEIPT_ID);

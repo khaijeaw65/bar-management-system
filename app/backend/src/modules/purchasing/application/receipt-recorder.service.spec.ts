@@ -1,7 +1,14 @@
 import type { CreateReceipt, PurchaseOrderStatus } from '@bar/contracts';
 import { vi } from 'vitest';
-import type { StockReceiveService } from '../../inventory/application/stock-receive.service.js';
-import type { IStockReceiveInput, StockChange } from '../../inventory/domain/stock-ledger.types.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import { StockReceiveService } from '../../inventory/application/stock-receive.service.js';
+import type { IRestockRequestRepository } from '../../inventory/domain/ports/restock-request.repository.port.js';
+import type { IStockAvailabilityRepository } from '../../inventory/domain/ports/stock-availability.repository.port.js';
+import type {
+  ILedgerEntry,
+  ILedgerItem,
+  IStockLedgerRepository,
+} from '../../inventory/domain/ports/stock-ledger.repository.port.js';
 import type { IPoItemReader } from '../domain/ports/po-item.reader.port.js';
 import type { IPurchaseOrderRepository } from '../domain/ports/purchase-order.repository.port.js';
 import type { IReceiptRepository } from '../domain/ports/receipt.repository.port.js';
@@ -35,7 +42,51 @@ const SODA_ID = '88888888-8888-4888-8888-888888888888';
 function createFixture() {
   const events: string[] = [];
   const receipts = new Map<string, IReceiptView>();
-  const receiveCalls: IStockReceiveInput[] = [];
+  const insertedLedger: ILedgerEntry[] = [];
+  const fulfilledRestocks: string[][] = [];
+
+  const ledgerItems = new Map<string, ILedgerItem>([
+    [
+      JIM_BEAM_ID,
+      {
+        id: JIM_BEAM_ID,
+        name: 'Jim Beam',
+        category: 'A',
+        isActive: true,
+        auto86Enabled: true,
+        quantityOnHand: '700.000',
+        lowStockThreshold: '1400.000',
+        averageCost: '1.0000',
+      },
+    ],
+    [
+      LIME_ID,
+      {
+        id: LIME_ID,
+        name: 'Lime',
+        category: 'B',
+        isActive: true,
+        auto86Enabled: false,
+        quantityOnHand: '0.000',
+        lowStockThreshold: null,
+        averageCost: null,
+      },
+    ],
+    [
+      SODA_ID,
+      {
+        id: SODA_ID,
+        name: 'Soda',
+        category: 'C',
+        isActive: true,
+        auto86Enabled: false,
+        quantityOnHand: '0.000',
+        lowStockThreshold: null,
+        averageCost: null,
+      },
+    ],
+  ]);
+
   const orders = new Map<string, IPurchaseOrderRecord>([
     [
       PO_ID,
@@ -186,7 +237,8 @@ function createFixture() {
     },
     saveStatus: async (id, status: PurchaseOrderStatus, sentAt) => {
       events.push(`savePo:${status}`);
-      const existing = orders.get(id)!;
+      const existing = orders.get(id);
+      if (!existing) throw new Error(`PO ${id} missing`);
       const updated = { ...existing, status, sentAt };
       orders.set(id, updated);
       for (const r of receipts.values()) {
@@ -197,7 +249,11 @@ function createFixture() {
   };
 
   const itemReader: IPoItemReader = {
-    findByIds: async (ids) => ids.flatMap((id) => (items.has(id) ? [items.get(id)!] : [])),
+    findByIds: async (ids) =>
+      ids.flatMap((id) => {
+        const found = items.get(id);
+        return found ? [found] : [];
+      }),
   };
 
   const supplierRepo: ISupplierRepository = {
@@ -216,24 +272,68 @@ function createFixture() {
     listActive: async () => [],
   };
 
-  const stockReceive = {
-    lockItems: async (ids: readonly string[]) => {
-      events.push(`lockItems:${[...ids].sort().join(',')}`);
+  const ledgerRepo: IStockLedgerRepository = {
+    recipeUsesFor: async () => [],
+    lockItems: async (ids) => {
+      events.push(`lockItems:${ids.join(',')}`);
+      return ids.flatMap((id) => {
+        const row = ledgerItems.get(id);
+        return row ? [{ ...row }] : [];
+      });
     },
-    receive: async (input: IStockReceiveInput): Promise<StockChange> => {
-      events.push('receiveStock');
-      receiveCalls.push(input);
-      return { crossings: [] };
+    saveOnHand: async (updates) => {
+      for (const update of updates) {
+        const row = ledgerItems.get(update.id);
+        if (row) row.quantityOnHand = update.quantityOnHand;
+      }
     },
-  } as unknown as StockReceiveService;
+    saveAverageCost: async (updates) => {
+      for (const update of updates) {
+        const row = ledgerItems.get(update.id);
+        if (row) row.averageCost = update.averageCost;
+      }
+    },
+    insertEntries: async (entries) => {
+      events.push('insertLedger');
+      insertedLedger.push(...entries);
+    },
+    findOpenLoss: async () => null,
+    findManualAdjustment: async () => null,
+    usageRowsFor: async () => [],
+    answeredLineIds: async () => new Set(),
+  };
 
+  const availabilityRepo: IStockAvailabilityRepository = {
+    findBlockedIngredients: async () => [],
+    findVariantIdsUsing: async () => [],
+    findOpenOverridesForPairs: async () => [],
+    findOpenOverridesForMenuItem: async () => [],
+    insertOverrides: async () => undefined,
+    clearOpenOverrides: async () => undefined,
+    resolveOpenOverrides: async () => undefined,
+    reopenOverridesResolvedBy: async () => undefined,
+    findOpenOverridesOfItems: async () => [],
+    settleOverridesAtCount: async () => undefined,
+  };
+
+  const restockRepo: IRestockRequestRepository = {
+    fulfilOpenFor: async (ids) => {
+      fulfilledRestocks.push([...ids]);
+    },
+  };
+
+  const stockReceive = new StockReceiveService(
+    new StockDeductionService(ledgerRepo, availabilityRepo),
+    ledgerRepo,
+    restockRepo,
+  );
   const recorder = new ReceiptRecorder(receiptRepo, poRepo, itemReader, supplierRepo, stockReceive);
-  return { recorder, events, receipts, orders, receiveCalls };
+  return { recorder, events, receipts, orders, ledgerItems, insertedLedger, fulfilledRestocks };
 }
 
 describe('ReceiptRecorder (BRIEF-098 P-9)', () => {
-  it('follows PO lock → key check → item locks → insert → receive → savePo(received) order', async () => {
-    const { recorder, events, receiveCalls } = createFixture();
+  it('follows PO lock → key check → item locks → insert → stock receive → savePo(received) order', async () => {
+    const { recorder, events, ledgerItems, insertedLedger, fulfilledRestocks } = createFixture();
     const input: CreateReceipt = {
       clientKey: CLIENT_KEY,
       source: 'po',
@@ -253,15 +353,17 @@ describe('ReceiptRecorder (BRIEF-098 P-9)', () => {
     expect(result.replayed).toBe(false);
     expect(result.receipt.po?.status).toBe('received');
     expect(result.receipt.total).toBe('17190.00');
-    expect(receiveCalls).toHaveLength(1);
-    expect(events).toEqual([
+    expect(ledgerItems.get(JIM_BEAM_ID)).toMatchObject({ quantityOnHand: '17500.000', averageCost: '1.0137' });
+    expect(ledgerItems.get(LIME_ID)).toMatchObject({ quantityOnHand: '3000.000', averageCost: '0.0500' });
+    expect(insertedLedger).toHaveLength(2);
+    expect(fulfilledRestocks).toEqual([[JIM_BEAM_ID, LIME_ID]]);
+    expect(events.slice(0, 4)).toEqual([
       `lockPo:${PO_ID}`,
       `findKey:${CLIENT_KEY}`,
       `lockItems:${JIM_BEAM_ID},${LIME_ID}`,
       'insertReceipt',
-      'receiveStock',
-      'savePo:received',
     ]);
+    expect(events.at(-1)).toBe('savePo:received');
   });
 
   it('replays behind the PO lock even when the PO is already received (P-9 step 1)', async () => {
@@ -284,7 +386,6 @@ describe('ReceiptRecorder (BRIEF-098 P-9)', () => {
     const first = await recorder.record({ id: RECEIPT_ID, input, actorId: ACTOR_ID, photoKey: null });
     expect(orders.get(PO_ID)?.status).toBe('received');
 
-    // Second attempt with same clientKey after PO is closed must replay, NOT throw PO_NOT_OPEN.
     const second = await recorder.record({
       id: '99999999-9999-4999-8999-999999999999',
       input,
@@ -295,8 +396,8 @@ describe('ReceiptRecorder (BRIEF-098 P-9)', () => {
     expect(second.receipt.id).toBe(first.receipt.id);
   });
 
-  it('does not call StockReceiveService.receive when a cash buy has only C and expense lines (P-7)', async () => {
-    const { recorder, receiveCalls, events } = createFixture();
+  it('skips stock ledger writes when a cash buy has only C and expense lines while still locking C items first (P-4a, P-7)', async () => {
+    const { recorder, insertedLedger, fulfilledRestocks, events } = createFixture();
     const input: CreateReceipt = {
       clientKey: CLIENT_KEY,
       source: 'cash_buy',
@@ -316,8 +417,8 @@ describe('ReceiptRecorder (BRIEF-098 P-9)', () => {
     expect(result.receipt.total).toBe('140.00');
     expect(result.receipt.lines.every((l) => l.isExpense)).toBe(true);
     expect(result.receipt.lines[0]?.unitCostBase).toBeNull();
-    expect(receiveCalls).toHaveLength(0);
-    // Still locked category C item before insert (P-4a)!
+    expect(insertedLedger).toHaveLength(0);
+    expect(fulfilledRestocks).toEqual([]);
     expect(events[0]).toBe(`lockItems:${SODA_ID}`);
   });
 });

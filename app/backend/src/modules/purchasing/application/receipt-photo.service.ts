@@ -14,6 +14,7 @@ import {
   TMP_KEY_PATTERN,
   UPLOAD_URL_TTL_SECONDS,
 } from '../../../common/storage/storage.service.js';
+import type { StoredObject } from '../../../common/storage/storage.types.js';
 import type { IAttachedReceiptPhoto } from '../domain/receipt.types.js';
 
 /**
@@ -72,7 +73,7 @@ export class ReceiptPhotoService {
     }
   }
 
-  private async requireStoredObject(tmpKey: string): Promise<{ size: number; contentType?: string }> {
+  private async requireStoredObject(tmpKey: string): Promise<StoredObject> {
     const stored = await this.storage.head(tmpKey);
     if (!stored) throw this.invalid('ไม่พบรูปที่อัปโหลด หรือหมดอายุแล้ว อัปโหลดรูปใหม่อีกครั้ง');
     return stored;

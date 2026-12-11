@@ -60,7 +60,7 @@ export class ReceiptService {
     receiptId: string,
     photoKey: string | null,
   ): Promise<IAttachedReceiptPhoto | null> {
-    if (!photoKey) return null;
+    if (photoKey === null) return null;
     return await this.photoService.attach(receiptId, photoKey);
   }
 
