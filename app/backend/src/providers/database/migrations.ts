@@ -13,6 +13,7 @@ import { StaffPushToken1763400000000 } from './migrations/1763400000000-StaffPus
 import { TableSeatLabelUnique1763500000000 } from './migrations/1763500000000-TableSeatLabelUnique.js';
 import { OrderItemAdjustment1763600000000 } from './migrations/1763600000000-OrderItemAdjustment.js';
 import { StockCore1763700000000 } from './migrations/1763700000000-StockCore.js';
+import { SlipLedger1763800000000 } from './migrations/1763800000000-SlipLedger.js';
 import { CustomerPayment1763100000000 } from './migrations/1763100000000-CustomerPayment.js';
 import { Orders1762100000000 } from './migrations/1762100000000-Orders.js';
 import { UpdatedAtTrigger1762500000000 } from './migrations/1762500000000-UpdatedAtTrigger.js';
@@ -42,5 +43,6 @@ export const migrations = [
   TableSeatLabelUnique1763500000000,
   OrderItemAdjustment1763600000000,
   StockCore1763700000000,
+  SlipLedger1763800000000,
 ];
 
