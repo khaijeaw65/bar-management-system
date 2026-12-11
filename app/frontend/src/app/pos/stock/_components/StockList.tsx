@@ -1,5 +1,7 @@
 "use client";
 
+import { usePermissions } from "@/lib/permissions/usePermissions";
+import { useContainerOpen } from "../_hooks/useContainerOpen";
 import { useStockList } from "../_hooks/useStockList";
 import { StockEmpty } from "./StockEmpty";
 import { StockFilters } from "./StockFilters";
@@ -10,6 +12,8 @@ import { StockToolbar } from "./StockToolbar";
 
 export function StockList() {
   const list = useStockList();
+  const opener = useContainerOpen();
+  const { can } = usePermissions();
 
   // An error wins over cached rows: the board shows list·4 and its retry, not stale numbers.
   if (list.items.isError) return <StockListError onRetry={() => void list.items.refetch()} />;
@@ -26,7 +30,7 @@ export function StockList() {
       {list.visible.length === 0 ? (
         <StockEmpty noItems={list.items.data.length === 0} />
       ) : (
-        <StockTable items={list.visible} />
+        <StockTable items={list.visible} opener={opener} canOpen={can("inventory:open_container")} />
       )}
     </div>
   );
