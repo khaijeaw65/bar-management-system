@@ -27,6 +27,7 @@ export const PERMISSION_CODES = [
   'staff:manage',
   'inventory:manage',
   'inventory:open_container',
+  'purchasing:manage',
 ] as const;
 
 export const PermissionCodeSchema = z.enum(PERMISSION_CODES);

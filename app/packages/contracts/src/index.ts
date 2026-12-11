@@ -19,6 +19,7 @@ export * from './schemas/notifications.js';
 export * from './schemas/orders.js';
 export * from './schemas/permissions.js';
 export * from './schemas/payments.js';
+export * from './schemas/purchasing.js';
 export * from './schemas/reports.js';
 export * from './schemas/staff.js';
 export * from './schemas/stock.js';
