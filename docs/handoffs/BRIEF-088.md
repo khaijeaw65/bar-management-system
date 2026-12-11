@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-088-ml-demo-offline` (worktree `.worktrees/BRIEF-088`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -85,3 +85,5 @@ chart: out/demo_forecast.png
 - **Files outside the code map** (brief §4 / §9): `app/ml/tests/test_baselines.py`, `test_metrics.py`, `test_forecast.py`, `test_generator.py`, `test_calendar.py`, `test_usage.py`, `test_demo_forecast.py` are the "one test file per module" the map lists by pattern; `app/ml/README.md` also has a certificate note; `app/ml/generator/__init__.py` re-exports `generate` (the brief writes `generator.generate(…)`). Nothing else outside.
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/ml-insight/design.md` *Slices* ML-demo row ← `**status: built — BRIEF-088**` (step 8). No env keys, no migrations. Host tools installed: `libomp`, and an unused `python@3.12` (Homebrew).
+
+**Work commit:** `59ea954` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48725170948 (in progress at push time)
