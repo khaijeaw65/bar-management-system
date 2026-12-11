@@ -29,6 +29,7 @@ import {
 } from '../../inventory/domain/ports/stock-ledger.repository.port.js';
 import { OrderAdjustmentService } from './order-adjustment.service.js';
 import type { OrderQueryService } from './order-query.service.js';
+import type { StockEventsPublisher } from './stock-events.publisher.js';
 
 /** In-memory ledger: item-1 took 90 ml of Jameson at order time. Records what the give-back writes. */
 class FakeLedger extends IStockLedgerRepository {
@@ -182,6 +183,9 @@ describe('OrderAdjustmentService', () => {
       clearOpenOverrides: vi.fn(async () => undefined),
       findOpenOverridesForPairs: vi.fn(async () => []),
     } as unknown as IStockAvailabilityRepository;
+    const stockEvents = {
+      publish: vi.fn(async () => undefined),
+    } as unknown as StockEventsPublisher;
     const service = new OrderAdjustmentService(
       orders,
       approval,
@@ -191,6 +195,7 @@ describe('OrderAdjustmentService', () => {
       staff,
       clock,
       new StockDeductionService(ledger, availability),
+      stockEvents,
     );
 
     return { service, orders, approval, auditLog, query, notifications, staff, mockAdjustedLine, ledger };

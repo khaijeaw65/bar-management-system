@@ -14,6 +14,7 @@ import { OrderAdjustmentService } from './application/order-adjustment.service.j
 import { OrderQueryService } from './application/order-query.service.js';
 import { OrderService } from './application/order.service.js';
 import { SoldOutService } from './application/sold-out.service.js';
+import { StockEventsPublisher } from './application/stock-events.publisher.js';
 import { TicketService } from './application/ticket.service.js';
 import { OrderRepository } from './domain/order.repository.js';
 import { MenuAvailabilityController } from './infrastructure/http/menu-availability.controller.js';
@@ -48,6 +49,7 @@ import { OrderTypeormRepository } from './infrastructure/persistence/order.typeo
     OrderService,
     TicketService,
     SoldOutService,
+    StockEventsPublisher,
   ],
   exports: [OrderQueryService, OrderService, OrderAdjustmentService],
 })

@@ -20,6 +20,7 @@ import type { InsertedOrder } from '../domain/order.types.js';
 import { priceLines } from './order-lines.js';
 import { OrderQueryService } from './order-query.service.js';
 import { OrderService } from './order.service.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 import type { RequestedLine } from './order.types.js';
 
 // The transaction itself is covered by the e2e suite (AC 8); here the decorator only has to call through.
@@ -200,6 +201,7 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
         { provide: NotificationRecipients, useValue: {} },
         { provide: StockDeductionService, useValue: stock },
         { provide: ClsService, useValue: { get: (key: string) => (key === 'userId' ? STAFF_ID : undefined) } },
+        { provide: StockEventsPublisher, useValue: { publish: vi.fn(async () => undefined) } },
       ],
     }).compile();
     return { service: moduleRef.get(OrderService), stock, deduction };

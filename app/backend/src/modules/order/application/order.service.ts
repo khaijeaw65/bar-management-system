@@ -17,6 +17,7 @@ import { businessDateUnder } from './business-date.js';
 import { bucketFor, priceLines, unavailable } from './order-lines.js';
 import type { GuestOrderInput, PlacedOrder, PlaceOrderInput } from './order.types.js';
 import { OrderQueryService } from './order-query.service.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 import { NotificationRecipients } from '../../notifications/application/notification-recipients.js';
 
 @Injectable()
@@ -34,6 +35,7 @@ export class OrderService {
     private readonly notificationRecipients: NotificationRecipients,
     private readonly stock: StockDeductionService,
     private readonly cls: ClsService,
+    private readonly stockEvents: StockEventsPublisher,
   ) {}
 
   public async place(input: PlaceOrderInput): Promise<Order> {
@@ -128,6 +130,7 @@ export class OrderService {
       if (outcome.activated) this.emitActivated(outcome);
       this.notifications.emitToStaff(ORDER_CREATED, order);
       this.notifications.emitTabChanged(outcome.visitId);
+      await this.stockEvents.publish({ crossings: outcome.deduction.crossings });
       await this.notifyNewOrder(order);
     } catch (error) {
       this.logger.warn(`order ${order.id} announce failed: ${error instanceof Error ? error.message : 'error'}`);
