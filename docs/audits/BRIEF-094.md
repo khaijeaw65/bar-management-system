@@ -65,3 +65,25 @@ CI on S (run 48762841621): `lock` success, `checks` running at audit time — `p
 ```
 ship BRIEF-094
 ```
+
+## Re-audit — 2026-12-11 · `6ba54b2` · round 2 (merge after ship)
+Auditor: Cowork (separate tool; assigned by brief header)
+Scope: `main` moved during ship (BRIEF-091, PR #159). Only the merge commit `f8c3034` and the handoff commit `6ba54b2` after H `e3074d9` (`docs/rules/audit.md` §4); code that passed round 1 is not re-opened.
+
+| Row | Result | Evidence |
+|---|---|---|
+| Merge resolution | pass | `git diff-tree -c f8c3034` → only the three conflicted files differ from both parents: `create-openapi-document.ts`, `errors.ts`, `docs/api/openapi.json`. Against the new `main` `f9e0348`, BRIEF-094's net change in the first two is exactly its own additions (4 controllers + 6 provider stubs; `UNDO_WINDOW_EXPIRED`); every BRIEF-091 line is kept. `openapi.json` regenerated from the export (`openapi:check` in CI). |
+| Interaction with BRIEF-091 | pass | `main`'s change since the merge base touches no file under `inventory/`, `order/`, `venue/` or `contracts/…/stock.ts`; BRIEF-094 code is unchanged by the merge. |
+| P1 (protected) | pass | `openapi.json` regenerated only (§9). `docs/schema.sql`, `docs/erd.html`, migrations, IAM e2e specs in the merge diff are BRIEF-091's own, already on `main`. |
+| D2 | pass | handoff *Merge round* records the conflicts, the regeneration and the gates after the merge (contracts 204 · backend unit 477 · e2e 57 / 411 · frontend 79 / 371 · mobile typecheck), with the shared-`bar_test` re-runs disclosed. |
+
+Findings: none new. Round 1 Suggest #1 and *Outside the checklist* #1–#3 stand as written.
+
+CI on `6ba54b2`: `lock` success, `checks` running at re-audit time — `pr-review` checks `ci` green on the new H.
+
+**Recommendation: PASS**
+
+▶️ **Next → kj (Claude Code)** · standard · low — commit this report unchanged with the handoff as the new H, push; then `pr-review`.
+```
+ship BRIEF-094
+```
