@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 6 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-099-stock-web-items-recipe` (worktree `.worktrees/BRIEF-099`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `263f99a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48826410380 (in progress at handoff). Previous run on `bd6ce98`: `lock` success after the trailer rewrite; `checks` red only on `PoliciesScreen.test.tsx` "AC-1 a new policy 'รับเงิน'…" — test timed out in 15000 ms (file outside this diff; the same test timed out locally under load at the baseline and passed on the CI run for `bd8d6c6`).
 
 ## Gates
 Merged `origin/main` (`9d23bba`: BRIEF-098 purchasing receive, BRIEF-100 events bookings) before the final run — one conflict, `inventory.module.ts` exports, resolved by keeping both `StockReceiveService` and `RecipeService` (brief §0 *Depends on* expected it); `openapi:export` after the merge produced no diff. One command at a time, after the merge (`274e3fb`) and before the UI fixes (`1a48424`, frontend only — frontend gates re-run after it, below).
@@ -129,3 +129,13 @@ Screen-AC screenshots below: Playwright on the MSW mocks at 1280 / 1024 / 390, t
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/stock/design.md` *Slices* ⑥ → built; `docs/api/openapi.json` regenerated; `.github/workflows/ci.yml` P-17 step. No env keys, no migrations.
 - **Lesson candidates (`/lesson`):** commit a brief revision with its `Approved-by: <owner> (session)` trailer; at Step 0 never use `.check()` on HeroUI radios and wait for the URL between rail clicks; DEFECT evidence for strict-mode failures should re-run past the first failure.
+
+### Fix round 1 — audit finding #1 (screenshots) — S unchanged `263f99a`
+No tracked file changed: the findings are untracked proof screenshots, so there is no fix commit and S stays `263f99a`. The retakes lie in `.field-kit/proof/` and are unchanged in name, so the *AC check* paths above still hold.
+How they were taken: a throwaway Playwright spec (deleted after the run, never committed) on the same MSW mocks as before, `reducedMotion: "reduce"` so no fade-in, 1280×1000 (AC 5: 1024×800), and an explicit wait for the dialog heading and its buttons (or the "ไม่พบรายการที่ค้นหา" text) to be visible, then 600 ms, before `page.screenshot`. All four cases passed (4 passed); each shot was opened and checked.
+- #1 [U2] ✓ `AC10-editor-1280-archive-confirm.png` — dialog "ปิดใช้งาน Syrup?", body text, ยกเลิก and ปิดใช้งาน buttons readable
+- #1 [U2] ✓ `AC11-editor-1280-leave-dialog.png` — dialog "ยังไม่ได้บันทึก", body text, อยู่ต่อ and ออกโดยไม่บันทึก readable
+- #1 [U2] ✓ `AC5-stock-list-1024-no-result.png` — ทั้งหมด 5 chip selected, the other chips settled, "ไม่พบรายการที่ค้นหา" shown
+- Suggest #2 ✓ `AC13-menu-recipe-1280-validation.png` — "ใส่มากกว่า 0" under ใหญ่ · Gin now in view above the sticky footer
+Gates not re-run: no code, test or config changed (`git status` shows only the handoff and the audit report).
+Found, not fixed: none.
