@@ -111,6 +111,8 @@ export interface LockedItemAdjustment {
   orderId: string;
   visitId: string;
   visitState: string;
+  /** Locked with the line (P-7), so the cancel-or-waste choice holds until commit. */
+  ticketStatus: OrderStatus;
   cancelledAt: Date | null;
   cancelKind: 'void' | 'comp' | null;
 }

@@ -28,7 +28,8 @@ export abstract class OrderRepository {
   public abstract pendingLinesForItem(menuItemId: string): Promise<PendingItemLine[]>;
   /** `payment.status = 'pending'` for this visit. Same fact as `findPendingByVisit`, read here so Order does not import Payment. */
   public abstract hasPendingPayment(visitId: string): Promise<boolean>;
-  public abstract cancelLines(ids: readonly string[], at: Date, reason: string): Promise<void>;
+  /** Returns the ids it actually cancelled; a line already cancelled is skipped (P-7). */
+  public abstract cancelLines(ids: readonly string[], at: Date, reason: string): Promise<string[]>;
   public abstract countActiveLines(ticketId: string): Promise<number>;
   public abstract lockItemForAdjustment(itemId: string): Promise<LockedItemAdjustment | null>;
   public abstract paymentStatusOnVisit(visitId: string): Promise<'pending' | 'completed' | null>;

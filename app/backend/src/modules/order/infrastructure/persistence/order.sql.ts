@@ -148,6 +148,7 @@ export const LOCK_ITEM_ADJUSTMENT_SQL = `
          t.order_id,
          o.visit_id,
          v.state AS visit_state,
+         t.status AS ticket_status,
          i.cancelled_at,
          i.cancel_kind
   FROM order_item i
@@ -155,7 +156,7 @@ export const LOCK_ITEM_ADJUSTMENT_SQL = `
   JOIN order_record o ON o.id = t.order_id
   JOIN visit v ON v.id = o.visit_id
   WHERE i.id = $1
-  FOR UPDATE OF i, v
+  FOR UPDATE OF i, t, v
 `;
 
 export const PAYMENT_STATUS_MOVING_SQL = `

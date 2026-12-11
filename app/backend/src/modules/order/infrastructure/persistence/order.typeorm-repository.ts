@@ -140,8 +140,9 @@ export class OrderTypeormRepository implements OrderRepository {
     return rowList(result).length > 0;
   }
 
-  public async cancelLines(ids: readonly string[], at: Date, reason: string): Promise<void> {
+  public async cancelLines(ids: readonly string[], at: Date, reason: string): Promise<string[]> {
     const items = this.manager.getRepository(OrderItem);
+    const cancelled: string[] = [];
     for (const id of ids) {
       const item = await items.findOne({ where: { id } });
       if (!item || item.cancelledAt) continue;
@@ -150,7 +151,9 @@ export class OrderTypeormRepository implements OrderRepository {
       item.cancelReason = reason;
       item.cancelKind = 'void';
       await items.save(item);
+      cancelled.push(id);
     }
+    return cancelled;
   }
 
   public async countActiveLines(ticketId: string): Promise<number> {
@@ -168,6 +171,7 @@ export class OrderTypeormRepository implements OrderRepository {
       orderId: String(row.order_id),
       visitId: String(row.visit_id),
       visitState: String(row.visit_state),
+      ticketStatus: this.statusOf(this.required(row.ticket_status)),
       cancelledAt: readOptionalDate(row.cancelled_at),
       cancelKind: (readOptionalText(row.cancel_kind) as 'void' | 'comp' | null) ?? null,
     };
