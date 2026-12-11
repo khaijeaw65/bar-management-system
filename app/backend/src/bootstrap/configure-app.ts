@@ -12,6 +12,9 @@ import { RedisService } from '../providers/redis/redis.service.js';
 export function configureApp(app: INestApplication): void {
   // 2mb so a decoded image just over 1MB (base64 is ~4/3) still reaches VerifySlipSchema and returns 400.
   (app as NestExpressApplication).useBodyParser('json', { limit: '2mb' });
+  // One proxy hop — the ALB (docs/infra.md): request.ip is the address it appended to X-Forwarded-For.
+  // Another proxy in front (CloudFront) or a changed X-Forwarded-For mode needs this changed (BRIEF-101 P-6).
+  (app as NestExpressApplication).set('trust proxy', 1);
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
   app.use(cookieParser());

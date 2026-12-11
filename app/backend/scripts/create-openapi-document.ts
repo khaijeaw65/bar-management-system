@@ -60,6 +60,7 @@ import { SuppliersController } from '../dist/modules/purchasing/infrastructure/h
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
+import { PublicRateLimit } from '../dist/modules/events/application/public-rate-limit.js';
 import { ReservationService } from '../dist/modules/events/application/reservation.service.js';
 import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
@@ -184,6 +185,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },
+      { provide: PublicRateLimit, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },

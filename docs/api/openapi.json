@@ -56,7 +56,8 @@
               "RESERVATION_CONFLICT",
               "RESERVATION_NOT_OPEN",
               "EVENT_CATEGORY_NAME_TAKEN",
-              "VENUE_PHOTO_LIMIT"
+              "VENUE_PHOTO_LIMIT",
+              "BOT_CHECK_FAILED"
             ],
             "type": "string"
           },
@@ -18605,7 +18606,7 @@
     },
     "/api/public/events": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). Ticketed and open events that have not ended, soonest first, at most 50.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). Ticketed and open events that have not ended, soonest first, at most 50.",
         "operationId": "PublicController_events",
         "parameters": [],
         "responses": {
@@ -18756,6 +18757,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "Upcoming published events",
@@ -18766,7 +18777,7 @@
     },
     "/api/public/venue": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). Photo URLs presigned for 1 hour.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). Photo URLs presigned for 1 hour.",
         "operationId": "PublicController_venue",
         "parameters": [],
         "responses": {
@@ -19134,6 +19145,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "The venue profile for the public page",
@@ -19144,7 +19165,7 @@
     },
     "/api/public/whole-bar-availability": {
       "get": {
-        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③). month = YYYY-MM from the current business month up to booking_horizon_months ahead. A past month or a bad format → 400; past the horizon → 409 RESERVATION_NOT_OPEN with data.reason beyond_horizon.",
+        "description": "No session: public page read. Cache-Control: public, max-age=60 on success only. 120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds). month = YYYY-MM from the current business month up to booking_horizon_months ahead. A past month or a bad format → 400; past the horizon → 409 RESERVATION_NOT_OPEN with data.reason beyond_horizon.",
         "operationId": "PublicController_wholeBarAvailability",
         "parameters": [
           {
@@ -19262,6 +19283,16 @@
               }
             },
             "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
           }
         },
         "summary": "Business dates closed by a confirmed whole-bar booking in one month",
