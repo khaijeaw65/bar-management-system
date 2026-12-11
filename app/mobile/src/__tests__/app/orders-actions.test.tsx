@@ -222,7 +222,8 @@ describe('Orders queue on the real API — card actions (BRIEF-059)', () => {
     const issue = byNumber(48);
     await renderScreen();
     await waitFor(() => expect(actionButton(byNumber(43))).toBeTruthy());
-    expect(screen.getAllByText('มีปัญหา').length).toBeGreaterThan(0);
+    // Scoped to #0048's own chip: the "มีปัญหา" filter chip would satisfy a screen-wide match.
+    expect(within(screen.getByTestId(`ticket-status-${issue.id}`)).getByText('มีปัญหา')).toBeTruthy();
     expect(screen.queryByTestId(`ticket-action-${issue.id}`)).toBeNull();
   });
 });

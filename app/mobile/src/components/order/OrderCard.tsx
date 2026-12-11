@@ -53,7 +53,7 @@ export function OrderCard({ ticket, isSplit, highlighted = false, footer }: Read
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2 flex-shrink">
           <Text className="text-base font-bold text-text-body font-sans">{orderTag(ticket.orderNumber)}</Text>
-          <Chip className={`px-2 py-0.5 rounded-full ${statusMeta.bgClass}`}>
+          <Chip testID={`ticket-status-${ticket.id}`} className={`px-2 py-0.5 rounded-full ${statusMeta.bgClass}`}>
             <Chip.Label className={`text-xs font-semibold font-sans ${statusMeta.textClass}`}>
               {chipLabel(ticket)}
             </Chip.Label>
