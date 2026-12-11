@@ -8,7 +8,7 @@ import { AdjustDrawer } from "./AdjustDrawer";
 import { DetailBody } from "./DetailBody";
 import { DetailHeader } from "./DetailHeader";
 import { ExplainDrawer } from "./ExplainDrawer";
-import { LossError, LossSkeleton } from "./LossStates";
+import { StockError, StockSkeleton } from "../../_components/StockStates";
 import { NotFound } from "./NotFound";
 
 type Drawer = { kind: "explain"; target: ExplainTarget } | { kind: "adjust" } | null;
@@ -25,8 +25,8 @@ export function LossDetailScreen({ id }: Readonly<{ id: string }>) {
   return (
     <div className="flex flex-col gap-4">
       <DetailHeader name={item?.name ?? null} search={loss.search} onAdjust={item ? () => setDrawer({ kind: "adjust" }) : null} />
-      {loss.isError ? <LossError title="โหลดรายละเอียดของหายไม่สำเร็จ" onRetry={loss.retry} /> : null}
-      {!loss.isError && (loss.isPending || !loss.view) ? <LossSkeleton /> : null}
+      {loss.isError ? <StockError title="โหลดรายละเอียดของหายไม่สำเร็จ" onRetry={loss.retry} /> : null}
+      {!loss.isError && (loss.isPending || !loss.view) ? <StockSkeleton label="กำลังโหลดรายงานของหาย" /> : null}
       {!loss.isError && loss.view ? (
         <DetailBody view={loss.view} phone={phone} onExplain={(target) => setDrawer({ kind: "explain", target })} />
       ) : null}

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils/cn";
 import type { ContainerRowView, ExplainTarget } from "../_lib/loss-detail";
 import { ExplainButton } from "./ExplainButton";
-import { LossBadge } from "./LossBadge";
+import { StockBadge } from "../../_components/StockBadge";
 
 // CD-17 phone · 390 ·4: the same rows as cards.
 export function ContainerCards({ rows, onExplain }: Readonly<{ rows: ContainerRowView[]; onExplain: (target: ExplainTarget) => void }>) {
@@ -17,7 +17,7 @@ export function ContainerCards({ rows, onExplain }: Readonly<{ rows: ContainerRo
             {row.opened} · {row.until} · ใช้ไป {row.used}
           </span>
           <div className="flex flex-wrap items-center gap-1">
-            {row.badges.map((badge) => <LossBadge key={badge.label} tone={badge.tone} label={badge.label} />)}
+            {row.badges.map((badge) => <StockBadge key={badge.label} tone={badge.tone} label={badge.label} />)}
             {row.explain ? <ExplainButton target={row.explain} onExplain={onExplain} /> : null}
           </div>
         </li>

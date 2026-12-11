@@ -3,10 +3,10 @@ import { compareQty, isPositiveQty, lossPct, subtractQty, sumMoney, timesQty, va
 import { UNIT_WORDS } from "@/lib/stock/quantity";
 import { formatTHB } from "@/lib/utils/format";
 import { formatAmount, metaOf } from "../../_lib/open-copy";
+import type { BadgeTone } from "../../_components/StockBadge";
 
 // BRIEF-106 P-3 (list row) and P-4 (tiles). The stock list supplies the container, category and cost; an archived item
 // (no stock row) shows its name only and counts cost 0.
-export type BadgeTone = "danger" | "warning" | "neutral";
 
 export interface LossBadge {
   tone: BadgeTone;
