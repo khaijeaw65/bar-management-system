@@ -301,6 +301,7 @@ function createFixture() {
     findManualAdjustment: async () => null,
     usageRowsFor: async () => [],
     answeredLineIds: async () => new Set(),
+    purchaseRowsFor: async () => [],
   };
 
   const availabilityRepo: IStockAvailabilityRepository = {

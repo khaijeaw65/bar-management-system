@@ -3,6 +3,7 @@ import type { IStockAvailabilityRepository } from '../domain/ports/stock-availab
 import type {
   ILedgerEntry,
   ILedgerItem,
+  ILedgerRow,
   IStockLedgerRepository,
 } from '../domain/ports/stock-ledger.repository.port.js';
 import { StockDeductionService } from './stock-deduction.service.js';
@@ -44,9 +45,11 @@ function buildFixture() {
   ]);
 
   const insertedLedger: ILedgerEntry[] = [];
+  const purchaseRows: ILedgerRow[] = [];
   const lockCalls: string[][] = [];
   const clearedOverrides: string[][] = [];
   const fulfilledRestocks: string[][] = [];
+  const averageUpdates: Array<{ id: string; averageCost: string }> = [];
 
   const ledgerRepo: IStockLedgerRepository = {
     recipeUsesFor: async () => [],
@@ -64,6 +67,7 @@ function buildFixture() {
       }
     },
     saveAverageCost: async (updates) => {
+      averageUpdates.push(...updates);
       for (const update of updates) {
         const row = items.get(update.id);
         if (row) row.averageCost = update.averageCost;
@@ -76,6 +80,7 @@ function buildFixture() {
     findManualAdjustment: async () => null,
     usageRowsFor: async () => [],
     answeredLineIds: async () => new Set(),
+    purchaseRowsFor: async () => [...purchaseRows],
   };
 
   const availabilityRepo: IStockAvailabilityRepository = {
@@ -101,7 +106,7 @@ function buildFixture() {
 
   const deduction = new StockDeductionService(ledgerRepo, availabilityRepo);
   const service = new StockReceiveService(deduction, ledgerRepo, restockRepo);
-  return { service, items, insertedLedger, lockCalls, clearedOverrides, fulfilledRestocks };
+  return { service, items, insertedLedger, purchaseRows, lockCalls, clearedOverrides, fulfilledRestocks, averageUpdates };
 }
 
 describe('StockReceiveService (BRIEF-098 P-4a, P-4, P-5)', () => {
@@ -172,5 +177,64 @@ describe('StockReceiveService (BRIEF-098 P-4a, P-4, P-5)', () => {
     expect(insertedLedger).toEqual([]);
     expect(lockCalls).toEqual([]);
     expect(fulfilledRestocks).toEqual([]);
+  });
+
+  it('reverseReceive returns empty change when receipt has no purchase ledger rows', async () => {
+    const { service, insertedLedger, lockCalls, averageUpdates } = buildFixture();
+    const change = await service.reverseReceive({ receiptId: RECEIPT_ID, actorId: ACTOR_ID });
+    expect(change).toEqual({ crossings: [] });
+    expect(insertedLedger).toEqual([]);
+    expect(lockCalls).toEqual([]);
+    expect(averageUpdates).toEqual([]);
+  });
+
+  it('reverseReceive locks items, writes negative purchase rows with reason receipt_cancel, restores P-5 inverse average where changed, and triggers crossing', async () => {
+    const { service, items, insertedLedger, purchaseRows, lockCalls, averageUpdates } = buildFixture();
+    const jb = items.get(JIM_BEAM_ID);
+    const lime = items.get(LIME_ID);
+    if (jb) {
+      jb.quantityOnHand = '17500.000';
+      jb.averageCost = '1.0137';
+    }
+    if (lime) {
+      lime.quantityOnHand = '3000.000';
+      lime.averageCost = '0.0500';
+    }
+    purchaseRows.push(
+      { id: 'row-1', inventoryItemId: JIM_BEAM_ID, deltaQuantity: '16800.000', unitCostSnapshot: '1.0143' },
+      { id: 'row-2', inventoryItemId: LIME_ID, deltaQuantity: '3000.000', unitCostSnapshot: '0.0500' },
+    );
+
+    const change = await service.reverseReceive({ receiptId: RECEIPT_ID, actorId: ACTOR_ID });
+
+    expect(lockCalls).toEqual([[JIM_BEAM_ID, LIME_ID], [JIM_BEAM_ID, LIME_ID]]);
+    expect(items.get(JIM_BEAM_ID)).toMatchObject({ quantityOnHand: '700.000', averageCost: '0.9993' });
+    expect(items.get(LIME_ID)).toMatchObject({ quantityOnHand: '0.000', averageCost: '0.0500' });
+    expect(averageUpdates).toEqual([{ id: JIM_BEAM_ID, averageCost: '0.9993' }]);
+    expect(insertedLedger).toEqual([
+      {
+        inventoryItemId: JIM_BEAM_ID,
+        txType: 'purchase',
+        deltaQuantity: '-16800.000',
+        unitCostSnapshot: '1.0143',
+        reason: 'receipt_cancel',
+        notes: null,
+        referenceType: 'stock_receipt',
+        referenceId: RECEIPT_ID,
+        createdBy: ACTOR_ID,
+      },
+      {
+        inventoryItemId: LIME_ID,
+        txType: 'purchase',
+        deltaQuantity: '-3000.000',
+        unitCostSnapshot: '0.0500',
+        reason: 'receipt_cancel',
+        notes: null,
+        referenceType: 'stock_receipt',
+        referenceId: RECEIPT_ID,
+        createdBy: ACTOR_ID,
+      },
+    ]);
+    expect(change.crossings).toHaveLength(2);
   });
 });

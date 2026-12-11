@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
-import { In, LessThan, type Repository } from 'typeorm';
+import { In, LessThan, MoreThan, type Repository } from 'typeorm';
 import {
   IStockLedgerRepository,
   type ILedgerEntry,
@@ -18,6 +18,7 @@ import { lockItemsQuery } from './stock-ledger.query.js';
 const ORDER_ITEM = 'order_item';
 const CONTAINER_OPEN = 'container_open';
 const MANUAL = 'manual';
+const STOCK_RECEIPT = 'stock_receipt';
 
 @Injectable()
 export class StockLedgerTypeormRepository implements IStockLedgerRepository {
@@ -115,6 +116,19 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
       where: { txType: In(['cancel', 'waste']), referenceType: ORDER_ITEM, referenceId: In(orderItemIds) },
     });
     return new Set(rows.map((row) => this.referenceOf(row)));
+  }
+
+  public async purchaseRowsFor(receiptId: string): Promise<ILedgerRow[]> {
+    const rows = await this.ledger().find({
+      where: {
+        txType: 'purchase',
+        referenceType: STOCK_RECEIPT,
+        referenceId: receiptId,
+        deltaQuantity: MoreThan('0'),
+      },
+      order: { inventoryItemId: 'ASC', id: 'ASC' },
+    });
+    return rows.map((row) => this.toLedgerRow(row));
   }
 
   private items(): Repository<InventoryItemEntity> {

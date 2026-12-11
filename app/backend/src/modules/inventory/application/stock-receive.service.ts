@@ -1,15 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { computeWeightedAverageCost } from '../domain/average-cost.js';
+import { computeWeightedAverageCost, reverseWeightedAverageCost } from '../domain/average-cost.js';
 import { IRestockRequestRepository } from '../domain/ports/restock-request.repository.port.js';
 import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
-import type { IStockReceiveInput, IStockReceiveLine, StockChange } from '../domain/stock-ledger.types.js';
+import type {
+  IStockReceiveInput,
+  IStockReceiveLine,
+  IStockReverseInput,
+  StockChange,
+} from '../domain/stock-ledger.types.js';
 import { StockDeductionService } from './stock-deduction.service.js';
 
 const STOCK_RECEIPT_REF = 'stock_receipt';
+const RECEIPT_CANCEL_REASON = 'receipt_cancel';
 const EMPTY_CHANGE: StockChange = { crossings: [] };
 
 /**
@@ -33,6 +40,22 @@ export class StockReceiveService {
   /** P-4: writes purchase ledger rows, quantity_on_hand, X4 average_cost, and fulfils open restock requests. */
   public async receive(input: IStockReceiveInput): Promise<StockChange> {
     return await this.receiveLines(input);
+  }
+
+  /** BRIEF-104 P-4: reverses a receipt's stock moves and restores P-5 inverse average cost inside caller tx. */
+  public async reverseReceive(input: IStockReverseInput): Promise<StockChange> {
+    return await this.reverseLines(input);
+  }
+
+  private async reverseLines(input: IStockReverseInput): Promise<StockChange> {
+    const purchaseRows = await this.ledgerRepository.purchaseRowsFor(input.receiptId);
+    if (purchaseRows.length === 0) return EMPTY_CHANGE;
+    const itemIds = this.uniqueSorted(purchaseRows.map((row) => row.inventoryItemId));
+    const lockedById = await this.loadLockedMap(itemIds);
+    const averageUpdates = this.buildReverseAverageUpdates(purchaseRows, lockedById);
+    const change = await this.stockDeduction.applyStockMoves(this.buildReversalEntries(input, purchaseRows));
+    await this.ledgerRepository.saveAverageCost(averageUpdates);
+    return change;
   }
 
   private async receiveLines(input: IStockReceiveInput): Promise<StockChange> {
@@ -72,6 +95,38 @@ export class StockReceiveService {
         }),
       };
     });
+  }
+
+  private buildReverseAverageUpdates(
+    rows: readonly ILedgerRow[],
+    lockedById: ReadonlyMap<string, ILedgerItem>,
+  ): Array<{ id: string; averageCost: string }> {
+    return rows.flatMap((row) => {
+      if (row.unitCostSnapshot === null) return [];
+      const item = this.requireLockedItem(lockedById, row.inventoryItemId);
+      const nextAvg = reverseWeightedAverageCost({
+        currentQty: item.quantityOnHand,
+        currentAvgCost: item.averageCost,
+        incomingQty: row.deltaQuantity,
+        incomingUnitCost: row.unitCostSnapshot,
+      });
+      if (nextAvg === null || nextAvg === item.averageCost) return [];
+      return [{ id: row.inventoryItemId, averageCost: nextAvg }];
+    });
+  }
+
+  private buildReversalEntries(input: IStockReverseInput, rows: readonly ILedgerRow[]): ILedgerEntry[] {
+    return rows.map((row) => ({
+      inventoryItemId: row.inventoryItemId,
+      txType: 'purchase',
+      deltaQuantity: row.deltaQuantity.startsWith('-') ? row.deltaQuantity : `-${row.deltaQuantity}`,
+      unitCostSnapshot: row.unitCostSnapshot,
+      reason: RECEIPT_CANCEL_REASON,
+      notes: null,
+      referenceType: STOCK_RECEIPT_REF,
+      referenceId: input.receiptId,
+      createdBy: input.actorId,
+    }));
   }
 
   private buildLedgerEntries(input: IStockReceiveInput): ILedgerEntry[] {

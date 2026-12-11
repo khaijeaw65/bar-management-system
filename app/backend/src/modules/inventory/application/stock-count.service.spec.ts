@@ -150,6 +150,9 @@ class FakeLedger extends IStockLedgerRepository {
   public async answeredLineIds(): Promise<Set<string>> {
     return new Set();
   }
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
+  }
 }
 
 function item(id: string, name: string, quantityOnHand: string, averageCost: string, fields: Partial<ILedgerItem> = {}): ILedgerItem {

@@ -50,3 +50,31 @@ export function computeWeightedAverageCost(input: IAverageCostInput): string {
   const rounded = remainder * 2n >= denominator ? quotient + 1n : quotient;
   return formatFixedScale(rounded, 4);
 }
+
+/**
+ * Inverse weighted average cost (BRIEF-104 P-5):
+ * - q_rest = q_now - q_in; when q_rest > 0 and avg_now !== null and numerator >= 0 -> rounded 4 dp half-up
+ * - otherwise (q_rest <= 0, avg_now === null, or numerator < 0 before rounding) -> keep avg_now.
+ */
+export function reverseWeightedAverageCost(input: IAverageCostInput): string | null {
+  const qNow = parseFixedScale(input.currentQty, 3);
+  const qIn = parseFixedScale(input.incomingQty, 3);
+  const cIn = parseFixedScale(input.incomingUnitCost, 4);
+
+  if (qIn <= 0n) throw new Error(`Reversed quantity must be positive: ${input.incomingQty}`);
+  const qRest = qNow - qIn;
+  if (qRest <= 0n || input.currentAvgCost === null) {
+    return input.currentAvgCost;
+  }
+
+  const avgNow = parseFixedScale(input.currentAvgCost, 4);
+  const numerator = qNow * avgNow - qIn * cIn;
+  if (numerator < 0n) {
+    return input.currentAvgCost;
+  }
+
+  const quotient = numerator / qRest;
+  const remainder = numerator % qRest;
+  const rounded = remainder * 2n >= qRest ? quotient + 1n : quotient;
+  return formatFixedScale(rounded, 4);
+}

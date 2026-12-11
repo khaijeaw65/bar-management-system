@@ -174,6 +174,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findManualAdjustment: async () => null,
     usageRowsFor: async () => [],
     answeredLineIds: async () => new Set(),
+    purchaseRowsFor: async () => [],
   };
   const availabilityRepo: IStockAvailabilityRepository = {
     findBlockedIngredients: async () => [],
