@@ -41,16 +41,13 @@ export function multiplyMoneyHalfUp(qty: string, unitCost: string): string {
   const product = a.scaled * b.scaled;
   const totalScale = a.scale + b.scale;
 
-  let cents: bigint;
   if (totalScale <= 2) {
-    cents = product * 10n ** BigInt(2 - totalScale);
-  } else {
-    const divisor = 10n ** BigInt(totalScale - 2);
-    const quotient = product / divisor;
-    const remainder = product % divisor;
-    cents = remainder * 2n >= divisor ? quotient + 1n : quotient;
+    return formatScaled(product * 10n ** BigInt(2 - totalScale), 2);
   }
-
+  const divisor = 10n ** BigInt(totalScale - 2);
+  const quotient = product / divisor;
+  const remainder = product % divisor;
+  const cents = remainder * 2n >= divisor ? quotient + 1n : quotient;
   return formatScaled(cents, 2);
 }
 

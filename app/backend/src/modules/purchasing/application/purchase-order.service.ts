@@ -109,7 +109,7 @@ export class PurchaseOrderService {
     const transitioned = existing.status === 'draft';
     const saved = transitioned ? await this.poRepository.saveStatus(id, 'sent', new Date()) : existing;
     const supplier = await this.requireSupplierRecord(saved.supplierId);
-    const order = await this.loadAndAssemble(saved);
+    const order = await this.loadAndAssemble(saved, supplier);
     return { order, supplier, transitioned };
   }
 
@@ -189,10 +189,10 @@ export class PurchaseOrderService {
     };
   }
 
-  private async loadAndAssemble(order: IPurchaseOrderRecord): Promise<IPurchaseOrderView> {
+  private async loadAndAssemble(order: IPurchaseOrderRecord, loadedSupplier?: ISupplier): Promise<IPurchaseOrderView> {
     const [lines, supplier] = await Promise.all([
       this.poQuery.findLinesByPoIds([order.id]),
-      this.requireSupplierRecord(order.supplierId),
+      loadedSupplier ? Promise.resolve(loadedSupplier) : this.requireSupplierRecord(order.supplierId),
     ]);
     const itemIds = [...new Set(lines.map((line) => line.inventoryItemId))];
     const items = await this.itemReader.findByIds(itemIds);
