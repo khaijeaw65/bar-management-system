@@ -1,5 +1,7 @@
 import {
+  CheckStockOverrideSchema,
   CreateInventoryItemSchema,
+  PutStockCountSchema,
   CreateLossExplanationSchema,
   CreateStockAdjustmentSchema,
   OpenContainerRequestSchema,
@@ -7,6 +9,11 @@ import {
   UpdateInventoryItemSchema,
   type ContainerOpenPrevious,
   type InventoryItem,
+  type InventoryTransaction,
+  type StockCountCurrent,
+  type StockCountDraft,
+  type StockCountVariance,
+  type StockOverrideRow,
   type MenuItem,
   type MenuItemRecipes,
   type LossExplanation,
@@ -212,7 +219,19 @@ export type StockControl =
   | { kind: "lossMode"; mode: "delay" | "empty" | "error" | null }
   | { kind: "failExplainOnce"; value: "network" }
   | { kind: "failAdjustOnce"; value: "network" }
-  | { kind: "adjustRefuse"; code: AdjustRefusal };
+  | { kind: "adjustRefuse"; code: AdjustRefusal }
+  // BRIEF-108 P-10
+  | { kind: "overridesMode"; mode: ListMode }
+  | { kind: "historyMode"; mode: ListMode }
+  | { kind: "failCheckOnce"; value: "network" }
+  | { kind: "checkMissing" }
+  | { kind: "countMode"; mode: CountMode }
+  | { kind: "failSubmitOnce"; value: "network" }
+  | { kind: "submitRefuse" }
+  | { kind: "failConfirmOnce"; value: "network" };
+
+type ListMode = "delay" | "empty" | "error" | null;
+export type CountMode = "none" | "draft" | "submitted" | "delay" | "error";
 
 const ADJUST_REFUSALS = {
   INVENTORY_ITEM_ARCHIVED: { status: 409, message: "รายการนี้ปิดใช้งานแล้ว" },
@@ -237,6 +256,14 @@ const defaults = () => ({
   failExplainOnce: null as "network" | null,
   failAdjustOnce: null as "network" | null,
   adjustRefuse: null as AdjustRefusal | null,
+  overridesMode: null as ListMode,
+  historyMode: null as ListMode,
+  failCheckOnce: null as "network" | null,
+  checkMissing: false,
+  countLoad: null as "delay" | "error" | null,
+  failSubmitOnce: null as "network" | null,
+  submitRefuse: false,
+  failConfirmOnce: null as "network" | null,
 });
 let controls = defaults();
 
@@ -249,6 +276,8 @@ export function resetInventory(): void {
   loss = null;
   explainedByKey.clear();
   adjustedByKey.clear();
+  overrides = null;
+  saveCount(null);
   controls = defaults();
   resetWrites();
 }
@@ -269,6 +298,7 @@ export const stockMockControls = {
     if (value.kind === "failExplainOnce") controls.failExplainOnce = value.value;
     if (value.kind === "failAdjustOnce") controls.failAdjustOnce = value.value;
     if (value.kind === "adjustRefuse") controls.adjustRefuse = value.code;
+    reviewControl(value);
   },
   writes: () => mockWrites(),
   items: () => itemState(),
@@ -612,10 +642,290 @@ export function createInventoryHandlers(menuItems: () => MenuItem[]) {
     http.get("*/api/inventory/items/:id/loss", ({ params }) => itemLoss(String(params.id))),
     http.post("*/api/inventory/opens/:id/explanations", ({ request, params }) => explain(request, String(params.id))),
     http.post("*/api/inventory/items/:id/adjustments", ({ request, params }) => adjust(request, String(params.id))),
+    ...reviewHandlers(),
     http.get("*/api/menu/items/:id/ingredients", ({ params }) => {
       const menu = menuItems().find((item) => item.id === params.id);
       return menu ? json(recipesOf(menu)) : json(null, 404, "NOT_FOUND", "ไม่พบเมนู");
     }),
     http.put("*/api/menu/variants/:id/ingredients", ({ request, params }) => replaceRecipe(request, String(params.id))),
+  ];
+}
+
+// ---------- override review, count, history (BRIEF-108 P-10) ----------
+
+const LIST_DELAY_MS = 2000;
+const GIN_MENU = "44444444-4444-4444-8444-444444444444";
+
+function claim(seed: Pick<StockOverrideRow, "id" | "inventoryItemId" | "staff" | "createdAt" | "claimedQty" | "status"> & Partial<StockOverrideRow>): StockOverrideRow {
+  const item = stockSeed.find((candidate) => candidate.id === seed.inventoryItemId);
+  if (!item) throw new Error(`no stock seed ${seed.inventoryItemId}`);
+  return {
+    itemName: item.name,
+    unit: item.unit,
+    containerName: item.containerName,
+    containerSize: item.containerSize,
+    menuItemId: GIN_MENU,
+    systemQty: "0.000",
+    unmetQty: null,
+    unmetValue: null,
+    resolvedByType: null,
+    resolvedAt: null,
+    clearedAt: null,
+    checkedBy: null,
+    checkedAt: null,
+    checkNote: null,
+    ...seed,
+  };
+}
+
+// Newest first, as the API. Jameson's row is the loss-detail override f0…01 with the same values.
+const overrideSeed = (): StockOverrideRow[] => [
+  claim({ id: "f0000000-0000-4000-8000-000000000002", inventoryItemId: stockIds.gin, staff: BEAM, createdAt: hoursAgo(5), claimedQty: "300.000", status: "open" }),
+  claim({
+    id: "f0000000-0000-4000-8000-000000000001",
+    inventoryItemId: stockIds.jameson,
+    menuItemId: "22222222-2222-4222-8222-222222222222",
+    staff: TON,
+    createdAt: hoursAgo(30),
+    claimedQty: "100.000",
+    status: "unmet",
+    unmetQty: "30.000",
+    unmetValue: "45.00",
+    resolvedByType: "container_open",
+    resolvedAt: hoursAgo(20),
+  }),
+  claim({
+    id: "f0000000-0000-4000-8000-000000000003",
+    inventoryItemId: stockIds.wings,
+    menuItemId: "33333333-3333-4333-8333-333333333333",
+    staff: TON,
+    createdAt: hoursAgo(72),
+    claimedQty: "6.000",
+    status: "met",
+    resolvedByType: "count",
+    resolvedAt: hoursAgo(48),
+    checkedBy: BEAM,
+    checkedAt: hoursAgo(47),
+  }),
+];
+
+let overrides: StockOverrideRow[] | null = null;
+const overrideState = () => (overrides ??= overrideSeed());
+
+async function listGate(mode: ListMode): Promise<Response | null> {
+  if (mode === "delay") await delay(LIST_DELAY_MS);
+  if (mode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+  return null;
+}
+
+async function listOverrides(request: Request) {
+  const failed = await listGate(controls.overridesMode);
+  if (failed) return failed;
+  if (controls.overridesMode === "empty") return json({ items: [] });
+  const status = new URL(request.url).searchParams.get("status");
+  return json({ items: overrideState().filter((row) => status === null || row.status === status) });
+}
+
+async function checkOverride(request: Request, id: string) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.writeDelay);
+  const failure = controls.failCheckOnce;
+  const missing = controls.checkMissing;
+  controls.failCheckOnce = null;
+  controls.checkMissing = false;
+  if (failure === "network") return HttpResponse.error();
+  const parsed = CheckStockOverrideSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "หมายเหตุยาวเกิน 500 ตัวอักษร");
+  const found = overrideState().find((row) => row.id === id);
+  if (missing || !found) return json(null, 404, "NOT_FOUND", "ไม่พบรายการนี้");
+  if (found.checkedAt !== null) return json(found);
+  const note = parsed.data.note ? parsed.data.note : null;
+  const checked: StockOverrideRow = { ...found, checkedBy: BEAM, checkedAt: new Date().toISOString(), checkNote: note };
+  overrides = overrideState().map((row) => (row.id === id ? checked : row));
+  return json(checked);
+}
+
+// The count lives in sessionStorage too, so a reload reads it back as the server would (AC 8).
+const COUNT_KEY = "pos-mock-count";
+const COUNT_ID = "c0000000-0000-4000-8000-000000000001";
+let count: StockCountCurrent = null;
+let countLoaded = false;
+
+function loadCount(): StockCountCurrent {
+  if (!countLoaded && typeof sessionStorage !== "undefined") {
+    const stored = sessionStorage.getItem(COUNT_KEY);
+    count = stored ? (JSON.parse(stored) as StockCountCurrent) : null;
+  }
+  countLoaded = true;
+  return count;
+}
+
+function saveCount(next: StockCountCurrent): void {
+  count = next;
+  countLoaded = true;
+  if (typeof sessionStorage === "undefined") return;
+  if (next === null) sessionStorage.removeItem(COUNT_KEY);
+  else sessionStorage.setItem(COUNT_KEY, JSON.stringify(next));
+}
+
+const countable = (item: InventoryItem) => item.isActive && item.category !== "C";
+const byName = <T extends { name: string }>(left: T, right: T) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0);
+
+function draftOf(lines: Array<{ inventoryItemId: string; countedQty: string | null }>, countedBy: StockCountDraft["countedBy"]): StockCountDraft {
+  const named = lines.flatMap((line) => {
+    const item = itemState().find((candidate) => candidate.id === line.inventoryItemId);
+    return item ? [{ inventoryItemId: item.id, name: item.name, unit: item.unit, countedQty: line.countedQty === null ? null : at3(line.countedQty) }] : [];
+  });
+  return { id: COUNT_ID, status: "draft", countedBy, lines: named.sort(byName) };
+}
+
+// P-10: difference = counted − seed on-hand; value = difference × cost, half away from zero (null cost → 0.00).
+function varianceOf(lines: Array<{ inventoryItemId: string; countedQty: string }>): StockCountVariance {
+  const rows = lines.flatMap((line) => {
+    const item = itemState().find((candidate) => candidate.id === line.inventoryItemId);
+    if (!item) return [];
+    const difference = at3(subtractQty(line.countedQty, item.quantityOnHand));
+    const value = valueOf(difference, item.averageCost);
+    return [{ inventoryItemId: item.id, name: item.name, unit: item.unit, countedQty: at3(line.countedQty), systemQty: item.quantityOnHand, difference, differenceValue: value }];
+  });
+  return {
+    id: COUNT_ID,
+    status: "submitted",
+    submittedAt: new Date().toISOString(),
+    lines: rows.sort(byName),
+    totalDifferenceValue: sumMoney(rows.map((row) => row.differenceValue)),
+  };
+}
+
+const SUBMITTED_LINES = [
+  { inventoryItemId: stockIds.gin, countedQty: "100" },
+  { inventoryItemId: stockIds.jameson, countedQty: "1100" },
+  { inventoryItemId: stockIds.syrup, countedQty: "450" },
+];
+
+function setCountMode(mode: CountMode): void {
+  controls.countLoad = mode === "delay" || mode === "error" ? mode : null;
+  if (mode === "none") saveCount(null);
+  if (mode === "draft") saveCount(draftOf([{ inventoryItemId: stockIds.jameson, countedQty: "900" }], BEAM));
+  if (mode === "submitted") saveCount(varianceOf(SUBMITTED_LINES));
+}
+
+async function currentCount() {
+  if (controls.countLoad === "delay") await delay(LIST_DELAY_MS);
+  if (controls.countLoad === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+  return json(loadCount());
+}
+
+async function putCount(request: Request) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.writeDelay);
+  const current = loadCount();
+  if (current?.status === "submitted") return json(null, 409, "CONFLICT", "มีการนับที่รอยืนยันอยู่");
+  const parsed = PutStockCountSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "ข้อมูลไม่ถูกต้อง");
+  const items = parsed.data.lines.map((line) => itemState().find((item) => item.id === line.inventoryItemId));
+  if (items.some((item) => !item || !countable(item))) return json(null, 400, "VALIDATION_ERROR", "รายการนี้นับไม่ได้");
+  // A new draft belongs to the caller (the mock manager is Beam).
+  const draft = draftOf(parsed.data.lines, current === null ? BEAM : current.countedBy);
+  saveCount(draft);
+  return json(draft);
+}
+
+async function submitCount(request: Request) {
+  logWrite(request, null);
+  await delay(controls.writeDelay);
+  const failure = controls.failSubmitOnce;
+  const refuse = controls.submitRefuse;
+  controls.failSubmitOnce = null;
+  controls.submitRefuse = false;
+  if (failure === "network") return HttpResponse.error();
+  if (refuse) return json(null, 400, "VALIDATION_ERROR", "รายการนี้นับไม่ได้");
+  const current = loadCount();
+  if (!current) return json(null, 404, "NOT_FOUND", "ไม่มีการนับที่เปิดอยู่");
+  if (current.status === "submitted") return json(current);
+  const counted = current.lines.flatMap((line) => (line.countedQty === null ? [] : [{ inventoryItemId: line.inventoryItemId, countedQty: line.countedQty }]));
+  if (counted.length === 0) return json(null, 400, "VALIDATION_ERROR", "ยังไม่ได้นับรายการใด");
+  const variance = varianceOf(counted);
+  saveCount(variance);
+  return json(variance);
+}
+
+async function confirmCount(request: Request, id: string) {
+  logWrite(request, null);
+  await delay(controls.writeDelay);
+  const failure = controls.failConfirmOnce;
+  controls.failConfirmOnce = null;
+  if (failure === "network") return HttpResponse.error();
+  const current = loadCount();
+  if (!current || current.id !== id) return json(null, 404, "NOT_FOUND", "ไม่พบการนับสต็อก");
+  if (current.status === "draft") return json(null, 409, "INVALID_STATE_TRANSITION", "การนับนี้ยังไม่ได้ส่งยอด");
+  const counted = new Map(current.lines.map((line) => [line.inventoryItemId, line.countedQty]));
+  items = itemState().map((item) => {
+    const quantityOnHand = counted.get(item.id);
+    return quantityOnHand === undefined ? item : { ...item, quantityOnHand };
+  });
+  saveCount(null);
+  return json({
+    id,
+    status: "confirmed",
+    confirmedAt: new Date().toISOString(),
+    applied: current.lines.filter((line) => compareQty(line.difference, "0") !== 0).length,
+    totalDifferenceValue: current.totalDifferenceValue,
+  });
+}
+
+function tx(seed: Pick<InventoryTransaction, "id" | "inventoryItemId" | "txType" | "deltaQuantity" | "createdBy" | "createdAt"> & Partial<InventoryTransaction>): InventoryTransaction {
+  const item = stockSeed.find((candidate) => candidate.id === seed.inventoryItemId);
+  if (!item) throw new Error(`no stock seed ${seed.inventoryItemId}`);
+  return { itemName: item.name, reason: null, note: null, unitCostSnapshot: item.averageCost, referenceType: null, referenceId: null, ...seed };
+}
+
+// P-10: two pages, the first ends with nextCursor "page-2".
+const historyPages = (): InventoryTransaction[][] => [
+  [
+    tx({ id: "e1000000-0000-4000-8000-000000000001", inventoryItemId: stockIds.jameson, txType: "count", deltaQuantity: "-120.000", createdBy: BEAM, createdAt: hoursAgo(2), referenceType: "stock_count", referenceId: COUNT_ID }),
+    tx({ id: "e1000000-0000-4000-8000-000000000002", inventoryItemId: stockIds.jameson, txType: "adjustment", deltaQuantity: "-700.000", reason: "spill", createdBy: BEAM, createdAt: hoursAgo(3), referenceType: "manual" }),
+    tx({ id: "e1000000-0000-4000-8000-000000000003", inventoryItemId: stockIds.gin, txType: "usage", deltaQuantity: "-30.000", createdBy: TON, createdAt: hoursAgo(4), referenceType: "order_item", referenceId: "e2000000-0000-4000-8000-000000000001" }),
+  ],
+  [
+    tx({ id: "e1000000-0000-4000-8000-000000000004", inventoryItemId: stockIds.syrup, txType: "purchase", deltaQuantity: "750.000", createdBy: BEAM, createdAt: hoursAgo(50), referenceType: "stock_receipt", referenceId: "e2000000-0000-4000-8000-000000000002" }),
+    tx({ id: "e1000000-0000-4000-8000-000000000005", inventoryItemId: stockIds.wings, txType: "opening", deltaQuantity: "40.000", createdBy: null, createdAt: hoursAgo(200) }),
+  ],
+];
+
+async function listTransactions(request: Request) {
+  const failed = await listGate(controls.historyMode);
+  if (failed) return failed;
+  if (controls.historyMode === "empty") return json({ items: [], nextCursor: null });
+  const params = new URL(request.url).searchParams;
+  const keep = (row: InventoryTransaction) =>
+    (params.get("type") === null || row.txType === params.get("type")) && (params.get("itemId") === null || row.inventoryItemId === params.get("itemId"));
+  const [first = [], second = []] = historyPages().map((page) => page.filter(keep));
+  if (params.get("cursor") === "page-2") return json({ items: second, nextCursor: null });
+  return json({ items: first, nextCursor: second.length > 0 ? "page-2" : null });
+}
+
+function reviewControl(value: StockControl): void {
+  if (value.kind === "overridesMode") controls.overridesMode = value.mode;
+  if (value.kind === "historyMode") controls.historyMode = value.mode;
+  if (value.kind === "failCheckOnce") controls.failCheckOnce = value.value;
+  if (value.kind === "checkMissing") controls.checkMissing = true;
+  if (value.kind === "countMode") setCountMode(value.mode);
+  if (value.kind === "failSubmitOnce") controls.failSubmitOnce = value.value;
+  if (value.kind === "submitRefuse") controls.submitRefuse = true;
+  if (value.kind === "failConfirmOnce") controls.failConfirmOnce = value.value;
+}
+
+function reviewHandlers() {
+  return [
+    http.get("*/api/inventory/overrides", ({ request }) => listOverrides(request)),
+    http.post("*/api/inventory/overrides/:id/check", ({ request, params }) => checkOverride(request, String(params.id))),
+    http.get("*/api/inventory/counts/current", () => currentCount()),
+    http.put("*/api/inventory/counts/current", ({ request }) => putCount(request)),
+    http.post("*/api/inventory/counts/current/submit", ({ request }) => submitCount(request)),
+    http.post("*/api/inventory/counts/:id/confirm", ({ request, params }) => confirmCount(request, String(params.id))),
+    http.get("*/api/inventory/transactions", ({ request }) => listTransactions(request)),
   ];
 }
