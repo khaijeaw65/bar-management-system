@@ -116,8 +116,14 @@ export class ReceiptAdminService {
     hasMore: boolean,
     counts: IReceiptCounts,
   ): IReceiptListPage {
-    const nextCursor = hasMore ? (items.at(-1)?.receipt.id ?? null) : null;
-    return { items, nextCursor, counts };
+    return { items, nextCursor: this.nextCursorOf(items, hasMore), counts };
+  }
+
+  private nextCursorOf(items: readonly IReceiptWithPhotoUrl[], hasMore: boolean): string | null {
+    if (!hasMore) return null;
+    const last = items.at(-1);
+    if (!last) throw new Error('page.hasMore without a last receipt');
+    return last.receipt.id;
   }
 
   @Transactional()

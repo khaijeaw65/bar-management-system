@@ -53,7 +53,7 @@ function makeView(id: string, overrides: Partial<IReceiptView> = {}): IReceiptVi
   };
 }
 
-function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolean } = {}) {
+function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolean; emptyHasMore?: boolean } = {}) {
   const storage = new FakeStorage();
   const receipts = new Map<string, IReceiptView>([
     [R1, makeView(R1, { photoKey: `receipts/${R1}/p.jpg` })],
@@ -99,6 +99,7 @@ function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolea
   const receiptQuery: IReceiptQuery = {
     listPage: async () => {
       if (options.throwCursor) throw new InvalidReceiptCursorError();
+      if (options.emptyHasMore) return { headers: [], hasMore: true };
       const r1 = receipts.get(R1);
       return { headers: r1 ? [{ ...r1, lines: [] }] : [], hasMore: true };
     },
@@ -181,6 +182,9 @@ describe('ReceiptAdminService (BRIEF-104 P-6, P-7, P-8, P-10)', () => {
       status: 400,
       code: 'VALIDATION_ERROR',
     });
+
+    const impossible = buildAdminHarness({ emptyHasMore: true });
+    await expect(impossible.service.list({ limit: 1 })).rejects.toThrow('page.hasMore without a last receipt');
   });
 
   it('markPaid keeps first paidAt on replay, rejects future paidAt, and rejects cancelled receipts with 409', async () => {

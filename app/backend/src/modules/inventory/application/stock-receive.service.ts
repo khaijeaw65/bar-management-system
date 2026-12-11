@@ -119,7 +119,7 @@ export class StockReceiveService {
     return rows.map((row) => ({
       inventoryItemId: row.inventoryItemId,
       txType: 'purchase',
-      deltaQuantity: row.deltaQuantity.startsWith('-') ? row.deltaQuantity : `-${row.deltaQuantity}`,
+      deltaQuantity: `-${row.deltaQuantity}`,
       unitCostSnapshot: row.unitCostSnapshot,
       reason: RECEIPT_CANCEL_REASON,
       notes: null,
