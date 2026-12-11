@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-089-slip-ledger` (worktree `.worktrees/BRIEF-089`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `89966f9` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48744562648
 
 ## Gates
 Run from the worktree, with no dev backend running, on `e59e10d` (the last code commit; S adds only this file). `--no-verify` was not used.
