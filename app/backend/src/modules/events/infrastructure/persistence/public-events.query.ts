@@ -23,11 +23,12 @@ const EVENTS_SQL = `
    ORDER BY e.starts_at, e.id
    LIMIT $2`;
 
+// Bounded by the month window; I-1 allows one confirmed whole-bar booking at a time, so 1000 is never reached.
 const WHOLE_BAR_SQL = `
   SELECT starts_at FROM reservation
    WHERE scope = 'whole_bar' AND status IN ('booked', 'arrived') AND starts_at >= $1 AND starts_at < $2
    ORDER BY starts_at
-   LIMIT 100`;
+   LIMIT 1000`;
 
 @Injectable()
 export class PublicEventsQuery implements IPublicEventsReader {

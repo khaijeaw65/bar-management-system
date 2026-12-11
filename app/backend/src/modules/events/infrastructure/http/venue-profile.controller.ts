@@ -32,7 +32,7 @@ const PHOTO_SCOPE = 'venue-photo';
 export class VenueProfileController {
   public constructor(
     private readonly profileService: VenueProfileService,
-    private readonly idempotency: IdempotencyService,
+    private readonly idempotencyService: IdempotencyService,
   ) {}
 
   @Get()
@@ -90,7 +90,7 @@ export class VenueProfileController {
     const parsed = AddVenuePhotoSchema.parse(body);
     const key = idempotencyKey(header);
     const hash = requestHash(parsed);
-    const gate = await this.idempotency.begin<VenuePhoto>({ scope: PHOTO_SCOPE, key, hash });
+    const gate = await this.idempotencyService.begin<VenuePhoto>({ scope: PHOTO_SCOPE, key, hash });
     if (gate.kind === 'replay') return gate.body;
     return await this.addNewPhoto(parsed.key, key, hash);
   }
@@ -110,10 +110,10 @@ export class VenueProfileController {
   private async addNewPhoto(photoKey: string, key: string | null, hash: string): Promise<VenuePhoto> {
     try {
       const photo = await this.profileService.addPhoto(photoKey);
-      await this.idempotency.finish({ scope: PHOTO_SCOPE, key, hash, body: photo });
+      await this.idempotencyService.finish({ scope: PHOTO_SCOPE, key, hash, body: photo });
       return photo;
     } catch (error) {
-      await this.idempotency.cancel(PHOTO_SCOPE, key);
+      await this.idempotencyService.cancel(PHOTO_SCOPE, key);
       throw error;
     }
   }

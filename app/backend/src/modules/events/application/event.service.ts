@@ -20,7 +20,7 @@ export class EventService {
   public constructor(
     private readonly eventRepository: IEventRepository,
     private readonly categoryRepository: IEventCategoryRepository,
-    private readonly photos: EventPhotoService,
+    private readonly photoService: EventPhotoService,
   ) {}
 
   public async list(query: EventListQuery): Promise<Event[]> {
@@ -31,16 +31,16 @@ export class EventService {
   public async create(input: EventWrite): Promise<Event> {
     this.verifyNewPosterKey(input.posterKey);
     const id = randomUUID();
-    const photo = await this.photos.attachIfUpload(`events/${id}`, input.posterKey);
+    const photo = await this.photoService.attachIfUpload(`events/${id}`, input.posterKey);
     await this.withPhoto(photo, () => this.insertEvent(id, input, photo));
-    await this.photos.release(photo?.tmpKey);
+    await this.photoService.release(photo?.tmpKey);
     return await this.view(id);
   }
 
   public async update(id: string, input: EventWrite): Promise<Event> {
-    const photo = await this.photos.attachIfUpload(`events/${id}`, input.posterKey);
+    const photo = await this.photoService.attachIfUpload(`events/${id}`, input.posterKey);
     const replaced = await this.withPhoto(photo, () => this.saveEvent(id, input, photo));
-    await this.photos.release(photo?.tmpKey, replaced);
+    await this.photoService.release(photo?.tmpKey, replaced);
     return await this.view(id);
   }
 
@@ -64,7 +64,7 @@ export class EventService {
   private async saveEvent(id: string, input: EventWrite, photo: IAttachedPhoto | null): Promise<string | null> {
     const locked = await this.getEditableEvent(id);
     this.verifyKindChange(locked, input.kind);
-    const fields = this.toFields(input, this.photos.nextKey(input.posterKey, locked.posterKey, photo));
+    const fields = this.toFields(input, this.photoService.nextKey(input.posterKey, locked.posterKey, photo));
     await this.verifyCategory(fields.categoryId, locked.categoryId);
     await this.verifyNoWholeBarConflict(fields);
     await this.eventRepository.update(id, fields);
@@ -84,14 +84,14 @@ export class EventService {
     try {
       return await write();
     } catch (error) {
-      await this.photos.discard(photo);
+      await this.photoService.discard(photo);
       throw error;
     }
   }
 
   /** A new event has no poster yet, so only a `tmp/` upload can be attached (P-5). */
   private verifyNewPosterKey(posterKey: string | null): void {
-    if (posterKey && !this.photos.isTmpKey(posterKey)) throw this.photos.foreignImageKey();
+    if (posterKey && !this.photoService.isTmpKey(posterKey)) throw this.photoService.foreignImageKey();
   }
 
   /** P-17: `private` rows (E④) and `cancelled` rows are not edited or published in E①. */
@@ -156,7 +156,7 @@ export class EventService {
       categoryName: record.categoryName,
       title: record.title,
       posterKey: record.posterKey,
-      posterUrl: await this.photos.urlFor(record.posterKey),
+      posterUrl: await this.photoService.urlFor(record.posterKey),
       description: record.description,
       startsAt: record.startsAt.toISOString(),
       endsAt: record.endsAt.toISOString(),

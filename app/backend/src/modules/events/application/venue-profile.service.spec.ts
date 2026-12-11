@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VenueProfileWrite } from '@bar/contracts';
 import { asStorage, FakeStorage } from '../../../../test/fake-storage.js';
-import type { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
 import type {
+  IBookingSettings,
   IGalleryStats,
   IPhotoRemoval,
   IVenuePhoto,
   IVenueProfile,
   IVenueProfileFields,
 } from '../domain/events.types.js';
+import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.port.js';
 import { IVenueProfileRepository } from '../domain/ports/venue-profile.repository.port.js';
 import { EventPhotoService } from './event-photo.service.js';
 import { VenueProfileService } from './venue-profile.service.js';
@@ -77,6 +78,22 @@ class MemoryProfileRepository extends IVenueProfileRepository {
   }
 }
 
+class MemoryBookingSettings extends IVenueBookingSettings {
+  public saved: IBookingSettings[] = [];
+
+  public async bookingSettings(): Promise<IBookingSettings> {
+    return this.saved.at(-1) ?? { depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 };
+  }
+
+  public async updateBookingSettings(settings: IBookingSettings): Promise<void> {
+    this.saved.push(settings);
+  }
+
+  public async businessDayCutoff(): Promise<string> {
+    return '06:00';
+  }
+}
+
 function form(coverPhotoKey: string | null): VenueProfileWrite {
   return {
     name: 'Bar',
@@ -101,20 +118,17 @@ function form(coverPhotoKey: string | null): VenueProfileWrite {
 describe('VenueProfileService', () => {
   let repository: MemoryProfileRepository;
   let storage: FakeStorage;
-  let settings: { bookingSettings: ReturnType<typeof vi.fn>; updateBookingSettings: ReturnType<typeof vi.fn> };
+  let settings: MemoryBookingSettings;
   let service: VenueProfileService;
 
   beforeEach(() => {
     repository = new MemoryProfileRepository();
     storage = new FakeStorage();
-    settings = {
-      bookingSettings: vi.fn().mockResolvedValue({ depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 }),
-      updateBookingSettings: vi.fn().mockResolvedValue(undefined),
-    };
+    settings = new MemoryBookingSettings();
     service = new VenueProfileService(
       repository,
       new EventPhotoService(asStorage(storage)),
-      settings as unknown as VenueSettingsService,
+      settings,
       asStorage(storage),
       { now: () => NOW },
     );
@@ -125,17 +139,14 @@ describe('VenueProfileService', () => {
     const saved = await service.put(form(tmpKey(1)));
     expect(saved.coverPhotoKey).toMatch(/^venue\/cover\//);
     expect(storage.keys('tmp/')).toEqual([]);
-    expect(settings.updateBookingSettings).toHaveBeenCalledWith({
-      depositPerHead: '100.00',
-      bookingShowBeforeMin: 90,
-      bookingHorizonMonths: 4,
-    });
+    expect(settings.saved).toEqual([{ depositPerHead: '100.00', bookingShowBeforeMin: 90, bookingHorizonMonths: 4 }]);
+    expect(saved.bookingHorizonMonths).toBe(4);
   });
 
   it('refuses a cover key that is neither an upload nor the stored one, and writes nothing', async () => {
     await expect(service.put(form('venue/cover/other.jpg'))).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(repository.profile.name).toBe('ร้านทดสอบ');
-    expect(settings.updateBookingSettings).not.toHaveBeenCalled();
+    expect(settings.saved).toEqual([]);
   });
 
   it('deletes the replaced cover after the save', async () => {

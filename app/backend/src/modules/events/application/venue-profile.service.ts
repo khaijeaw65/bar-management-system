@@ -10,8 +10,8 @@ import type {
 } from '@bar/contracts';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
+import { blankToNull } from '../../../common/http/http-input.js';
 import { StorageService, UPLOAD_URL_TTL_SECONDS } from '../../../common/storage/storage.service.js';
-import { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
 import type {
   IAttachedPhoto,
   IVenuePhoto,
@@ -19,6 +19,7 @@ import type {
   IVenueProfileFields,
   IVenueProfileView,
 } from '../domain/events.types.js';
+import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.port.js';
 import { IVenueProfileRepository } from '../domain/ports/venue-profile.repository.port.js';
 import { EventPhotoService } from './event-photo.service.js';
 
@@ -32,8 +33,8 @@ const GALLERY_LIMIT = 8;
 export class VenueProfileService {
   public constructor(
     private readonly profileRepository: IVenueProfileRepository,
-    private readonly photos: EventPhotoService,
-    private readonly venueSettings: VenueSettingsService,
+    private readonly photoService: EventPhotoService,
+    private readonly bookingSettings: IVenueBookingSettings,
     private readonly storage: StorageService,
     private readonly clock: Clock,
   ) {}
@@ -41,27 +42,28 @@ export class VenueProfileService {
   public async get(): Promise<VenueProfile> {
     const profile = await this.requireProfile(await this.profileRepository.find());
     const gallery = await this.profileRepository.listPhotos();
-    const settings = await this.venueSettings.bookingSettings();
+    const settings = await this.bookingSettings.bookingSettings();
     return await this.present({ profile, gallery, settings });
   }
 
   public async put(input: VenueProfileWrite): Promise<VenueProfile> {
-    const photo = await this.photos.attachIfUpload('venue/cover', input.coverPhotoKey);
+    const photo = await this.photoService.attachIfUpload('venue/cover', input.coverPhotoKey);
     const replaced = await this.withPhoto(photo, () => this.saveProfile(input, photo));
-    await this.photos.release(photo?.tmpKey, replaced);
+    await this.photoService.release(photo?.tmpKey, replaced);
     return await this.get();
   }
 
   /** A 5-minute presigned POST into `tmp/`; no DB write. */
   public async createImageUploadUrl(input: CreateImageUploadUrl): Promise<ImageUploadUrl> {
     const upload = await this.storage.presignUpload(input.contentType);
-    return { ...upload, expiresAt: new Date(this.clock.now().getTime() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString() };
+    const expiresAt = new Date(this.clock.now().getTime() + UPLOAD_URL_TTL_SECONDS * 1000).toISOString();
+    return { url: upload.url, fields: upload.fields, key: upload.key, expiresAt };
   }
 
   public async addPhoto(key: string): Promise<VenuePhoto> {
-    const photo = await this.photos.attach('venue/gallery', key);
+    const photo = await this.photoService.attach('venue/gallery', key);
     const added = await this.withPhoto(photo, () => this.insertPhoto(photo));
-    await this.photos.release(photo.tmpKey);
+    await this.photoService.release(photo.tmpKey);
     return await this.presentPhoto(added);
   }
 
@@ -76,9 +78,9 @@ export class VenueProfileService {
   @Transactional()
   private async saveProfile(input: VenueProfileWrite, photo: IAttachedPhoto | null): Promise<string | null> {
     const locked = await this.requireProfile(await this.profileRepository.lock());
-    const fields = this.toFields(input, this.photos.nextKey(input.coverPhotoKey, locked.coverPhotoKey, photo));
+    const fields = this.toFields(input, this.photoService.nextKey(input.coverPhotoKey, locked.coverPhotoKey, photo));
     await this.profileRepository.save(locked.id, fields);
-    await this.venueSettings.updateBookingSettings({
+    await this.bookingSettings.updateBookingSettings({
       depositPerHead: input.depositPerHead,
       bookingShowBeforeMin: input.bookingShowBeforeMin,
       bookingHorizonMonths: input.bookingHorizonMonths,
@@ -101,7 +103,7 @@ export class VenueProfileService {
     try {
       return await write();
     } catch (error) {
-      await this.photos.discard(photo);
+      await this.photoService.discard(photo);
       throw error;
     }
   }
@@ -118,18 +120,18 @@ export class VenueProfileService {
   private toFields(input: VenueProfileWrite, coverPhotoKey: string | null): IVenueProfileFields {
     return {
       name: input.name,
-      tagline: input.tagline,
-      aboutText: input.aboutText,
+      tagline: blankToNull(input.tagline),
+      aboutText: blankToNull(input.aboutText),
       coverPhotoKey,
-      address: input.address,
+      address: blankToNull(input.address),
       mapUrl: input.mapUrl,
       phone: input.phone,
       lineOaUrl: input.lineOaUrl,
       email: input.email,
       socials: input.socials,
       hours: input.hours,
-      gettingHereNote: input.gettingHereNote,
-      privacyNotice: input.privacyNotice,
+      gettingHereNote: blankToNull(input.gettingHereNote),
+      privacyNotice: blankToNull(input.privacyNotice),
     };
   }
 
@@ -140,7 +142,7 @@ export class VenueProfileService {
       tagline: profile.tagline,
       aboutText: profile.aboutText,
       coverPhotoKey: profile.coverPhotoKey,
-      coverPhotoUrl: await this.photos.urlFor(profile.coverPhotoKey),
+      coverPhotoUrl: await this.photoService.urlFor(profile.coverPhotoKey),
       address: profile.address,
       mapUrl: profile.mapUrl,
       phone: profile.phone,
@@ -162,6 +164,6 @@ export class VenueProfileService {
   }
 
   private async presentPhoto(photo: IVenuePhoto): Promise<VenuePhoto> {
-    return { id: photo.id, url: await this.photos.urlFor(photo.photoKey), sortOrder: photo.sortOrder };
+    return { id: photo.id, url: await this.photoService.urlFor(photo.photoKey), sortOrder: photo.sortOrder };
   }
 }

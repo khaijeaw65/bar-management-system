@@ -45,7 +45,9 @@ export class EventPhotoService {
 
   /** After commit: the upload slot and the photo this write replaced or removed. */
   public async release(...keys: Array<string | null | undefined>): Promise<void> {
-    for (const key of keys) if (key) await this.removeQuietly(key);
+    for (const key of keys.filter((candidate): candidate is string => Boolean(candidate))) {
+      await this.removeQuietly(key);
+    }
   }
 
   /** A photo is decoration: a signing failure shows "no photo" and never fails a read. */

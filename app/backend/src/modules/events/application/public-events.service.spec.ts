@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { asStorage, FakeStorage } from '../../../../test/fake-storage.js';
-import type { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
-import type { IEventWindow, IPublicEventRow, IPublicPhotoRow, IPublicVenueRow } from '../domain/events.types.js';
+import type { IBookingSettings, IEventWindow, IPublicEventRow, IPublicPhotoRow, IPublicVenueRow } from '../domain/events.types.js';
 import { IPublicEventsReader } from '../domain/ports/public-events.reader.port.js';
+import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.port.js';
 import { EventPhotoService } from './event-photo.service.js';
 import { PublicEventsService } from './public-events.service.js';
 
@@ -46,6 +46,20 @@ class MemoryReader extends IPublicEventsReader {
   }
 }
 
+class FixedBookingSettings extends IVenueBookingSettings {
+  public async bookingSettings(): Promise<IBookingSettings> {
+    return { depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 };
+  }
+
+  public async updateBookingSettings(): Promise<void> {
+    throw new Error('not used');
+  }
+
+  public async businessDayCutoff(): Promise<string> {
+    return '06:00';
+  }
+}
+
 describe('PublicEventsService', () => {
   let reader: MemoryReader;
   let storage: FakeStorage;
@@ -54,14 +68,10 @@ describe('PublicEventsService', () => {
   beforeEach(() => {
     reader = new MemoryReader();
     storage = new FakeStorage();
-    const settings = {
-      businessDayRule: vi.fn().mockResolvedValue({ cutoff: '06:00', previous: null }),
-      bookingSettings: vi.fn().mockResolvedValue({ depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 }),
-    };
     service = new PublicEventsService(
       reader,
       new EventPhotoService(asStorage(storage)),
-      settings as unknown as VenueSettingsService,
+      new FixedBookingSettings(),
       { now: () => NOW },
     );
   });

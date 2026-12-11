@@ -14,6 +14,7 @@ import { VenueProfileService } from './application/venue-profile.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
 import { IEventRepository } from './domain/ports/event.repository.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
+import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
 import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
 import { EventsController } from './infrastructure/http/events.controller.js';
@@ -24,6 +25,7 @@ import { EventTypeormRepository } from './infrastructure/persistence/event.typeo
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
 import { PublicEventsQuery } from './infrastructure/persistence/public-events.query.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
+import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
 
 @Module({
   // VenueModule: VenueSettingsService owns the venue booking settings (P-9).
@@ -34,6 +36,7 @@ import { VenueProfileTypeormRepository } from './infrastructure/persistence/venu
     { provide: IEventRepository, useClass: EventTypeormRepository },
     { provide: IVenueProfileRepository, useClass: VenueProfileTypeormRepository },
     { provide: IPublicEventsReader, useClass: PublicEventsQuery },
+    { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     EventPhotoService,

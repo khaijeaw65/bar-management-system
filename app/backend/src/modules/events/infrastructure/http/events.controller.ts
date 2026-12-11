@@ -32,7 +32,7 @@ const PS4_RULE = 'A ticketed event overlapping a confirmed whole-bar booking →
 export class EventsController {
   public constructor(
     private readonly eventService: EventService,
-    private readonly idempotency: IdempotencyService,
+    private readonly idempotencyService: IdempotencyService,
   ) {}
 
   @Get()
@@ -62,7 +62,7 @@ export class EventsController {
     const parsed = EventWriteSchema.parse(body);
     const key = idempotencyKey(header);
     const hash = requestHash(parsed);
-    const gate = await this.idempotency.begin<Event>({ scope: SCOPE, key, hash });
+    const gate = await this.idempotencyService.begin<Event>({ scope: SCOPE, key, hash });
     if (gate.kind === 'replay') return gate.body;
     return await this.createNew(parsed, key, hash);
   }
@@ -101,10 +101,10 @@ export class EventsController {
   private async createNew(parsed: EventWrite, key: string | null, hash: string): Promise<Event> {
     try {
       const event = await this.eventService.create(parsed);
-      await this.idempotency.finish({ scope: SCOPE, key, hash, body: event });
+      await this.idempotencyService.finish({ scope: SCOPE, key, hash, body: event });
       return event;
     } catch (error) {
-      await this.idempotency.cancel(SCOPE, key);
+      await this.idempotencyService.cancel(SCOPE, key);
       throw error;
     }
   }
