@@ -22,3 +22,9 @@ export function timeAgo(date: string | Date, now: Date = new Date()): string {
   const diffHours = Math.floor(diffMinutes / 60);
   return `${diffHours} ชม.ที่แล้ว`;
 }
+
+/** "20:41" — local wall-clock time, 24 h (CD-08 §6). */
+export function clockTime(date: string | Date): string {
+  const d = typeof date === 'string' ? new Date(date) : date;
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

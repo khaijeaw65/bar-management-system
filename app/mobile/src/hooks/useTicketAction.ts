@@ -8,17 +8,17 @@ import { QUEUE_COPY, servedToast, takenTitle } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
 import { PERMISSIONS_KEY } from './useMyPermissions';
 
-type ShowToast = ReturnType<typeof useToast>['toast']['show'];
+export type ShowToast = ReturnType<typeof useToast>['toast']['show'];
 
-function replaceTicket(list: TicketList, updated: Ticket): TicketList {
+export function replaceTicket(list: TicketList, updated: Ticket): TicketList {
   if (updated.status === 'sent') {
     return { items: list.items.filter((t) => t.id !== updated.id) };
   }
   return { items: list.items.map((t) => (t.id === updated.id ? updated : t)) };
 }
 
-/** R14: the 409 has no body — read the latest ticket from a refetch, then explain it. */
-async function explainConflict(qc: QueryClient, show: ShowToast, ticketId: string, action: NextAction) {
+/** R14: the 409 has no body — read the latest ticket from a refetch, then explain it. `null` = not a status step (issue flow). */
+async function explainConflict(qc: QueryClient, show: ShowToast, ticketId: string, action: NextAction | null) {
   const fresh = await qc.fetchQuery({ queryKey: QUEUE_KEY, queryFn: getTicketQueue, staleTime: 0 });
   const current = fresh.items.find((t) => t.id === ticketId);
   const takenBySomeoneElse =
@@ -35,7 +35,13 @@ async function explainConflict(qc: QueryClient, show: ShowToast, ticketId: strin
   show({ variant: 'warning', label: QUEUE_COPY.staleTitle, description: QUEUE_COPY.staleBody, duration: 'persistent' });
 }
 
-async function handleActionError(qc: QueryClient, show: ShowToast, error: Error, ticketId: string, action: NextAction) {
+export async function handleActionError(
+  qc: QueryClient,
+  show: ShowToast,
+  error: Error,
+  ticketId: string,
+  action: NextAction | null,
+) {
   if (error instanceof ApiError && error.status === 409) {
     await explainConflict(qc, show, ticketId, action).catch(() => {
       show({ variant: 'warning', label: QUEUE_COPY.staleTitle, description: QUEUE_COPY.staleBody, duration: 'persistent' });
