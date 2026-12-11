@@ -28,6 +28,7 @@ import { PermissionResolver } from '../dist/modules/iam/application/permission-r
 import { HealthController } from '../dist/modules/health/health.controller.js';
 import { HealthService } from '../dist/modules/health/health.service.js';
 import { MenuCatalogService } from '../dist/modules/menu/application/menu-catalog.service.js';
+import { MenuRecipeQuery } from '../dist/modules/menu/application/menu-recipe.query.js';
 import { MenuWriteService } from '../dist/modules/menu/application/menu-write.service.js';
 import { ModifierGroupService } from '../dist/modules/menu/application/modifier-group.service.js';
 import { MenuItemWriteController } from '../dist/modules/menu/infrastructure/http/menu-item-write.controller.js';
@@ -165,6 +166,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: VenueSettingsService, useValue: {} },
       { provide: MenuCatalogService, useValue: {} },
       { provide: MenuWriteService, useValue: {} },
+      { provide: MenuRecipeQuery, useValue: {} },
       { provide: ModifierGroupService, useValue: {} },
       { provide: StockItemService, useValue: {} },
       { provide: RecipeService, useValue: {} },

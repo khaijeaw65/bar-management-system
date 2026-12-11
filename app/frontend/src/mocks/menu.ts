@@ -8,6 +8,7 @@ import type {
   UpdateModifierGroup,
 } from "@bar/contracts";
 import { http, HttpResponse } from "msw";
+import { logWrite } from "./inventory";
 
 export const iceGroupId = "e1111111-1111-4111-8111-111111111111";
 
@@ -41,6 +42,11 @@ function state(): MenuItem[] {
 let categories: MenuCategory[] | null = null;
 let groups: ModifierGroupAdmin[] | null = null;
 let categorySeed: MenuCategory[] = [];
+
+/** The live item state, for mocks that read the menu (inventory recipes). */
+export function currentMenuItems(): MenuItem[] {
+  return state();
+}
 
 export function resetMenu(): void {
   items = null;
@@ -220,10 +226,12 @@ export function createMenuHandlers(initialItems: MenuItem[], menuCategories: Men
     return json({ item: next, autoVoided: [], notVoided: [] });
   }),
   http.post("*/api/menu/items", async ({ request }) => {
+    const body = (await request.json()) as ItemInput;
+    logWrite(request, body);
     const key = request.headers.get("idempotency-key");
     const replay = key ? createdByKey.get(key) : undefined;
     if (replay) return json(replay, 201);
-    const created = build(crypto.randomUUID(), (await request.json()) as ItemInput, state().length);
+    const created = build(crypto.randomUUID(), body, state().length);
     items = [...state(), created];
     if (key) createdByKey.set(key, created);
     return json(created, 201);
@@ -232,6 +240,7 @@ export function createMenuHandlers(initialItems: MenuItem[], menuCategories: Men
     const found = state().find((item) => item.id === params.id);
     if (!found) return json(null, 404, "NOT_FOUND", "ไม่พบเมนู");
     const body = (await request.json()) as UpdateMenuItem;
+    logWrite(request, body);
     if (Date.parse(body.updatedAt) < Date.parse(found.updatedAt)) {
       return json({ details: found }, 409, "MENU_ITEM_STALE", "มีคนบันทึกเมนูนี้ก่อน โหลดใหม่แล้วแก้อีกครั้ง");
     }

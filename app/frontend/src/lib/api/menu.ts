@@ -9,11 +9,14 @@ import {
   MarkAvailabilityResultSchema,
   MenuCategoryListSchema,
   MenuItemListSchema,
+  MenuItemRecipesSchema,
   MenuItemSchema,
+  RecipeSchema,
   ModifierGroupAdminListSchema,
   type CreateMenuItem,
   type ImageContentType,
   type ImageUploadUrl,
+  type ReplaceRecipeRequest,
   type UpdateMenuItem,
 } from "@bar/contracts";
 import axios from "axios";
@@ -50,6 +53,15 @@ export function createMenuItem(body: CreateMenuItem, idempotencyKey: string) {
 
 export function updateMenuItem(id: string, body: UpdateMenuItem) {
   return apiPatch(`/menu/items/${id}`, body, MenuItemSchema);
+}
+
+// BRIEF-099: the recipe lines of every active option (menu:write), and one option's replace (PUT is safe to repeat).
+export function getMenuItemRecipes(id: string) {
+  return apiGet(`/menu/items/${id}/ingredients`, MenuItemRecipesSchema);
+}
+
+export function replaceVariantRecipe(variantId: string, body: ReplaceRecipeRequest) {
+  return apiPut(`/menu/variants/${variantId}/ingredients`, body, RecipeSchema);
 }
 
 export function setMenuItemAvailable(id: string, available: boolean) {

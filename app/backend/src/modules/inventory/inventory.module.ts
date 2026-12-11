@@ -83,6 +83,6 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     StockHistoryQuery,
     StockCountService,
   ],
-  exports: [StockDeductionService, StockAvailabilityService, StockReceiveService],
+  exports: [StockDeductionService, StockAvailabilityService, StockReceiveService, RecipeService],
 })
 export class InventoryModule {}

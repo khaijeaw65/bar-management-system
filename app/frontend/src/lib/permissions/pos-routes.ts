@@ -9,6 +9,7 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: PermissionCode }> = [
   { pattern: /^\/pos\/menu\/modifiers\/?$/, needs: "menu:read" },
   { pattern: /^\/pos\/menu\/[^/]+\/?$/, needs: "menu:write" },
   { pattern: /^\/pos\/menu\/?$/, needs: "menu:read" },
+  { pattern: /^\/pos\/stock(\/|$)/, needs: "inventory:manage" },
   { pattern: /^\/pos\/reports(\/|$)/, needs: "reports:read" },
   // Tables administration (BRIEF-069, CD-13)
   { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: "tables:manage" },

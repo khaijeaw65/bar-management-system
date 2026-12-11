@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChartColumn,
   Grid2x2,
+  Package,
   ReceiptText,
   Settings,
   Users,
@@ -24,7 +25,7 @@ interface RailItem {
   key: string;
   label: string;
   icon: LucideIcon;
-  href?: "/pos/menu" | "/pos/orders" | "/pos/payment" | "/pos/reports" | "/pos/settings" | "/pos/tables";
+  href?: "/pos/menu" | "/pos/orders" | "/pos/payment" | "/pos/reports" | "/pos/settings" | "/pos/stock" | "/pos/tables";
 }
 
 const items: RailItem[] = [
@@ -32,6 +33,8 @@ const items: RailItem[] = [
   { key: "orders", label: "ออเดอร์", icon: ReceiptText, href: "/pos/orders" },
   { key: "pay", label: "ชำระเงิน", icon: Banknote, href: "/pos/payment" },
   { key: "menu", label: "เมนู", icon: BookOpen, href: "/pos/menu" },
+  // BRIEF-099 P-3: between เมนู and แขก, the board's rail icon; not a start page.
+  { key: "stock", label: "สต็อก", icon: Package, href: "/pos/stock" },
   { key: "guests", label: "แขก", icon: Users },
   { key: "reports", label: "รายงาน", icon: ChartColumn, href: "/pos/reports" },
   { key: "settings", label: "ตั้งค่า", icon: Settings, href: "/pos/settings" },

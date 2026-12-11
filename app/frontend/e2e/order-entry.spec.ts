@@ -23,8 +23,8 @@ test("sends one order and returns to the drawer", async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`visit=${visitId}`));
   await expect(page.getByText("ส่งออเดอร์ T3 แล้ว · 3 รายการ")).toBeVisible();
   const drawer = page.getByRole("complementary", { name: "โต๊ะ T3" });
-  await expect(drawer.getByText(/สิงห์/)).toBeVisible();
-  await expect(drawer.getByText(/โมฮิโต้/)).toBeVisible();
+  await expect(drawer.getByText(/สิงห์/)).toHaveCount(2);
+  await expect(drawer.getByText(/โมฮิโต้/)).toHaveCount(2);
 });
 
 test("a stale send flags the unavailable lines", async ({ page }) => {
