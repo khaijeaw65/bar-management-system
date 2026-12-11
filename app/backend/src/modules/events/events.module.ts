@@ -4,6 +4,7 @@ import { Clock } from '../../common/clock.js';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
 import { StorageModule } from '../../common/storage/storage.module.js';
 import { SystemClock } from '../../common/system-clock.js';
+import { TurnstileConfigModule } from '../../providers/config/turnstile/config.module.js';
 import { RedisModule } from '../../providers/redis/redis.module.js';
 import { VenueModule } from '../venue/venue.module.js';
 import { EventCategoryService } from './application/event-category.service.js';
@@ -19,6 +20,7 @@ import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js
 import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from './domain/ports/reservation.repository.port.js';
 import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
+import { ITurnstileVerifier } from './domain/ports/turnstile-verifier.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
 import { IVisitOpener } from './domain/ports/visit-opener.port.js';
 import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
@@ -34,12 +36,13 @@ import { PublicEventsQuery } from './infrastructure/persistence/public-events.qu
 import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
 import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
+import { CloudflareTurnstileVerifier } from './infrastructure/turnstile/cloudflare-turnstile.verifier.js';
 import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
 import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.js';
 
 @Module({
   // VenueModule: VenueSettingsService owns the venue booking settings (P-9); VisitService opens arrive visits (BRIEF-100 P-8).
-  imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule],
+  imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule, TurnstileConfigModule],
   controllers: [
     EventCategoriesController,
     EventsController,
@@ -57,6 +60,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: IVisitOpener, useClass: VisitOpenerAdapter },
+    { provide: ITurnstileVerifier, useClass: CloudflareTurnstileVerifier },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     EventPhotoService,
