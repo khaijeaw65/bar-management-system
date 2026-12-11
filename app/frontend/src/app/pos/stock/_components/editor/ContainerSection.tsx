@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { Description, FieldError, Input, Label, Switch, TextField } from "@heroui/react";
 import { UNIT_WORDS } from "@/lib/stock/quantity";
 import type { StockDraft, StockErrors } from "../../_lib/draft";
@@ -14,7 +14,7 @@ export function ContainerSection({
   draft,
   errors,
   onChange,
-}: Readonly<{ item?: InventoryItem; draft: StockDraft; errors: StockErrors; onChange: (changes: Partial<StockDraft>) => void }>) {
+}: Readonly<{ item?: StockListItem; draft: StockDraft; errors: StockErrors; onChange: (changes: Partial<StockDraft>) => void }>) {
   return (
     <EditorSection title="ภาชนะ และยอด">
       <Switch isSelected={draft.hasContainer} onChange={(hasContainer) => onChange({ hasContainer })}>

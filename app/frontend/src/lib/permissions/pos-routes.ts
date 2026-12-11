@@ -1,22 +1,25 @@
 import type { PermissionCode } from "@bar/contracts";
 
 // The one page → permission map (BRIEF-056). The rail and the route guard both read it; first match wins.
-const RULES: ReadonlyArray<{ pattern: RegExp; needs: PermissionCode }> = [
-  { pattern: /^\/pos\/tables\/[^/]+\/order\/?$/, needs: "orders:create" },
-  { pattern: /^\/pos\/tables\/?$/, needs: "tables:read" },
-  { pattern: /^\/pos\/orders(\/|$)/, needs: "orders:read" },
-  { pattern: /^\/pos\/payment(\/|$)/, needs: "payments:read" },
-  { pattern: /^\/pos\/menu\/modifiers\/?$/, needs: "menu:read" },
-  { pattern: /^\/pos\/menu\/[^/]+\/?$/, needs: "menu:write" },
-  { pattern: /^\/pos\/menu\/?$/, needs: "menu:read" },
-  { pattern: /^\/pos\/stock(\/|$)/, needs: "inventory:manage" },
-  { pattern: /^\/pos\/reports(\/|$)/, needs: "reports:read" },
+// A rule lists the codes that open its page — any one of them is enough (BRIEF-102 P-5).
+const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }> = [
+  { pattern: /^\/pos\/tables\/[^/]+\/order\/?$/, needs: ["orders:create"] },
+  { pattern: /^\/pos\/tables\/?$/, needs: ["tables:read"] },
+  { pattern: /^\/pos\/orders(\/|$)/, needs: ["orders:read"] },
+  { pattern: /^\/pos\/payment(\/|$)/, needs: ["payments:read"] },
+  { pattern: /^\/pos\/menu\/modifiers\/?$/, needs: ["menu:read"] },
+  { pattern: /^\/pos\/menu\/[^/]+\/?$/, needs: ["menu:write"] },
+  { pattern: /^\/pos\/menu\/?$/, needs: ["menu:read"] },
+  // DR-048 A1: bar staff read the list and open containers; adding, editing and every deeper stock page stay manager-only.
+  { pattern: /^\/pos\/stock\/?$/, needs: ["inventory:manage", "inventory:open_container"] },
+  { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
+  { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
   // Tables administration (BRIEF-069, CD-13)
-  { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: "tables:manage" },
+  { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: ["tables:manage"] },
   // Before the general settings rule (first match wins): staff:manage alone reaches these (BRIEF-057, DR-029).
-  { pattern: /^\/pos\/settings\/(staff|groups|policies)(\/|$)/, needs: "staff:manage" },
+  { pattern: /^\/pos\/settings\/(staff|groups|policies)(\/|$)/, needs: ["staff:manage"] },
   // DR-029 (Field 2026-10-31): the settings page is back-office; พนักงาน holds venue:read but must not see it.
-  { pattern: /^\/pos\/settings(\/|$)/, needs: "venue:update" },
+  { pattern: /^\/pos\/settings(\/|$)/, needs: ["venue:update"] },
 ];
 
 export const POS_START_PAGES = [
@@ -30,17 +33,18 @@ export const POS_START_PAGES = [
 
 export type PosStartPage = (typeof POS_START_PAGES)[number];
 
-/** The permission a path needs, or null for a path outside the map (no gate). */
-export function permissionForPath(pathname: string): PermissionCode | null {
+/** The codes a path's rule lists (any one opens it), or null for a path outside the map (no gate). */
+export function permissionsForPath(pathname: string): readonly PermissionCode[] | null {
   return RULES.find((rule) => rule.pattern.test(pathname))?.needs ?? null;
+}
+
+/** P-5: the one answer to "may this person open this path" — no rule, or one of its codes held. */
+export function canOpenPath(pathname: string, can: (code: PermissionCode) => boolean): boolean {
+  const needs = permissionsForPath(pathname);
+  return needs === null || needs.some(can);
 }
 
 /** The first top-level page the person can open, in rail order. */
 export function firstAllowedPage(can: (code: PermissionCode) => boolean): PosStartPage | null {
-  return (
-    POS_START_PAGES.find((page) => {
-      const needs = permissionForPath(page.href);
-      return needs === null || can(needs);
-    }) ?? null
-  );
+  return POS_START_PAGES.find((page) => canOpenPath(page.href, can)) ?? null;
 }

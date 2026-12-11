@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { LeaveDialog } from "@/components/ui/LeaveDialog";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useStockArchive } from "../_hooks/useStockArchive";
@@ -12,7 +12,7 @@ import { EditorHeader } from "./editor/EditorHeader";
 import { StockEditorForm } from "./editor/StockEditorForm";
 
 // `item` undefined = a new item (P-8: an edit takes its item from the list query).
-export function StockEditor({ item }: Readonly<{ item?: InventoryItem }>) {
+export function StockEditor({ item }: Readonly<{ item?: StockListItem }>) {
   const state = useStockDraft(item);
   const save = useStockSave({ item, base: state.base, draft: state.draft, onUnitLocked: () => state.patch({ unit: state.base.unit }) });
   const archive = useStockArchive(item);

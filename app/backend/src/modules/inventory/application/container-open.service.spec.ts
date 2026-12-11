@@ -54,6 +54,7 @@ class FakeItems extends IStockItemRepository {
   public archive = vi.fn();
   public isUsedInRecipe = vi.fn();
   public list = vi.fn();
+  public sinceOpenFor = vi.fn();
   public async lockById(): Promise<IStockItem | null> {
     return this.item;
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import type { CreateInventoryItem, InventoryItem, UpdateInventoryItem } from "@bar/contracts";
+import type { CreateInventoryItem, StockListItem, UpdateInventoryItem } from "@bar/contracts";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -13,7 +13,7 @@ import { validateEdit, validateNew, type StockDraft } from "../_lib/draft";
 
 type SaveInput = { kind: "create"; payload: CreateInventoryItem } | { kind: "update"; id: string; payload: UpdateInventoryItem };
 
-function inputOf(item: InventoryItem | undefined, base: StockDraft, draft: StockDraft) {
+function inputOf(item: StockListItem | undefined, base: StockDraft, draft: StockDraft) {
   if (!item) {
     const result = validateNew(draft);
     return result.ok ? { ok: true as const, input: { kind: "create" as const, payload: result.payload } } : result;
@@ -30,7 +30,7 @@ export function useStockSave({
   base,
   draft,
   onUnitLocked,
-}: Readonly<{ item: InventoryItem | undefined; base: StockDraft; draft: StockDraft; onUnitLocked: () => void }>) {
+}: Readonly<{ item: StockListItem | undefined; base: StockDraft; draft: StockDraft; onUnitLocked: () => void }>) {
   const client = useQueryClient();
   const router = useRouter();
   const [attempted, setAttempted] = useState(false);

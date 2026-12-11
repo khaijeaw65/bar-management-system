@@ -1,6 +1,6 @@
 "use client";
 
-import type { InventoryItem } from "@bar/contracts";
+import type { StockListItem } from "@bar/contracts";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,7 @@ import { useState } from "react";
 import { archiveInventoryItem } from "@/lib/api/inventory";
 import { isPermissionDenied } from "@/lib/api/errors";
 
-export function useStockArchive(item: InventoryItem | undefined) {
+export function useStockArchive(item: StockListItem | undefined) {
   const client = useQueryClient();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);

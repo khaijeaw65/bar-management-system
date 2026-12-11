@@ -11,6 +11,11 @@ export function staffAccess(permission: string): string {
   return `Permission: ${permission}. Access token from the access_token cookie, or Authorization: Bearer.`;
 }
 
+/** BRIEF-102 P-1: the OpenAPI wording for a route guarded by @RequireAnyPermission. */
+export function staffAccessAnyOf(permissions: readonly string[]): string {
+  return `Permission: any of ${permissions.join(', ')}. Access token from the access_token cookie, or Authorization: Bearer.`;
+}
+
 export function blankToNull(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
   return trimmed ? trimmed : null;
