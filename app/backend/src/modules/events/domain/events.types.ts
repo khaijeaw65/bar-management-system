@@ -116,3 +116,44 @@ export interface IPhotoRemoval {
   actorId: string;
   removedAt: Date;
 }
+
+/** The venue_profile row as the public page reads it (P-7): keys stay server-side for signing. */
+export interface IPublicVenueRow {
+  name: string;
+  tagline: string | null;
+  aboutText: string | null;
+  coverPhotoKey: string | null;
+  address: string | null;
+  mapUrl: string | null;
+  phone: string | null;
+  lineOaUrl: string | null;
+  email: string | null;
+  socials: VenueSocials | null;
+  hours: VenueHours | null;
+  gettingHereNote: string | null;
+  privacyNotice: string | null;
+}
+
+export interface IPublicPhotoRow {
+  id: string;
+  photoKey: string;
+}
+
+export interface IPublicEventRow {
+  id: string;
+  kind: EventKind;
+  categoryName: string | null;
+  title: string;
+  posterKey: string | null;
+  description: string | null;
+  startsAt: Date;
+  endsAt: Date;
+  performer: string | null;
+}
+
+/** One calendar month: its label and the first days that bound it (P-8). */
+export interface IMonthRange {
+  label: string;
+  firstDay: string;
+  nextFirstDay: string;
+}
