@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-106-stock-loss-screens` (worktree `.worktrees/BRIEF-106`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
