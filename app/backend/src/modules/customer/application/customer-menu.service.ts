@@ -37,7 +37,14 @@ export class CustomerMenuService {
       availableNow: item.availableNow,
       unavailableReason: item.unavailableReason,
       windows: item.windows,
-      variants: item.variants,
+      // P-3: map variants field by field so guest menu never leaks staff-only blockedBy.
+      variants: item.variants.map((variant) => ({
+        id: variant.id,
+        name: variant.name,
+        price: variant.price,
+        isAvailable: variant.isAvailable,
+        modifierGroups: variant.modifierGroups,
+      })),
     };
   }
 }

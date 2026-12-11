@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-16 ภาพรวม</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/873b4332b4530deb49ddbeb6e61861c4"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--text-accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 1760px; height: 1100px; box-sizing: border-box; padding: 56px 64px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--text-body); color: var(--bg-app)">OVERVIEW</span>
+        <span style="font: var(--text-label); color: var(--text-faint)">CD-16 · rev 1 · หลังร้าน (เว็บ responsive 1280 / 1024 / 390) · DR-031 โมดูล 1 สต็อก</span>
+      </div>
+      <h1 style="margin: 0; font: var(--fw-bold) 56px/1.15 var(--font-ui)">รายการสต็อก และตัดสต็อกในเมนู</h1>
+      <div style="font: var(--fw-semibold) 24px/1.4 var(--font-ui); color: var(--text-muted); max-width: 1180px">เจ้าของตั้งรายการสต็อกครั้งเดียว (ภาชนะ ยอดยกมา ต้นทุน) แล้วผูกกับเมนู — ระบบตัดสต็อกเองทุกครั้งที่ส่งออเดอร์ และปิดขายเมื่อของหมด</div>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 0 0 auto">
+      <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="new" size="md">รอ Field ตรวจ · rev 1</x-import>
+      <span style="font: var(--text-small); color: var(--text-faint)">brief: CD-16-stock-items.md · D2 + D5 Field 9 พ.ย.</span>
+      <span style="font: var(--text-small); color: var(--text-faint)">handoff: docs/design/CD-16-handoff.md</span>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font: var(--text-label); color: var(--text-faint)">ปัญหาที่แก้ (Field ลงพื้นที่ · 9 พ.ย.)</div>
+        <div style="font: var(--text-subhead)">ยอดนับอยู่ในแชท ไม่อยู่กับสินค้า</div>
+        <div style="font: var(--text-body-md); color: var(--text-muted)"><b>ร้านเล็ก:</b> เจ้าของนับเองแล้วลง POS · <b>ร้านกลาง / ใหญ่:</b> POS นับยอดขาย พนักงานนับมือแล้วส่งยอดในกลุ่ม LINE เจ้าของเทียบเอง · <b>สมมติฐาน:</b> ยอดหายในแชท ไม่มีประวัติต่อรายการ รู้ช้าว่าของหาย</div>
+      </div>
+    </x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font: var(--text-label); color: var(--text-faint)">ผู้ใช้ และสถานการณ์</div>
+        <div style="font: var(--text-subhead)">เจ้าของร้าน / ผู้จัดการ (inventory:manage)</div>
+        <div style="font: var(--text-body-md); color: var(--text-muted)">บ่ายวันจันทร์ก่อนเปิดร้าน ที่โน้ตบุ๊กหรือมือถือ · ตั้งครั้งแรกทีละรายการ แล้วแก้นาน ๆ ครั้ง (ราคาซื้อ ผู้ขาย จุดเตือน)</div>
+      </div>
+    </x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Card" padding="24px">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="font: var(--text-label); color: var(--text-faint)">ผลลัพธ์ที่ต้องการ</div>
+        <div style="font: var(--text-subhead)">1 หน้าต่อรายการ · 1 บรรทัดต่อวัตถุดิบในสูตร</div>
+        <div style="font: var(--text-body-md); color: var(--text-muted)">ตั้งรายการครบในหน้าเดียว · ผูกสูตร = เลือกรายการ + ใส่จำนวน · เห็นทันทีว่าอะไรใกล้หมด / หมด และเมนูไหนถูกปิดขาย</div>
+      </div>
+    </x-import>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font: var(--text-label); color: var(--text-faint)">ทางเข้า → ทางออก</div>
+      <div style="font: var(--text-body-md); color: var(--text-body); line-height: 1.7">
+        <div>เข้า: rail สต็อก (ใหม่) · เมนู › แก้ไขเมนู › ตัดสต็อก</div>
+        <div>ออก: บันทึก → รายการ · สูตรใช้กับออเดอร์ใหม่ (CD-04 / 06 / 14 ปิดขายเมื่อของหมด)</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font: var(--text-label); color: var(--text-faint)">Journeys บน canvas นี้</div>
+      <div style="font: var(--text-body-md); color: var(--text-body); line-height: 1.7">
+        <div><b style="color: var(--text-accent)">J1</b> · 1280 · ตั้ง Bulleit Bourbon (ขวด 700 ml, ยกมา 4 ขวด) → ผูกกับ โอลด์แฟชั่น 60 ml (E1–E4)</div>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font: var(--text-label); color: var(--text-faint)">ไม่อยู่ในขอบเขต (D8)</div>
+      <div style="font: var(--text-body-md); color: var(--text-muted); line-height: 1.7">เปิดของใหม่ · ของหาย · override log · นับสต็อก · ปรับยอด (CD-17) · ผู้ขาย · PO · รับของ · ซื้อหน้าร้าน (CD-18) · แอปพนักงาน (CD-28) · ML (CD-26)</div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+    <span style="font: var(--text-label); color: var(--text-faint); margin-right: 6px">การตัดสินใจหลัก</span>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">rail สต็อก + 3 แท็บ (D1)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="accent" size="md">หน่วยฐาน + ภาชนะ · แสดง 3 ขวด + 420 ml (D2 ✓ Field)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">หน้าแก้ไข = หน้าเต็ม (D3)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">หมวด C = ชื่ออย่างเดียว (D4)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="accent" size="md">สูตรอยู่ในหน้าแก้ไขเมนู ต่อตัวเลือก (D5 ✓ Field)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">ยอดยกมา = ตอนสร้างเท่านั้น (D6)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">ตัดเมื่อส่งออเดอร์ · ปิดขายเมื่อ 0 ไม่ยกเลิกออเดอร์ที่ส่งแล้ว</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">ต้นทุนเฉลี่ยถ่วงน้ำหนัก (P7)</x-import>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="md">ยังไม่มี API — ทุก action = needs API (stock brief 30 พ.ย.)</x-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1760,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark' };
+  }
+}
+</script>
+</body>
+</html>

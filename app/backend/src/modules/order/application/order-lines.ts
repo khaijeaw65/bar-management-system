@@ -57,6 +57,7 @@ function priceOne(line: RequestedLine, lineNo: number, variant: OrderableVariant
   return {
     lineNo,
     variantId: line.variantId,
+    menuItemId: variant.menuItemId,
     quantity: line.quantity,
     itemName: variant.itemName,
     variantName: variant.variantName,
@@ -132,7 +133,7 @@ function variantOf(lookup: OrderableLookup, variantId: string): OrderableVariant
   return found;
 }
 
-function unavailable(details: UnavailableLine[]): DomainException {
+export function unavailable(details: UnavailableLine[]): DomainException {
   return new DomainException(
     'ITEM_UNAVAILABLE',
     'รายการนี้หมดหรือยังไม่เปิดขาย',

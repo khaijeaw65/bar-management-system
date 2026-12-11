@@ -1,9 +1,19 @@
 import { z } from 'zod';
 import { apiResponseSchema, IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
 import { ItemTypeSchema, KitchenStationSchema, OrderStatusSchema } from './enums.js';
+import { InventoryUnitSchema, QuantitySchema } from './stock.js';
 
-export const UnavailableReasonSchema = z.enum(['sold_out', 'out_of_window']);
+export const UnavailableReasonSchema = z.enum(['sold_out', 'out_of_window', 'out_of_stock']);
 export type UnavailableReason = z.infer<typeof UnavailableReasonSchema>;
+
+export const BlockedIngredientSchema = z.object({
+  inventoryItemId: UuidSchema,
+  name: z.string(),
+  containerName: z.string().nullable(),
+  containerSize: QuantitySchema.nullable(),
+  unit: InventoryUnitSchema,
+});
+export type BlockedIngredient = z.infer<typeof BlockedIngredientSchema>;
 
 export const MenuWindowSchema = z.object({
   daysOfWeek: z.array(z.number().int().min(1).max(7)),
@@ -36,6 +46,7 @@ export const MenuItemVariantSchema = z.object({
   price: MoneySchema,
   isAvailable: z.boolean(),
   modifierGroups: z.array(MenuModifierGroupSchema),
+  blockedBy: z.array(BlockedIngredientSchema).optional(),
 });
 export type MenuItemVariant = z.infer<typeof MenuItemVariantSchema>;
 
@@ -88,6 +99,8 @@ export const VenueSettingsSchema = z.object({
   kitchenDisplayEnabled: z.boolean(),
   businessDayCutoff: z.string().regex(/^\d{2}:\d{2}$/),
   counterQrEnabled: z.boolean(),
+  // BRIEF-094 P-10: loss flag threshold, always 2 decimals.
+  lossThresholdPct: z.string().regex(/^\d{1,3}\.\d{2}$/),
 });
 export type VenueSettings = z.infer<typeof VenueSettingsSchema>;
 

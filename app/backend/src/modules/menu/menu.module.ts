@@ -5,6 +5,7 @@ import { SystemClock } from '../../common/system-clock.js';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
 import { StorageModule } from '../../common/storage/storage.module.js';
 import { RedisModule } from '../../providers/redis/redis.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 import { MenuCatalogService } from './application/menu-catalog.service.js';
 import { MenuPhotoService } from './application/menu-photo.service.js';
 import { MenuWriteService } from './application/menu-write.service.js';
@@ -21,7 +22,7 @@ import { MenuWriteTypeormRepository } from './infrastructure/persistence/menu-wr
 import { ModifierGroupTypeormRepository } from './infrastructure/persistence/modifier-group.typeorm-repository.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature(menuEntities), RedisModule, StorageModule],
+  imports: [TypeOrmModule.forFeature(menuEntities), InventoryModule, RedisModule, StorageModule],
   controllers: [MenuController, MenuItemWriteController, ModifierGroupController],
   providers: [
     MenuCatalogTypeormRepository,

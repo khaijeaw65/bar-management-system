@@ -36,11 +36,11 @@ Every line cites where it was decided.
 
 | R | Requirement | Source |
 |---|---|---|
-| R1 | Payment modes per venue: own PromptPay (amount-locked EMVCo QR built on the server) or gateway webhook | DR-014 #6 · FRD §7 |
+| R1 | Transfers go to the venue's own PromptPay (amount-locked EMVCo QR built on the server); gateway mode is reserved, refused (`409 PAYMENT_MODE_UNAVAILABLE`) | DR-014 #6 · FRD §7 · DR-047 |
 | R2 | Slip verification (EasySlip first adapter): reference unique, receiver = venue PromptPay, amount ≥ bill; API down / no QR → manual confirm with reason | DR-014 · BRIEF-025 |
 | R3 | A payment attempt locks its amount; while pending, comp / void on the bill is blocked and price changes do not alter it | FRD §7 |
 | R4 | PromptPay attempt expires after 15 min (cancelled); staff can cancel | CD-03 Q1 · BRIEF-013 |
-| R5 | Late webhook for an already-settled bill is ignored and logged | FRD §7 |
+| R5 | ~~Late webhook ignored and logged~~ — no webhook (DR-047) | FRD §7 · DR-047 |
 | R6 | Settlement never closes the session | FRD §7 |
 | R7 | Frontend renders the QR from `qrPayload` as SVG | DR-018 |
 | R8 | Checkout is merge only; split-equal deferred | DR-019 |
@@ -52,8 +52,8 @@ Indexed in `docs/features/INVARIANTS.md`; enforcement in `design.md`.
 
 | I | Invariant | Why | Source |
 |---|---|---|---|
-| I-1 | A gateway transaction is applied once | No double settlement | FRD §7 · CLAUDE.md |
-| I-2 | A transfer slip can confirm only one payment | Slip reuse is the main fraud | DR-014 · BRIEF-025 |
+| I-1 | A gateway transaction is applied once — *reserved: no gateway since DR-047; the UNIQUE constraint stays* | No double settlement | FRD §7 · CLAUDE.md · DR-047 |
+| I-2 | A transfer slip can confirm only one payment — across bills, reservation deposits / fees and ticket holds | Slip reuse is the main fraud | DR-014 · BRIEF-025 · DR-041 (Field, in session, 2026-12-10) |
 | I-3 | While a payment is pending, the bill cannot be voided / comped | Paid amount and bill must not diverge | FRD §7 |
 
 ## Acceptance criteria
@@ -63,7 +63,7 @@ Delivered and verified in the merged briefs above (each brief's §3 ACs + audit)
 ## Not handled (on purpose)
 
 - Split-equal (DR-019)
-- Gateway adapter beyond GB Prime Pay (BRIEF-026 not built)
+- Gateway mode (webhook auto-confirm) — dropped by DR-047; schema columns kept reserved
 - Printed bill with QR (backlog)
 
 ## Open questions

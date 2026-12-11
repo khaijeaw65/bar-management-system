@@ -47,6 +47,8 @@ A phone on another network, LINE's login redirect, and later the payment webhook
 
 ## Seed order
 
+On the AWS dev stack, migrations and seeds run as one-off ECS tasks: `infra/terraform/scripts/run-task.sh -- node dist/cli/<seed>.js` (see `infra/terraform/README.md` *Migrate and seed*). Locally:
+
 After migrations, run these in order. Each command is safe to run again: it upserts by a natural key and does not insert a duplicate.
 
 1. `pnpm --filter @bar/backend seed:staff -- --line-user-id <LINE sub> --name "<display name>"`

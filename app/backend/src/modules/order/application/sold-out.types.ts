@@ -1,4 +1,5 @@
 import type { AvailabilityTicket, MenuItem, NotVoidedTicket } from '@bar/contracts';
+import type { StockChange } from '../../inventory/domain/stock-ledger.types.js';
 import type { TicketView } from './present-order.js';
 
 export interface ToggleOutcome {
@@ -10,9 +11,15 @@ export interface ToggleOutcome {
   cancelled: TicketView[];
   /** Visits that lost lines to the 86 — their guests' tabs changed. */
   voidedVisits: string[];
+  stockChange: StockChange;
 }
 
-export type VoidTicketsOutcome = Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled'>;
+/** `cancelledLineIds`: the lines this 86 actually cancelled, for the one stock give-back after the visit loop (P-7). */
+export type VoidTicketsOutcome = Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled'> & {
+  cancelledLineIds: string[];
+};
+
+export type VoidedLines = Pick<ToggleOutcome, 'autoVoided' | 'notVoided' | 'cancelled' | 'voidedVisits' | 'stockChange'>;
 
 export interface SeatRef {
   seatLabel: string;

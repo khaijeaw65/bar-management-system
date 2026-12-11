@@ -38,7 +38,7 @@ test("menu.changed and menu.availability_changed refresh every menu query", () =
   renderHook(() => useMenuLive(), { wrapper: Wrap });
 
   act(() => created.emit("menu.changed", { itemIds: ["x"] }));
-  act(() => created.emit("menu.availability_changed", { menuItemId: "x" }));
+  act(() => created.emit("menu.availability_changed", { menuItemId: "x", reason: null }));
   act(() => created.emit("visit.opened", {}));
 
   expect(invalidate).toHaveBeenCalledTimes(2);

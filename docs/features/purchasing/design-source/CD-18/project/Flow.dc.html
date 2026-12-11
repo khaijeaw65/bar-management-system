@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-18 flow</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/1e78c1baad4ca80bc58e3d10a8ec7c71"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.n{flex:0 0 auto;min-width:140px;box-sizing:border-box;padding:12px 16px;border-radius:12px;background:var(--surface-card);border:1px solid var(--line);box-shadow:var(--shadow-card);display:flex;flex-direction:column;gap:2px}
+.n b{font:var(--text-body-strong)}
+.n span{font:var(--text-small);color:var(--text-faint)}
+.n.ext{border-style:dashed;background:transparent;box-shadow:none}
+.n.end{border:1.5px solid var(--accent);background:var(--accent-soft)}
+.a{flex:1 1 auto;min-width:80px;display:flex;flex-direction:column;align-items:center;gap:4px;font:var(--text-small);color:var(--text-muted);text-align:center}
+.a::after{content:"";width:100%;height:2px;background:var(--line)}
+.a.back{color:var(--text-faint)}
+.a.back::after{background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 10px)}
+.row{display:flex;align-items:center;gap:12px}
+.lane{font:var(--text-label);color:var(--text-faint);margin-bottom:10px}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 2000px; height: 980px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 26px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center">FLOW MAP</span>
+    <h1 style="margin: 0; font: var(--text-heading)">CD-18/flow</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">เส้นทึบ = การกระทำ · เส้นประ = เวลาผ่าน / ทางเลี่ยง · กรอบเส้นประ = CD อื่น · กรอบสีส้ม = ผลลัพธ์</span>
+  </div>
+
+  <div>
+    <div class="lane">ใบสั่งซื้อ (ผู้ขายประจำ)</div>
+    <div class="row">
+      <div class="n ext"><b>ใกล้หมด / แจ้ง / ปิดกะ</b><span>CD-16 · 28 · 19</span></div>
+      <div class="a">รวมเป็น ต้องสั่ง</div>
+      <div class="n"><b>ต้องสั่ง</b><span>reorder</span></div>
+      <div class="a">สร้าง 1 ใบต่อผู้ขาย</div>
+      <div class="n"><b>ร่าง PO</b><span>po · 3</span></div>
+      <div class="a">ส่ง → คัดลอก / แชร์</div>
+      <div class="n"><b>ส่งแล้ว</b><span>po · 2 (R3)</span></div>
+    </div>
+    <div class="row" style="margin-top: 12px">
+      <div class="n"><b>ส่งแล้ว</b><span>po</span></div>
+      <div class="a back">ของมาส่ง</div>
+      <div class="n"><b>รับของ</b><span>receive · 1–2</span></div>
+      <div class="a">บันทึก</div>
+      <div class="n end"><b>คงเหลือ + ต้นทุนเฉลี่ย · PO ปิด</b><span>J1 · 5</span></div>
+      <div class="a back">ขาด</div>
+      <div class="n"><b>ปิดพร้อมหมายเหตุ ขาด</b><span>P3 · ไม่ตามต่อ</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lane">ซื้อหน้าร้าน (ไม่มี PO)</div>
+    <div class="row">
+      <div class="n"><b>รับของ / ใบเสร็จ</b><span>receipts</span></div>
+      <div class="a">ซื้อหน้าร้าน</div>
+      <div class="n"><b>บรรทัดสต็อก + ค่าใช้จ่าย</b><span>cash-buy · 2</span></div>
+      <div class="a">ค่าใช้จ่าย</div>
+      <div class="n ext"><b>ค่าใช้จ่ายเดือนนี้</b><span>CD-22</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="lane">จ่ายเงินผู้ขาย</div>
+    <div class="row">
+      <div class="n"><b>ค้างจ่าย / เลยกำหนด</b><span>receipts · 1–2</span></div>
+      <div class="a">จ่ายแล้ว</div>
+      <div class="n"><b>บันทึกจ่ายเงิน</b><span>receipts · 3</span></div>
+      <div class="a">บันทึก</div>
+      <div class="n end"><b>จ่ายแล้ว + วิธีจ่าย</b><span>receipts</span></div>
+      <div class="a">ยกเลิกใบรับ (D2)</div>
+      <div class="n"><b>ย้อนสต็อก + ต้นทุน</b><span>receipts · 5–6</span></div>
+      <div class="a back">ค้างจ่ายรวม</div>
+      <div class="n ext"><b>การ์ดแดชบอร์ดเจ้าของ</b><span>CD-22 / CD-05</span></div>
+    </div>
+  </div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":2000,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'dark' };
+  }
+}
+</script>
+</body>
+</html>

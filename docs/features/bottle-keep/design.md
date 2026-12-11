@@ -8,7 +8,7 @@
 | **Owner** | Field |
 | **Status** | As-is mapped · To-be (Draft — proposals) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
-| **Changed by** | DR-031 (#7) · DR-014 #9 |
+| **Changed by** | DR-031 (#7) · DR-014 #9 · DR-041 |
 
 ## As-is
 
@@ -57,7 +57,7 @@ Transaction boundary: serving = one order placement with the keep update.
 
 ## Contracts (proposed — P1–P3)
 
-- **P1 schema:** migrate `bottle_keep` with `order_item_id` (source line) + `guest_phone VARCHAR(20) NULL` + `finished_reason`; drop `quantity_registered` / `remaining_quantity` (no level tracking, DR-014) or keep unused — **choose**; `order_item.bottle_keep_id NULL` (pour from a keep → ฿0, skip deduction).
+- **P1 schema:** migrate `bottle_keep` with `order_item_id` (source line) + `guest_phone VARCHAR(20) NULL` + `finished_reason`; drop `quantity_registered` / `remaining_quantity` (no level tracking, DR-014 — decided DR-041); keep `remaining_note` as free text; `order_item.bottle_keep_id NULL` (pour from a keep → ฿0, skip deduction).
 - **P2 endpoints:** `POST /bottle-keeps` · `GET /bottle-keeps?q&idleDays` · `POST /bottle-keeps/:id/serve` · `POST /bottle-keeps/:id/finish {reason}` · `PATCH /bottle-keeps/:id` (note). Permissions: `bottle_keep:write` (staff default), finish = `bottle_keep:manage` (owner / manager).
 - **P3 contracts:** `CheckoutSummary` lines get `canKeep: boolean` (bottle items).
 
@@ -90,7 +90,7 @@ Log `bottle_keep.created/served/finished` (id). Guest phone never logged.
 
 | # | Proposal | Recommended | Blocks |
 |---|---|---|---|
-| P1 | Schema change incl. dropping quantity columns | drop them (no level tracking) | bottle-keep brief |
+| P1 | Schema change incl. dropping quantity columns | drop them (no level tracking) | **Decided:** drop them — Field, in session, 2026-12-10 (DR-041); rest of P1 (`order_item_id`, `order_item.bottle_keep_id`, `guest_phone` NULL — personal data, `finished_reason` free text) **approved — Field, in session, 2026-12-11** |
 | P2 | Endpoints + permissions | approve | bottle-keep brief |
 | P3 | `canKeep` on checkout lines | approve | bottle-keep brief |
 

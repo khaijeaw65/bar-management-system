@@ -1,0 +1,194 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-15T07:30:00Z"
+  },
+  "title": "CD-17 Stock Loss and Count",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Overview.dc.html": {
+      "x": -1840,
+      "y": 0,
+      "w": 1760,
+      "h": 1100,
+      "title": "CD-17/overview"
+    },
+    "Journey1.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 7024,
+      "h": 1100,
+      "title": "CD-17/journey-1"
+    },
+    "Journey2.dc.html": {
+      "x": 0,
+      "y": 1220,
+      "w": 5608,
+      "h": 1100,
+      "title": "CD-17/journey-2"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 2920,
+      "w": 6640,
+      "h": 976,
+      "title": "CD-17/loss · 1280"
+    },
+    "LossMore.dc.html": {
+      "x": 0,
+      "y": 4016,
+      "w": 5064,
+      "h": 976,
+      "title": "CD-17/detail · 1024 · สิทธิ์"
+    },
+    "OpenPos.dc.html": {
+      "x": 0,
+      "y": 5112,
+      "w": 7960,
+      "h": 976,
+      "title": "CD-17/open · POS"
+    },
+    "Adjust.dc.html": {
+      "x": 0,
+      "y": 6208,
+      "w": 4000,
+      "h": 976,
+      "title": "CD-17/adjust"
+    },
+    "Override.dc.html": {
+      "x": 0,
+      "y": 7304,
+      "w": 4000,
+      "h": 976,
+      "title": "CD-17/override"
+    },
+    "Count.dc.html": {
+      "x": 0,
+      "y": 8400,
+      "w": 6640,
+      "h": 976,
+      "title": "CD-17/count · 1280"
+    },
+    "History.dc.html": {
+      "x": 0,
+      "y": 9496,
+      "w": 2680,
+      "h": 976,
+      "title": "CD-17/history"
+    },
+    "Screen.dc.html": {
+      "x": 2760,
+      "y": 9496,
+      "w": 1280,
+      "h": 800,
+      "title": "Screen (shared · ทุกหน้าจอ)"
+    },
+    "Phone.dc.html": {
+      "x": 0,
+      "y": 10592,
+      "w": 1760,
+      "h": 1020,
+      "title": "CD-17/phone · 390"
+    },
+    "Flow.dc.html": {
+      "x": 0,
+      "y": 12212,
+      "w": 2000,
+      "h": 980,
+      "title": "CD-17/flow"
+    }
+  },
+  "order": [
+    "Overview.dc.html",
+    "Journey1.dc.html",
+    "Journey2.dc.html",
+    "Main.dc.html",
+    "LossMore.dc.html",
+    "OpenPos.dc.html",
+    "Adjust.dc.html",
+    "Override.dc.html",
+    "Count.dc.html",
+    "History.dc.html",
+    "Screen.dc.html",
+    "Phone.dc.html",
+    "Flow.dc.html"
+  ],
+  "notes": {
+    "cd17title": {
+      "x": -1840,
+      "y": -300,
+      "text": "CD-17 · Journeys — เปิดของใหม่ → ของหาย · นับสต็อกแบบไม่เห็นยอด",
+      "kind": "title1",
+      "maxW": 8864
+    },
+    "statesTitle": {
+      "x": 0,
+      "y": 2620,
+      "text": "States — ทุกสถานะของแต่ละหน้าจอ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)",
+      "kind": "title1",
+      "maxW": 7960
+    },
+    "flowTitle": {
+      "x": 0,
+      "y": 11912,
+      "text": "Flow map — ภาพรวมทั้งฟีเจอร์",
+      "kind": "title1",
+      "maxW": 2000
+    },
+    "r1": {
+      "x": -1840,
+      "y": 1220,
+      "w": 360,
+      "fill": "green",
+      "text": "R1 · Field ยืนยัน 9 + 15 พ.ย.\nPain point เดียวกับ CD-16: ร้านกลาง / ใหญ่ นับมือแล้วส่งยอดในกลุ่ม LINE เจ้าของเทียบกับ POS เอง → CD-17 ย้ายการเทียบเข้าระบบ · Q1: ปุ่ม เปิดของใหม่ อยู่บน POS ด้วย (ก่อนแอปพนักงาน CD-28)"
+    },
+    "r2": {
+      "x": 6720,
+      "y": 2920,
+      "w": 360,
+      "fill": "green",
+      "text": "R2 · Field รับแล้ว 15 พ.ย.\nหาย = ขนาดภาชนะ − ขายไประหว่างเปิดครั้งนั้นถึงครั้งถัดไป (ไม่นับ comp / void ก่อนทำ · void หลังเสิร์ฟ = ของเสีย ไม่ใช่หาย) · กด เปิดของใหม่ = ตัดส่วนที่หายออกจากคงเหลือทันที · ใส่เหตุผล = ย้ายส่วนที่รู้สาเหตุไป ตัดออกมีเหตุผล ไม่แตะคงเหลือ · ปรับยอด = ของที่ยังไม่เปิด (แตกทั้งขวด) แตะคงเหลือ · นับขาด + ยังมีของ ไม่ตรง รวมใน หายรวม"
+    },
+    "r3": {
+      "x": 8040,
+      "y": 5112,
+      "w": 360,
+      "fill": "green",
+      "text": "R3 · Field รับแล้ว 15 พ.ย.\nสิทธิ์ inventory:open_container ให้กลุ่มบาร์เทนเดอร์ · เห็นรายการสต็อกแบบอ่านอย่างเดียว + ปุ่ม เปิดของใหม่ · แก้รายการ / ของหาย / นับ ยังต้อง inventory:manage"
+    },
+    "r4": {
+      "x": 8440,
+      "y": 5112,
+      "w": 360,
+      "fill": "green",
+      "text": "R4 · Field รับแล้ว 15 พ.ย.\nแก้ไม่ได้จากหน้าบาร์ (กันลบประวัติ) · ใน รายละเอียด เจ้าของเห็นขวดที่ขายไปน้อยผิดปกติ + ติดธง · แก้ด้วย ปรับยอด ถ้าจำเป็น — ไม่มีปุ่มลบการเปิด"
+    },
+    "r5": {
+      "x": 4080,
+      "y": 7304,
+      "w": 360,
+      "fill": "green",
+      "text": "R5 · Field รับแล้ว 15 พ.ย.\nยังมีของ เป็นแท็บย่อยของตัวเอง (มีจำนวนรอตรวจ) แทนที่จะเป็นส่วนหนึ่งในหน้า ของหาย — เห็นง่ายกว่า ไม่ดันตารางของหายลง · ยอดที่ไม่ตรงยังรวมใน หายรวม"
+    },
+    "r6": {
+      "x": 6720,
+      "y": 8400,
+      "w": 360,
+      "fill": "green",
+      "text": "R6 · Field รับแล้ว 15 พ.ย.\nS2 นับ = inventory:manage เท่านั้น (เจ้าของ / ผู้จัดการ) · ให้พนักงานนับแทน = สิทธิ์ใหม่ inventory:count ภายหลังถ้าร้านขอ · ร่างนับเก็บไว้ 1 รอบต่อร้าน"
+    }
+  },
+  "designSystems": [
+    {
+      "title": "The Loft Bar Design System",
+      "namespace": "theloftbardesignsystem_99bbff",
+      "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+      "version": "1791561405-c72e",
+      "copiedAt": "2026-11-15T07:30:00Z"
+    }
+  ]
+}

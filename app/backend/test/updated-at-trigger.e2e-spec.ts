@@ -5,6 +5,7 @@ import { VENUE_SETTINGS_CHANGED, type MenuItem, type Order } from '@bar/contract
 import pg from 'pg';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import { assert } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/bootstrap/configure-app.js';
 import { seedMenu } from '../src/cli/seed-menu-catalog.js';
@@ -17,6 +18,7 @@ import { CustomerPayment1763100000000 } from '../src/providers/database/migratio
 import { IamCore1763200000000 } from '../src/providers/database/migrations/1763200000000-IamCore.js';
 import { OrderItemAdjustment1763600000000 } from '../src/providers/database/migrations/1763600000000-OrderItemAdjustment.js';
 import { UpdatedAtTrigger1762500000000 } from '../src/providers/database/migrations/1762500000000-UpdatedAtTrigger.js';
+import { migrations } from '../src/providers/database/migrations.js';
 import { RedisService } from '../src/providers/redis/redis.service.js';
 import { clearStaffAndVenue, insertStaff, staffSession } from './staff-session.js';
 
@@ -38,6 +40,18 @@ const TRIGGERED_TABLES = [
   'guest_session',
   'staff_group',
   'policy',
+  'inventory_item',
+  'restock_request',
+  'stock_count',
+  'supplier',
+  'purchase_order',
+  'stock_receipt',
+  'venue_profile',
+  'venue_photo',
+  'event_category',
+  'reservation',
+  'event',
+  'reservation_payment',
 ];
 
 describe('Database-owned updated_at (e2e, DR-023)', () => {
@@ -70,7 +84,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     await seedMenu(dataSource);
   });
 
-  it('attaches the trigger to the 17 tables that have updated_at', async () => {
+  it('attaches the trigger to the 29 tables that have updated_at', async () => {
     const rows: Array<{ tgname: string }> = await dataSource.query(
       `SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE 'trg\\_%\\_updated\\_at' ORDER BY tgname`,
     );
@@ -191,16 +205,33 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     });
   });
 
-  it('AC-5: revert drops the 17 triggers and the function, run brings them back', async () => {
+  it('AC-5: revert drops the 29 triggers and the function, run brings them back', async () => {
     const migration = new UpdatedAtTrigger1762500000000();
     const guestSession = new GuestSession1762900000000();
     const customerOrder = new CustomerOrderCallStaff1763000000000();
     const customerPayment = new CustomerPayment1763100000000();
     const iamCore = new IamCore1763200000000();
     const orderItemAdjustment = new OrderItemAdjustment1763600000000();
+    // Found through the registry, so a missing or unregistered migration fails on this assertion.
+    const StockCore = migrations.find((registered) => registered.name === 'StockCore1763700000000');
+    assert(StockCore, 'StockCore1763700000000 is registered in migrations.ts');
+    const stockCore = new StockCore();
+    const PurchasingCore = migrations.find((registered) => registered.name === 'PurchasingCore1763900000000');
+    assert(PurchasingCore, 'PurchasingCore1763900000000 is registered in migrations.ts');
+    const purchasingCore = new PurchasingCore();
+    const MlInsightCore = migrations.find((registered) => registered.name === 'MlInsightCore1764000000000');
+    assert(MlInsightCore, 'MlInsightCore1764000000000 is registered in migrations.ts');
+    const mlInsightCore = new MlInsightCore();
+    const EventsCore = migrations.find((registered) => registered.name === 'EventsCore1764100000000');
+    assert(EventsCore, 'EventsCore1764100000000 is registered in migrations.ts');
+    const eventsCore = new EventsCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await eventsCore.down(runner); // the events triggers depend on the function too
+      await mlInsightCore.down(runner); // ml_forecast points at inventory_item
+      await purchasingCore.down(runner); // purchasing triggers depend on the function too
+      await stockCore.down(runner); // the stock triggers depend on the function too
       await orderItemAdjustment.down(runner);
       await iamCore.down(runner); // staff_group and policy triggers depend on the function too
       await customerPayment.down(runner); // payment points at guest_session too
@@ -216,6 +247,10 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await customerPayment.up(runner);
       await iamCore.up(runner);
       await orderItemAdjustment.up(runner);
+      await stockCore.up(runner);
+      await purchasingCore.up(runner);
+      await mlInsightCore.up(runner);
+      await eventsCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();

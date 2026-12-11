@@ -35,10 +35,10 @@ Every line has a **Source**. Written 2026-11-15 from the approved interview note
 
 | R | Requirement | Source |
 |---|---|---|
-| R1 | Sale hours = venue setting, default current law (11:00–24:00), editable to the licence; no-sale calendar = yearly preset of major Buddhist holidays, owner can add / remove days | Field, interview, 2026-11-08 (notes Topic 6 K1) |
-| R2 | Outside hours / on a no-sale day: alcohol items hidden on guest QR and greyed with the reason on POS + staff app; no override; bottle-keep serving locked too | Field, interview, 2026-11-08 (notes Topic 6 K2) |
+| R1 | Sale hours = venue setting, default current law (11:00–24:00), editable to the licence; alcohol-ban calendar = yearly preset from the shared holiday CSV (ml-insight R17, DR-044), owner can add / remove days | Field, interview, 2026-11-08 (notes Topic 6 K1) |
+| R2 | Outside hours / on an alcohol-ban day: alcohol items hidden on guest QR; POS + staff app show a banner and an alcohol tag but ordering still works (reminder, not a block) | Field, interview, 2026-11-08 (notes Topic 6 K2) · changed to reminder by DR-044 (Field, in session, 2026-12-11) |
 | R3 | Orders placed before the lock are still served and open tabs still paid — the lock never cancels orders | Field, interview, 2026-11-08 (notes Topic 6 K2 · DR-031 lock) |
-| R4 | No-alcohol day mode turns on by itself on no-sale days: banner, optional no-sale-day menu / mocktail promo shown that day only, warning when creating an event that day, ban-day vs normal-day revenue report | Field, interview, 2026-11-08 (notes Topic 6 K3) |
+| R4 | On alcohol-ban days: banner, warning when creating an event that day, ban-day vs normal-day revenue report (no-sale-day menu dropped by DR-044 — owner toggles a category by hand) | Field, interview, 2026-11-08 (notes Topic 6 K3) |
 | R5 | Required alcohol flag on every menu item and modifier option (e.g. "+ shot"); one-time review list for existing items | Field, interview, 2026-11-08 (notes Topic 6 K4) |
 
 ## Invariants
@@ -47,7 +47,7 @@ Business rules that must never break. Each one gets an index row in `docs/featur
 
 | I | Invariant | Why | Source |
 |---|---|---|---|
-| I-1 | No alcohol can be ordered outside legal hours or on a no-sale day, from any surface — no override | Legal compliance | Topic 6 K2 · DR-031 |
+| I-1 | The guest QR menu never shows alcohol outside sale hours or on an alcohol-ban day | Unattended surface follows the hours; staff surfaces remind only | Topic 6 K2 · DR-031 · DR-044 |
 
 ## Acceptance criteria
 
@@ -56,7 +56,7 @@ Written when the feature is sliced into briefs (`/new-feature` stage 4), grouped
 ## Not handled (on purpose)
 
 - Venue licence paperwork — outside the system
-- Staff override of the lock — rejected
+- Blocking staff sales — the system reminds only; the owner stays responsible for compliance (DR-044)
 
 ## Open questions
 
@@ -64,4 +64,4 @@ Unanswered questions block the listed brief from `Ready`.
 
 | # | Question | Recommended | Blocks |
 |---|---|---|---|
-| Q1 | K1 legal rules (hours, ban days, after-hours tabs) — advisor advice before building | ask the advisor first | every compliance brief |
+| Q1 | K1 legal rules (hours, ban days, after-hours tabs) | defaults from current law + yearly calendar; advisor answer refines defaults only | nothing (DR-044) |

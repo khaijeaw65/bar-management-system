@@ -18,8 +18,67 @@ import type { OrderRepository } from '../domain/order.repository.js';
 import type { LockedItemAdjustment } from '../domain/order.types.js';
 import type { ApprovalService } from './approval.service.js';
 import type { ApprovalOutcome } from './approval.types.js';
+import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import type { IStockAvailabilityRepository } from '../../inventory/domain/ports/stock-availability.repository.port.js';
+import {
+  IStockLedgerRepository,
+  type ILedgerEntry,
+  type ILedgerItem,
+  type ILedgerRow,
+  type IRecipeUse,
+  type IUsageRow,
+} from '../../inventory/domain/ports/stock-ledger.repository.port.js';
 import { OrderAdjustmentService } from './order-adjustment.service.js';
 import type { OrderQueryService } from './order-query.service.js';
+import type { StockEventsPublisher } from './stock-events.publisher.js';
+
+/** In-memory ledger: item-1 took 90 ml of Jameson at order time. Records what the give-back writes. */
+class FakeLedger extends IStockLedgerRepository {
+  public readonly entries: ILedgerEntry[] = [];
+  public readonly saved: Array<{ id: string; quantityOnHand: string }> = [];
+
+  public async recipeUsesFor(): Promise<IRecipeUse[]> {
+    return [];
+  }
+
+  public async lockItems(itemIds: string[]): Promise<ILedgerItem[]> {
+    return itemIds.map((id) => ({
+      id,
+      name: 'Jameson',
+      category: 'A',
+      isActive: true,
+      auto86Enabled: true,
+      quantityOnHand: '2010.000',
+      lowStockThreshold: '100.000',
+      averageCost: '1.1143',
+    }));
+  }
+
+  public async saveOnHand(updates: Array<{ id: string; quantityOnHand: string }>): Promise<void> {
+    this.saved.push(...updates);
+  }
+
+  public async insertEntries(entries: ILedgerEntry[]): Promise<void> {
+    this.entries.push(...entries);
+  }
+
+  public async usageRowsFor(orderItemIds: string[]): Promise<IUsageRow[]> {
+    if (!orderItemIds.includes('item-1')) return [];
+    return [{ inventoryItemId: 'jameson', orderItemId: 'item-1', deltaQuantity: '-90.000', unitCostSnapshot: '1.1143' }];
+  }
+
+  public async answeredLineIds(): Promise<Set<string>> {
+    return new Set();
+  }
+
+  public async findOpenLoss(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
+  }
+}
 
 describe('OrderAdjustmentService', () => {
   const fixedNow = new Date('2026-11-01T15:00:00Z');
@@ -38,6 +97,7 @@ describe('OrderAdjustmentService', () => {
       orderId: 'order-1',
       visitId: 'visit-1',
       visitState: 'active',
+      ticketStatus: 'pending',
       cancelledAt: null,
       cancelKind: null,
     };
@@ -127,6 +187,14 @@ describe('OrderAdjustmentService', () => {
       })),
     } as unknown as StaffUserService;
 
+    const ledger = new FakeLedger();
+    const availability = {
+      clearOpenOverrides: vi.fn(async () => undefined),
+      findOpenOverridesForPairs: vi.fn(async () => []),
+    } as unknown as IStockAvailabilityRepository;
+    const stockEvents = {
+      publish: vi.fn(async () => undefined),
+    } as unknown as StockEventsPublisher;
     const service = new OrderAdjustmentService(
       orders,
       approval,
@@ -135,9 +203,11 @@ describe('OrderAdjustmentService', () => {
       notifications,
       staff,
       clock,
+      new StockDeductionService(ledger, availability),
+      stockEvents,
     );
 
-    return { service, orders, approval, auditLog, query, notifications, staff, mockAdjustedLine };
+    return { service, orders, approval, auditLog, query, notifications, staff, mockAdjustedLine, ledger };
   }
 
   it('adjusts line as void, cancels ticket when no active items remain, and emits events', async () => {
@@ -245,6 +315,7 @@ describe('OrderAdjustmentService', () => {
         orderId: 'order-1',
         visitId: 'visit-1',
         visitState: 'active',
+        ticketStatus: 'pending',
         cancelledAt: new Date(),
         cancelKind: 'void',
       },
@@ -264,6 +335,7 @@ describe('OrderAdjustmentService', () => {
         orderId: 'order-1',
         visitId: 'visit-1',
         visitState: 'closed',
+        ticketStatus: 'pending',
         cancelledAt: null,
         cancelKind: null,
       },
@@ -291,5 +363,43 @@ describe('OrderAdjustmentService', () => {
     await expect(service.adjust('item-1', 'staff-1', input, 'void')).rejects.toThrow(
       new DomainException('VISIT_PAID', 'ชำระเงินแล้ว ยกเลิก/Comp ไม่ได้', 409),
     );
+  });
+
+  describe('stock give-back (BRIEF-087 P-7)', () => {
+    const lockedOn = (ticketStatus: LockedItemAdjustment['ticketStatus']): LockedItemAdjustment => ({
+      itemId: 'item-1',
+      ticketId: 'ticket-1',
+      orderId: 'order-1',
+      visitId: 'visit-1',
+      visitState: 'active',
+      ticketStatus,
+      cancelledAt: null,
+      cancelKind: null,
+    });
+
+    it('a void on a pending ticket gives the stock back as the caller', async () => {
+      const { service, ledger } = setup({ locked: lockedOn('pending'), activeCount: 1 });
+      await service.adjust('item-1', 'mgr-1', { reason: 'spoiled' }, 'void');
+      expect(ledger.entries.map((entry) => [entry.txType, entry.deltaQuantity, entry.createdBy])).toEqual([
+        ['cancel', '90.000', 'mgr-1'],
+      ]);
+      expect(ledger.saved).toEqual([{ id: 'jameson', quantityOnHand: '2100.000' }]);
+    });
+
+    it.each(['accepted', 'ready', 'sent', 'issue'] as const)('a void on a %s ticket records waste, stock untouched', async (status) => {
+      const { service, ledger } = setup({ locked: lockedOn(status), activeCount: 1 });
+      await service.adjust('item-1', 'mgr-1', { reason: 'spoiled' }, 'void');
+      expect(ledger.entries.map((entry) => [entry.txType, entry.deltaQuantity])).toEqual([
+        ['usage', '90.000'],
+        ['waste', '-90.000'],
+      ]);
+      expect(ledger.saved).toEqual([]);
+    });
+
+    it('a comp writes no stock row', async () => {
+      const { service, ledger } = setup({ locked: lockedOn('pending'), activeCount: 1 });
+      await service.adjust('item-1', 'mgr-1', { reason: 'special_service' }, 'comp');
+      expect(ledger.entries).toEqual([]);
+    });
   });
 });

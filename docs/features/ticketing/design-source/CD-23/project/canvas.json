@@ -1,0 +1,165 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-10T03:00:00Z"
+ },
+ "title": "CD-23 Ticketing",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 940,
+   "title": "CD-23/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2048,
+   "h": 1676,
+   "title": "CD-23/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1796,
+   "w": 5608,
+   "h": 976,
+   "title": "CD-23/journey-2"
+  },
+  "Buy.dc.html": {
+   "x": 0,
+   "y": 3112,
+   "w": 7470,
+   "h": 1676,
+   "title": "CD-23/buy + pay"
+  },
+  "Buy2.dc.html": {
+   "x": 0,
+   "y": 4908,
+   "w": 3660,
+   "h": 1576,
+   "title": "CD-23/buy + pay (ต่อ 2)"
+  },
+  "Door.dc.html": {
+   "x": 0,
+   "y": 6604,
+   "w": 6800,
+   "h": 976,
+   "title": "CD-23/door (POS · สำรอง) + report"
+  },
+  "Door2.dc.html": {
+   "x": 0,
+   "y": 7700,
+   "w": 7484,
+   "h": 1276,
+   "title": "CD-23/door (POS · สำรอง) + report (ต่อ 2)"
+  },
+  "Door3.dc.html": {
+   "x": 0,
+   "y": 9096,
+   "w": 7270,
+   "h": 1676,
+   "title": "CD-23/door (POS · สำรอง) + report (ต่อ 3)"
+  },
+  "DoorApp.dc.html": {
+   "x": 0,
+   "y": 10892,
+   "w": 4700,
+   "h": 1020,
+   "title": "CD-23/door · app"
+  },
+  "Journey3.dc.html": {
+   "x": 0,
+   "y": 12032,
+   "w": 1522,
+   "h": 1020,
+   "title": "CD-23/journey-2-app"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 13392,
+   "w": 2000,
+   "h": 1040,
+   "title": "CD-23/flow"
+  },
+  "Screen.dc.html": {
+   "x": 7684,
+   "y": 3112,
+   "w": 1280,
+   "h": 800,
+   "title": "Screen (shared · ทุกหน้าจอ)"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Buy.dc.html",
+  "Buy2.dc.html",
+  "Door.dc.html",
+  "Door2.dc.html",
+  "Door3.dc.html",
+  "DoorApp.dc.html",
+  "Journey3.dc.html",
+  "Flow.dc.html",
+  "Screen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-23 · Journeys — ซื้อตั๋ว + ตรวจที่ประตู",
+   "kind": "title1",
+   "maxW": 9324
+  },
+  "st": {
+   "x": 0,
+   "y": 2912,
+   "text": "States — ทุกสถานะ (ไม่ใช่ลำดับ) · 1280 + 1024 + 390 · มืด / สว่าง (Tweaks)",
+   "kind": "title1",
+   "maxW": 7484
+  },
+  "ft": {
+   "x": 0,
+   "y": 13192,
+   "text": "Flow map — หน้าจอ → endpoint",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R1 · ถือที่ 15 นาที\nตัวนับบนหน้า QR · ใกล้หมดเตือน · หมดแล้วยังส่งสลิปได้ ถ้ายังมีที่ = ออกตั๋ว ถ้าเต็ม = ติดต่อร้านคืนเงิน"
+  },
+  "r2": {
+   "x": -1400,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R2 · ประตู = แอปพนักงานสแกน QR (DR-042)\nPOS เป็นทางสำรอง: คอลัมน์เดียว [ตรวจรหัส] [ค้นชื่อ / เบอร์] · ผลเป็นการ์ดขอบสี + ป้าย (ไม่ใช้สีอย่างเดียว)"
+  },
+  "r3": {
+   "x": -960,
+   "y": 1060,
+   "w": 400,
+   "fill": "orange",
+   "text": "R3 · ตั๋วหลายใบ\n1 การซื้อ = หลายตั๋ว แต่ละใบมีรหัสของตัวเอง · ใช้แล้วจางลงบนหน้าตั๋ว"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-12-10T03:00:00Z"
+  }
+ ]
+}

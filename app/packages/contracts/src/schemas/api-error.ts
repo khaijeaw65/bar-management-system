@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { UuidSchema } from './common.js';
 import { ErrorCodeSchema } from './errors.js';
-import { MenuItemSchema } from './menu.js';
+import { ReservationNotOpenDataSchema } from './events.js';
+import { MenuItemSchema, UnavailableReasonSchema } from './menu.js';
 import { MissingPermissionsSchema } from './permissions.js';
 import { PaymentAttemptSchema } from './payments.js';
 import { IamLockoutDataSchema } from './staff.js';
@@ -9,14 +10,14 @@ import { IamLockoutDataSchema } from './staff.js';
 // Null on every error except ITEM_UNAVAILABLE (per-line reasons),
 // PAYMENT_IN_FLIGHT (the attempt already waiting on the visit) and
 // MENU_ITEM_STALE (the item as stored now) and FORBIDDEN from the permission guard (the codes the caller lacked)
-// and IAM_LOCKOUT (why the write was refused).
+// and IAM_LOCKOUT (why the write was refused) and RESERVATION_NOT_OPEN (why the month or booking is not open).
 export const ApiErrorDataSchema = z.union([
   z.null(),
   z.object({
     details: z.array(
       z.object({
         variantId: UuidSchema,
-        reason: z.enum(['sold_out', 'out_of_window']),
+        reason: UnavailableReasonSchema,
       }),
     ),
   }),
@@ -28,6 +29,7 @@ export const ApiErrorDataSchema = z.union([
   }),
   MissingPermissionsSchema,
   IamLockoutDataSchema,
+  ReservationNotOpenDataSchema,
 ]);
 
 export const ApiErrorSchema = z.object({

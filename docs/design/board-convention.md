@@ -22,3 +22,23 @@ Canvases serve three readers at once: the advisor (presentation), Metee / AI exe
 
 ## Handoff link
 - Each `CD-##-handoff.md` has an "e2e script" section: one line per journey step `E#` → what the test asserts. Implementation briefs reference it ("e2e follows CD-## J1 E1–E7").
+
+
+## Denied (no permission) copy — all CDs (Field, in session, 2026-12-10)
+Show the Thai permission name first, the code small after it: "ต้องใช้สิทธิ์ ตรวจตั๋ว (`ticket:check_in`)". The Thai name is the one the policy editor shows (CD-13). Permission codes may appear in UI; error codes may not.
+
+### Thai permission names (new permissions — Field, in session, 2026-12-10)
+Added to `PERMISSION_MATRIX` (`app/packages/contracts/src/schemas/iam-admin.ts`) by each feature's first brief, with exactly these labels:
+
+| Code | Thai name |
+|---|---|
+| `shift:manage` | จัดการกะ |
+| `reservation:write` | รับจองโต๊ะ |
+| `event:manage` | จัดการอีเวนต์ |
+| `finance:manage` | จัดการค่าใช้จ่ายและกำไร |
+| `staff:schedule` | จัดตารางพนักงาน |
+| `payroll:manage` | จัดการค่าจ้าง |
+| `ticket:check_in` | ตรวจตั๋ว |
+| `inventory:open_container` | เปิดของใหม่ (bottles, kegs and food packs — matches the button) |
+| `purchasing:manage` | จัดการการสั่งซื้อ |
+| `insights:read` | ดูข้อมูลวิเคราะห์ |
