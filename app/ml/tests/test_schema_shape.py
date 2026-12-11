@@ -99,3 +99,8 @@ def test_cancel_kind_is_null_exactly_when_cancelled_at_is_null(tables):
     assert (lines["cancel_kind"].isna() == lines["cancelled_at"].isna()).all()
     assert set(lines["cancel_kind"].dropna()) <= {"void", "comp"}
     assert lines["cancel_kind"].notna().any()
+
+
+def test_fks_to_ungenerated_parents_are_never_in_a_frame(tables):
+    for name, frame in tables.items():
+        assert not (NOT_GENERATED_FKS & set(frame.columns)), name

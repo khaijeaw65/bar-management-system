@@ -76,6 +76,9 @@ def main(argv: list[str] | None = None) -> int:
     actual = _aligned(usage[usage["for_date"].isin(HOLDOUT)])
     model = _aligned(fit_predict(usage, calendar, TRAIN_END, HOLDOUT))
     baseline = _aligned(seasonal_naive(usage, HOLDOUT))
+    keys = ["inventory_item_id", "for_date"]
+    if not (actual[keys].equals(model[keys]) and actual[keys].equals(baseline[keys])):
+        raise ValueError("actual, model and baseline do not cover the same item x date rows")
     wape_model = wape(actual["qty"], model["qty"])
     wape_baseline = wape(actual["qty"], baseline["qty"])
     served = "model" if wape_model < wape_baseline else "baseline"

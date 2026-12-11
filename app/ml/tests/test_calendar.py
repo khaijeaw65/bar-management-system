@@ -46,3 +46,14 @@ def test_holiday_and_alcohol_ban_flags():
 def test_missing_year_raises():
     with pytest.raises(FileNotFoundError):
         load_calendar(date(2031, 1, 1), date(2031, 1, 5))
+
+
+def test_unknown_alcohol_ban_value_raises(tmp_path, monkeypatch):
+    import sources.calendar as module
+
+    (tmp_path / "th_holidays_2040.csv").write_text(
+        "date,title,type,alcohol_ban,slug\n2040-01-01,X,holiday,True,x\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(module, "CALENDAR_DIR", tmp_path)
+    with pytest.raises(ValueError):
+        module.load_calendar(date(2040, 1, 1), date(2040, 1, 2))

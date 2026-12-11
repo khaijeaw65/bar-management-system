@@ -18,6 +18,9 @@ def _load_year(year: int) -> pd.DataFrame:
         raise FileNotFoundError(f"no holiday CSV for {year}: run calendar/fetch_holidays.py {year}")
     frame = pd.read_csv(path, dtype={"alcohol_ban": str})
     frame["date"] = pd.to_datetime(frame["date"]).dt.date
+    unknown = set(frame["alcohol_ban"]) - {"true", "false"}
+    if unknown:
+        raise ValueError(f"{path.name}: alcohol_ban must be true or false, got {sorted(unknown)}")
     frame["alcohol_ban"] = frame["alcohol_ban"] == "true"
     return frame
 

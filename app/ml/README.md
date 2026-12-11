@@ -9,7 +9,7 @@ daily stock usage vs a "same weekday last week" baseline → WAPE for both + one
 ```bash
 brew list libomp >/dev/null 2>&1 || brew install libomp   # LightGBM needs OpenMP on macOS
 cd app/ml
-python3.12 -m venv .venv
+python3.13 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt
 ```
 
@@ -38,6 +38,9 @@ cd app/ml
 cd app/ml
 .venv/bin/python calendar/fetch_holidays.py 2027      # writes calendar/th_holidays_2027.csv
 ```
+
+If a python.org Python fails with `CERTIFICATE_VERIFY_FAILED`, run its `Install Certificates.command`
+or prefix the command with `SSL_CERT_FILE=/etc/ssl/cert.pem`.
 
 Review the CSV diff before committing — rows are written as the API returns them. `calendar/` is a
 plain data folder: no `__init__.py`, so `import calendar` stays the standard library.
