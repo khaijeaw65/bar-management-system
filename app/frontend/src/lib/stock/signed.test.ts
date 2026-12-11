@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBaseQty, formatContainers, formatSignedBaht, formatSignedContainers, formatSignedQty, groupDigits } from "./signed";
+import { formatBaseQty, formatContainers, formatSignedBaht, formatSignedContainers, formatSignedNumber, formatSignedQty, groupDigits } from "./signed";
 
 const bottle = { unit: "ml" as const, containerName: "ขวด", containerSize: "700.000" };
 const loose = { unit: "piece" as const, containerName: null, containerSize: null };
@@ -15,6 +15,7 @@ describe("signed stock formatter (BRIEF-108 §8)", () => {
     expect(formatSignedQty("-1200.000", "ml")).toBe("−1,200 ml");
     expect(formatSignedQty("120", "ml")).toBe("+120 ml");
     expect(formatSignedQty("0.000", "piece")).toBe("0 ชิ้น");
+    expect(formatSignedNumber("-1200.500")).toBe("\u22121,200.5");
   });
 
   it("writes signed baht", () => {

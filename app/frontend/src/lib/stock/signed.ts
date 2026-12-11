@@ -34,10 +34,15 @@ export function formatBaseQty(value: string, unit: InventoryUnit): string {
   return `${groupDigits(fromScaled(abs(scaled(value, 3)), 3))} ${UNIT_WORDS[unit]}`;
 }
 
+/** A signed quantity with no unit (an item whose unit is not known here): "−1,200", "+40". */
+export function formatSignedNumber(value: string): string {
+  const amount = scaled(value, 3);
+  return `${signOf(amount)}${groupDigits(fromScaled(abs(amount), 3))}`;
+}
+
 /** A signed base-unit difference: "+120 ml", "−1,200 ml", "0 ml". */
 export function formatSignedQty(value: string, unit: InventoryUnit): string {
-  const amount = scaled(value, 3);
-  return `${signOf(amount)}${formatBaseQty(value, unit)}`;
+  return `${formatSignedNumber(value)} ${UNIT_WORDS[unit]}`;
 }
 
 /** Signed baht: "+฿120.00", "−฿133.71", "฿0.00". */
