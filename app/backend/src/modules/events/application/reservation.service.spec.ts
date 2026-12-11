@@ -55,6 +55,7 @@ class MemoryReservationRepository extends IReservationRepository {
       status: row.status,
       startsAt: row.startsAt,
       releaseAt: row.releaseAt,
+      endsAt: row.endsAt,
       guestName: row.guestName,
       headcount: row.headcount,
       seatIds: row.seats.map((seat) => seat.id),
@@ -67,6 +68,18 @@ class MemoryReservationRepository extends IReservationRepository {
 
   public async insertRequest(): Promise<string> {
     throw new Error('guest requests are not written by this service');
+  }
+
+  public async confirmSeats(): Promise<void> {
+    throw new Error('confirming a request is not part of this service');
+  }
+
+  public async markBookedWholeBar(): Promise<void> {
+    throw new Error('confirming a request is not part of this service');
+  }
+
+  public async markDeclined(): Promise<void> {
+    throw new Error('declining a request is not part of this service');
   }
 
   public async findPhonesDueForPurge(): Promise<string[]> {
@@ -93,6 +106,8 @@ class MemoryReservationRepository extends IReservationRepository {
       note: reservation.fields.note,
       seats: this.seats.filter((seat) => reservation.tableSeatIds.includes(seat.id)),
       visitId: null,
+      depositStatus: null,
+      depositAmount: null,
       createdAt: new Date(0),
       updatedAt: new Date(0),
     });

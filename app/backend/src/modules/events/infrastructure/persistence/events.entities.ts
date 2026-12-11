@@ -1,5 +1,6 @@
 import { EventCategoryEntity } from './event-category.entity.js';
 import { EventEntity } from './event.entity.js';
+import { ReservationPaymentEntity } from './reservation-payment.entity.js';
 import { ReservationSeatEntity } from './reservation-seat.entity.js';
 import { ReservationEntity } from './reservation.entity.js';
 import { VenuePhotoEntity } from './venue-photo.entity.js';
@@ -12,4 +13,5 @@ export const eventsEntities = [
   VenuePhotoEntity,
   ReservationEntity,
   ReservationSeatEntity,
+  ReservationPaymentEntity,
 ];

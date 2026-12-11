@@ -1,4 +1,5 @@
 import {
+  ReservationDepositStatusSchema,
   ReservationScopeSchema,
   ReservationSeatSchema,
   ReservationSourceSchema,
@@ -31,6 +32,8 @@ export function toReservationRecord(row: Record<string, unknown>): IReservationR
     note: readOptionalText(row.note),
     seats: SeatListSchema.parse(row.seats),
     visitId: readOptionalText(row.visit_id),
+    depositStatus: ReservationDepositStatusSchema.nullable().parse(row.deposit_status),
+    depositAmount: readOptionalText(row.deposit_amount),
     createdAt: readDate(row.created_at),
     updatedAt: readDate(row.updated_at),
   };
@@ -43,6 +46,7 @@ export function toLockedReservation(row: Record<string, unknown>): ILockedReserv
     status: ReservationStatusSchema.parse(row.status),
     startsAt: readDate(row.starts_at),
     releaseAt: readOptionalDate(row.release_at),
+    endsAt: readOptionalDate(row.ends_at),
     guestName: readText(row.guest_name),
     headcount: Number(row.headcount),
     seatIds: TextListSchema.parse(row.seat_ids),

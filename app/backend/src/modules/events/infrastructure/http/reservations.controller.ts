@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
+  ConfirmSeatRequestSchema,
   IsoDateTimeSchema,
   ReservationArriveResultSchema,
   ReservationArriveSchema,
@@ -24,6 +25,7 @@ import { IdempotencyService } from '../../../../common/idempotency/idempotency.s
 import { requestHash } from '../../../../common/idempotency/request-hash.js';
 import { ApiEnvelopedCreated, ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
+import { ReservationConfirmService } from '../../application/reservation-confirm.service.js';
 import { ReservationService } from '../../application/reservation.service.js';
 
 const SCOPE = 'reservation-create';
@@ -31,6 +33,9 @@ const NOT_FOUND = 'ไม่พบการจอง';
 const SEATS_RULE =
   'Seats must be known and active (else 400). A confirmed (booked / arrived) whole bar overlapping ' +
   '[startsAt, releaseAt ?? startsAt] → 409 RESERVATION_CONFLICT, data null (I-1).';
+const REQUEST_RULE =
+  'Only a requested row: anything else → 409 RESERVATION_NOT_OPEN, data.reason not_pending (also on a retry); ' +
+  'an unknown id → 404.';
 const ROW_RULE =
   'A whole-bar row → 409 INVALID_STATE_TRANSITION (owner routes). A row that is not booked → ' +
   '409 RESERVATION_NOT_OPEN, data.reason not_pending.';
@@ -40,6 +45,7 @@ const ROW_RULE =
 export class ReservationsController {
   public constructor(
     private readonly reservationService: ReservationService,
+    private readonly confirmService: ReservationConfirmService,
     private readonly idempotencyService: IdempotencyService,
   ) {}
 
@@ -49,7 +55,7 @@ export class ReservationsController {
     summary: 'Bookings starting in [from, to)',
     description:
       `${staffAccess('reservation:write')} Every status and scope, ordered by startsAt then id, max 500. ` +
-      'to > from, at most 31 days. depositStatus / depositAmount stay null until deposits ship (PS7).',
+      'to > from, at most 31 days. depositStatus / depositAmount come from the deposit row, null without one (PS7).',
   })
   @ApiQuery({ name: 'from', required: true, schema: zodToOpenApi(IsoDateTimeSchema) })
   @ApiQuery({ name: 'to', required: true, schema: zodToOpenApi(IsoDateTimeSchema) })
@@ -93,6 +99,40 @@ export class ReservationsController {
   public async update(@Param('id') id: string, @Body() body: unknown): Promise<Reservation> {
     const parsed = ReservationSeatsWriteSchema.parse(body);
     return await this.reservationService.update(requireUuid(id, NOT_FOUND), parsed);
+  }
+
+  @Post(':id/confirm')
+  @HttpCode(200)
+  @RequirePermissions('reservation:write')
+  @ApiOperation({
+    summary: 'Confirm a guest seat request: pick the tables, release time and deposit',
+    description:
+      `${staffAccess('reservation:write')} requested → booked with the chosen seats. depositAmount above 0.00 ` +
+      'writes one pending reservation_payment row (kind deposit, method promptpay); 0.00 writes none. ' +
+      'releaseAt must be after startsAt and at most 12 h after it, else 400. A whole-bar request → 409 ' +
+      `INVALID_STATE_TRANSITION. ${REQUEST_RULE} ${SEATS_RULE}`,
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiBody({ schema: zodToOpenApi(ConfirmSeatRequestSchema) })
+  @ApiEnvelopedOk(ReservationSchema)
+  public async confirm(@Param('id') id: string, @Body() body: unknown): Promise<Reservation> {
+    const parsed = ConfirmSeatRequestSchema.parse(body);
+    return await this.confirmService.confirm(requireUuid(id, NOT_FOUND), parsed);
+  }
+
+  @Post(':id/decline')
+  @HttpCode(200)
+  @RequirePermissions('reservation:write')
+  @ApiOperation({
+    summary: 'Decline a guest request (seat or whole bar)',
+    description:
+      `${staffAccess('reservation:write')} requested → declined. Status only: no money, no event, the guest's ` +
+      `phone and its purge date stay. Staff tell the guest by chat. ${REQUEST_RULE}`,
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiEnvelopedOk(ReservationSchema)
+  public async decline(@Param('id') id: string): Promise<Reservation> {
+    return await this.confirmService.decline(requireUuid(id, NOT_FOUND));
   }
 
   @Post(':id/extend')

@@ -52,6 +52,11 @@ export function releaseTooLate(): DomainException {
   return new DomainException('VALIDATION_ERROR', 'ขยายเวลาปล่อยโต๊ะได้ไม่เกิน 12 ชั่วโมงหลังเวลาจอง', 400);
 }
 
+/** BRIEF-103 P-2: a confirm's release time must come after the booking time. */
+export function releaseNotAfterStart(): DomainException {
+  return new DomainException('VALIDATION_ERROR', 'เวลาปล่อยโต๊ะต้องหลังเวลาจอง', 400);
+}
+
 export function seatNotInBooking(): DomainException {
   return new DomainException('VALIDATION_ERROR', 'โต๊ะนี้ไม่ได้อยู่ในการจอง หรือปิดใช้แล้ว', 400);
 }
