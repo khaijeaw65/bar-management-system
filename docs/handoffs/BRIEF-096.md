@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `fb41b0d` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48793773973
+
 ## Gates
 Merged `origin/main` (`eddb00a`, docs only: BRIEF-093 planning, DR-048) before the final run. One command at a time. After the review fixes (`025335a`) the backend lint · typecheck · unit (501), full e2e (59 / 440) and `openapi:check` were run again on that commit — all exit 0; contracts and the web / mobile consumers did not change after the first run.
 
@@ -106,3 +108,10 @@ No screen in this brief (UI none) — no screenshots.
   - `docs/features/stock/design.md` — only the *Slices* row ⑤ status (`built — BRIEF-096`), the §4 / step 6 item; not a §9 unlock and no other line changed.
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/stock/design.md` *Slices* row ⑤ → `built — BRIEF-096`; `docs/api/openapi.json` regenerated (the one unlocked protected file). No migration, no env key.
+
+### Fix round 1 — f666d03
+- Implementer: kj (Claude Code · Opus 5.5) · CI run: https://github.com/khaijeaw65/bar-management-system/actions/runs/48795307380
+- `#1 [NEST-44] ✓` reproduced: `findCountedLines` (`stock-count.typeorm-repository.ts:82-86`) called `find()` with no `take` → fixed: `take: STOCK_COUNT_MAX_LINES` (500, the P-1 draft cap, so a real count is never cut) · proof: backend unit 501/501, `stock-count` + `stock-open` + `stock-loss-adjust` e2e 44/44 (incl. submit / confirm paths that read the counted lines).
+- `#2` (`DB_NOW_SQL` → `statement_timestamp()`) — not done: the FIX list makes it conditional on Field's word for Outside #1, and Field has not given it. `submitted_at` / `confirmed_at` stay `now()` as P-4 / P-5 say.
+- Found, not fixed (outside the FIX list): none.
+- Gates re-run: `pnpm --filter @bar/backend lint && pnpm --filter @bar/backend typecheck && pnpm --filter @bar/backend test` → exit 0 (lint clean, `class files OK`, 94 files / 501 tests) · `PGDATABASE_TEST=bar_test_096 REDIS_URL=redis://127.0.0.1:6382 pnpm vitest run --config ./vitest.config.e2e.ts test/stock-count.e2e-spec.ts test/stock-open.e2e-spec.ts test/stock-loss-adjust.e2e-spec.ts` → exit 0, 3 files / 44 tests · `pnpm --filter @bar/backend openapi:check` → exit 0 · pre-push hook (turbo tests) passed. Run proof: not re-run — read path unchanged in behaviour for counts ≤ 500 lines (the draft cap). Caller tests: the same three e2e files.
