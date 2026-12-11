@@ -1,6 +1,18 @@
-import { TicketListSchema, TicketSchema, type Ticket, type TicketList } from '@bar/contracts';
+import {
+  TicketListSchema,
+  TicketSchema,
+  type FlagIssueRequest,
+  type ResolveIssueRequest,
+  type Ticket,
+  type TicketList,
+} from '@bar/contracts';
 import { apiClient } from './client';
-import { fetchMockTickets, transitionMockTicket } from '../../mocks/tickets';
+import {
+  fetchMockTickets,
+  flagMockTicketIssue,
+  resolveMockTicketIssue,
+  transitionMockTicket,
+} from '../../mocks/tickets';
 
 export type TicketTransition = 'accept' | 'ready' | 'send';
 
@@ -24,5 +36,23 @@ export async function transitionTicket(id: string, action: TicketTransition): Pr
     return transitionMockTicket(id, action);
   }
   const data = await apiClient.post(`/tickets/${id}/${action}`);
+  return TicketSchema.parse(data);
+}
+
+/** `POST /tickets/:id/flag-issue` — pending / accepted / ready only (BRIEF-017). */
+export async function flagTicketIssue(id: string, body: FlagIssueRequest): Promise<Ticket> {
+  if (mocksEnabled()) {
+    return flagMockTicketIssue(id, body);
+  }
+  const data = await apiClient.post(`/tickets/${id}/flag-issue`, body);
+  return TicketSchema.parse(data);
+}
+
+/** `POST /tickets/:id/resolve` — substitute → accepted · escalate (once) → stays issue. */
+export async function resolveTicketIssue(id: string, body: ResolveIssueRequest): Promise<Ticket> {
+  if (mocksEnabled()) {
+    return resolveMockTicketIssue(id, body);
+  }
+  const data = await apiClient.post(`/tickets/${id}/resolve`, body);
   return TicketSchema.parse(data);
 }

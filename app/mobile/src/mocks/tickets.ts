@@ -1,4 +1,4 @@
-import type { Ticket, TicketList } from '@bar/contracts';
+import type { FlagIssueRequest, ResolveIssueRequest, Ticket, TicketList } from '@bar/contracts';
 import { ApiError } from '../lib/api/client';
 import { getMockVenue } from './venue';
 
@@ -432,6 +432,11 @@ function currentMockState(): TicketList {
   return mockState;
 }
 
+/** Every ticket the mock knows, `sent` included — `GET /orders/:id` reads from here. */
+export function mockTicketSnapshot(): TicketList {
+  return currentMockState();
+}
+
 /** Back to the fixtures — tests call this so transitions never leak between cases. */
 export function resetMockTickets(): void {
   mockState = null;
@@ -485,4 +490,54 @@ export async function transitionMockTicket(id: string, action: MockTransition): 
   };
   mockState = { items: state.items.map((t) => (t.id === id ? updated : t)) };
   return updated;
+}
+
+async function mockDelay(): Promise<void> {
+  if (mockDelayMs > 0) {
+    await new Promise((resolve) => setTimeout(resolve, mockDelayMs));
+  }
+}
+
+function saveMockTicket(updated: Ticket): Ticket {
+  const state = currentMockState();
+  mockState = { items: state.items.map((t) => (t.id === updated.id ? updated : t)) };
+  return updated;
+}
+
+function findMockTicket(id: string): Ticket {
+  const ticket = currentMockState().items.find((t) => t.id === id);
+  if (!ticket) throw new ApiError(404, 'NOT_FOUND', 'ไม่พบออเดอร์');
+  return ticket;
+}
+
+/** Mirrors `issueStatus('flag', …)` (ticket-transition.ts): only pending / accepted / ready can be flagged. */
+export async function flagMockTicketIssue(id: string, body: FlagIssueRequest): Promise<Ticket> {
+  await mockDelay();
+  const ticket = findMockTicket(id);
+  if (!['pending', 'accepted', 'ready'].includes(ticket.status)) {
+    throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'สถานะออเดอร์เปลี่ยนไปแล้ว');
+  }
+  const itemId = body.itemId ?? null;
+  if (itemId && !ticket.items.some((l) => l.id === itemId && l.cancelledAt === null)) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'รายการนี้ไม่อยู่ในใบงาน');
+  }
+  const issue = { reason: body.reason, itemId, note: body.note ?? null, reportedBy: staffBeam, escalatedAt: null };
+  return saveMockTicket({ ...ticket, status: 'issue', issue, updatedAt: new Date().toISOString() });
+}
+
+/** Mirrors `issueStatus(resolution, …)`: substitute → accepted (issue cleared) · escalate once → stays issue. */
+export async function resolveMockTicketIssue(id: string, body: ResolveIssueRequest): Promise<Ticket> {
+  await mockDelay();
+  const ticket = findMockTicket(id);
+  if (ticket.status !== 'issue' || !ticket.issue) {
+    throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'สถานะออเดอร์เปลี่ยนไปแล้ว');
+  }
+  const now = new Date().toISOString();
+  if (body.resolution === 'substitute') {
+    return saveMockTicket({ ...ticket, status: 'accepted', issue: null, updatedAt: now });
+  }
+  if (ticket.issue.escalatedAt) {
+    throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'ใบงานนี้ส่งให้ POS แล้ว');
+  }
+  return saveMockTicket({ ...ticket, issue: { ...ticket.issue, escalatedAt: now }, updatedAt: now });
 }
