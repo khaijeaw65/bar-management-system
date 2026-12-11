@@ -1,6 +1,7 @@
 import type {
   ILockedReservation,
   INewReservation,
+  INewReservationRequest,
   IBookingWindow,
   IOverlapQuery,
   IOverlappingReservation,
@@ -20,6 +21,8 @@ export abstract class IReservationRepository {
   public abstract findSeats(ids: string[]): Promise<ISeatState[]>;
   /** Writes a `booked` row from staff (P-1) and its seats; returns the new id. */
   public abstract insert(reservation: INewReservation): Promise<string>;
+  /** Writes a `requested` row from a guest (BRIEF-101 P-1), no seats; returns the new id. */
+  public abstract insertRequest(request: INewReservationRequest): Promise<string>;
   public abstract update(change: IReservationUpdate): Promise<void>;
   public abstract saveReleaseAt(id: string, releaseAt: Date): Promise<void>;
   public abstract markCancelled(id: string): Promise<void>;

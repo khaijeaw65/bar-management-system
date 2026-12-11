@@ -1,7 +1,7 @@
 import type { ReservationConflictData } from '@bar/contracts';
 import { DomainException } from '../../../common/domain-exception.js';
 
-// The DomainExceptions staff bookings throw (BRIEF-100 P-3, P-5, P-7, P-8), shared by both services.
+// The DomainExceptions bookings throw (BRIEF-100 P-3, P-5, P-7, P-8 · BRIEF-101 P-2–P-4), shared by the services.
 
 export function reservationNotFound(): DomainException {
   return new DomainException('NOT_FOUND', 'ไม่พบการจอง', 404);
@@ -12,6 +12,21 @@ export function reservationNotOpen(): DomainException {
   return new DomainException('RESERVATION_NOT_OPEN', 'การจองนี้ไม่ได้อยู่ในสถานะจองแล้ว', 409, {
     reason: 'not_pending',
   });
+}
+
+/** BRIEF-093 P-8 / BRIEF-101 P-4: past the venue's booking horizon. */
+export function reservationBeyondHorizon(): DomainException {
+  return new DomainException('RESERVATION_NOT_OPEN', 'ยังไม่เปิดรับจองช่วงนั้น', 409, { reason: 'beyond_horizon' });
+}
+
+/** BRIEF-101 P-2: a request for a time already gone (checked against the API clock). */
+export function requestInPast(): DomainException {
+  return new DomainException('VALIDATION_ERROR', 'เวลาจองต้องเป็นเวลาในอนาคต', 400);
+}
+
+/** DR-040 / BRIEF-101 P-3: the Turnstile check did not pass, for any reason (fail closed). */
+export function botCheckFailed(): DomainException {
+  return new DomainException('BOT_CHECK_FAILED', 'ยืนยันว่าไม่ใช่บอทไม่สำเร็จ ลองใหม่อีกครั้ง', 403);
 }
 
 /** P-3: a staff route on a whole-bar row. */

@@ -12,6 +12,8 @@ import { EventPhotoService } from './application/event-photo.service.js';
 import { EventService } from './application/event.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
 import { PublicRateLimit } from './application/public-rate-limit.js';
+import { ReservationRequestWriter } from './application/reservation-request-writer.js';
+import { ReservationRequestService } from './application/reservation-request.service.js';
 import { ReservationService } from './application/reservation.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
 import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
@@ -28,6 +30,7 @@ import { EventCategoriesController } from './infrastructure/http/event-categorie
 import { EventsController } from './infrastructure/http/events.controller.js';
 import { PublicController } from './infrastructure/http/public.controller.js';
 import { PublicRateLimitGuard } from './infrastructure/http/public-rate-limit.guard.js';
+import { PublicRequestsController } from './infrastructure/http/public-requests.controller.js';
 import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
 import { WholeBarReservationsController } from './infrastructure/http/whole-bar-reservations.controller.js';
@@ -50,6 +53,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     EventsController,
     VenueProfileController,
     PublicController,
+    PublicRequestsController,
     WholeBarReservationsController,
     ReservationsController,
   ],
@@ -74,6 +78,8 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     PublicRateLimitGuard,
     ReservationService,
     WholeBarReservationService,
+    ReservationRequestWriter,
+    ReservationRequestService,
   ],
 })
 export class EventsModule {}

@@ -59,6 +59,10 @@ class MemoryReservationRepository extends IReservationRepository {
     return [];
   }
 
+  public async insertRequest(): Promise<string> {
+    throw new Error('guest requests are not written by this service');
+  }
+
   public async insert(reservation: INewReservation): Promise<string> {
     const id = `w${this.nextId++}`;
     this.rows.set(id, {

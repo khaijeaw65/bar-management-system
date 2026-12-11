@@ -6,6 +6,7 @@ import type {
   IBookingWindow,
   ILockedReservation,
   INewReservation,
+  INewReservationRequest,
   IOverlapQuery,
   IOverlappingReservation,
   IReservationFields,
@@ -60,6 +61,14 @@ export class ReservationTypeormRepository implements IReservationRepository {
     this.assign(row, reservation.fields);
     const saved = await this.reservations().save(row);
     await this.insertSeats(saved.id, reservation.tableSeatIds);
+    return saved.id;
+  }
+
+  public async insertRequest(request: INewReservationRequest): Promise<string> {
+    const row = this.reservations().create({ scope: request.scope, source: 'guest', status: 'requested' });
+    this.assign(row, request.fields);
+    row.consentAt = request.consentAt;
+    const saved = await this.reservations().save(row);
     return saved.id;
   }
 

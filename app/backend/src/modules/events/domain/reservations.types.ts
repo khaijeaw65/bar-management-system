@@ -1,6 +1,6 @@
 import type { ReservationScope, ReservationSource, ReservationStatus } from '@bar/contracts';
 
-/** Domain shapes for staff bookings E② (BRIEF-100). */
+/** Domain shapes for staff bookings E② (BRIEF-100) and guest requests E③ (BRIEF-101). */
 
 export interface IReservationSeat {
   id: string;
@@ -54,6 +54,13 @@ export interface INewReservation {
   scope: ReservationScope;
   fields: IReservationFields;
   tableSeatIds: string[];
+}
+
+/** A guest request from the public page (BRIEF-101 P-1): no seats, consent recorded at receipt. */
+export interface INewReservationRequest {
+  scope: ReservationScope;
+  fields: IReservationFields;
+  consentAt: Date;
 }
 
 export interface IReservationUpdate {

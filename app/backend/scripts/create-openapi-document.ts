@@ -67,6 +67,8 @@ import { VenueProfileService } from '../dist/modules/events/application/venue-pr
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
+import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
+import { ReservationRequestService } from '../dist/modules/events/application/reservation-request.service.js';
 import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
 import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
 import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
@@ -131,6 +133,7 @@ const documentedControllers = [
   EventCategoriesController,
   VenueProfileController,
   PublicController,
+  PublicRequestsController,
   WholeBarReservationsController,
   ReservationsController,
   OrdersController,
@@ -186,6 +189,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },
       { provide: PublicRateLimit, useValue: {} },
+      { provide: ReservationRequestService, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },
