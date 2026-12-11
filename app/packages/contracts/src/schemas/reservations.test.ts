@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ApiErrorDataSchema } from './api-error.js';
 import {
+  ConfirmSeatRequestSchema,
+  ConfirmWholeBarSchema,
   ReservationArriveSchema,
   ReservationExtendSchema,
   ReservationListQuerySchema,
@@ -144,5 +146,42 @@ describe('RESERVATION_CONFLICT error data', () => {
     expect(ApiErrorDataSchema.safeParse({ overlapping }).success).toBe(true);
     expect(ApiErrorDataSchema.safeParse({ overlapping: [] }).success).toBe(true);
     expect(ApiErrorDataSchema.safeParse({ overlapping: [{ id: SEAT }] }).success).toBe(false);
+  });
+});
+
+describe('ConfirmSeatRequestSchema', () => {
+  const confirm = { tableSeatIds: [SEAT], releaseAt: '2027-01-15T21:00:00+07:00', depositAmount: '600.00' };
+
+  it('takes seats, a release or null, and a 2-decimal deposit', () => {
+    expect(ConfirmSeatRequestSchema.safeParse(confirm).success).toBe(true);
+    expect(ConfirmSeatRequestSchema.safeParse({ ...confirm, releaseAt: null, depositAmount: '0.00' }).success).toBe(true);
+  });
+
+  it('refuses a missing key, a bad deposit, no or repeated seats and extra keys', () => {
+    const { releaseAt: _releaseAt, ...withoutRelease } = confirm;
+    const bad = [
+      withoutRelease,
+      { ...confirm, depositAmount: '600' },
+      { ...confirm, depositAmount: 600 },
+      { ...confirm, depositAmount: '-1.00' },
+      { ...confirm, tableSeatIds: [] },
+      { ...confirm, tableSeatIds: [SEAT, SEAT] },
+      { ...confirm, note: 'x' },
+    ];
+    for (const body of bad) expect(ConfirmSeatRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('ConfirmWholeBarSchema', () => {
+  it('needs both amounts as 2-decimal strings and nothing else', () => {
+    expect(ConfirmWholeBarSchema.safeParse({ feeAmount: '5000.00', depositAmount: '0.00' }).success).toBe(true);
+    for (const body of [
+      { feeAmount: '5000.00' },
+      { depositAmount: '3000.00' },
+      { feeAmount: '5000', depositAmount: '3000.00' },
+      { feeAmount: '5000.00', depositAmount: '3000.00', extra: true },
+    ]) {
+      expect(ConfirmWholeBarSchema.safeParse(body).success).toBe(false);
+    }
   });
 });

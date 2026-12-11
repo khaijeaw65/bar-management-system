@@ -1,8 +1,8 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
 
-// Staff bookings E② (BRIEF-100 P-2, P-4, P-7) · guest requests E③ (BRIEF-101 P-2, P-8). Confirm / decline and
-// deposits come in E④–E⑥.
+// Staff bookings E② (BRIEF-100 P-2, P-4, P-7) · guest requests E③ (BRIEF-101 P-2, P-8) · confirm E④ (BRIEF-103 P-2).
+// Paying, refunding and forfeiting deposits come in E⑥.
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -19,7 +19,7 @@ export type ReservationSource = z.infer<typeof ReservationSourceSchema>;
 export const ReservationStatusSchema = z.enum(['requested', 'booked', 'arrived', 'released', 'cancelled', 'declined']);
 export type ReservationStatus = z.infer<typeof ReservationStatusSchema>;
 
-// Typed now so the list shape does not change when E⑥ fills them (PS7).
+// = `reservation_payment.status` (PS7): E④ writes `pending`, E⑥ the rest.
 export const ReservationDepositStatusSchema = z.enum(['pending', 'paid', 'applied', 'refunded', 'forfeited']);
 export type ReservationDepositStatus = z.infer<typeof ReservationDepositStatusSchema>;
 
@@ -39,6 +39,12 @@ const HeadcountSchema = z
   .max(500, 'จำนวนคนต้องไม่เกิน 500');
 const NoteSchema = z.string().trim().max(1000, 'หมายเหตุยาวเกิน 1000 ตัวอักษร').nullable();
 
+const TableSeatIdsSchema = z
+  .array(UuidSchema, 'กรุณาเลือกโต๊ะ')
+  .min(1, 'กรุณาเลือกโต๊ะอย่างน้อย 1 โต๊ะ')
+  .max(20, 'เลือกโต๊ะได้ไม่เกิน 20 โต๊ะ')
+  .refine((ids) => new Set(ids).size === ids.length, 'เลือกโต๊ะซ้ำกัน');
+
 function hoursAfter(later: string, earlier: string): number {
   return (Date.parse(later) - Date.parse(earlier)) / HOUR_MS;
 }
@@ -46,11 +52,7 @@ function hoursAfter(later: string, earlier: string): number {
 /** Seat booking, the whole form, for create and PATCH alike (P-2). */
 export const ReservationSeatsWriteSchema = z
   .strictObject({
-    tableSeatIds: z
-      .array(UuidSchema, 'กรุณาเลือกโต๊ะ')
-      .min(1, 'กรุณาเลือกโต๊ะอย่างน้อย 1 โต๊ะ')
-      .max(20, 'เลือกโต๊ะได้ไม่เกิน 20 โต๊ะ')
-      .refine((ids) => new Set(ids).size === ids.length, 'เลือกโต๊ะซ้ำกัน'),
+    tableSeatIds: TableSeatIdsSchema,
     startsAt: IsoDateTimeSchema,
     releaseAt: IsoDateTimeSchema.nullable(),
     guestName: GuestNameSchema,
@@ -87,6 +89,21 @@ export const WholeBarWriteSchema = z
     path: ['endsAt'],
   });
 export type WholeBarWrite = z.infer<typeof WholeBarWriteSchema>;
+
+/**
+ * Staff confirm a seat request (BRIEF-103 P-2): the tables, when to release them, the deposit the POS
+ * pre-filled (฿0 allowed). Both keys are required; `releaseAt` against the booking time is checked in the service.
+ */
+export const ConfirmSeatRequestSchema = z.strictObject({
+  tableSeatIds: TableSeatIdsSchema,
+  releaseAt: IsoDateTimeSchema.nullable(),
+  depositAmount: MoneySchema,
+});
+export type ConfirmSeatRequest = z.infer<typeof ConfirmSeatRequestSchema>;
+
+/** The owner confirms a whole-bar request (BRIEF-103 P-2): fee and deposit both set, `0.00` meaning none. */
+export const ConfirmWholeBarSchema = z.strictObject({ feeAmount: MoneySchema, depositAmount: MoneySchema });
+export type ConfirmWholeBar = z.infer<typeof ConfirmWholeBarSchema>;
 
 export const ReservationExtendSchema = z.strictObject({
   minutes: z.union([z.literal(15), z.literal(30), z.literal(60)], 'ขยายเวลาได้ 15, 30 หรือ 60 นาที'),
