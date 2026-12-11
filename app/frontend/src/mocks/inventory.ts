@@ -1,5 +1,7 @@
 import {
   CreateInventoryItemSchema,
+  CreateLossExplanationSchema,
+  CreateStockAdjustmentSchema,
   OpenContainerRequestSchema,
   ReplaceRecipeRequestSchema,
   UpdateInventoryItemSchema,
@@ -7,11 +9,17 @@ import {
   type InventoryItem,
   type MenuItem,
   type MenuItemRecipes,
+  type LossExplanation,
+  type StockLossDetail,
+  type StockLossOpen,
+  type StockLossOverride,
+  type StockLossRow,
   type StockListItem,
   type StockStatus,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { toFixedScaled, toScaled } from "@/lib/stock/decimal";
+import { compareQty, subtractQty, sumMoney, sumQty, valueOf } from "@/lib/stock/loss";
 import { mockRoleCan } from "./permissions";
 
 // BRIEF-099 P-13: every stock / recipe write and the menu POST / PATCH, in arrival order, for e2e read-back.
@@ -117,6 +125,60 @@ const UNDO_REFUSALS = {
 
 const sinceOpenSeed = (): Record<string, SinceOpen> => ({ [stockIds.jameson]: { used: "510.000", size: "700.000" } });
 
+// ---------- loss (BRIEF-106 P-9) ----------
+
+// The existing seed items only (Jameson, Gin, Syrup, ปีกไก่), so the BRIEF-099 chip counts hold. Times are relative
+// to "now", so every open falls in the default 7-day period. The list is derived from these opens on every read.
+const TON = { staffId: "b0000000-0000-4000-8000-000000000001", displayName: "ต้น" };
+const BEAM = { staffId: "b0000000-0000-4000-8000-000000000002", displayName: "Beam" };
+
+interface ItemLoss {
+  opens: StockLossOpen[];
+  overrides: StockLossOverride[];
+}
+
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600_000).toISOString();
+
+function measured(id: string, hours: number, by: StockLossOpen["openedBy"], values: Pick<StockLossOpen, "size" | "used" | "missing" | "pct">): StockLossOpen {
+  const soldBeyond = compareQty(values.used, values.size) > 0;
+  const overThreshold = !soldBeyond && Number(values.pct) > 10;
+  return { id, openedAt: hoursAgo(hours), openedBy: by, overThreshold, soldBeyond, explanations: [], ...values };
+}
+
+const lossSeed = (): Record<string, ItemLoss> => ({
+  [stockIds.jameson]: {
+    // Newest first, as the API: each open measures the container the next older one opened.
+    opens: [
+      {
+        ...measured("d0000000-0000-4000-8000-000000000003", 20, TON, { size: "700.000", used: "510.000", missing: "190.000", pct: "27.14" }),
+        explanations: [
+          { id: "e0000000-0000-4000-8000-000000000001", qty: "40.000", reason: "spill", note: "ขวดหล่นตอนเปิด", createdBy: BEAM, createdAt: hoursAgo(10) },
+        ],
+      },
+      measured("d0000000-0000-4000-8000-000000000002", 60, BEAM, { size: "700.000", used: "640.000", missing: "60.000", pct: "8.57" }),
+      measured("d0000000-0000-4000-8000-000000000001", 100, TON, { size: "700.000", used: "680.000", missing: "20.000", pct: "2.86" }),
+    ],
+    overrides: [
+      { id: "f0000000-0000-4000-8000-000000000001", menuItemId: "22222222-2222-4222-8222-222222222222", claimedQty: "100.000", status: "unmet", unmetQty: "30.000", createdAt: hoursAgo(30) },
+    ],
+  },
+  [stockIds.gin]: {
+    opens: [measured("d0000000-0000-4000-8000-000000000011", 30, TON, { size: "700.000", used: "1050.000", missing: "0.000", pct: "0.00" })],
+    overrides: [],
+  },
+  [stockIds.syrup]: {
+    opens: [measured("d0000000-0000-4000-8000-000000000021", 50, BEAM, { size: "750.000", used: "700.000", missing: "50.000", pct: "6.67" })],
+    overrides: [],
+  },
+  [stockIds.wings]: {
+    opens: [
+      measured("d0000000-0000-4000-8000-000000000032", 40, TON, { size: "20.000", used: "19.000", missing: "1.000", pct: "5.00" }),
+      measured("d0000000-0000-4000-8000-000000000031", 80, TON, { size: "20.000", used: "19.000", missing: "1.000", pct: "5.00" }),
+    ],
+    overrides: [],
+  },
+});
+
 // ---------- state (rebuilt per test by resetInventory) ----------
 
 type Lines = Array<{ inventoryItemId: string; quantity: string }>;
@@ -127,9 +189,13 @@ const createdByKey = new Map<string, InventoryItem>();
 let sinceOpen = sinceOpenSeed();
 // open id → its item and what the row showed before, so an undo puts it back.
 let opens = new Map<string, { itemId: string; before: SinceOpen }>();
+let loss: Record<string, ItemLoss> | null = null;
+const explainedByKey = new Map<string, LossExplanation>();
+const adjustedByKey = new Map<string, { transactionId: string; quantityOnHand: string }>();
 
 const itemState = () => (items ??= structuredClone(stockSeed));
 const recipeState = () => (recipes ??= structuredClone(recipeSeed));
+const lossState = () => (loss ??= lossSeed());
 
 export type StockControl =
   | { kind: "listDelay"; ms: number }
@@ -141,7 +207,21 @@ export type StockControl =
   | { kind: "openResult"; value: OpenResultKind }
   | { kind: "failOpenOnce"; value: "network" | OpenRefusal }
   | { kind: "undoFailOnce"; status: 409 | 403 }
-  | { kind: "sinceOpen"; item: string; value: StockListItem["sinceOpen"] };
+  | { kind: "sinceOpen"; item: string; value: StockListItem["sinceOpen"] }
+  // BRIEF-106 P-9
+  | { kind: "lossMode"; mode: "delay" | "empty" | "error" | null }
+  | { kind: "failExplainOnce"; value: "network" }
+  | { kind: "failAdjustOnce"; value: "network" }
+  | { kind: "adjustRefuse"; code: AdjustRefusal };
+
+const ADJUST_REFUSALS = {
+  INVENTORY_ITEM_ARCHIVED: { status: 409, message: "รายการนี้ปิดใช้งานแล้ว" },
+  IDEMPOTENCY_KEY_REUSED: { status: 409, message: "รหัสคำขอนี้ใช้กับรายการอื่นแล้ว" },
+} as const;
+
+export type AdjustRefusal = keyof typeof ADJUST_REFUSALS;
+
+const LOSS_DELAY_MS = 2000;
 
 const defaults = () => ({
   listDelay: 0,
@@ -153,6 +233,10 @@ const defaults = () => ({
   openResult: "first" as OpenResultKind,
   failOpenOnce: null as "network" | OpenRefusal | null,
   undoFailOnce: null as 409 | 403 | null,
+  lossMode: null as "delay" | "empty" | "error" | null,
+  failExplainOnce: null as "network" | null,
+  failAdjustOnce: null as "network" | null,
+  adjustRefuse: null as AdjustRefusal | null,
 });
 let controls = defaults();
 
@@ -162,6 +246,9 @@ export function resetInventory(): void {
   createdByKey.clear();
   sinceOpen = sinceOpenSeed();
   opens = new Map();
+  loss = null;
+  explainedByKey.clear();
+  adjustedByKey.clear();
   controls = defaults();
   resetWrites();
 }
@@ -178,6 +265,10 @@ export const stockMockControls = {
     if (value.kind === "failOpenOnce") controls.failOpenOnce = value.value;
     if (value.kind === "undoFailOnce") controls.undoFailOnce = value.status;
     if (value.kind === "sinceOpen") sinceOpen = { ...sinceOpen, [value.item]: value.value };
+    if (value.kind === "lossMode") controls.lossMode = value.mode;
+    if (value.kind === "failExplainOnce") controls.failExplainOnce = value.value;
+    if (value.kind === "failAdjustOnce") controls.failAdjustOnce = value.value;
+    if (value.kind === "adjustRefuse") controls.adjustRefuse = value.code;
   },
   writes: () => mockWrites(),
   items: () => itemState(),
@@ -382,6 +473,128 @@ async function undoOpen(request: Request, openId: string) {
   return json({ id: openId, undoneAt: new Date().toISOString() });
 }
 
+// ---------- loss handlers (BRIEF-106 P-9) ----------
+
+const at3 = (value: string) => atScale(value, 3);
+const explainedOf = (open: StockLossOpen) => sumQty(open.explanations.map((entry) => entry.qty));
+
+// As LOSS_LIST_SQL: totals over the item's measured opens, value = (missing − explained + unmet) × cost.
+function lossRow(item: InventoryItem, data: ItemLoss): StockLossRow {
+  const missing = sumQty(data.opens.map((open) => open.missing));
+  const explained = sumQty(data.opens.map(explainedOf));
+  const unmet = sumQty(data.overrides.map((entry) => entry.unmetQty ?? "0"));
+  const overThreshold = data.opens.some((open) => open.overThreshold);
+  const soldBeyond = data.opens.some((open) => open.soldBeyond);
+  return {
+    inventoryItemId: item.id,
+    name: item.name,
+    unit: item.unit,
+    opens: data.opens.length,
+    used: at3(sumQty(data.opens.map((open) => open.used))),
+    missing: at3(missing),
+    explained: at3(explained),
+    unmetQty: at3(unmet),
+    unaccounted: at3(sumQty([subtractQty(missing, explained), unmet])),
+    unaccountedValue: sumMoney([valueOf(subtractQty(missing, explained), item.averageCost), valueOf(unmet, item.averageCost)]),
+    flagged: overThreshold || soldBeyond || compareQty(unmet, "0") > 0,
+    overThreshold,
+    soldBeyond,
+  };
+}
+
+function lossRows(flaggedOnly: boolean): StockLossRow[] {
+  return Object.entries(lossState())
+    .flatMap(([id, data]) => {
+      const item = itemState().find((candidate) => candidate.id === id);
+      return item ? [lossRow(item, data)] : [];
+    })
+    .filter((row) => !flaggedOnly || row.flagged)
+    .sort((left, right) => Number(right.unaccountedValue) - Number(left.unaccountedValue) || (left.name < right.name ? -1 : 1));
+}
+
+async function lossGate(): Promise<Response | null> {
+  if (controls.lossMode === "delay") await delay(LOSS_DELAY_MS);
+  if (controls.lossMode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+  return null;
+}
+
+async function listLoss(request: Request) {
+  const failed = await lossGate();
+  if (failed) return failed;
+  if (controls.lossMode === "empty") return json({ items: [] });
+  return json({ items: lossRows(new URL(request.url).searchParams.get("flagged") === "true") });
+}
+
+async function itemLoss(id: string) {
+  const failed = await lossGate();
+  if (failed) return failed;
+  const item = itemState().find((candidate) => candidate.id === id);
+  if (!item) return json(null, 404, "NOT_FOUND", "ไม่พบรายการสต็อก");
+  const data = controls.lossMode === "empty" ? undefined : lossState()[id];
+  const detail: StockLossDetail = {
+    item: { id: item.id, name: item.name, unit: item.unit, containerName: item.containerName, containerSize: item.containerSize },
+    opens: data?.opens ?? [],
+    overrides: data?.overrides ?? [],
+  };
+  return json(detail);
+}
+
+async function explain(request: Request, openId: string) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.writeDelay);
+  const failure = controls.failExplainOnce;
+  controls.failExplainOnce = null;
+  if (failure === "network") return HttpResponse.error();
+  const key = request.headers.get("idempotency-key");
+  const replay = key ? explainedByKey.get(key) : undefined;
+  if (replay) return json(replay, 201);
+  const parsed = CreateLossExplanationSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "ข้อมูลไม่ถูกต้อง");
+  const entry = Object.entries(lossState()).find(([, data]) => data.opens.some((open) => open.id === openId));
+  const open = entry?.[1].opens.find((candidate) => candidate.id === openId);
+  if (!entry || !open) return json(null, 404, "NOT_FOUND", "ไม่พบการเปิดนี้");
+  if (compareQty(parsed.data.qty, subtractQty(open.missing, explainedOf(open))) > 0) {
+    return json(null, 400, "VALIDATION_ERROR", "จำนวนเกินของที่หายในภาชนะนี้");
+  }
+  const created: LossExplanation = {
+    id: crypto.randomUUID(),
+    qty: at3(parsed.data.qty),
+    reason: parsed.data.reason,
+    note: parsed.data.note ?? null,
+    createdBy: BEAM,
+    createdAt: new Date().toISOString(),
+  };
+  const next = { ...open, explanations: [...open.explanations, created] };
+  loss = { ...lossState(), [entry[0]]: { ...entry[1], opens: entry[1].opens.map((candidate) => (candidate.id === openId ? next : candidate)) } };
+  if (key) explainedByKey.set(key, created);
+  return json(created, 201);
+}
+
+async function adjust(request: Request, id: string) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.writeDelay);
+  const failure = controls.failAdjustOnce;
+  controls.failAdjustOnce = null;
+  if (failure === "network") return HttpResponse.error();
+  const refusal = controls.adjustRefuse;
+  controls.adjustRefuse = null;
+  if (refusal) return json(null, ADJUST_REFUSALS[refusal].status, refusal, ADJUST_REFUSALS[refusal].message);
+  const parsed = CreateStockAdjustmentSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "ข้อมูลไม่ถูกต้อง");
+  const replay = adjustedByKey.get(parsed.data.clientKey);
+  if (replay) return json(replay, 201);
+  const item = itemState().find((candidate) => candidate.id === id);
+  if (!item) return json(null, 404, "NOT_FOUND", "ไม่พบรายการสต็อก");
+  const delta = parsed.data.direction === "in" ? parsed.data.qty : `-${parsed.data.qty}`;
+  const quantityOnHand = at3(sumQty([item.quantityOnHand, delta]));
+  items = itemState().map((candidate) => (candidate.id === id ? { ...candidate, quantityOnHand } : candidate));
+  const result = { transactionId: crypto.randomUUID(), quantityOnHand };
+  adjustedByKey.set(parsed.data.clientKey, result);
+  return json(result, 201);
+}
+
 /** `menuItems` reads the menu mock's state, so this file never imports menu.ts (menu.ts imports logWrite from here). */
 export function createInventoryHandlers(menuItems: () => MenuItem[]) {
   return [
@@ -395,6 +608,10 @@ export function createInventoryHandlers(menuItems: () => MenuItem[]) {
     http.post("*/api/inventory/items/:id/archive", ({ request, params }) => archiveItem(request, String(params.id))),
     http.post("*/api/inventory/items/:id/open", ({ request, params }) => openItem(request, String(params.id))),
     http.delete("*/api/inventory/opens/:id", ({ request, params }) => undoOpen(request, String(params.id))),
+    http.get("*/api/inventory/loss", ({ request }) => listLoss(request)),
+    http.get("*/api/inventory/items/:id/loss", ({ params }) => itemLoss(String(params.id))),
+    http.post("*/api/inventory/opens/:id/explanations", ({ request, params }) => explain(request, String(params.id))),
+    http.post("*/api/inventory/items/:id/adjustments", ({ request, params }) => adjust(request, String(params.id))),
     http.get("*/api/menu/items/:id/ingredients", ({ params }) => {
       const menu = menuItems().find((item) => item.id === params.id);
       return menu ? json(recipesOf(menu)) : json(null, 404, "NOT_FOUND", "ไม่พบเมนู");

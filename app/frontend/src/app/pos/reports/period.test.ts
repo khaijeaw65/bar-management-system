@@ -1,12 +1,6 @@
 import { expect, test } from "vitest";
 import { visibleHours } from "./hourly";
-import { businessToday, deltaPercent, isValidPeriod, presetPeriod } from "./period";
-
-test("business day follows the venue cut-off in Bangkok time", () => {
-  expect(businessToday(new Date("2026-10-22T22:59:00Z"), "06:00")).toBe("2026-10-22"); // 05:59 on 23 Oct
-  expect(businessToday(new Date("2026-10-22T23:00:00Z"), "06:00")).toBe("2026-10-23"); // 06:00
-  expect(businessToday(new Date("2026-10-22T19:30:00Z"), "02:30")).toBe("2026-10-23"); // 02:30
-});
+import { deltaPercent, isValidPeriod, presetPeriod } from "./period";
 
 test("presets end today; periods are 1–92 days", () => {
   expect(presetPeriod("today", "2026-10-22")).toEqual({ from: "2026-10-22", to: "2026-10-22" });

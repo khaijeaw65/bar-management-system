@@ -1,6 +1,15 @@
 import { InventoryItemSchema } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
-import { archiveInventoryItem, getInventoryItems, openContainer, undoContainerOpen } from "@/lib/api/inventory";
+import {
+  adjustStock,
+  archiveInventoryItem,
+  explainLoss,
+  getInventoryItems,
+  getItemLoss,
+  getStockLoss,
+  openContainer,
+  undoContainerOpen,
+} from "@/lib/api/inventory";
 import { getMenuItemRecipes, replaceVariantRecipe } from "@/lib/api/menu";
 import { ApiError } from "@/lib/api/errors";
 import { mockWrites, stockIds, stockMockControls, stockSeed } from "./inventory";
@@ -74,5 +83,44 @@ describe("stock mocks (BRIEF-099 P-13)", () => {
 
     stockMockControls.control({ kind: "undoFailOnce", status: 409 });
     await expect(undoContainerOpen(opened.id)).rejects.toMatchObject({ status: 409, code: "UNDO_WINDOW_EXPIRED" } satisfies Partial<ApiError>);
+  });
+
+  it("BRIEF-106 P-9: the loss list is derived from the seed opens, sorted by value, through the real client", async () => {
+    const list = await getStockLoss({});
+    expect(list.items.map((row) => [row.name, row.unaccountedValue, row.overThreshold, row.soldBeyond])).toEqual([
+      ["Jameson", "390.00", true, false],
+      ["ปีกไก่", "30.00", false, false],
+      ["Syrup", "5.00", false, false],
+      ["Gin", "0.00", false, true],
+    ]);
+    expect(list.items[0]).toMatchObject({ opens: 3, used: "1830.000", missing: "270.000", explained: "40.000", unmetQty: "30.000" });
+    expect((await getStockLoss({ flagged: "true" })).items.map((row) => row.name)).toEqual(["Jameson", "Gin"]);
+
+    const detail = await getItemLoss(stockIds.jameson, {});
+    expect(detail.opens.map((open) => open.used)).toEqual(["510.000", "640.000", "680.000"]);
+    expect(detail.overrides).toHaveLength(1);
+  });
+
+  it("BRIEF-106 P-9: an explanation lands on its open, replays by key, and fails once on request", async () => {
+    const [open] = (await getItemLoss(stockIds.jameson, {})).opens;
+    if (!open) throw new Error("seed has no Jameson open");
+    stockMockControls.control({ kind: "failExplainOnce", value: "network" });
+    const key = "c0000000-0000-4000-8000-000000000010";
+    await expect(explainLoss(open.id, { qty: "60", reason: "spill" }, key)).rejects.toBeInstanceOf(Error);
+    await explainLoss(open.id, { qty: "60", reason: "spill" }, key);
+    await explainLoss(open.id, { qty: "60", reason: "spill" }, key);
+    expect((await getStockLoss({})).items[0]?.explained).toBe("100.000");
+    await expect(explainLoss(open.id, { qty: "100", reason: "spill" }, "c0000000-0000-4000-8000-000000000011")).rejects.toMatchObject({
+      status: 400,
+    } satisfies Partial<ApiError>);
+  });
+
+  it("BRIEF-106 P-9: an adjustment moves stock once per clientKey; a refusal is one-shot", async () => {
+    stockMockControls.control({ kind: "adjustRefuse", code: "INVENTORY_ITEM_ARCHIVED" });
+    const body = { direction: "out" as const, qty: "700", reason: "spill" as const, clientKey: "c0000000-0000-4000-8000-000000000020" };
+    await expect(adjustStock(stockIds.jameson, body)).rejects.toMatchObject({ status: 409, code: "INVENTORY_ITEM_ARCHIVED" } satisfies Partial<ApiError>);
+    expect((await adjustStock(stockIds.jameson, body)).quantityOnHand).toBe("420.000");
+    expect((await adjustStock(stockIds.jameson, body)).quantityOnHand).toBe("420.000");
+    expect(mockWrites().filter((entry) => entry.url.endsWith("/adjustments"))).toHaveLength(3);
   });
 });

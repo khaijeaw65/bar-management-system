@@ -10,7 +10,8 @@ import {
   type ReportPeriod,
 } from "@/lib/api/reports";
 import { getVenue } from "@/lib/api/venue";
-import { businessToday, presetPeriod, type PeriodPreset } from "../period";
+import { businessToday } from "@/lib/utils/business-date";
+import { presetPeriod, type PeriodPreset } from "../period";
 
 export function useReportPeriod() {
   const venue = useQuery({ queryKey: VENUE_KEY, queryFn: getVenue, staleTime: 60_000 });
