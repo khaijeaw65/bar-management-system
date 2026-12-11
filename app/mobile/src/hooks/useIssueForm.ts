@@ -7,10 +7,16 @@ import { ISSUE_COPY } from '../lib/tickets/issue-copy';
  * phone never sends what the API would refuse; the message is CD-08's wording, not the schema's.
  */
 export function useIssueForm() {
-  const [reason, setReason] = useState<TicketIssueReason | null>(null);
+  const [reason, setReasonValue] = useState<TicketIssueReason | null>(null);
   const [itemId, setItemId] = useState<string | null>(null);
   const [note, setNoteText] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
+
+  /** A new reason may no longer need a note — drop the old error with it. */
+  const setReason = (value: TicketIssueReason) => {
+    setReasonValue(value);
+    setNoteError(null);
+  };
 
   const setNote = (text: string) => {
     setNoteText(text);

@@ -50,7 +50,7 @@ describe('changeNotices (BRIEF-060 AC-8)', () => {
     const before = list(t44);
     const after = list(withLine(t44, 0, (l) => cancel(l, true)));
     expect(changeNotices(before, after)).toEqual([
-      { variant: 'warning', label: 'แจ้งลูกค้าโต๊ะ T3', description: 'จินโทนิค · ของหมด (อัตโนมัติ)' },
+      { variant: 'warning', label: 'จินโทนิค หมด — ยกเลิกอัตโนมัติ 1 รายการ', description: '#0044 · บาร์ · แจ้งลูกค้าโต๊ะ T3' },
     ]);
   });
 

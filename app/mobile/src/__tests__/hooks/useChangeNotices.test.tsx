@@ -58,7 +58,7 @@ describe('useChangeNotices (BRIEF-060)', () => {
 
     await refetchWith({ items: [soldOut(t44)] });
     expect(mockShow).toHaveBeenCalledTimes(1);
-    expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning', label: 'แจ้งลูกค้าโต๊ะ T3' }));
+    expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'warning', label: 'จินโทนิค หมด — ยกเลิกอัตโนมัติ 1 รายการ' }));
 
     await refetchWith({ items: [soldOut(t44)] });
     expect(mockShow).toHaveBeenCalledTimes(1);

@@ -70,8 +70,8 @@ function IssueButtons({ ticket }: Readonly<{ ticket: Ticket }>) {
 /** Sticky footer by state (detail·1–9, issue·2–3). */
 export function DetailFooter({ ticket, canAct, readOnly, kitchenOn, onReport }: Readonly<DetailFooterProps>) {
   if (ticket.status === 'sent') {
-    const at = ticket.sentAt ? `เสิร์ฟเมื่อ ${clockTime(ticket.sentAt)} น.` : null;
-    return <Bar><Note text={[at, 'ไม่มีการทำงานต่อ'].filter(Boolean).join(' · ')} /></Bar>;
+    const at = ticket.sentAt ? ISSUE_COPY.sentAt(clockTime(ticket.sentAt)) : null;
+    return <Bar><Note text={[at, ISSUE_COPY.noFurtherWork].filter(Boolean).join(' · ')} /></Bar>;
   }
   if (readOnly) return <Bar><Note text={ISSUE_COPY.readOnly} /></Bar>;
   if (!canAct || ticket.status === 'cancelled') return null;

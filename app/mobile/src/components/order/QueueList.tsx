@@ -6,6 +6,7 @@ import { OrderCard } from './OrderCard';
 import { TicketActionButton } from './TicketActionButton';
 import { splitOrderIds } from '../../lib/tickets/seat-line';
 import { openTicketDetail } from '../../lib/tickets/open-detail';
+import { ISSUE_COPY } from '../../lib/tickets/issue-copy';
 
 export interface QueueListProps {
   /** Cards to show (after the filter). */
@@ -30,7 +31,7 @@ function ViewIssueButton({ ticket }: Readonly<{ ticket: Ticket }>) {
       className="self-start max-w-[190px] min-h-[44px] mt-1 px-5 rounded-xl"
       onPress={() => openTicketDetail(ticket)}
     >
-      <Button.Label className="text-sm font-semibold font-sans">ดูปัญหา</Button.Label>
+      <Button.Label className="text-sm font-semibold font-sans">{ISSUE_COPY.viewIssue}</Button.Label>
     </Button>
   );
 }

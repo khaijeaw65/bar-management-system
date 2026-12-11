@@ -20,6 +20,9 @@ export const ISSUE_COPY = {
   readOnly: 'บัญชีนี้ดูได้อย่างเดียว — ให้ผู้จัดการตรวจสิทธิ์',
   loadFailed: 'โหลดออเดอร์ไม่สำเร็จ',
   retry: 'ลองอีกครั้ง',
+  viewIssue: 'ดูปัญหา',
+  noFurtherWork: 'ไม่มีการทำงานต่อ',
+  sentAt: (time: string) => `เสิร์ฟเมื่อ ${time} น.`,
 } as const;
 
 export const ISSUE_REASON_LABEL: Record<TicketIssueReason, string> = {

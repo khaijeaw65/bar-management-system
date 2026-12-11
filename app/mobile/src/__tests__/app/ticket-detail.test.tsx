@@ -8,6 +8,7 @@ import {
   at,
   fixture,
   getCalls,
+  getSpy,
   newClient,
   orderOf,
   posts,
@@ -209,6 +210,20 @@ describe('BRIEF-060 — ticket detail (AC-1 … AC-4, AC-9)', () => {
     await waitFor(() => expect(screen.getByTestId('detail-action')).toBeTruthy());
     fireEvent.press(screen.getByTestId('detail-action'));
     await waitFor(() => expect(posts().map((p) => p.url)).toEqual([`/tickets/${t.id}/send`]));
+    expect(await screen.findByText('เสิร์ฟเมื่อ 20:50 น. · ไม่มีการทำงานต่อ')).toBeTruthy();
+    expect(screen.queryByTestId('detail-action')).toBeNull();
+    expect(screen.queryByTestId('detail-report-issue')).toBeNull();
+    expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
+  });
+
+  it('a link without a valid orderId → load-failed Alert, no retry, no request', async () => {
+    const t = ticket44();
+    mockParams = { ticketId: t.id };
+    await renderWith(<TicketDetailScreen />, newClient());
+    expect(screen.getByText('โหลดออเดอร์ไม่สำเร็จ')).toBeTruthy();
+    expect(screen.queryByText('ลองอีกครั้ง')).toBeNull();
+    expect(screen.getByTestId('detail-back')).toBeTruthy();
+    expect(getSpy).not.toHaveBeenCalled();
   });
 
   it('AC-9: an issue card shows "ดูปัญหา", which opens detail', async () => {

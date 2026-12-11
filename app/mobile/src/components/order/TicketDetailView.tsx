@@ -43,7 +43,7 @@ function Header({ ticket, isSplit }: Readonly<{ ticket: Ticket; isSplit: boolean
   );
 }
 
-function LoadState({ isError, onRetry }: Readonly<{ isError: boolean; onRetry: () => void }>) {
+function LoadState({ isError, onRetry }: Readonly<{ isError: boolean; onRetry?: () => void }>) {
   if (!isError) {
     return (
       <View testID="detail-loading" className="p-4 gap-3">
@@ -60,9 +60,11 @@ function LoadState({ isError, onRetry }: Readonly<{ isError: boolean; onRetry: (
           <Alert.Title className="text-sm font-sans">{ISSUE_COPY.loadFailed}</Alert.Title>
         </Alert.Content>
       </Alert>
-      <Button variant="secondary" className="min-h-[44px] px-6 rounded-xl" onPress={onRetry}>
-        <Button.Label className="text-sm font-semibold font-sans">{ISSUE_COPY.retry}</Button.Label>
-      </Button>
+      {onRetry ? (
+        <Button variant="secondary" className="min-h-[44px] px-6 rounded-xl" onPress={onRetry}>
+          <Button.Label className="text-sm font-semibold font-sans">{ISSUE_COPY.retry}</Button.Label>
+        </Button>
+      ) : null}
     </View>
   );
 }
@@ -98,6 +100,16 @@ export function TicketDetailView({ ticketId, orderId }: Readonly<{ ticketId: str
       ) : (
         <LoadState isError={isError} onRetry={retry} />
       )}
+    </View>
+  );
+}
+
+/** A link without a valid ticket / order id: nothing to fetch or retry, only the way back. */
+export function TicketDetailUnavailable() {
+  return (
+    <View className="flex-1 bg-bg-app">
+      <BackBar />
+      <LoadState isError />
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { QUEUE_COPY, servedToast, takenTitle } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
 import { PERMISSIONS_KEY } from './useMyPermissions';
 
-export type ShowToast = ReturnType<typeof useToast>['toast']['show'];
+type ShowToast = ReturnType<typeof useToast>['toast']['show'];
 
 export function replaceTicket(list: TicketList, updated: Ticket): TicketList {
   if (updated.status === 'sent') {

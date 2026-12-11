@@ -1,5 +1,6 @@
 import type { OrderLine, Ticket, TicketList } from '@bar/contracts';
 import { orderTag } from './copy';
+import { STATION_LABEL } from './seat-line';
 
 export interface ChangeNotice {
   variant: 'warning' | 'default';
@@ -13,15 +14,24 @@ function newlyCancelled(before: Ticket, after: Ticket): OrderLine[] {
   return after.items.filter((l) => l.cancelledAt !== null && wasActive.has(l.id));
 }
 
-/** DR-014 #3 / queue·11: the system cancelled a waiting line because the item sold out. */
+/**
+ * DR-014 #3 / CD-08 §6: the system cancelled waiting lines because the item sold out — one Toast per
+ * item, "{item} หมด — ยกเลิกอัตโนมัติ {n} รายการ" / "#{n} · {station} · แจ้งลูกค้าโต๊ะ {seat}".
+ */
 function soldOutNotices(ticket: Ticket, cancelled: OrderLine[]): ChangeNotice[] {
-  return cancelled
-    .filter((l) => l.cancellation?.system === true)
-    .map((l) => ({
-      variant: 'warning',
-      label: `แจ้งลูกค้าโต๊ะ ${ticket.seat.label}`,
-      description: `${l.name} · ของหมด (อัตโนมัติ)`,
-    }));
+  const counts = new Map<string, number>();
+  for (const line of cancelled.filter((l) => l.cancellation?.system === true)) {
+    counts.set(line.name, (counts.get(line.name) ?? 0) + 1);
+  }
+  const where = [orderTag(ticket.orderNumber), ticket.station ? STATION_LABEL[ticket.station] : null]
+    .filter((part) => part !== null)
+    .concat(`แจ้งลูกค้าโต๊ะ ${ticket.seat.label}`)
+    .join(' · ');
+  return [...counts].map(([name, n]) => ({
+    variant: 'warning',
+    label: `${name} หมด — ยกเลิกอัตโนมัติ ${n} รายการ`,
+    description: where,
+  }));
 }
 
 /** R12: an issue the phone sent to the POS came back as กำลังเตรียม — the POS resolved it. */
