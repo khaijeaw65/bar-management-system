@@ -1,5 +1,6 @@
 import type { InventoryUnit } from '@bar/contracts';
 import type { OverrideResolution, VariantMenuPair } from '../stock-availability.types.js';
+import type { IOverrideSettlement, IOverrideToSettle } from '../stock-count.types.js';
 
 export interface IBlockedVariantIngredient {
   variantId: string;
@@ -44,4 +45,8 @@ export abstract class IStockAvailabilityRepository {
   public abstract resolveOpenOverrides(resolution: OverrideResolution): Promise<void>;
   /** BRIEF-094 P-4: overrides resolved by this open go back to status 'open'. */
   public abstract reopenOverridesResolvedBy(openId: string): Promise<void>;
+  /** BRIEF-096 P-5: every override of these items with status 'open', whatever cleared_at; caller holds the item locks. */
+  public abstract findOpenOverridesOfItems(inventoryItemIds: readonly string[]): Promise<IOverrideToSettle[]>;
+  /** BRIEF-096 P-5: one set-based UPDATE; resolved_by = the count, cleared_at untouched. */
+  public abstract settleOverridesAtCount(countId: string, settlements: readonly IOverrideSettlement[]): Promise<void>;
 }

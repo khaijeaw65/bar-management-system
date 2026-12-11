@@ -12,11 +12,13 @@ const T0 = new Date('2026-12-10T15:00:00.000Z');
 describe('StockLossReport (BRIEF-094 P-6)', () => {
   let listed: ILossListQuery[];
   let detailed: IItemLossQuery[];
+  let countQueries: IItemLossQuery[];
   let service: StockLossReport;
 
   beforeEach(() => {
     listed = [];
     detailed = [];
+    countQueries = [];
     const loss = {
       readVenueRules: async () => ({ lossThresholdPct: '10.00', businessDayCutoff: '06:00:00' }),
       listLoss: async (query: ILossListQuery) => {
@@ -37,6 +39,12 @@ describe('StockLossReport (BRIEF-094 P-6)', () => {
       listResolvedOverrides: async () => [
         { id: 's1', menuItemId: 'm1', claimedQty: '30.000', status: 'unmet' as const, unmetQty: '30.000', createdAt: T0 },
       ],
+      listCountResolvedOverrides: async (query: IItemLossQuery) => {
+        countQueries.push(query);
+        return [
+          { id: 's2', menuItemId: 'm2', claimedQty: '300.000', status: 'unmet' as const, unmetQty: '60.000', createdAt: T0 },
+        ];
+      },
     } as Partial<IStockLossRepository>;
     const names = {
       namesOf: async () =>
@@ -86,7 +94,10 @@ describe('StockLossReport (BRIEF-094 P-6)', () => {
     });
     expect(detail.overrides).toEqual([
       { id: 's1', menuItemId: 'm1', claimedQty: '30.000', status: 'unmet', unmetQty: '30.000', createdAt: T0.toISOString() },
+      { id: 's2', menuItemId: 'm2', claimedQty: '300.000', status: 'unmet', unmetQty: '60.000', createdAt: T0.toISOString() },
     ]);
+    // BRIEF-096 P-9: count-settled claims are read for the same item and window as the opens.
+    expect(countQueries).toEqual(detailed);
   });
 
   it('answers 404 for an unknown item', async () => {

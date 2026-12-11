@@ -15,6 +15,7 @@ import {
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
 import { StockBlockedError } from '../domain/stock-availability.errors.js';
+import type { IOverrideToSettle } from '../domain/stock-count.types.js';
 import { StockDeductionService } from './stock-deduction.service.js';
 
 const ORDER = '00000000-0000-4000-8000-00000000000a';
@@ -59,6 +60,10 @@ class FakeAvailability extends IStockAvailabilityRepository {
   public async resolveOpenOverrides(): Promise<void> {}
 
   public async reopenOverridesResolvedBy(): Promise<void> {}
+  public async findOpenOverridesOfItems(): Promise<IOverrideToSettle[]> {
+    return [];
+  }
+  public async settleOverridesAtCount(): Promise<void> {}
 }
 
 /** In-memory ledger that records every call, so lock order and write counts are visible. */

@@ -16,6 +16,10 @@ import {
   ReplaceRecipeRequestSchema,
   StockOverrideListSchema,
   UpdateInventoryItemSchema,
+  PutStockCountSchema,
+  SignedMoneySchema,
+  StockCountCurrentSchema,
+  StockCountResultSchema,
 } from './stock.js';
 
 const bourbon = {
@@ -311,5 +315,68 @@ describe('BRIEF-094 stock open / loss / adjust contracts', () => {
     expect(StockLossListSchema.safeParse({ items: [row] }).success).toBe(true);
     expect(StockLossListSchema.safeParse({ items: [{ ...row, unaccountedValue: 60 }] }).success).toBe(false);
     expect(InventoryTransactionListSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
+  });
+
+});
+
+describe('BRIEF-096 stock count contracts', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+
+  it('BRIEF-096 P-1: a count PUT takes ≥ 0 quantities or null, each item once, at most 500 lines', () => {
+    const other = '22222222-2222-4222-8222-222222222222';
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '980' }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: null }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '0' }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '-1' }] }).success).toBe(false);
+    const twice = [
+      { inventoryItemId: id, countedQty: '1' },
+      { inventoryItemId: id, countedQty: '2' },
+    ];
+    expect(PutStockCountSchema.safeParse({ lines: twice }).success).toBe(false);
+    const line = { inventoryItemId: other, countedQty: '1' };
+    const distinct = (n: number) =>
+      Array.from({ length: n }, (_, index) => ({ ...line, inventoryItemId: `${other.slice(0, 24)}${String(index).padStart(12, '0')}` }));
+    expect(PutStockCountSchema.safeParse({ lines: distinct(500) }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: distinct(501) }).success).toBe(false);
+  });
+
+  it('BRIEF-096 P-4: signed money allows a minus sign and still needs 2 decimals', () => {
+    expect(SignedMoneySchema.safeParse('-60.00').success).toBe(true);
+    expect(SignedMoneySchema.safeParse('0.00').success).toBe(true);
+    expect(SignedMoneySchema.safeParse('-60').success).toBe(false);
+    expect(SignedMoneySchema.safeParse(-60).success).toBe(false);
+  });
+
+  it('BRIEF-096 P-2 / P-5: current is a draft, a variance or null; a draft never carries a system quantity', () => {
+    const draft = {
+      id,
+      status: 'draft',
+      countedBy: { staffId: id, displayName: 'Manager M' },
+      lines: [{ inventoryItemId: id, name: 'Jameson', unit: 'ml', countedQty: null }],
+    };
+    const variance = {
+      id,
+      status: 'submitted',
+      submittedAt: '2026-12-11T13:00:00.000Z',
+      lines: [
+        {
+          inventoryItemId: id,
+          name: 'Jameson',
+          unit: 'ml',
+          countedQty: '980.000',
+          systemQty: '1000.000',
+          difference: '-20.000',
+          differenceValue: '-20.00',
+        },
+      ],
+      totalDifferenceValue: '-20.00',
+    };
+    expect(StockCountCurrentSchema.parse(draft)).toEqual(draft);
+    expect(StockCountCurrentSchema.parse(variance)).toEqual(variance);
+    expect(StockCountCurrentSchema.parse(null)).toBeNull();
+    expect(StockCountCurrentSchema.safeParse({ ...variance, status: 'draft' }).success).toBe(false);
+    const result = { id, status: 'confirmed', confirmedAt: '2026-12-11T13:00:00.000Z', applied: 2, totalDifferenceValue: '-60.00' };
+    expect(StockCountResultSchema.safeParse(result).success).toBe(true);
+    expect(StockCountResultSchema.safeParse({ ...result, applied: -1 }).success).toBe(false);
   });
 });

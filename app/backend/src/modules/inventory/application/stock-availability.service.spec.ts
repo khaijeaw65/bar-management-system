@@ -15,6 +15,7 @@ import {
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
 import type { OverrideResolution, VariantMenuPair } from '../domain/stock-availability.types.js';
+import type { IOverrideSettlement, IOverrideToSettle } from '../domain/stock-count.types.js';
 import type { StockChange } from '../domain/stock-ledger.types.js';
 import { StockAvailabilityService } from './stock-availability.service.js';
 
@@ -76,6 +77,16 @@ class FakeAvailabilityRepository extends IStockAvailabilityRepository {
   }
   public async reopenOverridesResolvedBy(openId: string): Promise<void> {
     this.reopened.push(openId);
+  }
+  public toSettle: IOverrideToSettle[] = [];
+  public settledItemIds: string[] = [];
+  public readonly settled: Array<{ countId: string; settlements: IOverrideSettlement[] }> = [];
+  public async findOpenOverridesOfItems(inventoryItemIds: readonly string[]): Promise<IOverrideToSettle[]> {
+    this.settledItemIds = [...inventoryItemIds];
+    return this.toSettle.filter((row) => inventoryItemIds.includes(row.inventoryItemId));
+  }
+  public async settleOverridesAtCount(countId: string, settlements: readonly IOverrideSettlement[]): Promise<void> {
+    this.settled.push({ countId, settlements: [...settlements] });
   }
 }
 
@@ -261,5 +272,32 @@ describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {
       }),
     ).rejects.toThrow(DomainException);
     expect(repo.inserted).toHaveLength(0);
+  });
+
+  it('settles every open claim of the counted items at a count, measured from the claim (BRIEF-096 P-5)', async () => {
+    const COUNT = '00000000-0000-4000-8000-000000000401';
+    repo.toSettle = [
+      { id: 'claim', inventoryItemId: JAMESON, claimedQty: '300.000', systemQty: '0.000' },
+      { id: 'no-claim', inventoryItemId: SYRUP, claimedQty: null, systemQty: '0.000' },
+    ];
+
+    await service.resolveOverridesAtCount({
+      countId: COUNT,
+      lines: [
+        { inventoryItemId: JAMESON, frozenSystemQty: '-90.000', countedQty: '150.000' },
+        { inventoryItemId: SYRUP, frozenSystemQty: '200.000', countedQty: '200.000' },
+      ],
+    });
+
+    expect(repo.settledItemIds).toEqual([JAMESON, SYRUP]);
+    expect(repo.settled).toEqual([
+      {
+        countId: COUNT,
+        settlements: [
+          { id: 'claim', status: 'unmet', unmetQty: '60.000' },
+          { id: 'no-claim', status: 'met', unmetQty: null },
+        ],
+      },
+    ]);
   });
 });
