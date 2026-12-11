@@ -25,7 +25,7 @@ export const RESERVATION_SELECT = `
     LEFT JOIN reservation_payment d ON d.reservation_id = r.id AND d.kind = 'deposit'`;
 
 export const LOCK_RESERVATION = `
-  SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.guest_name, r.headcount,
+  SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.headcount,
          ARRAY(SELECT rs.table_seat_id::text FROM reservation_seat rs WHERE rs.reservation_id = r.id) AS seat_ids
     FROM reservation r
    WHERE r.id = $1

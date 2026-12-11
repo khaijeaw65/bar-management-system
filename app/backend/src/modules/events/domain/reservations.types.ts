@@ -41,6 +41,8 @@ export interface ILockedReservation {
   status: ReservationStatus;
   startsAt: Date;
   releaseAt: Date | null;
+  /** Whole-bar rows only; the confirm window comes from here (BRIEF-103 P-2). */
+  endsAt: Date | null;
   guestName: string;
   headcount: number;
   seatIds: string[];
@@ -69,6 +71,13 @@ export interface INewReservationRequest {
   scope: ReservationScope;
   fields: IReservationFields;
   consentAt: Date;
+}
+
+/** What confirming a seat request writes: the seats and the release time (BRIEF-103 P-2). */
+export interface ISeatConfirmation {
+  id: string;
+  releaseAt: Date | null;
+  tableSeatIds: string[];
 }
 
 export interface IReservationUpdate {

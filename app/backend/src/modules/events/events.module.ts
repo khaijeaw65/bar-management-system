@@ -14,6 +14,7 @@ import { EventService } from './application/event.service.js';
 import { PhonePurgeService } from './application/phone-purge.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
 import { PublicRateLimit } from './application/public-rate-limit.js';
+import { ReservationConfirmService } from './application/reservation-confirm.service.js';
 import { ReservationRequestWriter } from './application/reservation-request-writer.js';
 import { ReservationRequestService } from './application/reservation-request.service.js';
 import { ReservationService } from './application/reservation.service.js';
@@ -92,6 +93,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     PublicRateLimit,
     PublicRateLimitGuard,
     ReservationService,
+    ReservationConfirmService,
     WholeBarReservationService,
     ReservationRequestWriter,
     ReservationRequestService,

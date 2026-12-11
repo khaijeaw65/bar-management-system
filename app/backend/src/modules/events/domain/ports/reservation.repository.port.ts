@@ -8,6 +8,7 @@ import type {
   IReservationRange,
   IReservationRecord,
   IReservationUpdate,
+  ISeatConfirmation,
   ISeatState,
 } from '../reservations.types.js';
 
@@ -23,6 +24,12 @@ export abstract class IReservationRepository {
   public abstract insert(reservation: INewReservation): Promise<string>;
   /** Writes a `requested` row from a guest (BRIEF-101 P-1), no seats; returns the new id. */
   public abstract insertRequest(request: INewReservationRequest): Promise<string>;
+  /** `requested` → `booked` with its seats and release time (BRIEF-103 P-1). */
+  public abstract confirmSeats(confirmation: ISeatConfirmation): Promise<void>;
+  /** `requested` → `booked` for a whole bar (BRIEF-103 P-1). */
+  public abstract markBookedWholeBar(id: string): Promise<void>;
+  /** `requested` → `declined`; the phone and its purge date stay (BRIEF-103 P-1). */
+  public abstract markDeclined(id: string): Promise<void>;
   public abstract update(change: IReservationUpdate): Promise<void>;
   public abstract saveReleaseAt(id: string, releaseAt: Date): Promise<void>;
   public abstract markCancelled(id: string): Promise<void>;

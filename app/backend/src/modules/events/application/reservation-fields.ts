@@ -95,6 +95,11 @@ export function isWithinReleaseLimit(startsAt: Date, releaseAt: Date): boolean {
   return releaseAt.getTime() - startsAt.getTime() <= MAX_RELEASE_MS;
 }
 
+/** BRIEF-103 P-3: "> 0" is decided on the decimal string — the amount never becomes a JS number. */
+export function isPositiveAmount(amount: string): boolean {
+  return /[1-9]/.test(amount);
+}
+
 export function toConflictData(overlapping: IOverlappingReservation[]): ReservationConflictData {
   return {
     overlapping: overlapping.map((booking) => ({

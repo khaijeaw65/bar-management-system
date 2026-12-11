@@ -13,6 +13,7 @@ import type {
   IReservationRange,
   IReservationRecord,
   IReservationUpdate,
+  ISeatConfirmation,
   ISeatState,
 } from '../../domain/reservations.types.js';
 import { IReservationRepository } from '../../domain/ports/reservation.repository.port.js';
@@ -73,6 +74,22 @@ export class ReservationTypeormRepository implements IReservationRepository {
     return saved.id;
   }
 
+  public async confirmSeats(confirmation: ISeatConfirmation): Promise<void> {
+    const row = await this.reservations().findOneOrFail({ where: { id: confirmation.id } });
+    row.status = 'booked';
+    row.releaseAt = confirmation.releaseAt;
+    await this.reservations().save(row);
+    await this.insertSeats(confirmation.id, confirmation.tableSeatIds);
+  }
+
+  public async markBookedWholeBar(id: string): Promise<void> {
+    await this.setStatus(id, 'booked');
+  }
+
+  public async markDeclined(id: string): Promise<void> {
+    await this.setStatus(id, 'declined');
+  }
+
   public async update(change: IReservationUpdate): Promise<void> {
     const row = await this.reservations().findOneOrFail({ where: { id: change.id } });
     this.assign(row, change.fields);
@@ -90,9 +107,7 @@ export class ReservationTypeormRepository implements IReservationRepository {
   }
 
   public async markCancelled(id: string): Promise<void> {
-    const row = await this.reservations().findOneOrFail({ where: { id } });
-    row.status = 'cancelled';
-    await this.reservations().save(row);
+    await this.setStatus(id, 'cancelled');
   }
 
   public async markArrived(id: string, visitId: string): Promise<void> {
@@ -131,6 +146,12 @@ export class ReservationTypeormRepository implements IReservationRepository {
     for (const row of rows) row.guestPhone = null;
     await this.reservations().save(rows);
     return rows.length;
+  }
+
+  private async setStatus(id: string, status: string): Promise<void> {
+    const row = await this.reservations().findOneOrFail({ where: { id } });
+    row.status = status;
+    await this.reservations().save(row);
   }
 
   private async exists(sql: string, window: IBookingWindow): Promise<boolean> {
