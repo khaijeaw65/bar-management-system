@@ -3,3 +3,57 @@
 export const LOCK_RESERVATION_NIGHTS = `
   SELECT count(pg_advisory_xact_lock(hashtextextended('reservation-night:' || night, 0))) AS locked
     FROM unnest($1::text[]) AS night`;
+
+export const RESERVATION_LIST_LIMIT = 500;
+
+// P-5 windows: a seat booking holds [starts, COALESCE(release, starts)], a whole bar [starts, ends].
+const BOOKING_WINDOW = `tstzrange(r.starts_at,
+    CASE WHEN r.scope = 'whole_bar' THEN r.ends_at ELSE COALESCE(r.release_at, r.starts_at) END, '[]')`;
+
+const BLOCKING = `r.status IN ('booked', 'arrived')`;
+
+/** One reservation with its seats (`sort_order, label`, P-10a); callers append the WHERE / ORDER tail. */
+export const RESERVATION_SELECT = `
+  SELECT r.id, r.scope, r.source, r.status, r.starts_at, r.release_at, r.ends_at, r.guest_name, r.guest_phone,
+         r.headcount, r.note, r.visit_id, r.created_at, r.updated_at,
+         COALESCE((SELECT json_agg(json_build_object('id', s.id, 'label', s.label) ORDER BY s.sort_order, s.label)
+                     FROM reservation_seat rs
+                     JOIN table_seat s ON s.id = rs.table_seat_id
+                    WHERE rs.reservation_id = r.id), '[]'::json) AS seats
+    FROM reservation r`;
+
+export const LOCK_RESERVATION = `
+  SELECT r.id, r.scope, r.status, r.starts_at, r.release_at, r.guest_name, r.headcount,
+         ARRAY(SELECT rs.table_seat_id::text FROM reservation_seat rs WHERE rs.reservation_id = r.id) AS seat_ids
+    FROM reservation r
+   WHERE r.id = $1
+     FOR UPDATE OF r`;
+
+export const FIND_SEATS = `SELECT id, label, is_active FROM table_seat WHERE id = ANY($1::uuid[])`;
+
+export const WHOLE_BAR_BLOCKS = `
+  SELECT EXISTS (
+    SELECT 1 FROM reservation r
+     WHERE r.scope = 'whole_bar' AND ${BLOCKING}
+       AND ${BOOKING_WINDOW} && tstzrange($1, $2, '[]')
+  ) AS conflict`;
+
+// Bounded by the whole-bar window (≤ 24 h, P-2); the limit only guards the read (NEST-53).
+export const FIND_OVERLAPPING = `
+  SELECT r.id, r.guest_name, r.starts_at,
+         ARRAY(SELECT s.label FROM reservation_seat rs JOIN table_seat s ON s.id = rs.table_seat_id
+                WHERE rs.reservation_id = r.id ORDER BY s.sort_order, s.label) AS seats
+    FROM reservation r
+   WHERE ${BLOCKING}
+     AND ($3::uuid IS NULL OR r.id <> $3::uuid)
+     AND ${BOOKING_WINDOW} && tstzrange($1, $2, '[]')
+   ORDER BY r.starts_at, r.id
+   LIMIT ${RESERVATION_LIST_LIMIT}`;
+
+// Same ranges as the PS4 check from the event side (event.sql.ts WHOLE_BAR_OVERLAP): event [), whole bar [].
+export const PUBLISHED_TICKETED_EVENT_BLOCKS = `
+  SELECT EXISTS (
+    SELECT 1 FROM event e
+     WHERE e.kind = 'ticketed' AND e.status = 'published'
+       AND tstzrange(e.starts_at, e.ends_at, '[)') && tstzrange($1, $2, '[]')
+  ) AS conflict`;

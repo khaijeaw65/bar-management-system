@@ -15,6 +15,7 @@ import { IEventCategoryRepository } from './domain/ports/event-category.reposito
 import { IEventRepository } from './domain/ports/event.repository.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
 import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
+import { IReservationRepository } from './domain/ports/reservation.repository.port.js';
 import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
 import { EventCategoriesController } from './infrastructure/http/event-categories.controller.js';
@@ -26,6 +27,7 @@ import { EventTypeormRepository } from './infrastructure/persistence/event.typeo
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
 import { PublicEventsQuery } from './infrastructure/persistence/public-events.query.js';
 import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
+import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
 import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
 
@@ -39,6 +41,7 @@ import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-bookin
     { provide: IVenueProfileRepository, useClass: VenueProfileTypeormRepository },
     { provide: IPublicEventsReader, useClass: PublicEventsQuery },
     { provide: IReservationNightLock, useClass: ReservationNightLockTypeorm },
+    { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,

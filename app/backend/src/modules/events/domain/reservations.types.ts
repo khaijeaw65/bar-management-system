@@ -1,0 +1,95 @@
+import type { ReservationScope, ReservationSource, ReservationStatus } from '@bar/contracts';
+
+/** Domain shapes for staff bookings E② (BRIEF-100). */
+
+export interface IReservationSeat {
+  id: string;
+  label: string;
+}
+
+export interface IReservationRecord {
+  id: string;
+  scope: ReservationScope;
+  source: ReservationSource;
+  status: ReservationStatus;
+  startsAt: Date;
+  releaseAt: Date | null;
+  endsAt: Date | null;
+  guestName: string;
+  guestPhone: string | null;
+  headcount: number;
+  note: string | null;
+  /** Ordered by `sort_order, label` (P-10a). */
+  seats: IReservationSeat[];
+  visitId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/** The row as a write sees it under `FOR UPDATE` (P-11). */
+export interface ILockedReservation {
+  id: string;
+  scope: ReservationScope;
+  status: ReservationStatus;
+  startsAt: Date;
+  releaseAt: Date | null;
+  guestName: string;
+  headcount: number;
+  seatIds: string[];
+}
+
+/** The writable columns of the whole form, already checked; `phonePurgeAt` follows the phone (P-9). */
+export interface IReservationFields {
+  startsAt: Date;
+  releaseAt: Date | null;
+  endsAt: Date | null;
+  guestName: string;
+  guestPhone: string | null;
+  headcount: number;
+  note: string | null;
+  phonePurgeAt: Date | null;
+}
+
+export interface INewReservation {
+  scope: ReservationScope;
+  fields: IReservationFields;
+  tableSeatIds: string[];
+}
+
+export interface IReservationUpdate {
+  id: string;
+  fields: IReservationFields;
+  /** Replaces the seat set; null keeps it (whole bar has none). */
+  tableSeatIds: string[] | null;
+}
+
+export interface ISeatState {
+  id: string;
+  label: string;
+  isActive: boolean;
+}
+
+/** A blocking booking in a whole-bar write's way (P-7): never the phone. */
+export interface IOverlappingReservation {
+  id: string;
+  guestName: string;
+  startsAt: Date;
+  seats: string[];
+}
+
+export interface IReservationRange {
+  from: Date;
+  to: Date;
+}
+
+/** A closed time window `[startsAt, endsAt]` (P-5). */
+export interface IBookingWindow {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+/** Whole-bar overlap check: every blocking booking, minus the row being edited. */
+export interface IOverlapQuery {
+  window: IBookingWindow;
+  excludeId: string | null;
+}
