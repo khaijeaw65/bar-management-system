@@ -4,6 +4,8 @@ import {
   ReservationArriveSchema,
   ReservationExtendSchema,
   ReservationListQuerySchema,
+  ReservationRequestReceiptSchema,
+  ReservationRequestWriteSchema,
   ReservationSeatsWriteSchema,
   WholeBarWriteSchema,
 } from './reservations.js';
@@ -60,6 +62,51 @@ describe('ReservationSeatsWriteSchema', () => {
 
   it('allows a release exactly 12 hours after the start', () => {
     expect(ReservationSeatsWriteSchema.safeParse({ ...seats, releaseAt: '2027-01-16T08:00:00+07:00' }).success).toBe(true);
+  });
+});
+
+const guestRequest = {
+  scope: 'seats',
+  startsAt: STARTS,
+  guestName: ' ทดสอบ ',
+  guestPhone: '0800000001',
+  headcount: 4,
+  note: null,
+  consent: true,
+  turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+};
+
+describe('ReservationRequestWriteSchema', () => {
+  it('takes a seat request and a whole-bar request with its end', () => {
+    expect(ReservationRequestWriteSchema.parse(guestRequest).guestName).toBe('ทดสอบ');
+    const wholeBarRequest = { ...guestRequest, scope: 'whole_bar', endsAt: '2027-01-16T02:00:00+07:00' };
+    expect(ReservationRequestWriteSchema.safeParse(wholeBarRequest).success).toBe(true);
+  });
+
+  it('refuses a missing consent or phone, bad values, an end on seats and no end on a whole bar', () => {
+    const { consent: _consent, ...noConsent } = guestRequest;
+    const { guestPhone: _phone, ...noPhone } = guestRequest;
+    const bad: unknown[] = [
+      noConsent,
+      noPhone,
+      { ...guestRequest, consent: false },
+      { ...guestRequest, guestPhone: null },
+      { ...guestRequest, guestPhone: 'abc' },
+      { ...guestRequest, headcount: 0 },
+      { ...guestRequest, turnstileToken: '' },
+      { ...guestRequest, turnstileToken: 'x'.repeat(2049) },
+      { ...guestRequest, endsAt: '2027-01-15T23:00:00+07:00' },
+      { ...guestRequest, scope: 'whole_bar' },
+      { ...guestRequest, scope: 'whole_bar', endsAt: STARTS },
+      { ...guestRequest, scope: 'whole_bar', endsAt: '2027-01-16T20:00:01+07:00' },
+      { ...guestRequest, tableSeatIds: [SEAT] },
+    ];
+    for (const body of bad) expect(ReservationRequestWriteSchema.safeParse(body).success).toBe(false);
+  });
+
+  it('describes the receipt as id, status, scope and time', () => {
+    const receipt = { id: SEAT, status: 'requested', scope: 'seats', startsAt: '2027-01-15T13:00:00.000Z' };
+    expect(ReservationRequestReceiptSchema.parse(receipt)).toEqual(receipt);
   });
 });
 
