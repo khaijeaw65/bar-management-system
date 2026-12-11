@@ -6,6 +6,7 @@ import { resetCustomer } from "../mocks/customer";
 import { resetFloor } from "../mocks/handlers";
 import { resetInventory } from "../mocks/inventory";
 import { resetMenu } from "../mocks/menu";
+import { resetPurchasing } from "../mocks/purchasing";
 import { server } from "../mocks/node";
 
 vi.mock("../lib/socket/customer-socket", async () => {
@@ -53,6 +54,7 @@ afterEach(() => {
   resetCustomer();
   resetMenu();
   resetInventory();
+  resetPurchasing();
 });
 
 afterAll(() => {
