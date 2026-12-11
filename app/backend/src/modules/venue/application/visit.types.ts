@@ -8,6 +8,11 @@ export interface OpenVisitInput {
   staffId: string;
 }
 
+/** A booked guest's visit (BRIEF-100 P-8): opened from the POS with the guest's name. */
+export interface ReservedVisitInput extends OpenVisitInput {
+  via: 'pos';
+}
+
 export interface VisitOpenerView {
   staffId: string;
   displayName: string;

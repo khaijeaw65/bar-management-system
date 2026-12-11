@@ -86,6 +86,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 - **P2 endpoints:**
   - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile` · `POST/DELETE /venue-profile/photos` · `GET/POST/PATCH /event-categories`
   - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` (≤ horizon) · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
+  - Whole bar entered by the owner (`event:manage`, BRIEF-100): `POST /reservations/whole-bar` · `PATCH /reservations/whole-bar/:id` · `POST /reservations/whole-bar/:id/cancel` — also refused over a published ticketed event (Field, 2026-12-11)
   - Reservations (`reservation:write`): `GET/POST/PATCH /reservations` · `POST /reservations/:id/{confirm|decline|arrive|extend|cancel}` · deposit: `POST /reservations/:id/deposit/qr` · `POST …/deposit/slip` · `POST …/deposit/record`
   - Owner actions (`event:manage`): confirm a whole-bar request with fee + deposit · `POST /reservations/:id/fee/qr|slip|record` · `POST /reservations/:id/deposit/refund|forfeit` · `POST /reservations/:id/fee/refund|forfeit`
   - Errors: `RESERVATION_CONFLICT 409` (overlap with a confirmed whole-bar booking) · `RESERVATION_NOT_OPEN 409` · `DEPOSIT_ALREADY_APPLIED 409` · `SLIP_ALREADY_USED 409` (existing code) · `BOT_CHECK_FAILED` 403` · `VALIDATION_ERROR 400`
@@ -123,7 +124,13 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/application/public-events.service.ts` · `infrastructure/persistence/public-events.query.ts` | public venue / events / whole-bar availability reads, horizon (R20) — E① |
 | `modules/venue/application/venue-settings.service.ts` | `updateBookingSettings()` / `bookingSettings()` — the `venue` booking columns (E① P-9) |
 | `packages/contracts/src/schemas/events.ts` | events DTOs, public shapes, `ReservationNotOpenData` — E① |
-| `modules/events/application/reservation.service.ts` | bookings, requests, confirm, arrive, cancel |
+| `modules/events/application/reservation.service.ts` | seat bookings: list, create, PATCH, extend, cancel, arrive (either scope) — E② (BRIEF-100); requests, confirm (E③–E④) |
+| `modules/events/application/whole-bar-reservation.service.ts` · `infrastructure/http/whole-bar-reservations.controller.ts` | owner whole bar: create, PATCH, cancel; refused over blocking bookings (`overlapping[]`) or a published ticketed event — E② (BRIEF-100) |
+| `modules/events/infrastructure/http/reservations.controller.ts` | `reservation:write` routes — E② (BRIEF-100) |
+| `modules/events/domain/ports/reservation-night-lock.port.ts` · `infrastructure/persistence/reservation-night-lock.typeorm.ts` | I-1 per-Bangkok-date advisory lock (BRIEF-100 P-6), shared with the PS4 check |
+| `modules/events/infrastructure/persistence/reservation.typeorm-repository.ts` · `reservation.sql.ts` | reservation rows, seats, P-5 overlap reads — E② |
+| `modules/events/infrastructure/venue/visit-opener.adapter.ts` → `modules/venue/application/visit.service.ts` `openReserved()` | arrive opens the visit in the caller's transaction, `SEAT_IN_USE` on a live seat (BRIEF-100 P-8) |
+| `packages/contracts/src/schemas/reservations.ts` | reservation DTOs, `ReservationConflictData` — E② |
 | `modules/events/application/reservation-payment.service.ts` | deposit + fee (`reservation_payment.kind`) QR / slip / record / refund / forfeit |
 | `modules/events/infrastructure/http/public.controller.ts` | session-less public endpoints (3 GETs, cache header — E①) + Turnstile check (E③) |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` | daily phone purge (I-3) |
@@ -143,7 +150,7 @@ Packages: none (Turnstile is a server-side HTTPS check).
 
 | I | Enforced by |
 |---|---|
-| I-1 | overlap check in `ReservationService.confirm` inside one transaction with a row lock on the night's whole-bar booking — test: confirming a seat booking that overlaps a confirmed whole-bar booking → 409 `RESERVATION_CONFLICT` |
+| I-1 | overlap check in every reservation write (create / PATCH / extend / confirm) and in the event PS4 check, inside one transaction holding `pg_advisory_xact_lock(hashtextextended('reservation-night:' || <date>, 0))` for every Bangkok date the window touches (BRIEF-100 P-6; a row lock cannot serialise when no whole-bar row exists yet) — test: a seat booking and an overlapping whole bar sent at once → one 201, one 409 `RESERVATION_CONFLICT` |
 | I-2 | deposit status moves `paid → applied` in the checkout transaction; P&L reads only forfeits — test: a deposit covering a bill appears once in the shift summary and never as revenue |
 | I-3 | daily purge job + `phone_purge_at` set at create — test: a request older than 30 days after its date has `guest_phone` NULL |
 
@@ -170,7 +177,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | # | Slice | Hard flag | Read list seeds | Depends on |
 |---|---|---|---|---|
 | E① | **Built — BRIEF-093 (audit pending).** CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
-| E② | Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
+| E② | **Built — BRIEF-100 (audit pending).** Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
 | E③ | Guest request intake: `POST /public/reservation-requests` (Turnstile DR-040, Redis per-IP rate limit 429 on every `/public/*` route incl. E①'s GETs, consent, PS5, horizon `RESERVATION_NOT_OPEN beyond_horizon`) + daily phone purge job (I-3) | external integration + personal data — **accepted oversize** (Field, in session, 2026-12-11: DR-040 fail-closed check and the phone belong to the same form) | R13 R14 R16 R20 · Flow 4, 6 · PS3 PS5 · *Jobs* · I-3 · DR-040 *Locks* · Assumed (Turnstile keys) | E① |
 | E④ | Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
 | E⑤ | Slip ledger (DR-041): `used_slip` + back-fill from `payment.slip_trans_ref`, `PaymentService.verifySlip()` inserts in its transaction, INV-06 row — payments module; ticketing depends on it | migration on existing rows + money — **accepted oversize** (Field, in session, 2026-12-11: a split leaves new bill slips outside the ledger) | DR-041 Option A + *Locks* · payments design I-2 + "Planned (DR-041)" · INV-06 | — |

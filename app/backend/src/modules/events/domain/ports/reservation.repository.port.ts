@@ -1,0 +1,33 @@
+import type {
+  ILockedReservation,
+  INewReservation,
+  IBookingWindow,
+  IOverlapQuery,
+  IOverlappingReservation,
+  IReservationRange,
+  IReservationRecord,
+  IReservationUpdate,
+  ISeatState,
+} from '../reservations.types.js';
+
+export abstract class IReservationRepository {
+  /** `starts_at` in `[from, to)`, every status, ordered `starts_at, id`, at most 500 (P-4). */
+  public abstract list(range: IReservationRange): Promise<IReservationRecord[]>;
+  public abstract findById(id: string): Promise<IReservationRecord | null>;
+  /** `SELECT … FOR UPDATE` on the reservation row (P-11). */
+  public abstract lockById(id: string): Promise<ILockedReservation | null>;
+  /** The `table_seat` rows among these ids (P-10a); missing ids are simply absent. */
+  public abstract findSeats(ids: string[]): Promise<ISeatState[]>;
+  /** Writes a `booked` row from staff (P-1) and its seats; returns the new id. */
+  public abstract insert(reservation: INewReservation): Promise<string>;
+  public abstract update(change: IReservationUpdate): Promise<void>;
+  public abstract saveReleaseAt(id: string, releaseAt: Date): Promise<void>;
+  public abstract markCancelled(id: string): Promise<void>;
+  public abstract markArrived(id: string, visitId: string): Promise<void>;
+  /** P-5: a `booked` / `arrived` whole bar overlaps the window. */
+  public abstract overlapsWholeBar(window: IBookingWindow): Promise<boolean>;
+  /** P-5: every `booked` / `arrived` booking (any scope) overlapping the window, ordered `starts_at, id`. */
+  public abstract findOverlapping(query: IOverlapQuery): Promise<IOverlappingReservation[]>;
+  /** P-5: a `published` ticketed event overlaps the window. */
+  public abstract overlapsPublishedTicketedEvent(window: IBookingWindow): Promise<boolean>;
+}

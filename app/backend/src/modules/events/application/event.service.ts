@@ -7,6 +7,7 @@ import { blankToNull } from '../../../common/http/http-input.js';
 import type { IAttachedPhoto, IEventFields, IEventRecord, IScheduledEvent } from '../domain/events.types.js';
 import { IEventCategoryRepository } from '../domain/ports/event-category.repository.port.js';
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
+import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { EventPhotoService } from './event-photo.service.js';
 
 /**
@@ -21,6 +22,7 @@ export class EventService {
     private readonly eventRepository: IEventRepository,
     private readonly categoryRepository: IEventCategoryRepository,
     private readonly photoService: EventPhotoService,
+    private readonly nightLock: IReservationNightLock,
   ) {}
 
   public async list(query: EventListQuery): Promise<Event[]> {
@@ -117,9 +119,13 @@ export class EventService {
     throw new DomainException('VALIDATION_ERROR', 'ไม่พบหมวดอีเวนต์ หรือหมวดนี้ปิดใช้แล้ว', 400);
   }
 
-  /** PS4: a ticketed event cannot overlap a confirmed whole-bar booking. */
+  /**
+   * PS4: a ticketed event cannot overlap a confirmed whole-bar booking. The date locks (P-6) make this
+   * check and a concurrent whole-bar write see each other; taken after the event row lock (P-11).
+   */
   private async verifyNoWholeBarConflict(event: IScheduledEvent): Promise<void> {
     if (event.kind !== 'ticketed') return;
+    await this.nightLock.acquire(event);
     if (!(await this.eventRepository.overlapsWholeBarBooking(event))) return;
     throw new DomainException('RESERVATION_CONFLICT', 'คืนนั้นมีการเหมาร้านแล้ว — ขายตั๋วไม่ได้', 409);
   }
