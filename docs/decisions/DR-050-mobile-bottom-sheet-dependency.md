@@ -1,8 +1,8 @@
-# DR-048 — Staff app sheets: add the bottom-sheet library HeroUI Native needs, or build sheets on the built-in Modal
+# DR-050 — Staff app sheets: add the bottom-sheet library HeroUI Native needs, or build sheets on the built-in Modal
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved (A, with condition) |
 | **Raised by** | methee (Claude Code, executor) · 2026-12-11 |
 | **Brief / Feature** | `BRIEF-074` (also needed by BRIEF-075, BRIEF-076, BRIEF-062) · `docs/features/staff-order-entry/` |
 | **Category** | Dependency · Brief deviation |
@@ -39,11 +39,11 @@ So "use `BottomSheet`" and "no new package" cannot both hold. Steps 5–7 of BRI
 **Option A.** The sheets are the core of the staff order flow (three in this brief, more in 075/076/062), and CD-14 was designed and approved around HeroUI's `BottomSheet` behaviour — drag down to dismiss, and the item sheet staying above the keyboard. Option B saves one JS-only package but costs a hand-built sheet that every later brief inherits and that still needs a design OK. Metee (implementer) agrees with A, 2026-12-11.
 
 ## If Approved — Locks
-- `app/mobile` dependency: `@gorhom/bottom-sheet` 5.2.14 (installed with `npx expo install`), used only through HeroUI Native `BottomSheet` — never imported directly in app code. A Jest mock for it may be added to `jest.setup.js` with `Approved-by: Field (e2e-change)` if the locked tests need one.
+- `app/mobile` dependency: `@gorhom/bottom-sheet` pinned exact `5.2.14` (no `^`), used only through HeroUI Native `BottomSheet` — never imported directly in app code. A Jest mock for it may be added to `jest.setup.js` with `Approved-by: Field (e2e-change)` if the locked tests need one.
 
 ---
 
 ## Decision — Field only
-**Decision:** <Approved: A · Rejected · Approved with change: …>
-**Why:** <one or two lines>
-**Date:** YYYY-MM-DD
+**Decision:** Approved: A — add `@gorhom/bottom-sheet`, pinned exact `5.2.14` (no `^`). **Condition:** the run proof on a real device must show the item, cart and seat sheets opening, snapping and drag-dismissing; component tests alone do not count.
+**Why:** Field chose the recommended option; no further reason was given in the session.
+**Date:** 2026-12-11 — Field, in session (relayed by Metee into the BRIEF-074 executor session). Raised as DR-048; renumbered at Field's request — DR-048 and DR-049 are both taken on `main`, so it took the next free number, DR-050.
