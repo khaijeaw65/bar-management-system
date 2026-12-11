@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity) · **Brief revision** 4 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-091-purchasing-suppliers-po` (worktree `.worktrees/BRIEF-091`) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `719a806` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48756418740
 
 ## Gates
 Run on the final code (`819bc8b`, merged with `origin/main` @ `6d62154`), with no dev backend running during `test:e2e`. `--no-verify` was not used.
@@ -139,3 +141,16 @@ Proof `Jim Beam` row in dev DB `bar` was removed afterwards (`DELETE FROM invent
   - `docs/features/purchasing/design.md` *Slices* row ① → `built — BRIEF-091`.
   - `docs/schema.sql`, `docs/erd.html`, `docs/api/openapi.json` updated/regenerated.
   - New migration `PurchasingCore1763900000000` (`app/backend/src/providers/database/migrations/1763900000000-PurchasingCore.ts`) — run `pnpm migration:run` ops task **before** redeploying `api` (BRIEF-091 P-1 / MIG-3). No new env keys, no new dependencies.
+
+### Fix round 1 — `3af66f6`
+- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48759158239
+- `#1 [R1] ✓` Reproduced (`PurchaseOrderService.list` used `page.hasMore ? (page.rows.at(-1)?.id ?? null) : null` + inline `{ items, nextCursor, counts }`; `send` returned inline `{ order: sent.order, message: ... }` against `NEST-11` / `CORE-02`) → extracted `buildListView`, `nextCursorOf` (reads last row only when `hasMore`, no `?? null`), and `buildSendView`; verified via diff check (`NEST-11` / `CORE-02` / `NEST-15` / `NEST-19`), `lint`, unit + e2e + HTTP run proof (`send` + `list` `nextCursor: null`).
+- `#2 [R1] ✓` Reproduced (`PurchaseOrderService.create` and `update` passed inline `{ order: saved.order, lines: saved.lines, supplier, itemsById }` to `assembleOrder` against `NEST-11`) → extracted `buildSavedView(saved, supplier, itemsById)` (3 params, `NEST-19`); verified via diff check (`NEST-11` / `NEST-19`), `lint`, unit + e2e + HTTP run proof (`POST /orders`).
+- Found, not fixed (outside the FIX list): none.
+- Gates re-run: `@bar/backend` lint (`0 warnings, 0 errors`, 574 files, `class files OK`), typecheck, `openapi:check`, unit (`85` files, `423` passed), `test:e2e` (`55` files, `391` passed in `140.74s`; one earlier run hit transient `socket hang up` in `auth.e2e-spec.ts`); `@bar/contracts` build/lint/typecheck/test (`20` files, `197` passed); `@bar/frontend` typecheck + test (`79` files, `371` passed); `@bar/mobile` typecheck; `pre-push` (`9/9` turbo tasks) — all exit `0` (`--no-verify` not used). · Run proof: `health` 200, `demo-login` 200, `item`/`supplier`/`PO` create 201, `send` 200 (Thai message), `cancel` 200, `list` 200 (`nextCursor: null`, `counts.cancelled: 1`), `po.sent` log verified, proof rows removed. · Caller tests: `purchase-orders.controller.ts` covered by `@bar/backend` unit + `purchasing-orders.e2e-spec.ts`.
+
+### Fix round 2 — `a3be267`
+- Implementer: kj (Antigravity) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48760584546
+- `#1 [R1 · CORE-02] ✓` Reproduced (`purchase-order.service.ts:117` `if (!last) return null;` in `nextCursorOf` returned an invented `null` fallback for the impossible `hasMore && !last` state) → replaced with `if (!last) throw new Error('page.hasMore without a last row');`; verified via diff check (`CORE-02`), `lint`, unit + e2e + HTTP run proof (`GET /api/purchasing/orders` `nextCursor: null`, `counts: { all: 1, draft: 0, sent: 1, ... }`).
+- Found, not fixed (outside the FIX list): none.
+- Gates re-run: `@bar/backend` lint (`0 warnings, 0 errors`, 574 files, `class files OK`), typecheck, `openapi:check`, unit (`85` files, `423` passed), `test:e2e` (`55` files, `391` passed in `140.24s`); `@bar/contracts` build/lint/typecheck/test (`20` files, `197` passed); `@bar/frontend` typecheck + test (`79` files, `371` passed); `@bar/mobile` typecheck; `pre-push` (`9/9` turbo tasks) — all exit `0` (`--no-verify` not used). · Run proof: `health` 200, `demo-login` 200, `item`/`supplier`/`PO` create 201, `send` 200 (Thai message), `list` 200 (`nextCursor: null`, `counts.sent: 1`), `po.sent` log verified, proof rows removed. · Caller tests: `purchase-orders.controller.ts` covered by `@bar/backend` unit + `purchasing-orders.e2e-spec.ts`.
