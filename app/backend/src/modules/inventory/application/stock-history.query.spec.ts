@@ -51,7 +51,9 @@ describe('StockHistoryQuery (BRIEF-094 P-9)', () => {
 
     expect(asked).toEqual([{ inventoryItemId: 'item', txType: 'adjustment', cursorId: null, limit: 51 }]);
     expect(page.items).toHaveLength(50);
-    expect(page.nextCursor).toBe(Buffer.from(rows[49]?.id ?? '', 'utf8').toString('base64url'));
+    const fiftieth = rows[49];
+    if (!fiftieth) throw new Error('fixture row 50 missing');
+    expect(page.nextCursor).toBe(Buffer.from(fiftieth.id, 'utf8').toString('base64url'));
     expect(page.items[0]?.createdBy).toEqual({ staffId: STAFF, displayName: 'Manager M' });
   });
 

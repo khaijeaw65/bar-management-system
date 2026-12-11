@@ -64,7 +64,11 @@ export class StockDeductionService {
   public async applyStockMoves(entries: ILedgerEntry[]): Promise<StockChange> {
     const items = await this.lockAll(entries.map((entry) => entry.inventoryItemId));
     const applied = await this.applyEntries(entries, items);
-    return { crossings: applied.crossings };
+    return this.toChange(applied.crossings);
+  }
+
+  private toChange(crossings: StockCrossing[]): StockChange {
+    return { crossings };
   }
 
   // P-10: called after the order transaction commits, so a rolled-back order logs nothing. No guest data.

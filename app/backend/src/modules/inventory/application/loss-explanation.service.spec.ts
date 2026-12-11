@@ -57,7 +57,8 @@ describe('LossExplanationService (BRIEF-094 P-7)', () => {
   });
 
   it('stores the remaining amount at DB scale and returns it with the author name', async () => {
-    const result = await service.explain({ openId: 'open-2', qty: '40', reason: 'spill', note: null, staffId: STAFF });
+    const row = await service.explain({ openId: 'open-2', qty: '40', reason: 'spill', note: null, staffId: STAFF });
+    const result = await service.present(row);
 
     expect(inserted).toEqual([{ containerOpenId: 'open-2', qty: '40.000', reason: 'spill', note: null, createdBy: STAFF }]);
     expect(result).toEqual({

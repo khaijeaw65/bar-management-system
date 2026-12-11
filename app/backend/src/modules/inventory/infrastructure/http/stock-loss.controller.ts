@@ -23,6 +23,7 @@ import { ApiEnvelopedCreated, ApiEnvelopedOk, ApiStandardErrors } from '../../..
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
 import { LossExplanationService } from '../../application/loss-explanation.service.js';
 import { StockLossReport } from '../../application/stock-loss.query.js';
+import type { IExplanationRow } from '../../domain/stock-loss.types.js';
 
 const SCOPE = 'loss-explanation';
 const RANGE =
@@ -105,7 +106,9 @@ export class StockLossController {
     key: string | null,
     hash: string,
   ): Promise<LossExplanation> {
-    const explanation = await this.runOrCancel(input, key);
+    const row = await this.runOrCancel(input, key);
+    // TX-5 / P-8 rule: the row is committed from here on — never cancel the key after this point.
+    const explanation = await this.lossExplanationService.present(row);
     await this.finishQuietly(key, hash, explanation);
     return explanation;
   }
@@ -113,7 +116,7 @@ export class StockLossController {
   private async runOrCancel(
     input: { openId: string; parsed: CreateLossExplanation; staffId: string },
     key: string | null,
-  ): Promise<LossExplanation> {
+  ): Promise<IExplanationRow> {
     try {
       return await this.lossExplanationService.explain({
         openId: input.openId,

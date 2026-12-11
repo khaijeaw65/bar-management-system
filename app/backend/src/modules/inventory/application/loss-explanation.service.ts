@@ -18,8 +18,12 @@ export class LossExplanationService {
     private readonly staffNames: StaffNamesService,
   ) {}
 
-  public async explain(command: IExplainCommand): Promise<LossExplanation> {
-    const row = await this.writeExplanation(command);
+  /** Commits the row; the caller presents it separately, so a failed name read never undoes an idempotency claim. */
+  public async explain(command: IExplainCommand): Promise<IExplanationRow> {
+    return await this.writeExplanation(command);
+  }
+
+  public async present(row: IExplanationRow): Promise<LossExplanation> {
     const names = await this.staffNames.namesOf([row.createdBy]);
     return this.toResponse(row, names);
   }

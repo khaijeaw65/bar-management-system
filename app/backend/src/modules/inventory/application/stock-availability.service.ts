@@ -36,14 +36,12 @@ export class StockAvailabilityService {
   }
 
   public async notifyItemChanged(inventoryItemId: string): Promise<void> {
-    if (!this.changeSink) return;
-    await this.changeSink.itemChanged(inventoryItemId);
+    await this.invokeSink((sink) => sink.itemChanged(inventoryItemId));
   }
 
   /** BRIEF-094 P-11: after commit only — stock moved by an open, an undo or an adjustment. */
   public async notifyStockChanged(change: StockChange): Promise<void> {
-    if (!this.changeSink) return;
-    await this.changeSink.stockChanged(change);
+    await this.invokeSink((sink) => sink.stockChanged(change));
   }
 
   /** BRIEF-094 P-3: joins the caller's transaction, which holds the item lock (P-5). */
@@ -75,6 +73,11 @@ export class StockAvailabilityService {
     const existing = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
     const blocking = this.newBlockingItems(locked, existing);
     return await this.insertAndReadOverrides(command, blocking, existing);
+  }
+
+  private async invokeSink(call: (sink: StockChangeSink) => Promise<void> | void): Promise<void> {
+    if (!this.changeSink) return;
+    await call(this.changeSink);
   }
 
   private async loadBlockedRows(pairs: readonly VariantMenuPair[]): Promise<IBlockedVariantIngredient[]> {
