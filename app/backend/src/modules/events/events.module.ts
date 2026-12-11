@@ -17,6 +17,7 @@ import { PhonePurgeService } from './application/phone-purge.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
 import { PublicRateLimit } from './application/public-rate-limit.js';
 import { ReservationConfirmService } from './application/reservation-confirm.service.js';
+import { ReservationPaymentService } from './application/reservation-payment.service.js';
 import { ReservationRequestWriter } from './application/reservation-request-writer.js';
 import { ReservationRequestService } from './application/reservation-request.service.js';
 import { ReservationService } from './application/reservation.service.js';
@@ -38,6 +39,7 @@ import { EventsController } from './infrastructure/http/events.controller.js';
 import { PublicController } from './infrastructure/http/public.controller.js';
 import { PublicRateLimitGuard } from './infrastructure/http/public-rate-limit.guard.js';
 import { PublicRequestsController } from './infrastructure/http/public-requests.controller.js';
+import { ReservationPaymentsController } from './infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
 import { WholeBarReservationsController } from './infrastructure/http/whole-bar-reservations.controller.js';
@@ -76,6 +78,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     PublicRequestsController,
     WholeBarReservationsController,
     ReservationsController,
+    ReservationPaymentsController,
   ],
   providers: [
     { provide: IEventCategoryRepository, useClass: EventCategoryTypeormRepository },
@@ -101,6 +104,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     PublicRateLimitGuard,
     ReservationService,
     ReservationConfirmService,
+    ReservationPaymentService,
     WholeBarReservationService,
     ReservationRequestWriter,
     ReservationRequestService,
