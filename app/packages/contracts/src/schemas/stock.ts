@@ -472,3 +472,47 @@ export const StockCountResultSchema = z.object({
   totalDifferenceValue: SignedMoneySchema,
 });
 export type StockCountResult = z.infer<typeof StockCountResultSchema>;
+
+// ---- BRIEF-108: "ยังมีของ" review (P-1, P-2) ----
+
+export const StockOverrideStatusSchema = z.enum(['open', 'met', 'unmet'], {
+  message: 'status ต้องเป็น open, met หรือ unmet',
+});
+export type StockOverrideStatus = z.infer<typeof StockOverrideStatusSchema>;
+
+export const StockOverrideQuerySchema = z.object({ status: StockOverrideStatusSchema.optional() });
+export type StockOverrideQuery = z.infer<typeof StockOverrideQuerySchema>;
+
+// P-1: unmetValue = ROUND(unmetQty × average cost, 2), a missing cost counts 0; null while unmetQty is null.
+// resolvedAt = the resolving open's openedAt or the count's confirmedAt; null while open.
+export const StockOverrideRowSchema = z.object({
+  id: UuidSchema,
+  inventoryItemId: UuidSchema,
+  itemName: z.string(),
+  unit: InventoryUnitSchema,
+  containerName: z.string().nullable(),
+  containerSize: QuantitySchema.nullable(),
+  menuItemId: UuidSchema,
+  staff: StockStaffSchema,
+  createdAt: IsoDateTimeSchema,
+  systemQty: QuantitySchema,
+  claimedQty: QuantitySchema.nullable(),
+  status: StockOverrideStatusSchema,
+  unmetQty: QuantitySchema.nullable(),
+  unmetValue: MoneySchema.nullable(),
+  resolvedByType: z.enum(['container_open', 'count']).nullable(),
+  resolvedAt: IsoDateTimeSchema.nullable(),
+  clearedAt: IsoDateTimeSchema.nullable(),
+  checkedBy: StockStaffSchema.nullable(),
+  checkedAt: IsoDateTimeSchema.nullable(),
+  checkNote: z.string().nullable(),
+});
+export type StockOverrideRow = z.infer<typeof StockOverrideRowSchema>;
+
+// Newest first (created_at desc, id desc), at most 200 rows, no cursor (§11 Q5).
+export const StockOverrideRowListSchema = z.object({ items: z.array(StockOverrideRowSchema) });
+export type StockOverrideRowList = z.infer<typeof StockOverrideRowListSchema>;
+
+// P-2: the note is trimmed, ≤ 500; blank or absent is stored as null.
+export const CheckStockOverrideSchema = z.object({ note: NoteInputSchema });
+export type CheckStockOverride = z.infer<typeof CheckStockOverrideSchema>;
