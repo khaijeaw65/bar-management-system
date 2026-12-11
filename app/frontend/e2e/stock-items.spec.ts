@@ -94,11 +94,13 @@ test("AC-4 loading skeleton, empty state, and error with a working retry", async
   await control(page, { kind: "listDelay", ms: 0 });
   await control(page, { kind: "listMode", mode: "empty" });
   await rail(page).getByRole("link", { name: "เมนู" }).click();
+  await expect(page).toHaveURL(/\/pos\/menu$/);
   await rail(page).getByRole("link", { name: "สต็อก" }).click();
   await expect(page.getByText("ยังไม่มีรายการสต็อก")).toBeVisible();
 
   await control(page, { kind: "listMode", mode: "error" });
   await rail(page).getByRole("link", { name: "เมนู" }).click();
+  await expect(page).toHaveURL(/\/pos\/menu$/);
   await rail(page).getByRole("link", { name: "สต็อก" }).click();
   await expect(page.getByText("โหลดรายการสต็อกไม่สำเร็จ")).toBeVisible();
   await control(page, { kind: "listMode", mode: null });
@@ -135,7 +137,8 @@ test("AC-6 creating Bulleit Bourbon sends one keyed POST in base units and lands
   await expect(page).toHaveURL(/\/pos\/stock\/new$/);
 
   await page.getByRole("textbox", { name: "ชื่อรายการ" }).fill("Bulleit Bourbon");
-  await page.getByRole("radio", { name: /A · นับแม่น/ }).check();
+  await page.getByText("A · นับแม่น", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /A · นับแม่น/ })).toBeChecked();
   await page.getByRole("textbox", { name: "ชื่อภาชนะ" }).fill("ขวด");
   await page.getByRole("textbox", { name: "ขนาด" }).fill("700");
   await page.getByRole("textbox", { name: "จำนวนภาชนะ" }).fill("4");
@@ -243,7 +246,8 @@ test("AC-9 category C hides warning, auto-86 and opening fields", async ({ page 
   await openStock(page);
   await page.getByRole("button", { name: "เพิ่มรายการ" }).click();
   await expect(page.getByRole("textbox", { name: "เตือนเมื่อเหลือ" })).toBeVisible();
-  await page.getByRole("radio", { name: /C · ไม่นับ/ }).check();
+  await page.getByText("C · ไม่นับ", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /C · ไม่นับ/ })).toBeChecked();
   await expect(page.getByRole("textbox", { name: "เตือนเมื่อเหลือ" })).toHaveCount(0);
   await expect(page.getByRole("switch", { name: /ปิดขายอัตโนมัติเมื่อหมด/ })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "จำนวนภาชนะ" })).toHaveCount(0);

@@ -226,6 +226,7 @@ test("AC-18 menu:write without inventory:manage sees a read-only count and never
 test("AC-18 a charge item has no ตัดสต็อก section", async ({ page }) => {
   await openMenuItem(page, "สิงห์");
   await expect(recipeSection(page)).toBeVisible();
-  await page.getByRole("radio", { name: /ค่าบริการ/ }).check();
+  await page.getByText("ค่าบริการ", { exact: true }).click();
+  await expect(page.getByRole("radio", { name: /ค่าบริการ/ })).toBeChecked();
   await expect(recipeSection(page)).toHaveCount(0);
 });
