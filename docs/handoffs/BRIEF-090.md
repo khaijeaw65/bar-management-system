@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity) · **Brief revision** 3 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-090-stock-availability-override` (worktree `.worktrees/BRIEF-090`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `953bd76` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48749304331
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -29,7 +31,7 @@
 No `--no-verify` used.
 
 ## Acceptance lock
-Lock commit `019099e` (pushed right after Step 0) — red output (assertions only, zero compile/import errors; 20 failed | 1 passed — the sole pre-existing pass is AC-2 regression check for untracked/archived/no-recipe items):
+Lock commit `019099e` (pushed right after Step 0) · CI run on it: https://github.com/khaijeaw65/bar-management-system/actions/runs/48743914888 — red output (assertions only, zero compile/import errors; 20 failed | 1 passed — the sole pre-existing pass is AC-2 regression check for untracked/archived/no-recipe items):
 ```text
 FAIL  test/stock-availability.e2e-spec.ts (12 failed | 1 passed)
   AC-1, AC-3..AC-11, AC-18, AC-19 failed on missing out_of_stock / blockedBy / 409 / socket events / reason
