@@ -1,6 +1,6 @@
 import type { MyPermissions, PermissionCode } from '@bar/contracts';
 
-const STAFF_PERMISSIONS: PermissionCode[] = ['orders:read', 'orders:update_status', 'venue:read'];
+const STAFF_PERMISSIONS: PermissionCode[] = ['orders:read', 'orders:update_status', 'venue:read', 'tables:read'];
 
 let permissions: PermissionCode[] = STAFF_PERMISSIONS;
 
