@@ -381,8 +381,13 @@ describe('BRIEF-094 stock open / loss / adjust contracts', () => {
       unaccounted: '60.000',
       unaccountedValue: '60.00',
       flagged: true,
+      overThreshold: true,
+      soldBeyond: false,
     };
     expect(StockLossListSchema.safeParse({ items: [row] }).success).toBe(true);
+    // BRIEF-106 P-1: both flags are required booleans.
+    const { soldBeyond: _dropped, ...withoutFlag } = row;
+    expect(StockLossListSchema.safeParse({ items: [withoutFlag] }).success).toBe(false);
     expect(StockLossListSchema.safeParse({ items: [{ ...row, unaccountedValue: 60 }] }).success).toBe(false);
     expect(InventoryTransactionListSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
   });

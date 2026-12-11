@@ -7996,6 +7996,12 @@
                                 "minimum": 0,
                                 "type": "integer"
                               },
+                              "overThreshold": {
+                                "type": "boolean"
+                              },
+                              "soldBeyond": {
+                                "type": "boolean"
+                              },
                               "unaccounted": {
                                 "pattern": "^-?\\d+\\.\\d{3}$",
                                 "type": "string"
@@ -8032,7 +8038,9 @@
                               "unmetQty",
                               "unaccounted",
                               "unaccountedValue",
-                              "flagged"
+                              "flagged",
+                              "overThreshold",
+                              "soldBeyond"
                             ],
                             "type": "object"
                           },

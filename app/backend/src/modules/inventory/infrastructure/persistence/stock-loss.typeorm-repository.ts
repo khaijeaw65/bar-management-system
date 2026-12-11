@@ -51,6 +51,8 @@ export class StockLossTypeormRepository implements IStockLossRepository {
       unaccounted: row.unaccounted,
       unaccountedValue: row.unaccountedValue,
       flagged: row.flagged,
+      overThreshold: row.overThreshold,
+      soldBeyond: row.soldBeyond,
     }));
   }
 
