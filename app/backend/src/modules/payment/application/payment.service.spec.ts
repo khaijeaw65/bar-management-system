@@ -10,6 +10,7 @@ import type { TableSeatService } from '../../venue/application/table-seat.servic
 import type { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
 import type { VisitService } from '../../venue/application/visit.service.js';
 import type { PaymentRepository } from '../domain/ports/payment.repository.port.js';
+import type { ISlipLedger, SpentSlip } from '../domain/ports/slip-ledger.port.js';
 import type { SlipVerifier, SlipVerifyResult } from '../domain/ports/slip-verifier.port.js';
 import type { PaymentRecord, TodayPaymentRecord } from '../domain/payment.types.js';
 import { BillService } from './bill.service.js';
@@ -55,6 +56,7 @@ describe('PaymentService expiry clock', () => {
       { qrTtlSeconds: 900 } as PaymentConfigService,
       { verify: async () => ({ kind: 'unavailable' }) },
       { record: async () => undefined } as unknown as AuditLogService,
+      new MemoryLedger(),
     );
     await wired.expire('pay-1');
     expect(calls).toEqual(['tab:visit-1', 'clear:visit-1']);
@@ -157,6 +159,51 @@ describe('PaymentService verifySlip', () => {
     expect(harness.repo.row?.status).toBe('pending');
     expect(harness.audits).toHaveLength(1);
   });
+
+  it('spends the slip once in the ledger, for this bill, before the bill is saved', async () => {
+    const harness = verifyHarness(slipBill());
+    harness.slips.next = verified('REF-LEDGER', '1305.00', 'matched');
+    await harness.service.verifySlip({ paymentId: 'pay-1', slip: { payload: 'QR' } });
+    expect(harness.ledger.spent).toEqual([
+      { transRef: 'REF-LEDGER', ownerType: 'payment', ownerId: 'pay-1', billStatus: 'pending' },
+    ]);
+    expect(harness.repo.row?.status).toBe('completed');
+  });
+
+  it('does not spend a slip that fails the receiver or amount check', async () => {
+    const cases = [
+      verified('REF-NO', '1305.00', 'not_matched'),
+      verified('REF-UNCLEAR', '1305.00', 'unknown'),
+      verified('REF-SHORT', '1200.00', 'matched'),
+    ];
+    for (const next of cases) {
+      const harness = verifyHarness(slipBill());
+      harness.slips.next = next;
+      await expect(harness.service.verifySlip({ paymentId: 'pay-1', slip: { payload: 'QR' } })).rejects.toBeInstanceOf(
+        DomainException,
+      );
+      expect(harness.ledger.spent).toEqual([]);
+    }
+  });
+
+  it('leaves the bill unsaved and audits one REJECT when the ledger says the slip is spent', async () => {
+    const harness = verifyHarness(slipBill());
+    harness.slips.next = verified('REF-TAKEN', '1305.00', 'matched');
+    harness.ledger.failSpend = new DomainException('SLIP_ALREADY_USED', 'สลิปนี้ใช้แล้ว', 409);
+    await expect(harness.service.verifySlip({ paymentId: 'pay-1', slip: { payload: 'QR' } })).rejects.toMatchObject({
+      code: 'SLIP_ALREADY_USED',
+    });
+    expect(harness.repo.row?.status).toBe('pending');
+    expect(harness.removed).toEqual([]);
+    expect(harness.events).toEqual([]);
+    expect(harness.audits).toHaveLength(1);
+    expect(harness.audits[0]).toMatchObject({
+      entity: 'payment',
+      entityId: 'pay-1',
+      action: 'REJECT',
+      changedFields: { reason: { to: 'SLIP_ALREADY_USED' }, transRef: { to: 'REF-TAKEN' } },
+    });
+  });
 });
 
 describe('PaymentService getToday', () => {
@@ -242,6 +289,7 @@ describe('PaymentService getToday', () => {
       {} as PaymentConfigService,
       {} as SlipVerifier,
       {} as AuditLogService,
+      new MemoryLedger(),
     );
 
     const result = await service.getToday();
@@ -284,6 +332,7 @@ describe('PaymentService getToday', () => {
       {} as PaymentConfigService,
       {} as SlipVerifier,
       {} as AuditLogService,
+      new MemoryLedger(),
     );
 
     const result = await service.getToday();
@@ -320,6 +369,7 @@ function harnessOf(row: PaymentRecord): { service: PaymentService; repo: MemoryP
     { qrTtlSeconds: 900 } as PaymentConfigService,
     { verify: async () => ({ kind: 'unavailable' }) },
     { record: async () => undefined } as unknown as AuditLogService,
+    new MemoryLedger(),
   );
   return { service, repo, events };
 }
@@ -365,12 +415,14 @@ function verifyHarness(row: PaymentRecord): {
   service: PaymentService;
   repo: MemoryPayments;
   slips: ScriptedSlips;
+  ledger: MemoryLedger;
   events: unknown[];
   audits: AuditRecord[];
   removed: string[];
 } {
   const repo = new MemoryPayments(row);
   const slips = new ScriptedSlips();
+  const ledger = new MemoryLedger(repo);
   const events: unknown[] = [];
   const audits: AuditRecord[] = [];
   const removed: string[] = [];
@@ -398,8 +450,9 @@ function verifyHarness(row: PaymentRecord): {
     { qrTtlSeconds: 900 } as PaymentConfigService,
     slips,
     { record: async (input: AuditRecord) => { audits.push(input); } } as unknown as AuditLogService,
+    ledger,
   );
-  return { service, repo, slips, events, audits, removed };
+  return { service, repo, slips, ledger, events, audits, removed };
 }
 
 function verified(
@@ -417,6 +470,19 @@ class ScriptedSlips implements SlipVerifier {
   public async verify(): Promise<SlipVerifyResult> {
     this.calls += 1;
     return this.next;
+  }
+}
+
+/** Records each spent slip with the bill status at that moment, so a test can see the spend came before the save. */
+class MemoryLedger implements ISlipLedger {
+  public spent: Array<SpentSlip & { billStatus: string | null }> = [];
+  public failSpend: Error | null = null;
+
+  public constructor(private readonly repo: MemoryPayments | null = null) {}
+
+  public async spend(slip: SpentSlip): Promise<void> {
+    if (this.failSpend) throw this.failSpend;
+    this.spent.push({ ...slip, billStatus: this.repo?.row?.status ?? null });
   }
 }
 
