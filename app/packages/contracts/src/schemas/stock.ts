@@ -161,6 +161,26 @@ export const RecipeSchema = z.object({
 });
 export type Recipe = z.infer<typeof RecipeSchema>;
 
+// BRIEF-099 P-1: every active variant of one menu item with its lines joined to the stock item,
+// lines ordered by item name. No cost field — DR-048 A1 (cost only with inventory:manage).
+export const MenuItemRecipeLineSchema = z.object({
+  inventoryItemId: UuidSchema,
+  name: z.string(),
+  category: InvCategorySchema,
+  unit: InventoryUnitSchema,
+  containerName: z.string().nullable(),
+  containerSize: QuantitySchema.nullable(),
+  quantity: QuantitySchema,
+  isActive: z.boolean(),
+});
+export type MenuItemRecipeLine = z.infer<typeof MenuItemRecipeLineSchema>;
+
+export const MenuItemRecipesSchema = z.object({
+  menuItemId: UuidSchema,
+  variants: z.array(z.object({ variantId: UuidSchema, lines: z.array(MenuItemRecipeLineSchema) })),
+});
+export type MenuItemRecipes = z.infer<typeof MenuItemRecipesSchema>;
+
 // BRIEF-090 P-11: staff override ("ยังมีของ") for an auto-86'd menu item; claimedQty in base units (> 0).
 export const CreateStockOverrideRequestSchema = z.object({
   menuItemId: UuidSchema,

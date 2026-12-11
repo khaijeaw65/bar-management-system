@@ -12,6 +12,7 @@ import {
   CreateStockOverrideRequestSchema,
   InventoryItemListQuerySchema,
   InventoryItemSchema,
+  MenuItemRecipesSchema,
   RecipeSchema,
   ReplaceRecipeRequestSchema,
   StockOverrideListSchema,
@@ -176,6 +177,36 @@ describe('RecipeSchema', () => {
     const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
+  });
+});
+
+describe('MenuItemRecipesSchema (BRIEF-099 P-1)', () => {
+  const menuItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b44';
+  const variantId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b33';
+  const line = {
+    inventoryItemId: '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11',
+    name: 'Gin',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantity: '30.000',
+    isActive: true,
+  };
+
+  it('accepts variants with lines and an empty variant', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [line] }, { variantId: menuItemId, lines: [] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(true);
+  });
+
+  it('accepts a line without a container', () => {
+    const loose = { ...line, unit: 'piece', containerName: null, containerSize: null };
+    expect(MenuItemRecipesSchema.safeParse({ menuItemId, variants: [{ variantId, lines: [loose] }] }).success).toBe(true);
+  });
+
+  it('rejects a quantity not at DB scale', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [{ ...line, quantity: '30' }] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(false);
   });
 });
 
