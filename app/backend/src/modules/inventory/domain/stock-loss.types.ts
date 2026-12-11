@@ -34,6 +34,9 @@ export interface IStockLossRow {
   unaccounted: string;
   unaccountedValue: string;
   flagged: boolean;
+  /** BRIEF-106 P-1: any measured open in the range was over the threshold / sold beyond. */
+  overThreshold: boolean;
+  soldBeyond: boolean;
 }
 
 export interface ILossItem {

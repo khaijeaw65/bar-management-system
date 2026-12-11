@@ -300,6 +300,9 @@ export const StockLossRowSchema = z.object({
   unaccounted: QuantitySchema,
   unaccountedValue: MoneySchema,
   flagged: z.boolean(),
+  // BRIEF-106 P-1: any of the row's measured opens in the range.
+  overThreshold: z.boolean(),
+  soldBeyond: z.boolean(),
 });
 export type StockLossRow = z.infer<typeof StockLossRowSchema>;
 
