@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { UuidSchema } from '../schemas/common.js';
-import { AvailabilityTicketSchema, NotVoidedTicketSchema } from '../schemas/menu.js';
+import { AvailabilityTicketSchema, NotVoidedTicketSchema, UnavailableReasonSchema } from '../schemas/menu.js';
 
 export const MENU_AVAILABILITY_CHANGED = 'menu.availability_changed';
 
@@ -8,6 +8,7 @@ export const MenuAvailabilityChangedPayloadSchema = z.object({
   menuItemId: UuidSchema,
   name: z.string(),
   isAvailable: z.boolean(),
+  reason: UnavailableReasonSchema.nullable(),
   autoVoided: z.array(AvailabilityTicketSchema),
   notVoided: z.array(NotVoidedTicketSchema),
 });

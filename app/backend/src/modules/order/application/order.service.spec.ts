@@ -9,6 +9,7 @@ import { DomainException } from '../../../common/domain-exception.js';
 import { Clock } from '../../../common/clock.js';
 import type { StockDeduction } from '../../inventory/domain/stock-ledger.types.js';
 import { StockDeductionService } from '../../inventory/application/stock-deduction.service.js';
+import { StockBlockedError } from '../../inventory/domain/stock-availability.errors.js';
 import { MenuCatalogService } from '../../menu/application/menu-catalog.service.js';
 import { NotificationRecipients } from '../../notifications/application/notification-recipients.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
@@ -19,6 +20,7 @@ import type { InsertedOrder } from '../domain/order.types.js';
 import { priceLines } from './order-lines.js';
 import { OrderQueryService } from './order-query.service.js';
 import { OrderService } from './order.service.js';
+import { StockEventsPublisher } from './stock-events.publisher.js';
 import type { RequestedLine } from './order.types.js';
 
 // The transaction itself is covered by the e2e suite (AC 8); here the decorator only has to call through.
@@ -54,9 +56,12 @@ const groups: MenuModifierGroup[] = [
   },
 ];
 
+const ITEM = '00000000-0000-4000-8000-000000000009';
+
 function variant(overrides: Partial<OrderableVariant> = {}): OrderableVariant {
   return {
     variantId: VARIANT,
+    menuItemId: ITEM,
     price: '260.00',
     itemName: 'โอลด์แฟชั่น',
     variantName: 'ปกติ',
@@ -139,6 +144,7 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
   const STAFF_ID = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const beer: OrderableVariant = {
     variantId: VARIANT,
+    menuItemId: ITEM,
     price: '120.00',
     itemName: 'ช้างดราฟต์',
     variantName: 'ปกติ',
@@ -148,14 +154,18 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
     unavailableReason: null,
     modifierGroups: [],
   };
-  const inserted: InsertedOrder = { orderId: ORDER_ID, lines: [{ orderItemId: LINE_ID, variantId: VARIANT, quantity: 2 }] };
+  const inserted: InsertedOrder = {
+    orderId: ORDER_ID,
+    lines: [{ orderItemId: LINE_ID, variantId: VARIANT, menuItemId: ITEM, quantity: 2 }],
+  };
   const requested: RequestedLine = { variantId: VARIANT, quantity: 2, modifierOptionIds: [], orderedByName: null, notes: null };
 
-  async function setup(failAt: 'insert' | 'deduct' | null = null) {
-    const deduction: StockDeduction = { orderId: ORDER_ID, deltas: [{ itemId: 'jameson', delta: '-90.000' }] };
+  async function setup(failAt: 'insert' | 'deduct' | 'blocked' | null = null) {
+    const deduction: StockDeduction = { orderId: ORDER_ID, deltas: [{ itemId: 'jameson', delta: '-90.000' }], crossings: [] };
     const stock = {
       deductForOrder: vi.fn(async () => {
         if (failAt === 'deduct') throw new Error('numeric field overflow');
+        if (failAt === 'blocked') throw new StockBlockedError([VARIANT]);
         return deduction;
       }),
       logDeducted: vi.fn(),
@@ -191,6 +201,7 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
         { provide: NotificationRecipients, useValue: {} },
         { provide: StockDeductionService, useValue: stock },
         { provide: ClsService, useValue: { get: (key: string) => (key === 'userId' ? STAFF_ID : undefined) } },
+        { provide: StockEventsPublisher, useValue: { publish: vi.fn(async () => undefined) } },
       ],
     }).compile();
     return { service: moduleRef.get(OrderService), stock, deduction };
@@ -219,6 +230,22 @@ describe('OrderService stock deduction (BRIEF-087 P-6, P-10, P-12)', () => {
   it.each(['insert', 'deduct'] as const)('(c) when %s fails, nothing is logged', async (failAt) => {
     const { service, stock } = await setup(failAt);
     await expect(service.place({ visitId: VISIT_ID, items: [requested] })).rejects.toThrow();
+    expect(stock.logDeducted).not.toHaveBeenCalled();
+  });
+
+  it('(d) translates StockBlockedError into 409 ITEM_UNAVAILABLE out_of_stock outside the transaction (BRIEF-090 P-5)', async () => {
+    const { service, stock } = await setup('blocked');
+    try {
+      await service.place({ visitId: VISIT_ID, items: [requested] });
+      throw new Error('expected DomainException');
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainException);
+      expect((error as DomainException).code).toBe('ITEM_UNAVAILABLE');
+      expect((error as DomainException).getStatus()).toBe(409);
+      expect((error as DomainException).errorData).toEqual({
+        details: [{ variantId: VARIANT, reason: 'out_of_stock' }],
+      });
+    }
     expect(stock.logDeducted).not.toHaveBeenCalled();
   });
 });

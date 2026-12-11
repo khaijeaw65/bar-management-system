@@ -36,9 +36,12 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const rows = await this.items().find(lockItemsQuery(itemIds));
     return rows.map((row) => ({
       id: row.id,
+      name: row.name,
       category: row.category,
       isActive: row.isActive,
+      auto86Enabled: row.auto86Enabled,
       quantityOnHand: row.quantityOnHand,
+      lowStockThreshold: row.lowStockThreshold,
       averageCost: row.averageCost,
     }));
   }

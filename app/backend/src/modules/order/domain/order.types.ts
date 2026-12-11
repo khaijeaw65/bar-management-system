@@ -10,6 +10,7 @@ export interface PricedLine {
   /** 1 … n in the request order, kept across the split into tickets. */
   lineNo: number;
   variantId: string;
+  menuItemId: string;
   quantity: number;
   itemName: string;
   variantName: string;
@@ -38,10 +39,11 @@ export interface NewOrder {
   guestSessionId?: string | null;
 }
 
-/** One saved order line (BRIEF-087 P-6): the id from save(), for the stock deduction in the same transaction. */
+/** One saved order line (BRIEF-087 P-6, BRIEF-090 P-6): the id from save(), for the stock deduction in the same transaction. */
 export interface InsertedLine {
   orderItemId: string;
   variantId: string;
+  menuItemId: string;
   quantity: number;
 }
 

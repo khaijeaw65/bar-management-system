@@ -46,10 +46,12 @@ import { OrderQueryService } from '../dist/modules/order/application/order-query
 import { OrderService } from '../dist/modules/order/application/order.service.js';
 import { OrderAdjustmentService } from '../dist/modules/order/application/order-adjustment.service.js';
 import { SoldOutService } from '../dist/modules/order/application/sold-out.service.js';
+import { StockOverrideService } from '../dist/modules/order/application/stock-override.service.js';
 import { TicketService } from '../dist/modules/order/application/ticket.service.js';
 import { MenuAvailabilityController } from '../dist/modules/order/infrastructure/http/menu-availability.controller.js';
 import { OrdersController } from '../dist/modules/order/infrastructure/http/orders.controller.js';
 import { OrderItemsController } from '../dist/modules/order/infrastructure/http/order-items.controller.js';
+import { StockOverridesController } from '../dist/modules/order/infrastructure/http/stock-overrides.controller.js';
 import { TicketsController } from '../dist/modules/order/infrastructure/http/tickets.controller.js';
 import { BillService } from '../dist/modules/payment/application/bill.service.js';
 import { PaymentService } from '../dist/modules/payment/application/payment.service.js';
@@ -95,6 +97,7 @@ const documentedControllers = [
   OrderItemsController,
   TicketsController,
   MenuAvailabilityController,
+  StockOverridesController,
   PaymentsController,
   ReportsController,
   NotificationsController,
@@ -134,6 +137,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: OrderQueryService, useValue: {} },
       { provide: TicketService, useValue: {} },
       { provide: SoldOutService, useValue: {} },
+      { provide: StockOverrideService, useValue: {} },
       { provide: IdempotencyService, useValue: {} },
       { provide: BillService, useValue: {} },
       { provide: PaymentService, useValue: {} },

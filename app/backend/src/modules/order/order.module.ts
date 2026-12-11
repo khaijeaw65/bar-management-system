@@ -14,11 +14,14 @@ import { OrderAdjustmentService } from './application/order-adjustment.service.j
 import { OrderQueryService } from './application/order-query.service.js';
 import { OrderService } from './application/order.service.js';
 import { SoldOutService } from './application/sold-out.service.js';
+import { StockEventsPublisher } from './application/stock-events.publisher.js';
+import { StockOverrideService } from './application/stock-override.service.js';
 import { TicketService } from './application/ticket.service.js';
 import { OrderRepository } from './domain/order.repository.js';
 import { MenuAvailabilityController } from './infrastructure/http/menu-availability.controller.js';
 import { OrderItemsController } from './infrastructure/http/order-items.controller.js';
 import { OrdersController } from './infrastructure/http/orders.controller.js';
+import { StockOverridesController } from './infrastructure/http/stock-overrides.controller.js';
 import { TicketsController } from './infrastructure/http/tickets.controller.js';
 import { OrderItemModifier } from './infrastructure/persistence/order-item-modifier.entity.js';
 import { OrderItem } from './infrastructure/persistence/order-item.entity.js';
@@ -35,7 +38,13 @@ import { OrderTypeormRepository } from './infrastructure/persistence/order.typeo
     InventoryModule,
     RedisModule,
   ],
-  controllers: [OrdersController, TicketsController, MenuAvailabilityController, OrderItemsController],
+  controllers: [
+    OrdersController,
+    TicketsController,
+    MenuAvailabilityController,
+    OrderItemsController,
+    StockOverridesController,
+  ],
   providers: [
     OrderTypeormRepository,
     { provide: OrderRepository, useExisting: OrderTypeormRepository },
@@ -48,6 +57,8 @@ import { OrderTypeormRepository } from './infrastructure/persistence/order.typeo
     OrderService,
     TicketService,
     SoldOutService,
+    StockEventsPublisher,
+    StockOverrideService,
   ],
   exports: [OrderQueryService, OrderService, OrderAdjustmentService],
 })
