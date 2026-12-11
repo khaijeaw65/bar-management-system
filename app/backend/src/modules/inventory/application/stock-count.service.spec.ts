@@ -136,6 +136,7 @@ class FakeLedger extends IStockLedgerRepository {
     });
   }
   public async saveOnHand(): Promise<void> {}
+  public async saveAverageCost(): Promise<void> {}
   public async insertEntries(): Promise<void> {}
   public async findOpenLoss(): Promise<ILedgerRow | null> {
     return null;

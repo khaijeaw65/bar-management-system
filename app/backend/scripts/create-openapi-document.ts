@@ -51,8 +51,10 @@ import { StockTransactionsController } from '../dist/modules/inventory/infrastru
 import { StockCountsController } from '../dist/modules/inventory/infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
+import { ReceiptService } from '../dist/modules/purchasing/application/receipt.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
 import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
+import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
@@ -118,6 +120,7 @@ const documentedControllers = [
   StockCountsController,
   SuppliersController,
   PurchaseOrdersController,
+  ReceiptsController,
   EventsController,
   EventCategoriesController,
   VenueProfileController,
@@ -168,6 +171,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: StockCountService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
+      { provide: ReceiptService, useValue: {} },
       { provide: EventService, useValue: {} },
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },

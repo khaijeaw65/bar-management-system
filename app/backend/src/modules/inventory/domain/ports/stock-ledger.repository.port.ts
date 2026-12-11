@@ -56,6 +56,8 @@ export abstract class IStockLedgerRepository {
   public abstract lockItems(itemIds: string[]): Promise<ILedgerItem[]>;
   /** One find, one save of the already-locked rows; a missing row throws (NEST-51). */
   public abstract saveOnHand(updates: Array<{ id: string; quantityOnHand: string }>): Promise<void>;
+  /** One find, one save of updated average_cost on already-locked rows; a missing row throws (NEST-51, BRIEF-098 P-4). */
+  public abstract saveAverageCost(updates: Array<{ id: string; averageCost: string }>): Promise<void>;
   /** created_at = statement_timestamp() for every row, so the open interval boundary is exact (BRIEF-094 P-2). */
   public abstract insertEntries(entries: ILedgerEntry[]): Promise<void>;
   /** The negative `loss` row an open wrote, if any (BRIEF-094 P-4). */
