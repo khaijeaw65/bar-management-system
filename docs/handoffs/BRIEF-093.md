@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-093-events-cms-public` (worktree `.worktrees/BRIEF-093`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `bbb0157` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48799342490
 
 ## Gates
 `main` @ `eddb00a` had not moved at handoff, so no merge was needed. All gates ran on `c3e1622` (after the pre-handoff review fixes) through one script, one command at a time, in brief §5 order. They also passed on `8a415c6`, before the review fixes.
@@ -141,3 +143,23 @@ S3 is narrowed as the brief says: uploads, cover and gallery are proven by AC 8�
   - `docs/api/openapi.json` regenerated: +12 paths; permission-code enums and `ApiError` widened; no path removed.
   - Migration to run: `EventsCore1764100000000`. No new env keys.
   - P-15: the IAM cache may hold an Owner's old permission set for up to 15 min after deploy. Accepted as for BRIEF-085; see also question 5.
+
+### Fix round 1 — `838fe71`
+- Implementer: kj (Claude Code · Opus 5.5)
+- Audit report: PASS, no `## FIX` items. This round is `ship` §1: `main` changed shared files during the audit (BRIEF-096, PR #164 → `3c39e84`), so `main` is merged as a fix commit before H. A compact re-audit is needed.
+- `[merge] ✓` `git merge origin/main`: `app/backend/scripts/create-openapi-document.ts` and `docs/api/openapi.json` auto-merged with no textual conflict. `openapi:export` regenerated the spec byte-identical to the auto-merged file, so the merge commit carries both files as merged (`StockCountsController` and `EventsController` both exported). `openapi:check` exit 0.
+- Found, not fixed (outside the FIX list): none.
+- Gates re-run on `838fe71`, brief §5 order:
+  - Contracts: lint 0 · typecheck 0 · test 0, 21 files / 227 tests.
+  - Backend: lint 0 · typecheck 0 · unit 0, 99 files / 534 tests.
+  - `openapi:check` 0.
+  - Frontend: typecheck 0 · test 0, 79 / 371.
+  - Mobile typecheck 0.
+  - `check-lock.sh` pass (locked at `4533394`).
+- Backend e2e:
+  - First run on shared Redis `:6379`: exit 1, 20 failed / 457, mostly 401s in auth, venue and iam-admin. A concurrent run flushed the shared Redis.
+  - Re-run on a throwaway Redis `:6383` (`docker run --rm redis-brief093`) with `PGDATABASE_TEST=bar_test_brief093` dropped first: exit 1, 1 failed / 457. `auth-mobile` "login_failed when an m. state has expired" is a timing test outside both diffs; it passed 9/9 alone, twice.
+  - Third run, same isolation: exit 0, 62 files / 457 tests.
+- Push: the first `git push` was refused by the pre-push hook. Two frontend tests hit the 15 s `testTimeout` at host load average 26 (`MenuEditor.test.tsx`, `PoliciesScreen.test.tsx`). The frontend suite passed 371/371 alone, and the second push passed the hook (9/9 tasks). No `--no-verify` used.
+- Run proof: not re-run. The merge adds BRIEF-096's count routes and touches no BRIEF-093 runtime file; the events e2e (AC 1–14) are green in the full run above.
+- CI run on `838fe71`: https://github.com/khaijeaw65/bar-management-system/actions/runs/48802599900
