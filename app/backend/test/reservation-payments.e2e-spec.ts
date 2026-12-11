@@ -872,7 +872,7 @@ describe('Reservation deposits and whole-bar fees (e2e, BRIEF-105 AC 1-12)', () 
     return await dataSource.query(
       `SELECT action, changed_fields FROM audit_log
         WHERE entity = 'reservation_payment' AND entity_id = $1 AND action = $2::audit_action
-        ORDER BY created_at, id`,
+        ORDER BY changed_at, id`,
       [entityId, action],
     );
   }
