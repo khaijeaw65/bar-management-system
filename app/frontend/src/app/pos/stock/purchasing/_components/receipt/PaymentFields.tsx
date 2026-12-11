@@ -46,7 +46,7 @@ export function PaymentFields({ form, unpaidHint }: Readonly<{ form: ReceiptForm
             onChange={(value) => form.update({ due: value ? value.toString() : null })}
           >
             <Label>ครบกำหนดจ่าย</Label>
-            <DateField.Group>
+            <DateField.Group role="presentation">
               <DateField.Input>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
             </DateField.Group>
             {dueError ? <FieldError>{dueError}</FieldError> : null}
