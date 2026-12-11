@@ -1,9 +1,12 @@
+import { StockLowPayloadSchema } from '../events/stock.js';
 import {
   CreateInventoryItemSchema,
+  CreateStockOverrideRequestSchema,
   InventoryItemListQuerySchema,
   InventoryItemSchema,
   RecipeSchema,
   ReplaceRecipeRequestSchema,
+  StockOverrideListSchema,
   UpdateInventoryItemSchema,
 } from './stock.js';
 
@@ -161,5 +164,68 @@ describe('RecipeSchema', () => {
     const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
+  });
+});
+
+describe('Stock override schemas and stock.low payload (BRIEF-090 P-8, P-11)', () => {
+  const menuItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b44';
+  const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
+  const overrideId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b55';
+
+  it('accepts CreateStockOverrideRequest with or without positive claimedQty and rejects <= 0', () => {
+    expect(CreateStockOverrideRequestSchema.parse({ menuItemId })).toEqual({ menuItemId });
+    expect(CreateStockOverrideRequestSchema.parse({ menuItemId, claimedQty: '700' })).toEqual({
+      menuItemId,
+      claimedQty: '700',
+    });
+    expect(CreateStockOverrideRequestSchema.safeParse({ menuItemId, claimedQty: '0' }).success).toBe(false);
+    expect(CreateStockOverrideRequestSchema.safeParse({ menuItemId, claimedQty: '-5' }).success).toBe(false);
+  });
+
+  it('validates StockOverrideListSchema with DB-scale quantities', () => {
+    const list = {
+      menuItemId,
+      overrides: [
+        {
+          id: overrideId,
+          inventoryItemId,
+          systemQty: '0.000',
+          claimedQty: '700.000',
+          createdAt: '2026-12-11T05:00:00.000Z',
+        },
+      ],
+    };
+    expect(StockOverrideListSchema.parse(list)).toEqual(list);
+    expect(StockOverrideListSchema.parse({ menuItemId, overrides: [] })).toEqual({ menuItemId, overrides: [] });
+  });
+
+  it('validates StockLowPayloadSchema for low and out', () => {
+    expect(
+      StockLowPayloadSchema.parse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '100.000',
+        lowStockThreshold: '100.000',
+        status: 'low',
+      }).status,
+    ).toBe('low');
+    expect(
+      StockLowPayloadSchema.parse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '0.000',
+        lowStockThreshold: null,
+        status: 'out',
+      }).status,
+    ).toBe('out');
+    expect(
+      StockLowPayloadSchema.safeParse({
+        inventoryItemId,
+        name: 'Jameson',
+        quantityOnHand: '100.000',
+        lowStockThreshold: '100.000',
+        status: 'ok',
+      }).success,
+    ).toBe(false);
   });
 });

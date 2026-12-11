@@ -11,7 +11,7 @@ const PositiveQuantityInputSchema = QuantityInputSchema.refine((value) => Number
 const UnitCostInputSchema = z
   .string()
   .regex(/^\d{1,8}(\.\d{1,4})?$/, 'ต้นทุนต้องเป็นตัวเลขไม่ติดลบ ทศนิยมไม่เกิน 4 ตำแหน่ง');
-const QuantitySchema = z.string().regex(/^-?\d+\.\d{3}$/);
+export const QuantitySchema = z.string().regex(/^-?\d+\.\d{3}$/);
 const UnitCostSchema = z.string().regex(/^\d+\.\d{4}$/);
 
 const labelField = (label: string) =>
@@ -160,3 +160,25 @@ export const RecipeSchema = z.object({
   lines: z.array(z.object({ inventoryItemId: UuidSchema, quantity: QuantitySchema })),
 });
 export type Recipe = z.infer<typeof RecipeSchema>;
+
+// BRIEF-090 P-11: staff override ("ยังมีของ") for an auto-86'd menu item; claimedQty in base units (> 0).
+export const CreateStockOverrideRequestSchema = z.object({
+  menuItemId: UuidSchema,
+  claimedQty: PositiveQuantityInputSchema.optional(),
+});
+export type CreateStockOverrideRequest = z.infer<typeof CreateStockOverrideRequestSchema>;
+
+export const StockOverrideSchema = z.object({
+  id: UuidSchema,
+  inventoryItemId: UuidSchema,
+  systemQty: QuantitySchema,
+  claimedQty: QuantitySchema.nullable(),
+  createdAt: IsoDateTimeSchema,
+});
+export type StockOverride = z.infer<typeof StockOverrideSchema>;
+
+export const StockOverrideListSchema = z.object({
+  menuItemId: UuidSchema,
+  overrides: z.array(StockOverrideSchema),
+});
+export type StockOverrideList = z.infer<typeof StockOverrideListSchema>;
