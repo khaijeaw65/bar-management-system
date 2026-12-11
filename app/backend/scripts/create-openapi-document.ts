@@ -41,12 +41,14 @@ import { ContainerUndoService } from '../dist/modules/inventory/application/cont
 import { LossExplanationService } from '../dist/modules/inventory/application/loss-explanation.service.js';
 import { StockAdjustmentService } from '../dist/modules/inventory/application/stock-adjustment.service.js';
 import { StockHistoryQuery } from '../dist/modules/inventory/application/stock-history.query.js';
+import { StockCountService } from '../dist/modules/inventory/application/stock-count.service.js';
 import { StockLossReport } from '../dist/modules/inventory/application/stock-loss.query.js';
 import { ContainerOpensController } from '../dist/modules/inventory/infrastructure/http/container-opens.controller.js';
 import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
 import { StockAdjustmentsController } from '../dist/modules/inventory/infrastructure/http/stock-adjustments.controller.js';
 import { StockLossController } from '../dist/modules/inventory/infrastructure/http/stock-loss.controller.js';
 import { StockTransactionsController } from '../dist/modules/inventory/infrastructure/http/stock-transactions.controller.js';
+import { StockCountsController } from '../dist/modules/inventory/infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
@@ -105,6 +107,7 @@ const documentedControllers = [
   StockLossController,
   StockAdjustmentsController,
   StockTransactionsController,
+  StockCountsController,
   SuppliersController,
   PurchaseOrdersController,
   OrdersController,
@@ -150,6 +153,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: LossExplanationService, useValue: {} },
       { provide: StockAdjustmentService, useValue: {} },
       { provide: StockHistoryQuery, useValue: {} },
+      { provide: StockCountService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
       { provide: OrderService, useValue: {} },

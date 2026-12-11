@@ -1,4 +1,5 @@
 import type { InventoryUnit, StockCountResult } from '@bar/contracts';
+import type { ILedgerItem } from './ports/stock-ledger.repository.port.js';
 import type { StockChange } from './stock-ledger.types.js';
 
 export type StockCountStatus = 'draft' | 'submitted' | 'confirmed';
@@ -96,4 +97,11 @@ export interface IConfirmOutcome {
 export interface IDraftOutcome {
   count: IStockCount;
   lines: IDraftLine[];
+}
+
+/** P-5: a counted line whose locked item is still countable, with its frozen system qty. */
+export interface ICountableLine {
+  line: ICountedLine;
+  item: ILedgerItem;
+  systemQty: string;
 }
