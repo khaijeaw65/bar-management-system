@@ -5,6 +5,7 @@ import type {
   MissingPermissions,
   PaymentAttempt,
   PolicyInUseData,
+  ReservationConflictData,
   ReservationNotOpenData,
   UnavailableReason,
 } from '@bar/contracts';
@@ -22,7 +23,8 @@ export type ErrorData =
   | MissingPermissions
   | IamLockoutData
   | PolicyInUseData
-  | ReservationNotOpenData;
+  | ReservationNotOpenData
+  | ReservationConflictData;
 
 export interface ErrorEnvelope {
   status: number;

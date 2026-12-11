@@ -23,6 +23,7 @@ export * from './schemas/permissions.js';
 export * from './schemas/payments.js';
 export * from './schemas/purchasing.js';
 export * from './schemas/reports.js';
+export * from './schemas/reservations.js';
 export * from './schemas/staff.js';
 export * from './schemas/stock.js';
 export * from './schemas/tables-admin.js';
