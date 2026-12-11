@@ -64,7 +64,8 @@ export class CustomerPaymentService {
 
   public async notifyTransfer(guest: GuestSessionView, paymentId: string): Promise<NotifyTransferResult> {
     const record = await this.ownVisitPayment(guest, paymentId);
-    if (record.status !== 'pending' || record.method !== 'promptpay') {
+    // A held deposit part (BRIEF-109 P-3) is not the guest's QR and never rings the transfer bell.
+    if (record.status !== 'pending' || record.method !== 'promptpay' || record.reservationPaymentId !== null) {
       throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
     }
     if (!(await this.throttle.acquire(`customer:transfer:${guest.id}`, NOTIFY_GAP_SECONDS))) {

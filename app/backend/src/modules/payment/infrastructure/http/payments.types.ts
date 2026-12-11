@@ -1,4 +1,4 @@
-import type { PaymentMethod } from '@bar/contracts';
+import type { CreatePayment } from '@bar/contracts';
 import type { Response } from 'express';
 
 export interface CreatePaymentHttp {
@@ -10,7 +10,7 @@ export interface CreatePaymentHttp {
 
 export interface NewPaymentHttp {
   visitId: string;
-  method: PaymentMethod;
+  body: CreatePayment;
   key: string | null;
   hash: string;
   response: Response;

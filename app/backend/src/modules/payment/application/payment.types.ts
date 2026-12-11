@@ -1,4 +1,12 @@
-import type { Bill, CheckoutRefund, ManualConfirmReason, PaymentMethod, VisitDeposit } from '@bar/contracts';
+import type {
+  Bill,
+  CheckoutRefund,
+  ManualConfirmReason,
+  Payment,
+  PaymentMethod,
+  VisitDeposit,
+} from '@bar/contracts';
+import type { VenuePaymentAccount } from '../../venue/domain/venue.repository.js';
 import type { SlipCheck } from '../domain/ports/slip-verifier.port.js';
 
 export interface CreatePaymentInput {
@@ -36,3 +44,15 @@ export interface PaymentExpiryJob {
 }
 
 export const PAYMENT_EXPIRY_QUEUE = 'payment-expiry';
+
+export interface IDraftContext {
+  now: Date;
+  ttlSeconds: number;
+  account: VenuePaymentAccount;
+}
+
+/** The part an action changed, plus the held deposit part that moved with it (DR-053). */
+export interface ISettledPayment {
+  payment: Payment;
+  held: Payment | null;
+}

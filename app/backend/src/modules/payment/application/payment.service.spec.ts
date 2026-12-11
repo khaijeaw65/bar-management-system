@@ -10,10 +10,12 @@ import type { TableSeatService } from '../../venue/application/table-seat.servic
 import type { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
 import type { VisitService } from '../../venue/application/visit.service.js';
 import type { PaymentRepository } from '../domain/ports/payment.repository.port.js';
+import type { IVisitDeposit } from '../domain/ports/visit-deposit.port.js';
 import type { ISlipLedger, SpentSlip } from '../domain/ports/slip-ledger.port.js';
 import type { SlipVerifier, SlipVerifyResult } from '../domain/ports/slip-verifier.port.js';
 import type { PaymentRecord, TodayPaymentRecord } from '../domain/payment.types.js';
 import { BillService } from './bill.service.js';
+import { DepositCheckout } from './deposit-checkout.js';
 import { PaymentService } from './payment.service.js';
 
 const at = new Date('2026-10-19T12:00:00.000Z');
@@ -57,6 +59,7 @@ describe('PaymentService expiry clock', () => {
       { verify: async () => ({ kind: 'unavailable' }) },
       { record: async () => undefined } as unknown as AuditLogService,
       new MemoryLedger(),
+      depositsFor(harness.repo),
     );
     await wired.expire('pay-1');
     expect(calls).toEqual(['tab:visit-1', 'clear:visit-1']);
@@ -290,6 +293,7 @@ describe('PaymentService getToday', () => {
       {} as SlipVerifier,
       {} as AuditLogService,
       new MemoryLedger(),
+      {} as DepositCheckout,
     );
 
     const result = await service.getToday();
@@ -333,6 +337,7 @@ describe('PaymentService getToday', () => {
       {} as SlipVerifier,
       {} as AuditLogService,
       new MemoryLedger(),
+      {} as DepositCheckout,
     );
 
     const result = await service.getToday();
@@ -370,6 +375,7 @@ function harnessOf(row: PaymentRecord): { service: PaymentService; repo: MemoryP
     { verify: async () => ({ kind: 'unavailable' }) },
     { record: async () => undefined } as unknown as AuditLogService,
     new MemoryLedger(),
+    depositsFor(repo),
   );
   return { service, repo, events };
 }
@@ -452,6 +458,7 @@ function verifyHarness(row: PaymentRecord): {
     slips,
     { record: async (input: AuditRecord) => { audits.push(input); } } as unknown as AuditLogService,
     ledger,
+    depositsFor(repo),
   );
   return { service, repo, slips, ledger, events, audits, removed };
 }
@@ -547,4 +554,15 @@ class MemoryPayments implements PaymentRepository {
   public async findToday(): Promise<TodayPaymentRecord[]> {
     return this.todayRows;
   }
+}
+
+/** A visit with no booking deposit: the paired paths fall through to today's behaviour. */
+function depositsFor(repo: MemoryPayments): DepositCheckout {
+  const none: IVisitDeposit = {
+    findForVisit: async () => null,
+    lockForVisit: async () => [],
+    lockById: async () => null,
+    markApplied: async () => undefined,
+  };
+  return new DepositCheckout(none, repo, {} as AuditLogService, new FixedClock(at));
 }
