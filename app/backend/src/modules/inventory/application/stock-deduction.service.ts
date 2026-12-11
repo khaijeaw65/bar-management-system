@@ -24,8 +24,7 @@ export class StockDeductionService {
     const uses = await this.ledgerRepository.recipeUsesFor(this.uniqueSorted(lines.map((line) => line.variantId)));
     const tracked = await this.lockTracked(uses.map((use) => use.inventoryItemId));
     const entries = this.buildUsageEntries(lines, uses, tracked, actorId);
-    const deltas = await this.applyEntries(entries, tracked);
-    return { orderId, deltas };
+    return await this.applyDeduction(orderId, entries, tracked);
   }
 
   // P-7: amounts come from the line's own usage rows, never from the current recipe.
@@ -37,14 +36,20 @@ export class StockDeductionService {
 
   // P-10: called after the order transaction commits, so a rolled-back order logs nothing. No guest data.
   public logDeducted(deduction: StockDeduction): void {
+    this.logWhenMoved(deduction);
+  }
+
+  private logWhenMoved(deduction: StockDeduction): void {
     if (deduction.deltas.length === 0) return;
-    this.logger.log(
-      `stock.deducted ${JSON.stringify({
-        orderId: deduction.orderId,
-        itemIds: deduction.deltas.map((delta) => delta.itemId),
-        deltas: deduction.deltas.map((delta) => delta.delta),
-      })}`,
-    );
+    this.logger.log(`stock.deducted ${JSON.stringify(this.buildDeductedLog(deduction))}`);
+  }
+
+  private buildDeductedLog(deduction: StockDeduction): { orderId: string; itemIds: string[]; deltas: string[] } {
+    return {
+      orderId: deduction.orderId,
+      itemIds: deduction.deltas.map((delta) => delta.itemId),
+      deltas: deduction.deltas.map((delta) => delta.delta),
+    };
   }
 
   // P-5: only category A/B items that are still active take stock, judged from the locked rows.
@@ -114,6 +119,15 @@ export class StockDeductionService {
     }
     const items = await this.lockAll(entries.map((entry) => entry.inventoryItemId));
     await this.applyEntries(entries, items);
+  }
+
+  private async applyDeduction(
+    orderId: string,
+    entries: ILedgerEntry[],
+    tracked: Map<string, ILedgerItem>,
+  ): Promise<StockDeduction> {
+    const deltas = await this.applyEntries(entries, tracked);
+    return { orderId, deltas };
   }
 
   // Writes the rows, then moves quantity_on_hand by each item's summed delta (one save, NEST-51).
