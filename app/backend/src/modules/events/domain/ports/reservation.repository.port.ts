@@ -31,6 +31,10 @@ export abstract class IReservationRepository {
   public abstract overlapsWholeBar(window: IBookingWindow): Promise<boolean>;
   /** P-5: every `booked` / `arrived` booking (any scope) overlapping the window, ordered `starts_at, id`. */
   public abstract findOverlapping(query: IOverlapQuery): Promise<IOverlappingReservation[]>;
+  /** I-3 (BRIEF-101 P-7): ids with a phone past `phone_purge_at`, ordered by id, at most `limit`. */
+  public abstract findPhonesDueForPurge(limit: number): Promise<string[]>;
+  /** Sets `guest_phone` NULL on these rows through `save()`; returns how many rows it found. */
+  public abstract clearPhones(ids: string[]): Promise<number>;
   /** P-5: a `published` ticketed event overlaps the window. */
   public abstract overlapsPublishedTicketedEvent(window: IBookingWindow): Promise<boolean>;
 }

@@ -120,3 +120,9 @@ export interface IArrivedBooking {
   headcount: number;
   scope: ReservationScope;
 }
+
+/** One purge batch (BRIEF-101 P-7): ids selected vs rows cleared. */
+export interface IPurgeBatch {
+  selected: number;
+  cleared: number;
+}

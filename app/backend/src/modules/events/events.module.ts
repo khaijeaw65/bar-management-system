@@ -1,3 +1,4 @@
+import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Clock } from '../../common/clock.js';
@@ -10,6 +11,7 @@ import { VenueModule } from '../venue/venue.module.js';
 import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
 import { EventService } from './application/event.service.js';
+import { PhonePurgeService } from './application/phone-purge.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
 import { PublicRateLimit } from './application/public-rate-limit.js';
 import { ReservationRequestWriter } from './application/reservation-request-writer.js';
@@ -42,12 +44,22 @@ import { ReservationNightLockTypeorm } from './infrastructure/persistence/reserv
 import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
 import { CloudflareTurnstileVerifier } from './infrastructure/turnstile/cloudflare-turnstile.verifier.js';
+import { PhonePurgeProcessor } from './infrastructure/queue/phone-purge.processor.js';
+import { PHONE_PURGE_QUEUE } from './infrastructure/queue/phone-purge.queue.js';
+import { PhonePurgeScheduler } from './infrastructure/queue/phone-purge.scheduler.js';
 import { VenueBookingSettingsAdapter } from './infrastructure/venue/venue-booking-settings.adapter.js';
 import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.js';
 
 @Module({
   // VenueModule: VenueSettingsService owns the venue booking settings (P-9); VisitService opens arrive visits (BRIEF-100 P-8).
-  imports: [TypeOrmModule.forFeature(eventsEntities), RedisModule, StorageModule, VenueModule, TurnstileConfigModule],
+  imports: [
+    TypeOrmModule.forFeature(eventsEntities),
+    BullModule.registerQueue({ name: PHONE_PURGE_QUEUE }),
+    RedisModule,
+    StorageModule,
+    VenueModule,
+    TurnstileConfigModule,
+  ],
   controllers: [
     EventCategoriesController,
     EventsController,
@@ -80,6 +92,9 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     WholeBarReservationService,
     ReservationRequestWriter,
     ReservationRequestService,
+    PhonePurgeService,
+    PhonePurgeProcessor,
+    PhonePurgeScheduler,
   ],
 })
 export class EventsModule {}

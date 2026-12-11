@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
-import type { Repository } from 'typeorm';
+import { In, type Repository } from 'typeorm';
 import type {
   IBookingWindow,
   ILockedReservation,
@@ -23,6 +23,7 @@ import {
   FIND_OVERLAPPING,
   FIND_SEATS,
   LOCK_RESERVATION,
+  PHONES_DUE_FOR_PURGE,
   PUBLISHED_TICKETED_EVENT_BLOCKS,
   RESERVATION_LIST_LIMIT,
   RESERVATION_SELECT,
@@ -116,6 +117,20 @@ export class ReservationTypeormRepository implements IReservationRepository {
 
   public async overlapsPublishedTicketedEvent(window: IBookingWindow): Promise<boolean> {
     return await this.exists(PUBLISHED_TICKETED_EVENT_BLOCKS, window);
+  }
+
+  public async findPhonesDueForPurge(limit: number): Promise<string[]> {
+    const rows: Array<{ id: string }> = await this.txHost.tx.query(PHONES_DUE_FOR_PURGE, [limit]);
+    return rows.map((row) => row.id);
+  }
+
+  /** `save()` so AuditSubscriber sees the change (NEST-50, NEST-51); with no CLS user `updated_by` stays. */
+  public async clearPhones(ids: string[]): Promise<number> {
+    if (ids.length === 0) return 0;
+    const rows = await this.reservations().findBy({ id: In(ids) });
+    for (const row of rows) row.guestPhone = null;
+    await this.reservations().save(rows);
+    return rows.length;
   }
 
   private async exists(sql: string, window: IBookingWindow): Promise<boolean> {
