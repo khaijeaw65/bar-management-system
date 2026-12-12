@@ -56,7 +56,7 @@ async function fillNewItem(user: ReturnType<typeof userEvent.setup>) {
 }
 
 test("creates an item with two price options, a station and an add-on group", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor();
   await fillNewItem(user);
   await user.type(screen.getByRole("textbox", { name: "ราคา" }), "220");
@@ -86,7 +86,7 @@ test("creates an item with two price options, a station and an add-on group", as
 });
 
 test("validation shows inline and in a summary, and sends nothing", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor();
   await user.click(await screen.findByRole("button", { name: "บันทึก" }));
 
@@ -102,7 +102,7 @@ test("validation shows inline and in a summary, and sends nothing", async () => 
 });
 
 test("a charge hides the station and is sent without one", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor();
   await user.click(await screen.findByRole("radio", { name: "บาร์" }));
   await user.click(screen.getByRole("radio", { name: /^ค่าบริการ/ }));
@@ -119,7 +119,7 @@ test("a charge hides the station and is sent without one", async () => {
 });
 
 test("a price edit saves with the loaded updatedAt and no rename dialog", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor(singha.id);
   const price = await screen.findByDisplayValue("120.00");
   await user.clear(price);
@@ -132,7 +132,7 @@ test("a price edit saves with the loaded updatedAt and no rename dialog", async 
 });
 
 test("renaming the item asks first; cancel sends nothing, confirm saves", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor(singha.id);
   const name = await screen.findByRole("textbox", { name: "ชื่อเมนู" });
   await user.clear(name);
@@ -151,7 +151,7 @@ test("renaming the item asks first; cancel sends nothing, confirm saves", async 
 });
 
 test("renaming an existing option asks, a new option does not", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor(mojito.id);
   const names = await screen.findAllByRole("textbox", { name: "ชื่อตัวเลือก" });
   await user.clear(names[1]!);
@@ -161,7 +161,7 @@ test("renaming an existing option asks, a new option does not", async () => {
 });
 
 test("a stale save shows the conflict, keeps typed values and reloads the server copy", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const latest = { ...singha, name: "สิงห์ (ใหม่)", updatedAt: "2026-10-23T10:00:00.000Z" };
   server.use(
     http.patch("*/api/menu/items/:id", () =>
@@ -188,7 +188,7 @@ const withRemovedOption = {
 };
 
 test("a switched-off price option is not loaded, so saving never brings it back", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   server.use(http.get("*/api/menu/items/:id", () => HttpResponse.json(apiEnvelope(withRemovedOption))));
   renderEditor(mojito.id);
   const price = await screen.findByDisplayValue("180.00");
@@ -202,7 +202,7 @@ test("a switched-off price option is not loaded, so saving never brings it back"
 });
 
 test("reloading the latest copy after a conflict also drops switched-off options", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   server.use(
     http.patch("*/api/menu/items/:id", () =>
       HttpResponse.json(apiEnvelope({ details: withRemovedOption }, 409, "MENU_ITEM_STALE", "มีคนบันทึกก่อน"), {
@@ -218,7 +218,7 @@ test("reloading the latest copy after a conflict also drops switched-off options
 });
 
 test("leaving with changes asks first; without changes it just goes", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderEditor(singha.id);
   await user.click(await screen.findByRole("button", { name: "ยกเลิก" }));
   expect(push).toHaveBeenCalledWith("/pos/menu");

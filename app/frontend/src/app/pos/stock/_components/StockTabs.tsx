@@ -2,22 +2,27 @@
 
 import { Tabs } from "@heroui/react";
 import { useRouter } from "next/navigation";
+import { usePermissions } from "@/lib/permissions/usePermissions";
 import { useIsPhone } from "../_hooks/useIsPhone";
 
-type StockTab = "items" | "loss";
+type StockTab = "items" | "loss" | "buy";
 
-const HREF = { items: "/pos/stock", loss: "/pos/stock/loss" } as const satisfies Record<StockTab, string>;
+const HREF = { items: "/pos/stock", loss: "/pos/stock/loss", buy: "/pos/stock/purchasing/orders" } as const satisfies Record<StockTab, string>;
 
-// BRIEF-106 P-2: the manager's stock tabs (no จัดซื้อ yet); shorter labels on a phone. The bar layout has no tabs.
+const isTab = (key: unknown): key is StockTab => key === "items" || key === "loss" || key === "buy";
+
+// BRIEF-106 P-2: the manager's stock tabs; shorter labels on a phone. The bar layout has no tabs.
+// BRIEF-107 P-1: จัดซื้อ (same label at 390) only for purchasing:manage.
 export function StockTabs({ current }: Readonly<{ current: StockTab }>) {
   const router = useRouter();
   const phone = useIsPhone();
+  const { can } = usePermissions();
 
   return (
     <Tabs
       selectedKey={current}
       onSelectionChange={(key) => {
-        if (key === "items" || key === "loss") router.push(HREF[key]);
+        if (isTab(key)) router.push(HREF[key]);
       }}
     >
       <Tabs.ListContainer>
@@ -30,6 +35,12 @@ export function StockTabs({ current }: Readonly<{ current: StockTab }>) {
             {phone ? "นับ / ของหาย" : "นับสต็อก / ของหาย"}
             <Tabs.Indicator />
           </Tabs.Tab>
+          {can("purchasing:manage") ? (
+            <Tabs.Tab id="buy">
+              จัดซื้อ
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ) : null}
         </Tabs.List>
       </Tabs.ListContainer>
     </Tabs>

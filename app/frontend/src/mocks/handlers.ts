@@ -5,6 +5,7 @@ import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
 import { createInventoryHandlers, stockMockControls } from "./inventory";
 import { createMenuHandlers, currentMenuItems } from "./menu";
+import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
 import { resetStaffMock, staffHandlers } from "./staff";
@@ -261,6 +262,8 @@ function moveTicket(id: string, from: Ticket["status"][], patch: Partial<Ticket>
 export const posMockControls = {
   // BRIEF-099 P-13: stock mock switches and the write log.
   stock: stockMockControls,
+  // BRIEF-107 P-14: purchasing switches; writes() is the same shared log.
+  purchasing: purchasingMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -684,6 +687,7 @@ export const handlers = [
   }),
   ...reportHandlers,
   ...createInventoryHandlers(currentMenuItems),
+  ...purchasingHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(venueSettings)),
   http.patch("*/api/venue/settings", async ({ request }) => patchVenue(await request.json())),

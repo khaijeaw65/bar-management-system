@@ -13,6 +13,9 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/stock")).toEqual(["inventory:manage", "inventory:open_container"]);
   expect(permissionsForPath("/pos/stock/new")).toEqual(["inventory:manage"]);
   expect(permissionsForPath("/pos/stock/7f2c")).toEqual(["inventory:manage"]);
+  expect(permissionsForPath("/pos/stock/purchasing")).toEqual(["purchasing:manage"]);
+  expect(permissionsForPath("/pos/stock/purchasing/orders/new")).toEqual(["purchasing:manage"]);
+  expect(permissionsForPath("/pos/stock/purchasingx")).toEqual(["inventory:manage"]);
   expect(permissionsForPath("/pos/reports")).toEqual(["reports:read"]);
   expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
   expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);
@@ -38,5 +41,7 @@ test("P-5: /pos/stock opens with either stock code; deeper stock pages need inve
   expect(canOpenPath("/pos/stock/new", bar)).toBe(false);
   expect(canOpenPath("/pos/stock/7f2c/loss", bar)).toBe(false);
   expect(canOpenPath("/pos/stock/new", (code) => code === "inventory:manage")).toBe(true);
+  expect(canOpenPath("/pos/stock/purchasing/receipts", (code) => code === "inventory:manage")).toBe(false);
+  expect(canOpenPath("/pos/stock/purchasing/receipts", (code) => code === "purchasing:manage")).toBe(true);
   expect(canOpenPath("/login", () => false)).toBe(true);
 });
