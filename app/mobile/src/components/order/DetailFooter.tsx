@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { View, Text } from 'react-native';
-import { Button, Spinner } from 'heroui-native';
+import { Button } from 'heroui-native';
 import { router } from 'expo-router';
 import type { Ticket } from '@bar/contracts';
 import { useTicketAction } from '../../hooks/useTicketAction';
 import { useIssueActions } from '../../hooks/useIssueActions';
-import { ACTION_LABEL, nextAction } from '../../lib/tickets/next-action';
+import { nextAction } from '../../lib/tickets/next-action';
+import { TicketActionButton } from './TicketActionButton';
 import { ISSUE_COPY } from '../../lib/tickets/issue-copy';
 import { formatClock } from '../../lib/utils';
 
@@ -41,10 +42,13 @@ function WorkingButtons({ ticket, kitchenOn, onReport }: Readonly<Omit<DetailFoo
         <Button.Label className="font-semibold font-sans">{ISSUE_COPY.report}</Button.Label>
       </Button>
       {action ? (
-        <Button testID="detail-action" variant="primary" isDisabled={isPending} className={`flex-[1.4] ${BTN}`} onPress={() => mutate(action, { onSuccess: () => action === 'send' && router.back() })}>
-          {isPending ? <Spinner size="sm" /> : null}
-          <Button.Label className="font-semibold font-sans">{ACTION_LABEL[action]}</Button.Label>
-        </Button>
+        <TicketActionButton
+          ticket={ticket}
+          action={action}
+          isPending={isPending}
+          variant="footer"
+          onPress={() => mutate(action, { onSuccess: () => action === 'send' && router.back() })}
+        />
       ) : null}
     </View>
   );

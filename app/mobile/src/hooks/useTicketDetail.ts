@@ -5,7 +5,7 @@ import { getTicketQueue } from '../lib/api/tickets';
 import { splitOrderIds } from '../lib/tickets/seat-line';
 import { QUEUE_KEY } from './useTicketQueue';
 
-export const orderKey = (id: string) => ['orders', 'order', id] as const;
+export const orderKey = (id: string) => ['orders', 'detail', id] as const;
 
 export interface TicketDetail {
   ticket: Ticket | undefined;

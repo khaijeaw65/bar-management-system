@@ -18,8 +18,8 @@ const STATUS_MAP: Record<TicketStatus, StatusMeta> = {
   cancelled: { label: 'ยกเลิก', bgClass: 'bg-status-void-bg', textClass: 'text-status-void-fg' },
 };
 
-/** "กำลังเตรียม · บีม" — the acceptor's name rides on the accepted chip (R14). */
-function chipLabel(ticket: Pick<Ticket, 'status' | 'acceptedBy'>): string {
+/** "กำลังเตรียม · บีม" — the acceptor's name rides on the accepted chip (R14). Also read by the card's screen-reader label. */
+export function statusLabel(ticket: Pick<Ticket, 'status' | 'acceptedBy'>): string {
   const base = STATUS_MAP[ticket.status].label;
   return ticket.status === 'accepted' && ticket.acceptedBy ? `${base} · ${ticket.acceptedBy.displayName}` : base;
 }
@@ -39,7 +39,7 @@ export function TicketStatusChip({ ticket, testID = `ticket-status-${ticket.id}`
   const text = size === 'lg' ? 'text-sm' : 'text-xs';
   return (
     <Chip testID={testID} className={`${pad} rounded-full ${meta.bgClass}`}>
-      <Chip.Label className={`${text} font-semibold font-sans ${meta.textClass}`}>{chipLabel(ticket)}</Chip.Label>
+      <Chip.Label className={`${text} font-semibold font-sans ${meta.textClass}`}>{statusLabel(ticket)}</Chip.Label>
     </Chip>
   );
 }

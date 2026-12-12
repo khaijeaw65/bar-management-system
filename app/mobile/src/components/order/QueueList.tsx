@@ -7,6 +7,8 @@ import { TicketActionButton } from './TicketActionButton';
 import { splitOrderIds } from '../../lib/tickets/seat-line';
 import { openTicketDetail } from '../../lib/tickets/open-detail';
 import { ISSUE_COPY } from '../../lib/tickets/issue-copy';
+import { ACTION_LABEL, nextAction } from '../../lib/tickets/next-action';
+import { useTicketAction } from '../../hooks/useTicketAction';
 
 export interface QueueListProps {
   /** Cards to show (after the filter). */
@@ -36,9 +38,34 @@ function ViewIssueButton({ ticket }: Readonly<{ ticket: Ticket }>) {
   );
 }
 
-function cardFooter(ticket: Ticket, canAct: boolean, kitchenOn: boolean | null) {
-  if (ticket.status === 'issue') return <ViewIssueButton ticket={ticket} />;
-  return canAct && kitchenOn !== null ? <TicketActionButton ticket={ticket} kitchenOn={kitchenOn} /> : null;
+interface QueueCardProps {
+  ticket: Ticket;
+  isSplit: boolean;
+  highlighted: boolean;
+  kitchenOn: boolean | null;
+  canAct: boolean;
+}
+
+/** One card with its one status step: the button and the card's screen-reader action share one mutation. */
+function QueueCard({ ticket, isSplit, highlighted, kitchenOn, canAct }: Readonly<QueueCardProps>) {
+  const { mutate, isPending } = useTicketAction(ticket.id);
+  const action = canAct && kitchenOn !== null ? nextAction(ticket, kitchenOn) : null;
+  const run = () => {
+    if (action && !isPending) mutate(action);
+  };
+  let footer = null;
+  if (ticket.status === 'issue') footer = <ViewIssueButton ticket={ticket} />;
+  else if (action) footer = <TicketActionButton ticket={ticket} action={action} isPending={isPending} onPress={run} />;
+  return (
+    <OrderCard
+      ticket={ticket}
+      isSplit={isSplit}
+      highlighted={highlighted}
+      footer={footer}
+      onPress={() => openTicketDetail(ticket)}
+      statusAction={action ? { label: ACTION_LABEL[action], run } : undefined}
+    />
+  );
 }
 
 export function QueueList({ tickets, allTickets, highlighted, kitchenOn, canAct, isRefetching, onRefresh }: Readonly<QueueListProps>) {
@@ -49,12 +76,12 @@ export function QueueList({ tickets, allTickets, highlighted, kitchenOn, canAct,
       data={tickets}
       keyExtractor={(item) => item.id}
       renderItem={({ item }) => (
-        <OrderCard
+        <QueueCard
           ticket={item}
           isSplit={split.has(item.orderId)}
           highlighted={highlighted.has(item.id)}
-          footer={cardFooter(item, canAct, kitchenOn)}
-          onPress={() => openTicketDetail(item)}
+          kitchenOn={kitchenOn}
+          canAct={canAct}
         />
       )}
       contentContainerClassName="p-4 gap-3 pb-40"
