@@ -1,6 +1,7 @@
 import {
   CheckStockOverrideSchema,
   CreateInventoryItemSchema,
+  CreateStockOverrideRequestSchema,
   PutStockCountSchema,
   StockCountCurrentSchema,
   CreateLossExplanationSchema,
@@ -8,6 +9,7 @@ import {
   OpenContainerRequestSchema,
   ReplaceRecipeRequestSchema,
   UpdateInventoryItemSchema,
+  type BlockedIngredient,
   type ContainerOpenPrevious,
   type InventoryItem,
   type InventoryTransaction,
@@ -229,7 +231,16 @@ export type StockControl =
   | { kind: "countMode"; mode: CountMode }
   | { kind: "failSubmitOnce"; value: "network" }
   | { kind: "submitRefuse" }
-  | { kind: "failConfirmOnce"; value: "network" };
+  | { kind: "failConfirmOnce"; value: "network" }
+  // BRIEF-114 P-10
+  | { kind: "stockMode"; mode: StockMode }
+  | { kind: "overrideFail"; fail: OverrideFail }
+  | { kind: "overrideResult"; result: OverrideResult }
+  | { kind: "overrideDelay"; ms: number };
+
+export type StockMode = "single" | "noContainer" | "multi" | "partial" | null;
+export type OverrideFail = "network" | "badQty" | "secondBlocker" | "forbidden" | "missing" | null;
+export type OverrideResult = "alreadyOpen" | "closed" | null;
 
 type ListMode = "delay" | "empty" | "error" | null;
 export type CountMode = "none" | "draft" | "submitted" | "delay" | "error";
@@ -265,8 +276,100 @@ const defaults = () => ({
   failSubmitOnce: null as "network" | null,
   submitRefuse: false,
   failConfirmOnce: null as "network" | null,
+  overrideFail: null as OverrideFail,
+  overrideResult: null as OverrideResult,
+  overrideDelay: 0,
 });
 let controls = defaults();
+const freedMenuIds = new Set<string>();
+let readMenu: () => MenuItem[] = () => [];
+let updateMenu: (updater: (current: MenuItem[]) => MenuItem[]) => void = () => {};
+
+const SINGHA_ID = "11111111-1111-4111-8111-111111111111";
+const MOJITO_ID = "22222222-2222-4222-8222-222222222222";
+const MOJITO_LARGE_ID = "55555555-5555-4555-8555-555555555555";
+
+export const JAMESON_BLOCKER: BlockedIngredient = {
+  inventoryItemId: stockIds.jameson,
+  name: "Jameson",
+  containerName: "ขวด",
+  containerSize: "700.000",
+  unit: "ml",
+};
+
+const GIN_BLOCKER: BlockedIngredient = {
+  inventoryItemId: stockIds.gin,
+  name: "Gin",
+  containerName: "ขวด",
+  containerSize: "700.000",
+  unit: "ml",
+};
+
+const SYRUP_BLOCKER: BlockedIngredient = {
+  inventoryItemId: stockIds.syrup,
+  name: "Syrup",
+  containerName: null,
+  containerSize: null,
+  unit: "ml",
+};
+
+function clearBlockers(menu: MenuItem): MenuItem {
+  return {
+    ...menu,
+    availableNow: true,
+    unavailableReason: null,
+    variants: menu.variants.map((variant) => {
+      const rest = { ...variant };
+      delete rest.blockedBy;
+      return rest;
+    }),
+  };
+}
+
+function blockWholeItem(menu: MenuItem, blockers: BlockedIngredient[]): MenuItem {
+  return {
+    ...menu,
+    availableNow: false,
+    unavailableReason: "out_of_stock",
+    variants: menu.variants.map((variant) => ({ ...variant, blockedBy: blockers })),
+  };
+}
+
+function applyStockMode(mode: StockMode): void {
+  freedMenuIds.clear();
+  updateMenu((current) =>
+    current.map((menu) => {
+      if (menu.id === SINGHA_ID) {
+        if (mode === "single") return blockWholeItem(menu, [JAMESON_BLOCKER]);
+        if (mode === "noContainer") return blockWholeItem(menu, [SYRUP_BLOCKER]);
+        if (mode === "multi") return blockWholeItem(menu, [JAMESON_BLOCKER, GIN_BLOCKER]);
+        return clearBlockers(menu);
+      }
+      if (menu.id === MOJITO_ID) {
+        if (mode === "partial") {
+          return {
+            ...clearBlockers(menu),
+            variants: menu.variants.map((variant) =>
+              variant.id === MOJITO_LARGE_ID ? { ...variant, blockedBy: [GIN_BLOCKER] } : variant,
+            ),
+          };
+        }
+        return clearBlockers(menu);
+      }
+      return menu;
+    }),
+  );
+}
+
+/** BRIEF-114 P-10: called by POS send mock to check if a 409 item has already been rescued. */
+export function isMenuStockFreed(menuItemId: string): boolean {
+  return freedMenuIds.has(menuItemId);
+}
+
+/** BRIEF-114 P-10: marks an item blocked by Jameson on every variant after a 409 out_of_stock send. */
+export function blockMenuByJameson(menuItemId: string): void {
+  updateMenu((current) => current.map((menu) => (menu.id === menuItemId ? blockWholeItem(menu, [JAMESON_BLOCKER]) : menu)));
+}
 
 export function resetInventory(): void {
   items = null;
@@ -279,6 +382,7 @@ export function resetInventory(): void {
   adjustedByKey.clear();
   overrides = null;
   saveCount(null);
+  freedMenuIds.clear();
   controls = defaults();
   resetWrites();
 }
@@ -626,8 +730,13 @@ async function adjust(request: Request, id: string) {
   return json(result, 201);
 }
 
-/** `menuItems` reads the menu mock's state, so this file never imports menu.ts (menu.ts imports logWrite from here). */
-export function createInventoryHandlers(menuItems: () => MenuItem[]) {
+/** `menuItems` / `setMenu` wire the menu mock's state so this file never imports menu.ts (menu.ts imports logWrite from here). */
+export function createInventoryHandlers(
+  menuItems: () => MenuItem[],
+  setMenu?: (updater: (current: MenuItem[]) => MenuItem[]) => void,
+) {
+  readMenu = menuItems;
+  updateMenu = setMenu ?? (() => {});
   return [
     http.get("*/api/inventory/items", async () => {
       await delay(controls.listDelay);
@@ -917,11 +1026,74 @@ function reviewControl(value: StockControl): void {
   if (value.kind === "failSubmitOnce") controls.failSubmitOnce = value.value;
   if (value.kind === "submitRefuse") controls.submitRefuse = true;
   if (value.kind === "failConfirmOnce") controls.failConfirmOnce = value.value;
+  if (value.kind === "stockMode") applyStockMode(value.mode);
+  if (value.kind === "overrideFail") controls.overrideFail = value.fail;
+  if (value.kind === "overrideResult") controls.overrideResult = value.result;
+  if (value.kind === "overrideDelay") controls.overrideDelay = value.ms;
+}
+
+async function createOverride(request: Request) {
+  const body = await readBody(request);
+  logWrite(request, body);
+  await delay(controls.overrideDelay);
+  const fail = controls.overrideFail;
+  const result = controls.overrideResult;
+  controls.overrideFail = null;
+  controls.overrideResult = null;
+  if (fail === "network") return HttpResponse.error();
+  if (fail === "forbidden") return json(null, 403, "FORBIDDEN", "ต้องใช้สิทธิ์ เปิด/ปิดขายเมนู");
+  if (fail === "missing") return json(null, 404, "NOT_FOUND", "ไม่พบเมนู");
+  if (fail === "badQty") return json(null, 400, "VALIDATION_ERROR", "จำนวนไม่ถูกต้อง");
+  const parsed = CreateStockOverrideRequestSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", "จำนวนไม่ถูกต้อง");
+  const menuItemId = parsed.data.menuItemId;
+  if (fail === "secondBlocker") {
+    updateMenu((current) =>
+      current.map((menu) => (menu.id === menuItemId ? blockWholeItem(menu, [JAMESON_BLOCKER, GIN_BLOCKER]) : menu)),
+    );
+    return json(null, 400, "VALIDATION_ERROR", "ระบุจำนวนคงเหลือได้เมื่อมีวัตถุดิบหมดเพียง 1 รายการ");
+  }
+  const found = readMenu().find((menu) => menu.id === menuItemId);
+  if (!found) return json(null, 404, "NOT_FOUND", "ไม่พบเมนู");
+  if (result === "alreadyOpen") {
+    freedMenuIds.add(menuItemId);
+    updateMenu((current) => current.map((menu) => (menu.id === menuItemId ? clearBlockers(menu) : menu)));
+    return json({ menuItemId, overrides: [] });
+  }
+  if (result === "closed") {
+    updateMenu((current) =>
+      current.map((menu) =>
+        menu.id === menuItemId
+          ? { ...clearBlockers(menu), availableNow: false, unavailableReason: "sold_out" }
+          : menu,
+      ),
+    );
+    return json({ menuItemId, overrides: [] });
+  }
+  const blockerIds = [
+    ...new Set(found.variants.flatMap((variant) => (variant.blockedBy ?? []).map((blocker) => blocker.inventoryItemId))),
+  ];
+  if (blockerIds.length > 1 && parsed.data.claimedQty !== undefined) {
+    return json(null, 400, "VALIDATION_ERROR", "ระบุจำนวนคงเหลือได้เมื่อมีวัตถุดิบหมดเพียง 1 รายการ");
+  }
+  const claimedQty = parsed.data.claimedQty === undefined ? null : at3(parsed.data.claimedQty);
+  const now = new Date().toISOString();
+  const created = blockerIds.map((inventoryItemId) => ({
+    id: crypto.randomUUID(),
+    inventoryItemId,
+    systemQty: "0.000",
+    claimedQty,
+    createdAt: now,
+  }));
+  freedMenuIds.add(menuItemId);
+  updateMenu((current) => current.map((menu) => (menu.id === menuItemId ? clearBlockers(menu) : menu)));
+  return json({ menuItemId, overrides: created });
 }
 
 function reviewHandlers() {
   return [
     http.get("*/api/inventory/overrides", ({ request }) => listOverrides(request)),
+    http.post("*/api/inventory/overrides", ({ request }) => createOverride(request)),
     http.post("*/api/inventory/overrides/:id/check", ({ request, params }) => checkOverride(request, String(params.id))),
     http.get("*/api/inventory/counts/current", () => currentCount()),
     http.put("*/api/inventory/counts/current", ({ request }) => putCount(request)),

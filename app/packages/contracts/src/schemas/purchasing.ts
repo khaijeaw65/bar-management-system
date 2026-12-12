@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
-import { InventoryUnitSchema } from './stock.js';
+import { InvCategorySchema } from './enums.js';
+import { InventoryUnitSchema, QuantitySchema } from './stock.js';
 
 const PositivePurchaseQtyInputSchema = z
   .string()
@@ -70,26 +71,28 @@ export const PurchaseOrderLineInputSchema = z.object({
 });
 export type PurchaseOrderLineInput = z.infer<typeof PurchaseOrderLineInputSchema>;
 
+const purchaseOrderLinesField = z
+  .array(PurchaseOrderLineInputSchema)
+  .min(1, 'ต้องมีอย่างน้อย 1 รายการ')
+  .max(100, 'มีได้ไม่เกิน 100 รายการ')
+  .superRefine((lines, ctx) => {
+    const seen = new Set<string>();
+    lines.forEach((line, index) => {
+      if (seen.has(line.inventoryItemId)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: [index, 'inventoryItemId'],
+          message: 'รายการสต็อกซ้ำในใบสั่งซื้อ',
+        });
+      }
+      seen.add(line.inventoryItemId);
+    });
+  });
+
 const purchaseOrderFields = {
   supplierId: UuidSchema,
   note: z.string().trim().min(1, 'กรุณากรอกหมายเหตุ').max(1000, 'หมายเหตุยาวเกิน 1000 ตัวอักษร').nullable(),
-  lines: z
-    .array(PurchaseOrderLineInputSchema)
-    .min(1, 'ต้องมีอย่างน้อย 1 รายการ')
-    .max(100, 'มีได้ไม่เกิน 100 รายการ')
-    .superRefine((lines, ctx) => {
-      const seen = new Set<string>();
-      lines.forEach((line, index) => {
-        if (seen.has(line.inventoryItemId)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: [index, 'inventoryItemId'],
-            message: 'รายการสต็อกซ้ำในใบสั่งซื้อ',
-          });
-        }
-        seen.add(line.inventoryItemId);
-      });
-    }),
+  lines: purchaseOrderLinesField,
 };
 
 export const CreatePurchaseOrderSchema = z.object(purchaseOrderFields);
@@ -328,3 +331,60 @@ export const MarkReceiptPaidSchema = z.object({
   paidAt: IsoDateTimeSchema.optional(),
 });
 export type MarkReceiptPaid = z.infer<typeof MarkReceiptPaidSchema>;
+
+export const ReorderReasonSchema = z.enum(['threshold', 'request']);
+export type ReorderReason = z.infer<typeof ReorderReasonSchema>;
+
+export const ReorderRequestInfoSchema = z.object({
+  requestedAt: IsoDateTimeSchema,
+  requestedByName: z.string().nullable(),
+  note: z.string().nullable(),
+});
+export type ReorderRequestInfo = z.infer<typeof ReorderRequestInfoSchema>;
+
+export const ReorderItemSchema = z.object({
+  inventoryItemId: UuidSchema,
+  name: z.string(),
+  category: InvCategorySchema,
+  unit: InventoryUnitSchema,
+  containerName: z.string().nullable(),
+  containerSize: ScaledQuantitySchema.nullable(),
+  purchaseUnit: z.string().nullable(),
+  unitsPerPurchase: ScaledQuantitySchema.nullable(),
+  quantityOnHand: QuantitySchema,
+  lowStockThreshold: ScaledQuantitySchema.nullable(),
+  averageCost: ScaledUnitCostSchema.nullable(),
+  defaultSupplierId: UuidSchema.nullable(),
+  reason: ReorderReasonSchema,
+  request: ReorderRequestInfoSchema.nullable(),
+  suggestedQty: ScaledQuantitySchema,
+});
+export type ReorderItem = z.infer<typeof ReorderItemSchema>;
+
+export const ReorderListSchema = z.object({
+  items: z.array(ReorderItemSchema),
+});
+export type ReorderList = z.infer<typeof ReorderListSchema>;
+
+export const CreateReorderPosSchema = z.object({
+  lines: purchaseOrderLinesField,
+});
+export type CreateReorderPos = z.infer<typeof CreateReorderPosSchema>;
+
+export const ReorderPosResultSchema = z.object({
+  orders: z.array(PurchaseOrderSchema),
+  unassigned: z.array(UuidSchema),
+  alreadyOrdered: z.array(UuidSchema),
+});
+export type ReorderPosResult = z.infer<typeof ReorderPosResultSchema>;
+
+export const SetDefaultSupplierSchema = z.object({
+  supplierId: UuidSchema,
+});
+export type SetDefaultSupplier = z.infer<typeof SetDefaultSupplierSchema>;
+
+export const DefaultSupplierResultSchema = z.object({
+  inventoryItemId: UuidSchema,
+  defaultSupplierId: UuidSchema,
+});
+export type DefaultSupplierResult = z.infer<typeof DefaultSupplierResultSchema>;

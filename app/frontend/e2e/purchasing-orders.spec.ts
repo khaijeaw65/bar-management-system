@@ -115,7 +115,7 @@ test.describe("AC 1 — tab, sub-tabs, redirect, denied", () => {
     await stockTabs(page).getByRole("tab", { name: "จัดซื้อ" }).click();
     await expect(page).toHaveURL(/\/pos\/stock\/purchasing\/orders$/);
     await expect(stockTabs(page).getByRole("tab", { name: "จัดซื้อ" })).toHaveAttribute("aria-selected", "true");
-    await expect(subTabs(page).getByRole("tab")).toHaveText(["ใบสั่งซื้อ", "รับของ / ใบเสร็จ", "ผู้ขาย"]);
+    await expect(subTabs(page).getByRole("tab")).toHaveText(["ต้องสั่ง", "ใบสั่งซื้อ", "รับของ / ใบเสร็จ", "ผู้ขาย"]);
     await expect(subTabs(page).getByRole("tab", { name: "ใบสั่งซื้อ" })).toHaveAttribute("aria-selected", "true");
   });
 

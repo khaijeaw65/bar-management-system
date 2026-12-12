@@ -3,7 +3,7 @@ import { Column, Entity } from 'typeorm';
 import { BaseEntity } from '../../../../common/base/base.entity.js';
 import { COL } from '../../../../common/constants/sql-column.constant.js';
 
-/** default_supplier_id is not mapped: purchasing owns it (BRIEF-085 P-6). */
+/** default_supplier_id is written by purchasing through StockItemSupplierService (BRIEF-113 P-6). */
 @Entity('inventory_item')
 export class InventoryItemEntity extends BaseEntity {
   @Column({ type: COL.VARCHAR, length: 200 })
@@ -29,6 +29,9 @@ export class InventoryItemEntity extends BaseEntity {
 
   @Column({ type: COL.BOOLEAN, name: 'auto_86_enabled' })
   public auto86Enabled!: boolean;
+
+  @Column({ type: COL.UUID, nullable: true })
+  public defaultSupplierId!: string | null;
 
   @Column({ type: COL.VARCHAR, length: 50, nullable: true })
   public purchaseUnit!: string | null;

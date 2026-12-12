@@ -2,8 +2,10 @@ import {
   CreateImageUploadUrlSchema,
   CreatePurchaseOrderSchema,
   CreateReceiptSchema,
+  CreateReorderPosSchema,
   CreateSupplierSchema,
   MarkReceiptPaidSchema,
+  SetDefaultSupplierSchema,
   UpdateSupplierSchema,
   type CreatePurchaseOrder,
   type CreateReceipt,
@@ -13,6 +15,8 @@ import {
   type PurchaseOrderStatus,
   type Receipt,
   type ReceiptLine,
+  type ReorderItem,
+  type ReorderPosResult,
   type Supplier,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
@@ -49,14 +53,15 @@ const MESSAGES = {
 } as const;
 
 type Refusal = keyof typeof MESSAGES;
-type ListScreen = "suppliers" | "orders" | "receipts";
+type ListScreen = "suppliers" | "orders" | "receipts" | "reorder";
+type FailOp = "receipt" | "send" | "markPaid" | "reorder" | "setSupplier";
 type ListMode = "delay" | "empty" | "error" | null;
 
 export type PurchasingControl =
   | { kind: "listMode"; screen: ListScreen; mode: ListMode }
   | { kind: "pageSize"; screen: "orders" | "receipts"; value: number }
   | { kind: "writeDelay"; ms: number }
-  | { kind: "failOnce"; op: "receipt" | "send" | "markPaid"; value: "network" }
+  | { kind: "failOnce"; op: FailOp; value: "network" }
   | { kind: "refuse"; op: "supplier" | "send" | "receipt" | "cancelReceipt"; code: Refusal }
   | { kind: "photoFail" };
 
@@ -206,22 +211,80 @@ const receiptSeed = (): Receipt[] => [
   }),
 ];
 
+// BRIEF-113 P-11: reorder rows of their own keyed by stockIds (do not alter stockSeed).
+const reorderSeed = (): ReorderItem[] => [
+  {
+    inventoryItemId: stockIds.gin,
+    name: "Gin",
+    category: "A",
+    unit: "ml",
+    containerName: "ขวด",
+    containerSize: "700.000",
+    purchaseUnit: null,
+    unitsPerPurchase: null,
+    quantityOnHand: "0.000",
+    lowStockThreshold: "700.000",
+    averageCost: "1.0000",
+    defaultSupplierId: null,
+    reason: "threshold",
+    request: null,
+    suggestedQty: "2.000",
+  },
+  {
+    inventoryItemId: stockIds.jameson,
+    name: "Jameson",
+    category: "A",
+    unit: "ml",
+    containerName: "ขวด",
+    containerSize: "700.000",
+    purchaseUnit: "ลัง",
+    unitsPerPurchase: "8400.000",
+    quantityOnHand: "1120.000",
+    lowStockThreshold: "1400.000",
+    averageCost: "1.5000",
+    defaultSupplierId: purchasingIds.charoenphol,
+    reason: "threshold",
+    request: null,
+    suggestedQty: "1.000",
+  },
+  {
+    inventoryItemId: stockIds.syrup,
+    name: "Syrup",
+    category: "B",
+    unit: "ml",
+    containerName: null,
+    containerSize: null,
+    purchaseUnit: null,
+    unitsPerPurchase: null,
+    quantityOnHand: "450.000",
+    lowStockThreshold: "200.000",
+    averageCost: "0.1000",
+    defaultSupplierId: purchasingIds.changthong,
+    reason: "request",
+    request: { requestedAt: at(1), requestedByName: "ต้น", note: "เหลือขวดเดียว" },
+    suggestedQty: "1.000",
+  },
+];
+
 // ---------- state (rebuilt by resetPurchasing) ----------
 
 let suppliers: Supplier[] | null = null;
 let orders: PurchaseOrder[] | null = null;
 let receipts: Receipt[] | null = null;
+let reorderRows: ReorderItem[] | null = null;
 const receiptByKey = new Map<string, Receipt>();
+const reorderByKey = new Map<string, { body: string; result: ReorderPosResult }>();
 
 const supplierState = () => (suppliers ??= supplierSeed());
 const orderState = () => (orders ??= orderSeed());
 const receiptState = () => (receipts ??= receiptSeed());
+const reorderState = () => (reorderRows ??= reorderSeed());
 
 const defaults = () => ({
-  listMode: { suppliers: null, orders: null, receipts: null } as Record<ListScreen, ListMode>,
+  listMode: { suppliers: null, orders: null, receipts: null, reorder: null } as Record<ListScreen, ListMode>,
   pageSize: { orders: null, receipts: null } as Record<"orders" | "receipts", number | null>,
   writeDelay: 0,
-  failOnce: new Set<"receipt" | "send" | "markPaid">(),
+  failOnce: new Set<FailOp>(),
   refuse: new Map<"supplier" | "send" | "receipt" | "cancelReceipt", Refusal>(),
   photoFail: false,
 });
@@ -231,7 +294,9 @@ export function resetPurchasing(): void {
   suppliers = null;
   orders = null;
   receipts = null;
+  reorderRows = null;
   receiptByKey.clear();
+  reorderByKey.clear();
   controls = defaults();
 }
 
@@ -259,7 +324,7 @@ const refused = (code: Refusal) => json(null, 409, code, MESSAGES[code]);
 const invalid = (messages: string[]) => json(null, 400, "VALIDATION_ERROR", messages);
 
 /** One-shot switches: true (and cleared) when set. */
-function takeFail(op: "receipt" | "send" | "markPaid"): boolean {
+function takeFail(op: FailOp): boolean {
   return controls.failOnce.delete(op);
 }
 
@@ -557,4 +622,103 @@ const receiptHandlers = [
   }),
 ];
 
-export const purchasingHandlers = [...supplierHandlers, ...orderHandlers, ...receiptHandlers];
+const reorderHandlers = [
+  http.get("*/api/purchasing/reorder", async () => {
+    const mode = await listGate("reorder");
+    if (mode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+    if (mode === "empty") return json({ items: [] });
+    return json({ items: [...reorderState()].sort((a, b) => a.name.localeCompare(b.name, "th")) });
+  }),
+  http.post("*/api/purchasing/reorder/po", async ({ request }) => {
+    const body = await request.json();
+    logWrite(request, body);
+    await writeGate();
+    if (takeFail("reorder")) return HttpResponse.error();
+    const key = request.headers.get("idempotency-key");
+    if (!key) return invalid(["ต้องมี Idempotency-Key"]);
+    const parsed = CreateReorderPosSchema.safeParse(body);
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    const serialized = JSON.stringify(parsed.data);
+    const replay = reorderByKey.get(key);
+    if (replay) {
+      if (replay.body !== serialized) return json(null, 409, "IDEMPOTENCY_KEY_REUSED", "ใช้คีย์นี้กับคำขออื่นแล้ว");
+      return json(replay.result, 201);
+    }
+    const activeSuppliers = new Map(supplierState().filter((s) => s.isActive).map((s) => [s.id, s]));
+    const rowsById = new Map(reorderState().map((row) => [row.inventoryItemId, row]));
+    const grouped = new Map<string, { supplier: Supplier; lines: CreatePurchaseOrder["lines"] }>();
+    const unassigned: string[] = [];
+    const alreadyOrdered: string[] = [];
+    for (const line of parsed.data.lines) {
+      const row = rowsById.get(line.inventoryItemId);
+      if (!row) {
+        alreadyOrdered.push(line.inventoryItemId);
+        continue;
+      }
+      const supplier = row.defaultSupplierId ? activeSuppliers.get(row.defaultSupplierId) : undefined;
+      if (!supplier) {
+        unassigned.push(line.inventoryItemId);
+        continue;
+      }
+      const bucket = grouped.get(supplier.id);
+      if (bucket) bucket.lines.push(line);
+      else grouped.set(supplier.id, { supplier, lines: [line] });
+    }
+    const createdOrders: PurchaseOrder[] = [];
+    const orderedIds = new Set<string>();
+    for (const group of [...grouped.values()].sort((a, b) => byName(a.supplier, b.supplier))) {
+      const number = 9 + orderState().length;
+      const now = new Date().toISOString();
+      const poLines = group.lines.map((line) => {
+        const row = rowsById.get(line.inventoryItemId);
+        orderedIds.add(line.inventoryItemId);
+        return poLine(line.inventoryItemId, line.qtyPurchaseUnits, line.expectedUnitCost, {
+          itemName: row?.name ?? line.inventoryItemId,
+          unit: row?.unit ?? "ml",
+          containerName: row?.containerName ?? null,
+          containerSize: row?.containerSize ?? null,
+          purchaseUnit: row?.purchaseUnit ?? null,
+          unitsPerPurchase: row?.unitsPerPurchase ?? null,
+        });
+      });
+      createdOrders.push(
+        saveOrder({
+          id: crypto.randomUUID(),
+          poNo: `PO-${String(number).padStart(4, "0")}`,
+          supplierId: group.supplier.id,
+          supplierName: group.supplier.name,
+          status: "draft",
+          sentAt: null,
+          note: null,
+          lines: poLines,
+          expectedTotal: "0.00",
+          createdAt: now,
+          updatedAt: now,
+        }),
+      );
+    }
+    reorderRows = reorderState().filter((row) => !orderedIds.has(row.inventoryItemId));
+    const result: ReorderPosResult = { orders: createdOrders, unassigned, alreadyOrdered };
+    reorderByKey.set(key, { body: serialized, result });
+    return json(result, 201);
+  }),
+  http.put("*/api/purchasing/reorder/items/:itemId/supplier", async ({ request, params }) => {
+    const body = await request.json();
+    logWrite(request, body);
+    await writeGate();
+    if (takeFail("setSupplier")) return HttpResponse.error();
+    const parsed = SetDefaultSupplierSchema.safeParse(body);
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    const itemId = String(params.itemId);
+    const found = reorderState().find((row) => row.inventoryItemId === itemId);
+    if (!found) return invalid(["สินค้าไม่พบหรือปิดใช้งานแล้ว"]);
+    const supplier = supplierState().find((entry) => entry.id === parsed.data.supplierId && entry.isActive);
+    if (!supplier) return invalid(["ผู้ขายไม่พบหรือปิดใช้งานแล้ว"]);
+    reorderRows = reorderState().map((row) =>
+      row.inventoryItemId === itemId ? { ...row, defaultSupplierId: supplier.id } : row,
+    );
+    return json({ inventoryItemId: itemId, defaultSupplierId: supplier.id });
+  }),
+];
+
+export const purchasingHandlers = [...supplierHandlers, ...orderHandlers, ...receiptHandlers, ...reorderHandlers];

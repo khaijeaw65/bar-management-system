@@ -223,6 +223,8 @@ describe('Stock overrides (e2e, BRIEF-090 AC 12-17)', () => {
       .send({ menuItemId: beerItemId })
       .expect(200);
     await waitFor(() => availability.length >= 1, 'AC-14a first event');
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const afterFirst = availability.length;
 
     const second = await request(app.getHttpServer())
       .post('/api/inventory/overrides')
@@ -233,7 +235,7 @@ describe('Stock overrides (e2e, BRIEF-090 AC 12-17)', () => {
     expect(await overrideRows(beerItemId)).toHaveLength(1);
 
     await new Promise((resolve) => setTimeout(resolve, 250));
-    expect(availability).toHaveLength(1);
+    expect(availability).toHaveLength(afterFirst);
   });
 
   it('AC-14b: concurrent overrides on the same item create one row and both return 200 with the same rows', async () => {
@@ -276,7 +278,7 @@ describe('Stock overrides (e2e, BRIEF-090 AC 12-17)', () => {
     expect(soldOutRes.status).toBe(200);
   });
 
-  it('AC-15: overriding item X keeps item Y blocked when both use the same ingredient', async () => {
+  it('AC-15: overriding item X also unblocks item Y when both use the same ingredient (DR-056)', async () => {
     const visitId = await openSeatVisit('T1');
     await placeOrder(visitId, variantV, 1).expect(201);
 
@@ -300,7 +302,7 @@ describe('Stock overrides (e2e, BRIEF-090 AC 12-17)', () => {
     const wFirst = (wDetail.body.data.variants as Array<{ id: string; blockedBy?: Array<{ inventoryItemId: string }> }>).find(
       (variant) => variant.id === wVariant1,
     );
-    expect(wFirst?.blockedBy?.[0]?.inventoryItemId).toBe(jamesonId);
+    expect(wFirst?.blockedBy).toBeUndefined();
   });
 
   it('AC-16: override stays open while stock <= 0, clears when stock returns > 0 (status stays open), and blocks again at 0', async () => {
