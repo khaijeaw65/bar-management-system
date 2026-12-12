@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Implemented — audit round 6 PASS at `b51aa652`; fix round 7 renumbers DR-056 → **DR-059** (number taken on `main`); awaiting compact re-audit of `b51aa652..S` |
+| **Status** | Implemented — fix round 8: `origin/main` `ad746fd5` merged (`436553d1`), DR renumbered to **DR-060** (`3591b354`, audit #R7-1); awaiting compact re-audit of `af9b08c9..S` |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -41,9 +41,10 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | `Approved-by: Field (session)` | `66502b54` | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
 | `Approved-by: Field (session)` | `66502b54` | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
 | `Approved-by: Field (session)` | `7581df5f` | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
-| `Approved-by: Field (session)` | `b2af803e` | DR-056 (now **DR-059**) → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
+| `Approved-by: Field (session)` | `b2af803e` | DR-056 (now **DR-060**) → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
 | `Approved-by: Field (session)` | `a7266fe4` | Brief Decisions row (in-design deviations on this brief → Metee, DR-057), Open-questions section title, changelog row 5; no scope / AC change (commit by KJ) | 2026-12-12 |
 | `Approved-by: Field (session)` | `d03a0ec4` (+ rename in `44b862df`) | DR-056 renumbered to **DR-059** (`main` took DR-056 for BRIEF-114, DR-058 is on BRIEF-116): `git mv` of the DR file + a renumber note, brief changelog row 216 "DR-059 (was DR-056)", `SeatPickTile.tsx:12` comment. Field, LINE: "เปลี่ยนเลข DR ได้เลยไม่ให้ชน" | 2026-12-12 |
+| `Approved-by: Field (session)` | `3591b354` | Audit #R7-1: DR-059 → **DR-060** (`main` took DR-059 for BRIEF-117), same 3 places: DR file name + title + note, brief changelog row 216, `SeatPickTile.tsx:12` comment. Same Field OK: "เปลี่ยนเลข DR ได้เลยไม่ให้ชน" | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
 | `Approved-by: Field (e2e-change)` | `2ffb962e` | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
@@ -208,7 +209,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - O16: Metee accepted it for now (2026-12-12). **Field, LINE: "O16 ถ้าไม่กระทบ demo โอเค"**, i.e. accepted provided it does not affect the demo. Assessment: the call Toast covers the seat-sheet title and the tables tab's top row only while a call is open. Tapping its own รับทราบ clears it, and that tap is the demo's next step for a call (AC of BRIEF-062), so no demo step is blocked. Check this on the demo run-through. The app-wide `TOAST_TOP = 104` stays; a per-screen offset goes to a later brief if the demo shows otherwise.
 - Gates: no code changed in this round (handoff only), so the round-5 run stands: lint 0 · typecheck 0 · jest 33 / 170 · export:check 0.
 
-### Fix round 7 — DR renumber before ship (O17) · S below
+### Fix round 7 — DR renumber before ship (O17) · S `af9b08c9`
 - `main` (`11ef0789`) has its own `DR-056-stock-claim-per-ingredient.md` (BRIEF-114), and DR-058 is on BRIEF-116's branch. With Field's OK this brief's DR becomes **DR-059**:
   - `git mv docs/decisions/DR-056-two-seat-tiles-074-vs-062.md → DR-059-…`: title renumbered, plus a one-line renumber note. Status and Decision unchanged.
   - Brief changelog row 216 now reads "DR-059 (was DR-056)".
@@ -218,3 +219,12 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - O16: Field's answer is recorded above.
 - Disclosure: the `git mv` rename was already staged, so it went into the handoff commit `44b862df`. That commit has no trailer and its approvals row named the wrong SHA. `d03a0ec4` holds the content edits with `Approved-by: Field (session)`, and the row now names both commits. History was not rewritten.
 - Gates (`app/mobile`): `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. Prettier is clean on `SeatPickTile.tsx`.
+
+### Fix round 8 — audit round 7 · S below
+- `#R7-1 [P1] ✓` Reproduced: `origin/main` `ad746fd5` holds `DR-059-shift-payment-check-soft-delete.md` (BRIEF-117), the same number as this brief's DR.
+  - Fix: first merged `origin/main` `ad746fd5` (`436553d1`, clean; only `docs/BACKLOG.md` auto-merged). Then renumbered to **DR-060** in `3591b354` with `Approved-by: Field (session)`. The rename is in that commit this time.
+  - Proof: no `DR-06x` file exists on `origin/main`, any remote branch, the main checkout or any local worktree. `git grep DR-059` now finds only BRIEF-117's own backend references.
+- Gates (`app/mobile`, after the merge and the fix):
+  - First run: typecheck 2, jest 1 failed (`getVenue … validates VenueSettings`). Cause: this worktree's `@bar/contracts` `dist` (gitignored) was built before `main` added `bookingShowBeforeMin` (DR-058) to `VenueSettingsSchema`.
+  - After `pnpm build` in `app/packages/contracts`: `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. No source change was needed.
+- Found, not fixed: R5-2 `Suggest` (query key in *Builder's choices*), O18, O19, unchanged.
