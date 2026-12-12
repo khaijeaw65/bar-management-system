@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5; brief named agy — Field ran `execute BRIEF-107` here) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-107-purchasing-web` (worktree `.worktrees/BRIEF-107`) |
-| **Status** | Implemented — every gate green (e2e 169/169) · one open Field item outside this brief: the run proof stock numbers are off by a pre-existing `units_per_purchase` conflict (Blocker 2) |
+| **Status** | Audit PASS — every gate green (e2e 169/169) · one open Field item outside this brief: the run proof stock numbers are off by a pre-existing `units_per_purchase` conflict (Blocker 2) |
 
 
 ## Blockers (Field)
@@ -123,3 +123,5 @@ Whole package after: `pnpm --filter @bar/frontend test` 90 files / 436 passed (a
 - **Files outside the code map** (brief §4 / §9): `app/frontend/src/test/setup.ts` — calls `resetPurchasing()` next to `resetInventory()` (P-14 "called wherever resetInventory is").
 - **Out-of-scope defects found:** Blocker 2 (stock editor vs purchasing receive conversion; server PO message "(8400 ขวด)"). Not logged as a DEFECT file — planning work; recommended `/new-defect` in a planning session.
 - **Living docs updated / env keys / migrations to run:** `docs/features/purchasing/design.md` *Slices* ⑤ ⑥ ⑦ → "status: built — BRIEF-107". No env keys, no migrations.
+
+Work commit: `b030a27` · CI green: https://github.com/khaijeaw65/bar-management-system/actions/runs/48931263005
