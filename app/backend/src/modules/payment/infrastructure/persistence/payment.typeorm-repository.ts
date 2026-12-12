@@ -20,6 +20,7 @@ import {
 import type { PaymentRepository } from '../../domain/ports/payment.repository.port.js';
 import type {
   INewPaymentRefund,
+  IPaidPaymentRecord,
   NewPayment,
   PaymentRecord,
   TodayPaymentRecord,
@@ -65,6 +66,26 @@ const TODAY_PAYMENTS = `
   LEFT JOIN table_seat ts ON ts.id = v.table_seat_id
   WHERE p.created_at >= $1 AND p.created_at < $2
   ORDER BY p.created_at DESC, p.part_no DESC
+`;
+// Shift windows (BRIEF-117 P-4): by paid_at, any status — the shift module applies its own status rule.
+const PAID_BETWEEN = `
+  SELECT
+    p.id,
+    COALESCE(ts.label, '') AS seat_label,
+    p.amount,
+    p.method,
+    p.status,
+    p.confirmed_via,
+    p.status_reason,
+    p.status_note,
+    p.paid_at,
+    su.display_name AS confirmed_by_name
+  FROM payment p
+  JOIN visit v ON v.id = p.visit_id
+  LEFT JOIN table_seat ts ON ts.id = v.table_seat_id
+  LEFT JOIN staff_user su ON su.id = p.updated_by
+  WHERE p.paid_at >= $1 AND p.paid_at < $2
+  ORDER BY p.paid_at ASC, p.id ASC
 `;
 
 @Injectable()
@@ -153,6 +174,12 @@ export class PaymentTypeormRepository implements PaymentRepository {
     return rows.map((row) => this.toTodayRecord(row as Record<string, unknown>));
   }
 
+  public async findPaidBetween(from: Date, toExclusive: Date): Promise<IPaidPaymentRecord[]> {
+    const rows: unknown = await this.manager.query(PAID_BETWEEN, [from, toExclusive]);
+    if (!Array.isArray(rows)) return [];
+    return rows.map((row) => this.toPaidRecord(row as Record<string, unknown>));
+  }
+
   private async link(paymentId: string, orderId: string): Promise<void> {
     const links = this.manager.getRepository(PaymentOrderLink);
     await links.save(links.create({ paymentId, orderId }));
@@ -209,6 +236,21 @@ export class PaymentTypeormRepository implements PaymentRepository {
       statusReason: (readOptionalText(raw.status_reason) as PaymentStatusReason | null) ?? null,
       paidAt: readOptionalDate(raw.paid_at),
       createdAt: readDate(raw.created_at),
+    };
+  }
+
+  private toPaidRecord(raw: Record<string, unknown>): IPaidPaymentRecord {
+    return {
+      id: readText(raw.id),
+      seatLabel: typeof raw.seat_label === 'string' ? raw.seat_label : '',
+      amount: money(readText(raw.amount)),
+      method: readText(raw.method) as PaymentMethod,
+      status: readText(raw.status) as PaymentStatus,
+      confirmedVia: readOptionalText(raw.confirmed_via) as PaymentConfirmedVia | null,
+      statusReason: readOptionalText(raw.status_reason) as PaymentStatusReason | null,
+      statusNote: readOptionalText(raw.status_note),
+      paidAt: readDate(raw.paid_at),
+      confirmedByName: readOptionalText(raw.confirmed_by_name),
     };
   }
 

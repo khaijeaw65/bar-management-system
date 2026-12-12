@@ -65,6 +65,21 @@ export interface TodayPaymentRecord {
   createdAt: Date;
 }
 
+/** A payment stamped paid inside a time window, any status, with who confirmed it last (BRIEF-117 P-4). */
+export interface IPaidPaymentRecord {
+  id: string;
+  seatLabel: string;
+  amount: string;
+  method: PaymentMethod;
+  status: PaymentStatus;
+  confirmedVia: PaymentConfirmedVia | null;
+  statusReason: PaymentStatusReason | null;
+  statusNote: string | null;
+  paidAt: Date;
+  /** `payment.updated_by` display name: on mark-paid that is the confirmer. */
+  confirmedByName: string | null;
+}
+
 export type VisitDepositStatus = 'pending' | 'paid' | 'applied' | 'refunded' | 'forfeited';
 
 /** A `reservation_payment` row of kind `deposit`, as checkout sees it (BRIEF-109 P-4). */
