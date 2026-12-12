@@ -55,6 +55,7 @@ pass · 2026-12-11 — brief Rev 1 Ready (Field 2026-10-31). Depends on: BRIEF-0
 
 ## Questions the brief did not answer
 1. **"Tapping a ticket opens the M4 detail"** (§2) — the M4 detail route (`/ticket/[id]`) is BRIEF-060, **not merged**; with typed routes on, linking to it does not compile. Rows in the sheet are not tappable. Whoever merges second (060 or 062) should add the `router.push` — Field to say which.
+   **Decision — Field, in session, 2026-12-12:** owner = BRIEF-060 (it owns the `ticket/[ticketId]` route and merges after 062). BRIEF-062 keeps the rows not tappable (G5) — no change here.
 2. **"Learning mode — Metee writes the screens … AI usage Low/Medium/High"** (§1 header, §6) — retired by DR-030 (agents write 100 % of app code). AI usage: **High** (all code and tests by the agent; Metee to review).
 
 ## Read beyond the Read list
@@ -85,9 +86,17 @@ pass · 2026-12-11 — brief Rev 1 Ready (Field 2026-10-31). Depends on: BRIEF-0
 - **POS bell** (web app from this worktree, `cd app/frontend && NEXT_PUBLIC_API_URL=http://localhost:3012/api npx next dev -p 3010`, signed in with the built-in dev button "Demo ผู้จัดการ"): T4 guest call at 07:04:30 → POS shows the bell Toast "T4 เรียกพนักงาน · เช็คบิล" and the T4 tile call chip (`AC8-pos-bell-on.jpg`) → acknowledged → bell and chip gone (`AC8-pos-bell-cleared.jpg`). This acknowledge came from a second staff account ("Demo พนักงาน" via `POST /api/auth/demo-login {"role":"staff"}` then `POST /api/tables/:seatId/acknowledge-call`), not from the phone; the clear event is the same whoever acknowledges.
 - **Second staff → phone (AC-4):** emulator re-pointed at this worktree's bundle (another session had switched it to BRIEF-074's). C4 guest call at 07:11:37 → phone shows the call Toast with รับทราบ (`AC4-tables-call-before-other-ack-dark.png`) → "Demo พนักงาน" (`POST /api/auth/demo-login {"role":"staff"}`) acknowledges via `POST /api/tables/:seatId/acknowledge-call` → phone closes the call Toast and shows "Demo พนักงาน รับเรียก C4 แล้ว" (`AC4-tables-answered-by-other-dark.png`) → tile back to free after the refetch (`AC4-tables-after-other-ack-dark.png`). Recording `AC4-answered-by-other.mp4` — unplayable, deleted in fix round 1, replaced by `AC4-answered-by-other-r2.mp4`. `audit_log`: `UPDATE · Demo พนักงาน · 2026-12-12 00:11:43Z`.
 
-- **Transfer call (AC-5):** the dev venue had no PromptPay ID, so on the owner's go-ahead in session a test number was set as "Demo เจ้าของ": `PATCH /api/venue/payment-settings {"promptpayId":"0800000000","promptpayIdType":"mobile"}` → 200 (`XXX-XXX-0000`). **It is still set on the shared dev venue.** T2 guest: `POST /api/customer/payments` → 201 (฿660.00), `POST /api/customer/payments/:id/notify-transfer` → 200 at 07:13:55 → phone T2 tile shows "แจ้งโอนแล้ว" in the call skin, **no** Toast and no รับทราบ, still none after > 10 s (`AC5-tables-transfer-dark.png`, `AC5-tables-transfer-light.png`). Test payment then cancelled by the guest (`payment.status = cancelled`; T2's transfer flag cleared with it).
+- **Transfer call (AC-5):** the dev venue had no PromptPay ID, so on the owner's go-ahead in session a test number was set as "Demo เจ้าของ": `PATCH /api/venue/payment-settings {"promptpayId":"0800000000","promptpayIdType":"mobile"}` → 200 (`XXX-XXX-0000`). Reset after the run on Field's decision (*Dev-DB restore* below). T2 guest: `POST /api/customer/payments` → 201 (฿660.00), `POST /api/customer/payments/:id/notify-transfer` → 200 at 07:13:55 → phone T2 tile shows "แจ้งโอนแล้ว" in the call skin, **no** Toast and no รับทราบ, still none after > 10 s (`AC5-tables-transfer-dark.png`, `AC5-tables-transfer-light.png`). Test payment then cancelled by the guest (`payment.status = cancelled`; T2's transfer flag cleared with it).
 
 **Not run:** nothing required.
+
+**Dev-DB restore — Field, in session, 2026-12-12** ("run proofs restore any dev-DB setting they change"): the AC-5 run set the venue PromptPay. Value before the run, from its own `audit_log` row (`entity = 'venue'`, 2026-12-12 00:13:46Z): `promptpay_id` null, `promptpay_id_type` null. Reset on 2026-12-12 04:36:16Z. The API cannot clear it (`PATCH /api/venue/payment-settings` requires a non-empty ID), so with SQL on the dev DB:
+```sql
+update venue set promptpay_id = null, promptpay_id_type = null
+where id = 'e84a5474-6053-4ef1-bb55-540454c0084f' and promptpay_id = '0800000000';
+-- UPDATE 1
+```
+before → after: `0800000000` / `mobile` → null / null. No other dev-DB setting was changed by the run proof (guest calls were acknowledged and the test payment cancelled through the app).
 
 ## Sonar
 Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.properties` does not cover `app/mobile`, so — as in BRIEF-059 — a one-off override ran (`SONAR_SCANNER_JSON_PARAMS`: project `bar-management-mobile`, sources `app/mobile/src` minus `__tests__`, tests `app/mobile/src` + `app/mobile/test`, `sonar.javascript.lcov.reportPaths` = a jest lcov written outside the repo). Nothing committed was changed for it.
@@ -111,7 +120,7 @@ Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.proper
 
 ## Disclosures
 - **Spec vs reality gaps:** ticket rows in the summary do not open the M4 detail (BRIEF-060 not merged — *Questions* 1).
-- **Compromises:** none in code. Run-environment side effects on the shared dev DB: test PromptPay `0800000000` left set on the venue; guest calls / acknowledges on T3, T4, T5, T6, C3, C4, C5, C6 (all cleared); one cancelled test payment on T2.
+- **Compromises:** none in code. Run-environment side effects on the shared dev DB: test PromptPay `0800000000` set during the run and since reset to unset (*Dev-DB restore*); guest calls / acknowledges on T3, T4, T5, T6, C3, C4, C5, C6 (all cleared); one cancelled test payment on T2.
 - **Callers affected:** `OrderCard` (chip extracted) and `QueueNotices` (banner extracted) — queue suites re-run green; `useStaffRealtime` / `socket.ts` gained a handler — `socket.test.ts`, `orders-live.test.tsx` green.
 - **Files outside the code map:** the brief has no code map; every file is under `app/mobile/src`. `mocks/permissions.ts` now includes `tables:read` (staff have it), so mock mode shows the tab.
 - **Out-of-scope defects found:** none logged. Observed: a fresh worktree's first `expo lint` caches `import/no-unresolved` until `.expo/cache/eslint` is deleted (DEFECT-016 family).
