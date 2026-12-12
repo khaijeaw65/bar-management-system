@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
+| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
 | **Type** | Feature |
 | **Link** | `standalone` — FRD Staff app · design `docs/design/CD-08-handoff.md` rev 4 (detail·1–14, issue·1–4, J2, R12, queue·11, §6 Strings, §9) · DR-012, DR-013, DR-014 #3 (sold-out auto-cancel) · BRIEF-017 (issue flow API) · BRIEF-027 (sold-out auto-void) |
 | **Status** | Ready · **Revision** 4 |
@@ -226,7 +227,7 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (code answer, H3
 | 6 | `socket.ts` `onMenuAvailabilityChanged` + `useStaffRealtime` (sold-out Toast, `changeNotices` subscription) | hook test green | 8 |
 | 7 | Run proof (§7) | all gates green | all |
 
-## Open questions (for Field)
+## Open questions (Field · in-design items: Metee, DR-057)
 - none — H3–H5 decided 2026-12-11; H6–H7 approved with Rev 2 Ready (Field, in session).
 
 ## Changelog
@@ -238,3 +239,4 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (code answer, H3
 | 2 | 2026-12-11 | **Ready** — Field, in session ("ready ได้เยล"), 2026-12-11; H6–H7 approved as written. |
 | 3 | 2026-12-12 | H8 (Field, in session): summary-sheet tap-through owned here — scope bullet, AC 11, §6 row, code map + Read list rows, depends on 062, step 4. Ready kept (Field OK on this exact change, 2026-12-12). |
 | 4 | 2026-12-12 | H7 reuses 062's `formatClock` / `TicketStatusChip` (062 merged without formatTime / status.ts); §6 time expectations via `formatClock`. Field, in session. Ready kept. |
+| 4 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
