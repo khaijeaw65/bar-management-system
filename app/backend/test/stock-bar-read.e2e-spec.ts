@@ -117,7 +117,7 @@ describe('Stock list for bar staff (e2e, BRIEF-102 AC 1-4)', () => {
     const response = await list(nobodyToken).expect(403);
 
     expect(response.body.code).toBe('FORBIDDEN');
-    expect(response.body.data).toEqual({ missing: ['inventory:manage', 'inventory:open_container'] });
+    expect(response.body.data).toEqual({ missing: ['inventory:manage', 'inventory:open_container', 'shift:manage'] });
   });
 
   it('AC 3: Staff is still refused on the writes and the loss read; Manager writes still carry the cost', async () => {

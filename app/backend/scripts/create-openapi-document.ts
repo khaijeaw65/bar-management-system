@@ -106,6 +106,7 @@ import { ReportsService } from '../dist/modules/reports/application/reports.serv
 import { ReportsController } from '../dist/modules/reports/infrastructure/http/reports.controller.js';
 import { ShiftCheckService } from '../dist/modules/shift/application/shift-check.service.js';
 import { ShiftReadService } from '../dist/modules/shift/application/shift-read.service.js';
+import { ShiftRestockService } from '../dist/modules/shift/application/shift-restock.service.js';
 import { ShiftService } from '../dist/modules/shift/application/shift.service.js';
 import { ShiftsController } from '../dist/modules/shift/infrastructure/http/shifts.controller.js';
 import { TableAdminService } from '../dist/modules/venue/application/table-admin.service.js';
@@ -242,6 +243,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ExpenseCategoryService, useValue: {} },
       { provide: ExpenseService, useValue: {} },
       { provide: RecurringExpenseService, useValue: {} },
+      { provide: ShiftRestockService, useValue: {} },
       { provide: GuestSessionService, useValue: {} },
       { provide: CustomerTabGateway, useValue: {} },
       { provide: CustomerMenuService, useValue: {} },

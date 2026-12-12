@@ -5,6 +5,8 @@ import {
   CurrentShiftSchema,
   HandConfirmedItemSchema,
   OpenShiftBodySchema,
+  RestockChecklistBodySchema,
+  RestockChecklistResultSchema,
   ReviewShiftBodySchema,
   ShiftDetailSchema,
   ShiftListQuerySchema,
@@ -13,6 +15,7 @@ import {
   UuidSchema,
   type CurrentShift,
   type HandConfirmedItem,
+  type RestockChecklistResult,
   type Shift,
   type ShiftDetail,
   type ShiftList,
@@ -25,6 +28,7 @@ import { ApiEnvelopedCreated, ApiEnvelopedOk } from '../../../../common/openapi/
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
 import { ShiftCheckService } from '../../application/shift-check.service.js';
 import { ShiftReadService } from '../../application/shift-read.service.js';
+import { ShiftRestockService } from '../../application/shift-restock.service.js';
 import { ShiftService } from '../../application/shift.service.js';
 import { ApiShiftPeriod } from './shifts.openapi.js';
 
@@ -40,6 +44,7 @@ export class ShiftsController {
     private readonly shiftService: ShiftService,
     private readonly shiftCheckService: ShiftCheckService,
     private readonly shiftReadService: ShiftReadService,
+    private readonly shiftRestockService: ShiftRestockService,
   ) {}
 
   @Post()
@@ -100,6 +105,23 @@ export class ShiftsController {
   ): Promise<HandConfirmedItem> {
     const id = requireUuid(paymentId, PAYMENT_NOT_FOUND);
     return await this.shiftCheckService.uncheck({ paymentId: id, staffId: user.sub });
+  }
+
+  @Post('current/restock-checklist')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('shift:manage')
+  @ApiOperation({
+    summary: 'Send ticked stock items to the purchasing reorder list',
+    description:
+      `${ACCESS} Repeat-safe by state (no Idempotency-Key, P-2): an item with an open (pending / acknowledged) request is not ` +
+      'requested again and is returned under alreadyRequested; both lists keep the itemIds order. Any active item, any category. ' +
+      'An unknown or archived item → 404 NOT_FOUND, nothing written. No open shift → 409 NO_OPEN_SHIFT.',
+  })
+  @ApiBody({ schema: zodToOpenApi(RestockChecklistBodySchema) })
+  @ApiEnvelopedOk(RestockChecklistResultSchema)
+  public async restockChecklist(@Body() body: unknown): Promise<RestockChecklistResult> {
+    const parsed = RestockChecklistBodySchema.parse(body ?? {});
+    return await this.shiftRestockService.send(parsed.itemIds);
   }
 
   @Post('current/close')

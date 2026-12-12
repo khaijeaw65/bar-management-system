@@ -73,7 +73,7 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
   - `POST /shifts` (open) · `GET /shifts/current` → live summary, open tabs, hand-confirmed list · `POST /shifts/current/payments/:paymentId/check` `{ note? }` · `POST /shifts/current/restock-checklist` `{ itemIds }` · `POST /shifts/current/close` · `POST /shifts/:id/review` · `GET /shifts?from&to` · `GET /shifts/:id`
   - Errors: `SHIFT_ALREADY_OPEN 409` · `NO_OPEN_SHIFT 409` · `SHIFT_NOT_CLOSED 409` (review an open shift) · `VALIDATION_ERROR 400`
 - **P3 permission:** `shift:manage` (Owner, Manager) — one code; the checklist step runs on the manager's POS screen during close. `shift:cash` dropped with the drawer.
-- **Stock port used:** `requestRestock(itemIds, staffId)` → open `restock_request` rows (owned by `stock`).
+- **Stock port used:** `requestRestock({ itemIds, note })` → open `restock_request` rows (owned by `stock`); `created_by` comes from `AuditSubscriber`, so no `staffId` (Field, in session, 2026-12-12 — BRIEF-128).
 
 ### Contract additions — CD-19 spec answers (Field, in session, 2026-12-10)
 - Shift label = open time + business date ("กะ 18:00 · 9 ธ.ค."); no name / type column (PS1).
@@ -91,10 +91,12 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
 |---|---|
 | `modules/shift/application/shift.service.ts` | open (I-1, 409 details after rollback), close (snapshot I-2), review (first wins) — built BRIEF-117 |
 | `modules/shift/application/shift-check.service.ts` | tick / un-tick under the open-row lock; un-tick = soft delete + `audit_log` row (DR-059) — built BRIEF-117 |
+| `modules/shift/application/shift-restock.service.ts` | restock checklist: lock the open shift, PS1 note, `requestRestock` (inventory port), log after commit — built BRIEF-128 |
 | `modules/shift/application/shift-read.service.ts` | `GET /shifts/current`, `/shifts/:id`, `/shifts` — live for open, snapshot for closed — built BRIEF-117 |
 | `modules/shift/application/shift-summary.query.ts` · `shift-money.ts` | window → buckets by `confirmed_via` + hand-confirmed list (reads `payment` only through `PaymentWindowQuery`) — built BRIEF-117 |
 | `modules/shift/infrastructure/persistence/shift.typeorm-repository.ts` · `shift.sql.ts` | `window_start` in SQL (contiguous windows), `FOR UPDATE` locks, 23505 → typed errors — built BRIEF-117 |
-| `modules/shift/infrastructure/http/shifts.controller.ts` | the 8 routes, `shift:manage` each — built BRIEF-117 |
+| `modules/shift/infrastructure/http/shifts.controller.ts` | the 8 routes, `shift:manage` each — built BRIEF-117 · `POST current/restock-checklist` — built BRIEF-128 |
+| `modules/inventory/application/restock-request.service.ts` | stock port `requestRestock({ itemIds, note })`: active items locked in id order, open requests skipped (`alreadyRequested`) — built BRIEF-128 |
 | `modules/payment/application/payment-window.query.ts` | payments with `paid_at` in a window, any status (exported by `PaymentModule`) — built BRIEF-117 |
 | `modules/venue/application/visit.service.ts` `listLive()` | open tabs for the close — built BRIEF-117 |
 | `migrations/1764200000000-ShiftCore.ts` | `shift`, `shift_payment_check` (DR-059), indexes, triggers, `shift:manage` seed — built BRIEF-117 |
@@ -136,7 +138,7 @@ One flow + one surface each; ≤ 1 hard flag; S① carries the shared spec to `m
 | # | Slice | Surface | Hard flag | Read list seeds | Depends on |
 |---|---|---|---|---|---|
 | S① ✓ built (BRIEF-117) | Open → check → close → review: P1 migration (`shift`, `shift_payment_check`, I-1 partial unique index — new tables only; `venue.shift_close_enabled` already migrated), P3 permission seed, `POST /shifts`, `GET /shifts/current` (summary by method + open tabs + hand-confirmed list PS2), check / un-check (PS3), close (snapshot I-2), review (PS5), `GET /shifts` / `:id`, payment-module port "payments in a time window", `contracts/shift.ts` | backend + contracts | concurrency/tx (I-1 open, I-2 close snapshot — reads money, never writes it) | R1–R6 · Flow 1–4, 6 · Decisions S1 S2 S4 · P1 · P2 (except restock-checklist) · PS1 PS2 PS3 PS5 PS8 · I-1 I-2 · flow steps 6–8 + transaction boundary | — |
-| S② | Low-stock checklist: `POST /shifts/current/restock-checklist`, stock port `requestRestock` (`alreadyRequested`, PS4), `shift:manage` read of `GET /inventory/items?status=low` | backend | none | R7 · Flow 5 · Decision S6 · PS4 PS7 · stock design Code map row `restock-request.service.ts` | S① · BRIEF-087 merged (inventory module overlap) |
+| S② ✓ built (BRIEF-128) | Low-stock checklist: `POST /shifts/current/restock-checklist`, stock port `requestRestock` (`alreadyRequested`, PS4), `shift:manage` read of `GET /inventory/items?status=low` | backend | none | R7 · Flow 5 · Decision S6 · PS4 PS7 · stock design Code map row `restock-request.service.ts` | S① · BRIEF-087 merged (inventory module overlap) |
 | S③ | Web POS: open shift + close stepper ①–④ | web | none (UI `screens`) | boards `open · POS`, `close · POS stepper`, `close (ต่อ)`, `journey-1`, `phone · 390` ① ② ④ + confirm sheet | S① S② |
 | S④ | Web back office: closed summary + review + history (phone first) | web | none (UI `screens`) | boards `closed · หลังร้าน`, `journey-2`, `phone · 390` closed summary / history · PS8 | S① |
 
