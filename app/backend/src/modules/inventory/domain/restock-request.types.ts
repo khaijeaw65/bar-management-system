@@ -9,4 +9,3 @@ export interface IRestockRequestResult {
   requested: string[];
   alreadyRequested: string[];
 }
-
