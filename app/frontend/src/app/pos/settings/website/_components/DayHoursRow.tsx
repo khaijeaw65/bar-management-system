@@ -31,7 +31,7 @@ function DaySwitch({ label, isOpen, onChange }: Readonly<{ label: string; isOpen
         if ((event.target as Element).closest('[data-slot="switch-control"]') !== null) onChange(!isOpen);
       }}
     >
-      <Switch isSelected={isOpen} onChange={onChange}>
+      <Switch className="flex-row items-center gap-2" isSelected={isOpen} onChange={onChange}>
         <Switch.Control>
           <Switch.Thumb />
         </Switch.Control>
