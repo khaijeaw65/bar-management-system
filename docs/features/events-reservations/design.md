@@ -143,7 +143,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` · `phone-purge.scheduler.ts` · `application/phone-purge.service.ts` | daily phone purge (I-3): job scheduler `reservation-phone-purge` 04:00 Bangkok, batches of 500, `save()` — E③ (BRIEF-101 P-7) |
 | `modules/payment/application/deposit-checkout.ts` · `payment.service.ts` · `payment-guard.ts` · `bill.service.ts` · `domain/ports/visit-deposit.port.ts` · `infrastructure/persistence/visit-deposit.typeorm-adapter.ts` | checkout applies the deposit: deposit ≥ bill → one completed part + `payment_refund`; deposit < bill → held deposit part paired with the rest (cancel / expire / mark-paid / slip move both); `deposit` on the visit detail; payments-owned port, raw SQL on `reservation_payment` (no `forwardRef`) — E⑦ (BRIEF-109 P-2–P-5, DR-039, DR-053) |
 | `app/frontend/src/app/(public)/events/**` | public page + request form |
-| `app/frontend/src/app/pos/reservations/**` | bookings, requests, POS timers |
+| `app/frontend/src/app/pos/reservations/**` | อีเวนต์ list, editor, categories — `events/**`, `lib/api/events.ts` (BRIEF-111) · bookings, requests, POS timers (W4) |
 
 Packages: none (Turnstile is a server-side HTTPS check).
 
@@ -196,7 +196,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 
 | # | Slice | Owner | Read list seeds (ui.md boards) | Depends on |
 |---|---|---|---|---|
-| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
+| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields wait for T⑧) | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
 | W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) | Metee (KJ if busy) | CD-20/public home + 390 · no events | E① |
 | W3 | Public request forms (table + whole-bar calendar) + Turnstile widget | Metee (KJ if busy) | CD-20/public form states · calendar · 390 | E③ W2 |
 | W4 | POS bookings: list + 5-min warning timers + floor tiles + new / edit / extend / cancel + arrive | KJ | CD-21/bookings · journey-5 · pos · 390 | E② |
