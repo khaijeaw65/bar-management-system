@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved — A |
 | **Raised by** | methee (Claude Code, executor) · 2026-12-12 |
 | **Brief / Feature** | `BRIEF-074` §9 B6 O5(a) · `docs/features/staff-order-entry/` |
 | **Category** | Brief deviation |
@@ -35,6 +35,9 @@ none
 ---
 
 ## Decision — Field only
-**Decision:**
-**Why:**
-**Date:**
+**Decision:** Approved: A — close BRIEF-074 B6 O5(a) as "not app code". Proof screenshots
+are taken with the dev menu's *Show tools button* off; no app change.
+**Why:** the gear is the Expo dev client's native tools button, drawn above the whole
+React Native view and absent from release / preview builds; hiding it from app code would
+need dev-client internals (a dependency / Guard decision) for no user-visible gain.
+**Date:** 2026-12-12 — Field, in session.

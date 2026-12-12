@@ -40,6 +40,7 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | `Approved-by: Field (session)` | this commit | Brief Rev 5: B6 fix round 4 scope (O1, O2, O3, O5, O7, O8) | 2026-12-12 |
 | `Approved-by: Field (session)` | this commit | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
 | `Approved-by: Field (session)` | this commit | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
 
 ## Pre-handoff review
 self-review (`/review`, same session as the builder) · CORE-01–07 + mobile.md limits · 0 Must · 1 Suggest open (add-button label wraps, see Disclosures) · 2026-12-12. The repo has subagents available; an independent check of the diff is still due at audit.
