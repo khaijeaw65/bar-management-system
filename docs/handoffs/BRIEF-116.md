@@ -101,9 +101,9 @@ Run on `bbf5a2b` (before the review-fix commit `06204e3`, which changes no path 
 | 3 | ✅ | `bookings.spec.ts` AC 3–5 loaded / delayed / 500 / empty | `AC3-bookings-loaded.png` · `AC3-bookings-skeleton.png` · `AC3-bookings-error.png` · `AC3-bookings-empty.png` |
 | 4 | ✅ | `bookings.spec.ts` AC 4 (one query per range, `+07:00` bounds, dates in the time cell) · `range.test.ts` | `AC4-bookings-month.png` — เดือนนี้ with คุณเอช "26 ธ.ค. 19:00 · ถึง 02:00" |
 | 5 | ✅ | `bookings.spec.ts` AC 5 | `AC3-bookings-loaded.png` — คุณดี "จากเว็บ · ยังไม่จัดโต๊ะ · รอยืนยัน", no buttons |
-| 6 | ✅ | `bookings.spec.ts` AC 6 (double click → one POST, Idempotency-Key, P-4 body) | `AC6-booking-new.png` |
+| 6 | ✅ | `bookings.spec.ts` AC 6 (double click → one POST, Idempotency-Key, P-4 body) | `AC6-booking-saved.png` — dialog closed, Toast "จองแล้ว · คุณเค 21:00", row คุณเค "จองแล้ว" · `AC6-booking-new.png` — the filled form before saving |
 | 7 | ✅ | `bookings.spec.ts` AC 7 ×3 · `form.test.ts`, `failure.test.ts` | `AC7-booking-invalid.png` · `AC7-booking-busy.png` · `AC7-booking-conflict.png` |
-| 8 | ✅ | `bookings.spec.ts` AC 8 (prefilled incl. note, one whole-form PATCH) | `AC8-booking-edit.png` |
+| 8 | ✅ | `bookings.spec.ts` AC 8 (prefilled incl. note, one whole-form PATCH) | `AC8-booking-edit.png` — "แก้ไขการจอง · คุณเอ 4 คน" prefilled incl. note "ขอโต๊ะริมหน้าต่าง", T5 selected · `AC8-booking-saved.png` — Toast "บันทึกแล้ว", row คุณเอ on T6 |
 | 9 | ✅ | `bookings.spec.ts` AC 9 ×4 | `AC9-arrive-chooser.png` · `AC9-arrive-seat-in-use.png` |
 | 10 | ✅ | `bookings.spec.ts` AC 10 ×2 | `AC10-extend-menu.png` — "+15 นาที ถึง 20:00 · +30 ถึง 20:15 · +60 ถึง 20:45" |
 | 11 | ✅ | `bookings.spec.ts` AC 11 | `AC11-cancel-deposit.png` — PS1 note "มัดจำ ฿600.00 จ่ายแล้ว — …" |
@@ -128,3 +128,14 @@ Run on `bbf5a2b` (before the review-fix commit `06204e3`, which changes no path 
   - `app/frontend/src/app/pos/settings/policies/_components/PoliciesScreen.test.tsx:69` — see *Questions*.
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/events-reservations/design.md` per §9 (DR-058 lock line, code map rows, W4 built, As-is) · `docs/api/openapi.json` regenerated · no env keys · no migrations.
+
+### Fix round 1 — `e5f0429` (fix) · S = the handoff commit on top
+- Implementer: kj (Claude Code, Opus 5.5)
+- `#1 [U2] ✓` the AC 6 shots both showed the form before saving → `AC6-booking-saved.png` (mock build, throwaway spec, not committed): dialog closed, Toast "จองแล้ว · คุณเค 21:00", row "จองแล้ว"; AC check row 6 names it.
+- `#2 [U2] ✓` `AC8-booking-edit.png` was taken mid-transition → retaken settled (prefilled "แก้ไขการจอง · คุณเอ 4 คน", note, T5) + `AC8-booking-saved.png` (Toast "บันทึกแล้ว", row on T6).
+- `#3 [R1 · CORE-02] ✓` reproduced with `range.test.ts` "throws on a malformed business date instead of inventing a month" — red (`"2026"` became `2026-02-01`) → `firstOfNextMonth` parses the date and throws `RangeError` on a malformed one (`e5f0429`); `src/lib/reservations` 26 passed.
+- `#4 [D2 · §5] ✓` on `e5f0429`: `pnpm --filter @bar/frontend lint && … typecheck` exit 0 · `pnpm --filter @bar/frontend test` exit 0, 122 files · 590 passed · `pnpm --filter @bar/frontend test:e2e` (`playwright test --workers=2`) exit 0, 317 passed. A first unit run at load 14–40 failed one customer-menu case (`MenuScreen.test.tsx` AC-6, outside this brief); it passed alone twice (6/6) and in the full run above, started below load 8.
+- Also retaken after the full e2e run (it rewrites them with the Toast still moving): `AC10-extend-menu.png` (settled, audit Suggest #5), `AC14-soon-toast.png`, `AC15-drawer.png`.
+- `origin/main` moved to `cef6892` (BRIEF-118: four docs files, none on this branch) — not merged; no shared file.
+- Found, not fixed (outside the FIX list): audit Suggests #6 (`TableCard` JSX length, pre-existing), #7 (mock `JSON.parse` cast); *Outside* #1 (AC 15 e2e-change) is for Field to confirm — approved in session on 2026-12-12, commit `06ff0e0`.
+- Gates re-run: web as above · backend, contracts, mobile untouched since the last full run (only `app/frontend/src/lib/reservations/range*.ts` changed) · Run proof: unchanged paths, not re-run · Caller tests: `rangeBounds` callers covered by `range.test.ts` and the `bookings.spec.ts` AC 4 range queries.
