@@ -14,8 +14,14 @@ function titleOf(saved: Event | null, ticketed: boolean): string {
   return ticketed ? "อีเวนต์ใหม่ · ขายตั๋ว" : "อีเวนต์ใหม่";
 }
 
+interface EventEditorProps {
+  event: Event | null;
+  onClose: () => void;
+  onManageCategories: () => void;
+}
+
 // cms·3, ·6, ·7: a dialog, full screen on a phone (P-8). Mounted once per open.
-export function EventEditor({ event, onClose }: Readonly<{ event: Event | null; onClose: () => void }>) {
+export function EventEditor({ event, onClose, onManageCategories }: Readonly<EventEditorProps>) {
   const editor = useEventEditor(event, onClose);
   const phone = useIsPhone();
 
@@ -26,7 +32,7 @@ export function EventEditor({ event, onClose }: Readonly<{ event: Event | null; 
           <Modal.Heading className="text-heading">{titleOf(editor.saved, editor.draft.kind === "ticketed")}</Modal.Heading>
           <Modal.Body className="flex min-h-0 flex-col gap-3 p-1">
             <EditorAlert errors={editor.errors} failure={editor.failure} />
-            <EditorForm editor={editor} />
+            <EditorForm editor={editor} onManageCategories={onManageCategories} />
           </Modal.Body>
           <EditorActions published={editor.saved?.status === "published"} busy={editor.busy} onClose={onClose} onSubmit={editor.submit} />
         </Modal.Dialog>

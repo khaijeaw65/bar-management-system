@@ -6,13 +6,13 @@ import { KindField } from "./KindField";
 import { WhenFields } from "./WhenFields";
 
 // cms·3: the fields in the board's order.
-export function EditorForm({ editor }: Readonly<{ editor: EventEditorState }>) {
+export function EditorForm({ editor, onManageCategories }: Readonly<{ editor: EventEditorState; onManageCategories: () => void }>) {
   const { draft, errors, update, upload } = editor;
 
   return (
     <div className="flex flex-col gap-3">
       <KindField value={draft.kind} locked={editor.saved?.status === "published"} onChange={(kind) => update({ kind })} />
-      <CategoryField value={draft.categoryId} onChange={(categoryId) => update({ categoryId })} />
+      <CategoryField value={draft.categoryId} onChange={(categoryId) => update({ categoryId })} onManage={onManageCategories} />
       <EditorTextField label="ชื่ออีเวนต์" value={draft.title} error={errors.title} onChange={(title) => update({ title })} />
       <EditorTextField label="รายละเอียด" multiline value={draft.description} error={errors.description} onChange={(description) => update({ description })} />
       <WhenFields draft={draft} errors={errors} onChange={update} />
