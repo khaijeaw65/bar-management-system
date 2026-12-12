@@ -12,6 +12,7 @@ import { RecipeService } from './application/recipe.service.js';
 import { RestockRequestService } from './application/restock-request.service.js';
 import { StaffNamesService } from './application/staff-names.service.js';
 import { StockAdjustmentService } from './application/stock-adjustment.service.js';
+import { StockCostQuery } from './application/stock-cost.query.js';
 import { StockHistoryQuery } from './application/stock-history.query.js';
 import { StockLossReport } from './application/stock-loss.query.js';
 import { StockOverrideReviewService } from './application/stock-override-review.service.js';
@@ -25,6 +26,7 @@ import { IContainerOpenRepository } from './domain/ports/container-open.reposito
 import { IRecipeRepository } from './domain/ports/recipe.repository.port.js';
 import { IRestockRequestRepository } from './domain/ports/restock-request.repository.port.js';
 import { IStockAvailabilityRepository } from './domain/ports/stock-availability.repository.port.js';
+import { IStockCostRepository } from './domain/ports/stock-cost.repository.port.js';
 import { IStockCountRepository } from './domain/ports/stock-count.repository.port.js';
 import { IStockLedgerRepository } from './domain/ports/stock-ledger.repository.port.js';
 import { IStockHistoryRepository } from './domain/ports/stock-history.repository.port.js';
@@ -44,6 +46,7 @@ import { inventoryEntities } from './infrastructure/persistence/inventory.entiti
 import { RecipeTypeormRepository } from './infrastructure/persistence/recipe.typeorm-repository.js';
 import { RestockRequestTypeormRepository } from './infrastructure/persistence/restock-request.typeorm-repository.js';
 import { StockAvailabilityTypeormRepository } from './infrastructure/persistence/stock-availability.typeorm-repository.js';
+import { StockCostTypeormReader } from './infrastructure/persistence/stock-cost.typeorm-reader.js';
 import { StockCountTypeormRepository } from './infrastructure/persistence/stock-count.typeorm-repository.js';
 import { StockLedgerTypeormRepository } from './infrastructure/persistence/stock-ledger.typeorm-repository.js';
 import { StockHistoryTypeormRepository } from './infrastructure/persistence/stock-history.typeorm-repository.js';
@@ -75,6 +78,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     { provide: IStockCountRepository, useClass: StockCountTypeormRepository },
     { provide: IRestockRequestRepository, useClass: RestockRequestTypeormRepository },
     { provide: IStockOverrideReviewRepository, useClass: StockOverrideReviewTypeormRepository },
+    { provide: IStockCostRepository, useClass: StockCostTypeormReader },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
@@ -93,6 +97,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockCountService,
     StockOverrideReviewService,
     RestockRequestService,
+    StockCostQuery,
   ],
   exports: [
     StockDeductionService,
@@ -101,6 +106,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockItemSupplierService,
     RecipeService,
     RestockRequestService,
+    StockCostQuery,
   ],
 })
 export class InventoryModule {}
