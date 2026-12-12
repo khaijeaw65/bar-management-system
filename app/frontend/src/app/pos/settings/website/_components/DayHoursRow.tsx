@@ -1,9 +1,8 @@
 "use client";
 
 import type { VenueHoursDay } from "@bar/contracts";
-import { TimeField } from "@heroui/react";
+import { Label, Switch, TimeField } from "@heroui/react";
 import { Time } from "@internationalized/date";
-import { MenuSwitch } from "@/app/pos/menu/_components/MenuSwitch";
 
 function toTime(value: string): Time {
   const [hours = 0, minutes = 0] = value.split(":").map(Number);
@@ -22,15 +21,36 @@ function ClockField({ label, value, isDisabled, onChange }: Readonly<{ label: st
   );
 }
 
+// HeroUI's track sits outside the <label>, so a track click toggles nothing (MenuSwitch, BRIEF-041 Rev 2): turn it into
+// the toggle here. The board shows only the day; "เปิด" is for screen readers.
+function DaySwitch({ label, isOpen, onChange }: Readonly<{ label: string; isOpen: boolean; onChange: (open: boolean) => void }>) {
+  return (
+    <div
+      role="presentation"
+      onClick={(event) => {
+        if ((event.target as Element).closest('[data-slot="switch-control"]') !== null) onChange(!isOpen);
+      }}
+    >
+      <Switch isSelected={isOpen} onChange={onChange}>
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Content>
+          <Label className="w-8">
+            <span className="sr-only">เปิด </span>
+            {label}
+          </Label>
+        </Switch.Content>
+      </Switch>
+    </div>
+  );
+}
+
 // P-7: off keeps the times, so switching a day back on restores them.
 export function DayHoursRow({ label, day, onChange }: Readonly<{ label: string; day: VenueHoursDay; onChange: (day: VenueHoursDay) => void }>) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      {/* MenuSwitch: HeroUI's track alone toggles nothing (BRIEF-041 Rev 2). */}
-      <MenuSwitch hideLabel label={`เปิด ${label}`} isSelected={!day.closed} onChange={(open) => onChange({ ...day, closed: !open })} />
-      <span aria-hidden className="w-8 text-body">
-        {label}
-      </span>
+      <DaySwitch label={label} isOpen={!day.closed} onChange={(open) => onChange({ ...day, closed: !open })} />
       {day.closed ? <span className="text-text-muted">ปิด</span> : null}
       <div className="flex items-center gap-2">
         <ClockField label={`เวลาเปิด ${label}`} value={day.open} isDisabled={day.closed} onChange={(open) => onChange({ ...day, open })} />
