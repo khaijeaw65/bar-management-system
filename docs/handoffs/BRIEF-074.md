@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Audit PASS |
+| **Status** | BLOCKED — fix round 4 run proof not done (emulator), O5(a) waits on DR-054 |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -147,3 +147,17 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Round-2 re-audit PASS on `c9d79e6`; at ship, `origin/main` had moved 143 commits and shared one file with the branch (`docs/lessons.md`) → merged as fix commit `d6a9b6af` (`ship` §1). Conflict: both sides added L-004 → this brief's lesson renumbered **L-005** (main's L-004 is BRIEF-104). No `app/mobile` file changed on main; contracts changed (rebuilt).
 - Gates re-run after the merge: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`) · export:check 0.
 - Found, not fixed: none.
+
+### Fix round 4 — <new S> (brief Rev 5 §9 B6)
+- Implementer: methee (Claude Code, Opus 5.5) · fix commit `a9dc1109`
+- `O1 ✓ (code)` `CartBar` background `bg-surface-bar` → `bg-bg-app` (the opaque token `--surface-bar` is derived from: same colour, 90 % alpha); `--surface-bar` unchanged.
+- `O2 ✓ (code)` `SeatSheet` body in `SheetScrollView` (added to `ui/sheet-inputs.tsx`, DR-050 Amendment 1).
+- `O3 ✓ (test)` `AuthGate`: signed out on any route except `login` → `/login` (root index still redirects itself). New non-locked test `src/__tests__/app/auth-gate-deep-link.test.tsx`: red first on the old gate (`order/[visitId]`, `ticket/[ticketId]` not redirected), green after; `auth-gate.test.tsx` and `layout-auth-gate.test.tsx` still green.
+- `O5(a) ✗ → DR-054` the gear is the Expo dev client's native "tools" button (`expo-dev-menu` `MovableFloatingActionButton`, debug builds only), drawn above the whole React Native view — no app z-order or hide is possible. FIELD REVIEW NEEDED.
+- `O5(b) ✓ (code)` Builder's choice: toast top inset 56 in `HeroUINativeProvider` config (`src/app/_layout.tsx`, file outside the code map) — applies to every toast, so queue toasts also sit below the header.
+- `O5(c) ✓ (code)` add button label `numberOfLines={1}` + `adjustsFontSizeToFit` (min scale 0.8), button `px-3`; copy unchanged.
+- `O7 ✓ (code)` `font-bold` / `font-semibold` + `font-sans` → `font-sans-bold` / `font-sans-semibold` in `(tabs)/more.tsx`, `(tabs)/orders.tsx`, `auth/LoginView.tsx`, `order/OrderCard.tsx`. Device: `B6-O7-login-dark.png`, `B6-O7-orders-dark.png` (360 dp width).
+- `O8 ✓` WHY comment at `SheetTextInput` (heroui-native 1.0.10 `input.styles.js`) + `docs/BACKLOG.md` Carry-over line.
+- **Run proof — BLOCKED.** B6 asks for emulator shots dark + light of O1, O2, O3, O5 a–c, O7. Only `B6-O7-login-dark.png` and `B6-O7-orders-dark.png` were taken. The emulator became unusable at 360 dp: `wm size 945x2048` crashed system_server and then dropped taps; `wm density 480` gave repeated "System UI / Process system isn't responding" dialogs (background Play Store dex compile, memory pressure, host load average up to ~20); after a cold boot JS timers stalled (mock sign-in stuck on "กำลังเปิด LINE"), and screen reads lagged one step, so the O3 deep-link shots could not be verified and were deleted. Stopped after 2+ recovery attempts. Emulator display restored: size reset, density reset (420).
+- Found, not fixed: `components/order/TicketActionButton.tsx:28`, `components/order/QueueFilterChips.tsx:53` still use `font-semibold font-sans` (not in B6's O7 list).
+- Gates: lint 0 · typecheck 0 · test 29 suites / 132 passed (`jest --maxWorkers=2`; one full run had `order-menu.test.tsx` time out at load ~18, passes alone) · export:check 0.
