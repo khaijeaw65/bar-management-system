@@ -34,9 +34,11 @@ interface StockRowProps {
   item: StockListItem;
   opener: ContainerOpener;
   canOpen: boolean;
+  /** The หมวด column is gone below xl, so its text moves under the name. */
+  belowXl: boolean;
 }
 
-export function StockRow({ item, opener, canOpen }: Readonly<StockRowProps>) {
+export function StockRow({ item, opener, canOpen, belowXl }: Readonly<StockRowProps>) {
   const warning = warningOf(item);
   const open = openStateOf(item);
 
@@ -46,8 +48,9 @@ export function StockRow({ item, opener, canOpen }: Readonly<StockRowProps>) {
         <Link href={`/pos/stock/${item.id}`} className="block text-body-strong text-text-body md:truncate">
           {item.name}
         </Link>
+        {belowXl ? <span className="block text-small text-text-muted">{`${CATEGORY_LABELS[item.category]} · ${metaOf(item)}`}</span> : null}
       </th>
-      <td className={cn(cell, "hidden md:table-cell")}>
+      <td className={cn(cell, "hidden xl:table-cell")}>
         <span className="text-label text-text-body">{CATEGORY_LABELS[item.category]}</span>
         <span className="block text-small text-text-muted">{metaOf(item)}</span>
       </td>
@@ -67,7 +70,7 @@ export function StockRow({ item, opener, canOpen }: Readonly<StockRowProps>) {
         </div>
       </td>
       <td className={cell}>{item.status ? <StockStatusBadge status={item.status} /> : null}</td>
-      <td className={cn(cell, "hidden text-text-muted md:table-cell")}>{autoOf(item)}</td>
+      <td className={cn(cell, "hidden text-text-muted xl:table-cell")}>{autoOf(item)}</td>
     </tr>
   );
 }
