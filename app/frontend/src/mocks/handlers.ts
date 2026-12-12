@@ -439,6 +439,8 @@ const initialVenue = {
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
   bookingShowBeforeMin: 60,
+  // BRIEF-129 §6: the confirm dialog's default ฿100 a head (DR-063).
+  depositPerHead: "100.00" as string | null,
 };
 let venueSettings = { ...initialVenue };
 

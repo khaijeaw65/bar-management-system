@@ -43072,6 +43072,11 @@
                         "counterQrEnabled": {
                           "type": "boolean"
                         },
+                        "depositPerHead": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
                         "kitchenDisplayEnabled": {
                           "type": "boolean"
                         },
@@ -43093,7 +43098,8 @@
                         "businessDayCutoff",
                         "counterQrEnabled",
                         "lossThresholdPct",
-                        "bookingShowBeforeMin"
+                        "bookingShowBeforeMin",
+                        "depositPerHead"
                       ],
                       "type": "object"
                     },
@@ -45212,6 +45218,11 @@
                         "counterQrEnabled": {
                           "type": "boolean"
                         },
+                        "depositPerHead": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
                         "kitchenDisplayEnabled": {
                           "type": "boolean"
                         },
@@ -45233,7 +45244,8 @@
                         "businessDayCutoff",
                         "counterQrEnabled",
                         "lossThresholdPct",
-                        "bookingShowBeforeMin"
+                        "bookingShowBeforeMin",
+                        "depositPerHead"
                       ],
                       "type": "object"
                     },
