@@ -1,4 +1,4 @@
-import type { HandConfirmedItem, ShiftDetail } from '@bar/contracts';
+import type { HandConfirmedItem, RestockChecklistResult, ShiftDetail } from '@bar/contracts';
 import type { IPaidPaymentRecord } from '../../payment/domain/payment.types.js';
 import type { IShiftRecord, IShiftTotals } from '../domain/shift.types.js';
 
@@ -43,4 +43,10 @@ export interface ILockedTarget {
   shift: IShiftRecord;
   payment: IPaidPaymentRecord;
   now: Date;
+}
+
+/** The checklist answer plus what the public method logs once the transaction has committed. */
+export interface ISentRestock {
+  shiftId: string;
+  result: RestockChecklistResult;
 }

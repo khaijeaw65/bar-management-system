@@ -6393,7 +6393,7 @@
     },
     "/api/inventory/items": {
       "get": {
-        "description": "Permission: any of inventory:manage, inventory:open_container. Access token from the access_token cookie, or Authorization: Bearer. Ordered by name, at most 500 rows, no cursor. `status=low` = low or out (category C never). `q`: case-insensitive substring on the name. `averageCost` is present only for callers holding inventory:manage (DR-048 A1). `sinceOpen`: used / size of the container open now, null when never opened, category C or no container.",
+        "description": "Permission: any of inventory:manage, inventory:open_container, shift:manage. Access token from the access_token cookie, or Authorization: Bearer. Ordered by name, at most 500 rows, no cursor. `status=low` = low or out (category C never). `q`: case-insensitive substring on the name. `averageCost` is present only for callers holding inventory:manage (DR-048 A1). `sinceOpen`: used / size of the container open now, null when never opened, category C or no container.",
         "operationId": "StockItemsController_list",
         "parameters": [
           {
@@ -32876,6 +32876,157 @@
           }
         },
         "summary": "Tick a hand-confirmed transfer as checked",
+        "tags": [
+          "shift"
+        ]
+      }
+    },
+    "/api/shifts/current/restock-checklist": {
+      "post": {
+        "description": "Permission: shift:manage. Access token from the access_token cookie, or Authorization: Bearer. Repeat-safe by state (no Idempotency-Key, P-2): an item with an open (pending / acknowledged) request is not requested again and is returned under alreadyRequested; both lists keep the itemIds order. Any active item, any category. An unknown or archived item → 404 NOT_FOUND, nothing written. No open shift → 409 NO_OPEN_SHIFT.",
+        "operationId": "ShiftsController_restockChecklist",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "itemIds": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 200,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "itemIds"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "alreadyRequested": {
+                          "items": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "requested": {
+                          "items": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "requested",
+                        "alreadyRequested"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Send ticked stock items to the purchasing reorder list",
         "tags": [
           "shift"
         ]
