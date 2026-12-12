@@ -47,3 +47,9 @@ So "use `BottomSheet`" and "no new package" cannot both hold. Steps 5–7 of BRI
 **Decision:** Approved: A — add `@gorhom/bottom-sheet`, pinned exact `5.2.14` (no `^`). **Condition:** the run proof on a real device must show the item, cart and seat sheets opening, snapping and drag-dismissing; component tests alone do not count.
 **Why:** Field chose the recommended option; no further reason was given in the session.
 **Date:** 2026-12-11 — Field, in session (relayed by Metee into the BRIEF-074 executor session). Raised as DR-048; renumbered at Field's request — DR-048 and DR-049 are both taken on `main`, so it took the next free number, DR-050.
+
+## Amendment 1 — Field only
+**Decision:** gorhom's `BottomSheetTextInput` and `BottomSheetScrollView` may be imported directly from `@gorhom/bottom-sheet`, but **only** in one wrapper file, `app/mobile/src/components/ui/sheet-inputs.tsx`. Every other direct gorhom import stays forbidden; screens use the wrapper.
+**Why:** BRIEF-074 audit round 1 #1 [U1]: inside the HeroUI sheet, inputs low in the item sheet (notes, new name) stayed under the keyboard after two attempts with HeroUI's own handlers (`useBottomSheetAwareHandlers`, `keyboardBehavior`, `android_keyboardInputMode`). gorhom's keyboard handling tracks its own text input, and HeroUI's docs use these two components for scrolling and inputs inside the sheet. Fixed in BRIEF-074, not deferred (CD-14 §9).
+**Condition:** device screenshots, dark + light, of both inputs (notes, new name) above the keyboard.
+**Date:** 2026-12-12 — Field, in session (relayed by Metee into the BRIEF-074 executor session).
