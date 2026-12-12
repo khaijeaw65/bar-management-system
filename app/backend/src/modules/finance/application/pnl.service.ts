@@ -42,11 +42,9 @@ export class PnlService {
     return pnlItems(sales, cost.soldByMenuItem);
   }
 
-  // A year is read month by month for its chart; its totals are the sum of the months (P-8).
   private currentRead(query: PnlQuery, today: string): ILedgerRead {
     const span = periodSpan(query);
-    const costSpans = query.period === 'year' ? monthsOf(span).map((month) => this.wholeMonth(month)) : [span];
-    return { period: query.period, span, costSpans, today };
+    return { period: query.period, span, costSpans: this.costSpansOf(query.period, span), today };
   }
 
   // Today is compared with last week up to the same time of day (O-4).
@@ -54,13 +52,23 @@ export class PnlService {
     const span = previousSpan(query, today);
     const isRunningDay = query.period === 'day' && isPartial(periodSpan(query), today);
     const linesBefore = isRunningDay ? new Date(this.clock.now().getTime() - WEEK_MS) : undefined;
-    return { period: query.period, span, costSpans: [span], today, linesBefore };
+    return { period: query.period, span, costSpans: this.costSpansOf(query.period, span), today, linesBefore };
+  }
+
+  // A year is the sum of its months (P-8), this year and last alike, so one year never shows two totals.
+  private costSpansOf(period: PnlPeriod, span: IPnlSpan): IPnlSpan[] {
+    if (period !== 'year') return [span];
+    return monthsOf(span).map((month) => {
+      const bounds = monthBounds(month);
+      // A year-to-date span stops inside its last month.
+      return { from: bounds.first, to: bounds.last < span.to ? bounds.last : span.to };
+    });
   }
 
   private async readLedger(read: ILedgerRead): Promise<ILedger> {
     const [revenue, costs, expenses] = await Promise.all([
       this.pnlQuery.revenueByMonth(read.span, read.linesBefore),
-      // At most 12 reads (P-8): the stock port answers one range at a time.
+      // At most 12 reads a side (P-8): the stock port answers one range at a time.
       Promise.all(read.costSpans.map(({ from, to }) => this.stockCostQuery.costByBucket(from, to, read.linesBefore))),
       this.readExpenses(read),
     ]);
@@ -125,10 +133,5 @@ export class PnlService {
       const { revenue, grossProfit, netProfit } = figures;
       return { month, revenue, grossProfit, netProfit };
     });
-  }
-
-  private wholeMonth(month: string): IPnlSpan {
-    const bounds = monthBounds(month);
-    return { from: bounds.first, to: bounds.last };
   }
 }

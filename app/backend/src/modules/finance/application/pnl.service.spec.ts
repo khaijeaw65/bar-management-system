@@ -43,6 +43,7 @@ describe('PnlService', () => {
   const itemSales = vi.fn<IPnlQuery['itemSales']>();
   const manualTotals = vi.fn<IExpenseListQuery['manualTotals']>();
   const templatesStartedBy = vi.fn<IExpenseListQuery['templatesStartedBy']>();
+  const today = vi.fn<FinanceTodayService['today']>();
   let service: PnlService;
 
   beforeEach(() => {
@@ -51,11 +52,12 @@ describe('PnlService', () => {
     revenueByMonth.mockResolvedValue([]);
     manualTotals.mockResolvedValue([]);
     templatesStartedBy.mockResolvedValue([RENT]);
+    today.mockResolvedValue(TODAY);
     service = new PnlService(
       { revenueByMonth, itemSales },
       fakeOf<StockCostQuery>({}, { costByBucket }),
       fakeOf<IExpenseListQuery>(IExpenseListQuery.prototype, { manualTotals, templatesStartedBy }),
-      fakeOf<FinanceTodayService>({}, { today: vi.fn().mockResolvedValue(TODAY) }),
+      fakeOf<FinanceTodayService>({}, { today }),
       fakeOf<Clock>({}, { now: () => NOW }),
     );
   });
@@ -94,14 +96,41 @@ describe('PnlService', () => {
     });
   });
 
-  it('reads a running year month by month and charges rent only up to this month', async () => {
+  it('charges no rent to a year that has not started', async () => {
     const result = await service.summary({ period: 'year', date: '2027-03-01' });
 
     expect(result.current.expenses.total).toBe('0.00');
     expect(result.previous.expenses.total).toBe('12000.00');
-    expect(result.months).toHaveLength(12);
-    // 12 monthly reads for the year itself, one for the year before.
-    expect(costByBucket).toHaveBeenCalledTimes(13);
+  });
+
+  it('charges a running year rent up to this month only', async () => {
+    today.mockResolvedValue('2027-06-15');
+
+    const result = await service.summary({ period: 'year', date: '2027-01-01' });
+
+    expect(result.current.expenses.total).toBe('6000.00');
+    expect(result.months?.map((month) => month.netProfit)).toEqual([
+      ...Array<string>(6).fill('-1000.00'),
+      ...Array<string>(6).fill('0.00'),
+    ]);
+    // Last year up to 15 June: the same six months of rent.
+    expect(result.previous.expenses.total).toBe('6000.00');
+  });
+
+  it('puts each month of a year against its own cost, and sums both years by month', async () => {
+    costByBucket.mockImplementation(async (from) => ({
+      ...NO_COST,
+      sold: { cost: `${Number(from.slice(5, 7))}.00`, lines: 1 },
+    }));
+    templatesStartedBy.mockResolvedValue([]);
+    today.mockResolvedValue('2027-03-20');
+
+    const result = await service.summary({ period: 'year', date: '2027-01-01' });
+
+    expect(result.months?.slice(0, 3).map((month) => month.grossProfit)).toEqual(['-1.00', '-2.00', '-3.00']);
+    expect(result.current.costSold).toBe('78.00');
+    expect(result.previous.costSold).toBe('6.00');
+    expect(costByBucket).toHaveBeenCalledWith('2026-03-01', '2026-03-20', undefined);
   });
 
   it('cuts last week at the same time of day only while the day is running, and never charges rent', async () => {
