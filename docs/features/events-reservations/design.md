@@ -6,17 +6,17 @@
 | | |
 |---|---|
 | **Owner** | Field |
-| **Status** | Confirmed — P1–P4 rev 2 approved, DR-039 A approved (Field, in session, 2026-12-09) · DR-041 A (Field, in session, 2026-12-10) |
+| **Status** | Confirmed — P1–P4 rev 2 approved, DR-039 A approved (Field, in session, 2026-12-09) · DR-041 A (Field, in session, 2026-12-10) · DR-053 A (Field, in session, 2026-12-12) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
-| **Changed by** | DR-031 (#6) · DR-039 · DR-041 |
+| **Changed by** | DR-031 (#6) · DR-039 · DR-041 · DR-053 · BRIEF-089 · 093 · 100 · 101 · 103 · 105 · 109 |
 
 ## As-is
 
-- None — new feature. No event / reservation tables in `docs/schema.sql`.
-- Seats and visits exist: `table_seat` (`docs/schema.sql:54`), `visit` with `guest_label`, `opened_by`, `opened_via` (`:95-109`); opening a seat = `POST /visits` (`app/backend/src/modules/venue/infrastructure/http/visits.controller.ts`).
-- Amount-locked PromptPay + slip verify already exist for bills (`PaymentService.create()` / `verifySlip()`, `payment.service.ts:71, :119`) — tied to a visit today.
-- Promo items (type ② nights) = DR-010 menu items.
-- Public pages: guest pages live under `app/frontend/src/app/customer/` behind the guest session (DR-028); no public, session-less page yet.
+Backend built (E①–E⑧, merged 2026-12-11 → 12); screens W1–W8 not built yet.
+- Schema: every §13 table, `payment.reservation_payment_id`, `payment_refund`, the 3 `venue` booking columns (`1764100000000-EventsCore.ts`, BRIEF-093); `used_slip` with back-fill (BRIEF-089).
+- Events CMS, categories, venue profile + photos, `GET /public/*` (BRIEF-093) · staff bookings, whole bar by the owner, arrive (BRIEF-100) · public requests with Turnstile, rate limits, daily phone purge (BRIEF-101) · confirm / decline (BRIEF-103) · deposit + fee QR / slip / record / refund / forfeit (BRIEF-105) · checkout applies the deposit + event report (BRIEF-109).
+- Payments reach the deposit through `IVisitDeposit` + a payments-owned SQL adapter (no module cycle; BRIEF-109 P-4) — moving `reservation_payment` into a shared module is in `docs/BACKLOG.md`.
+- Known gaps (BACKLOG): a `paid` deposit of an arrived booking whose visit closes without checkout has no refund route; a deposit paid after a full-bill checkout (pinned by BRIEF-109 AC 16).
 
 ## Decisions
 
@@ -90,7 +90,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
   - Reservations (`reservation:write`): `GET/POST/PATCH /reservations` · `POST /reservations/:id/{confirm|decline|arrive|extend|cancel}` · deposit: `POST /reservations/:id/deposit/qr` · `POST …/deposit/slip` · `POST …/deposit/record`
   - Owner actions (`event:manage`): confirm a whole-bar request with fee + deposit · `POST /reservations/:id/fee/qr|slip|record` · `POST /reservations/:id/deposit/refund|forfeit` · `POST /reservations/:id/fee/refund|forfeit`
   - Errors: `RESERVATION_CONFLICT 409` (overlap with a confirmed whole-bar booking) · `RESERVATION_NOT_OPEN 409` · `DEPOSIT_ALREADY_APPLIED 409` · `SLIP_ALREADY_USED 409` (existing code) · `BOT_CHECK_FAILED` 403` · `VALIDATION_ERROR 400`
-- **P3 payments (DR-039):** checkout applies an unapplied paid deposit as a completed part; refund of the remainder written to `payment_refund`.
+- **P3 payments (DR-039, DR-053):** deposit ≥ bill → one completed deposit part (+ `payment_refund` for the remainder). Deposit < bill → the deposit part is held `pending` beside the rest and completes or is cancelled with it in one transaction (DR-053); the deposit becomes `applied` only when the attempt completes.
 - **P4 permissions:** `event:manage` (Owner, Manager) · `reservation:write` (Staff, Manager, Owner).
 - **Jobs:** one daily purge of `guest_phone` where `phone_purge_at < now()` (I-3) — runs on `worker` (or inside `api` behind the DR-033 flag).
 
@@ -183,14 +183,14 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 
 | # | Slice | Hard flag | Read list seeds | Depends on |
 |---|---|---|---|---|
-| E① | **Built — BRIEF-093 (audit pending).** CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
-| E② | **Built — BRIEF-100 (audit pending).** Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
-| E③ | **Built — BRIEF-101 (audit pending).** Guest request intake: `POST /public/reservation-requests` (Turnstile DR-040, Redis per-IP rate limit 429 on every `/public/*` route incl. E①'s GETs, consent, PS5, horizon `RESERVATION_NOT_OPEN beyond_horizon`) + daily phone purge job (I-3) | external integration + personal data — **accepted oversize** (Field, in session, 2026-12-11: DR-040 fail-closed check and the phone belong to the same form) | R13 R14 R16 R20 · Flow 4, 6 · PS3 PS5 · *Jobs* · I-3 · DR-040 *Locks* · Assumed (Turnstile keys) | E① |
-| E④ | **Built — BRIEF-103 (audit pending).** Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
-| E⑤ | Slip ledger (DR-041): `used_slip` + back-fill from `payment.slip_trans_ref`, `PaymentService.verifySlip()` inserts in its transaction, INV-06 row — payments module; ticketing depends on it | migration on existing rows + money — **accepted oversize** (Field, in session, 2026-12-11: a split leaves new bill slips outside the ledger) | DR-041 Option A + *Locks* · payments design I-2 + "Planned (DR-041)" · INV-06 | — |
-| E⑥ | **Built — BRIEF-105 (audit pending).** Deposit + fee: QR / slip / record / refund / forfeit for both kinds, cancel + no-show (R6, R15, PS1) | money | R6 R15 R17 · Flow 5, 7, 11 · P2 deposit / fee rows · Rules (slip once) · DR-039 | E④ E⑤ |
-| E⑦ | **Built — BRIEF-109 (audit pending).** Checkout applies the deposit (DR-039, DR-053 held part): completed part, remainder refund (PS2), `DEPOSIT_ALREADY_APPLIED`, `DEPOSIT_NEEDS_CASHIER`, `BILL_CHANGED` | money (I-2) | R10 R15 · Flow 10 · P3 · PS2 · I-2 · DR-039 | E⑥ |
-| E⑧ | **Built — BRIEF-109 (audit pending).** Event report: last 4 same weekdays baseline, performer fee (PS8) | none | R2 · Flow 12 · Decision E4 · PS8 | E① |
+| E① | **Built — BRIEF-093 (merged).** CMS + `GET /public/*`: P1 migration (all tables, `venue` setting columns, `payment.reservation_payment_id`, `payment_refund`), P4 permission seed, events CRUD + publish (PS4 conflict check), categories, venue profile + photos (≤ 8, `StorageService`), `GET /public/venue · events · whole-bar-availability`, `contracts/events.ts` | migration (existing `venue` row + `payment` column) | R1 R3 R5 R18–R21 · Flow 1–2 · P1 all · P2 *Events*, *Public* GETs · PS4 PS9 · P4 · Rules (public returns no guest data) | stock ① (merged) |
+| E② | **Built — BRIEF-100 (merged).** Staff bookings: list (PS7 fields), create / edit / extend / cancel, arrive → open visit (R10), I-1 overlap lock | concurrency/tx (I-1 · INV-08) | R4 R5 R8–R10 R12 · Flow 3, 8, 9 · P2 *Reservations* · flow steps 8–10 + transaction boundary · I-1 · PS1 | E① |
+| E③ | **Built — BRIEF-101 (merged).** Guest request intake: `POST /public/reservation-requests` (Turnstile DR-040, Redis per-IP rate limit 429 on every `/public/*` route incl. E①'s GETs, consent, PS5, horizon `RESERVATION_NOT_OPEN beyond_horizon`) + daily phone purge job (I-3) | external integration + personal data — **accepted oversize** (Field, in session, 2026-12-11: DR-040 fail-closed check and the phone belong to the same form) | R13 R14 R16 R20 · Flow 4, 6 · PS3 PS5 · *Jobs* · I-3 · DR-040 *Locks* · Assumed (Turnstile keys) | E① |
+| E④ | **Built — BRIEF-103 (merged).** Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
+| E⑤ | **Built — BRIEF-089 (merged).** Slip ledger (DR-041): `used_slip` + back-fill from `payment.slip_trans_ref`, `PaymentService.verifySlip()` inserts in its transaction, INV-06 row — payments module; ticketing depends on it | migration on existing rows + money — **accepted oversize** (Field, in session, 2026-12-11: a split leaves new bill slips outside the ledger) | DR-041 Option A + *Locks* · payments design I-2 + "Planned (DR-041)" · INV-06 | — |
+| E⑥ | **Built — BRIEF-105 (merged).** Deposit + fee: QR / slip / record / refund / forfeit for both kinds, cancel + no-show (R6, R15, PS1) | money | R6 R15 R17 · Flow 5, 7, 11 · P2 deposit / fee rows · Rules (slip once) · DR-039 | E④ E⑤ |
+| E⑦ | **Built — BRIEF-109 (merged).** Checkout applies the deposit (DR-039, DR-053 held part): completed part, remainder refund (PS2), `DEPOSIT_ALREADY_APPLIED`, `DEPOSIT_NEEDS_CASHIER`, `BILL_CHANGED` | money (I-2) | R10 R15 · Flow 10 · P3 · PS2 · I-2 · DR-039 | E⑥ |
+| E⑧ | **Built — BRIEF-109 (merged).** Event report: last 4 same weekdays baseline, performer fee (PS8) | none | R2 · Flow 12 · Decision E4 · PS8 | E① |
 
 **Web**
 
