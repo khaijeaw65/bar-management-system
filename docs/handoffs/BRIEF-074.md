@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Implemented — fix round 4 (B6) done; DR-054 Approved A; awaiting re-audit |
+| **Status** | BLOCKED — round-4 re-audit PASS at `22bc1ee9`; ship stopped: merging `main` hits DR-056 (two `SeatTile` components, BRIEF-074 vs BRIEF-062) |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -149,7 +149,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Gates re-run after the merge: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`) · export:check 0.
 - Found, not fixed: none.
 
-### Fix round 4 — 899b28f7 (brief Rev 5 §9 B6)
+### Fix round 4 — 22bc1ee9 (brief Rev 5 §9 B6)
 - Implementer: methee (Claude Code, Opus 5.5) · fix commits `a9dc1109`, `7df807d0` (O5b, O5c), `2d019749` (O2) · DR-054 decision `7581df5f` (KJ, `Approved-by: Field (session)`)
 - Handoff repair: `899b28f7` copied Fix rounds 1–4 a second time (a bad scripted edit of this file); the copy is removed in this S — rounds 1–3 text checked identical to `fd6d3166`.
 - `O1 ✓ (device)` `CartBar` background `bg-surface-bar` → `bg-bg-app` (the opaque token `--surface-bar` is derived from: same colour, 90 % alpha); `--surface-bar` unchanged. Proof at font scale 1.8 so a row sits under the bar (ค่าเปิดขวด, price hidden): `B6-O1-cart-bar-opaque-{dark,light}.png`.
@@ -163,3 +163,10 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - **Run proof — done** for O1, O2, O3, O5 a–c, O7, dark + light (emulator `Medium_Phone_API_36.1`, mock mode, `wm density 480` = 360 × 800 dp; O2 9-seat shots in landscape so the list overflows; O1 at font scale 1.8). First session on 2026-12-12 was blocked by emulator trouble (system_server crash on `wm size`, ANR dialogs, stalled JS timers); after a cold boot it worked. Emulator restored after: density 420, font scale 1.0, auto-rotate on, dark, dev-menu Tools button on.
 - Found, not fixed: `components/order/TicketActionButton.tsx:28`, `components/order/QueueFilterChips.tsx:53` still use `font-semibold font-sans` (not in B6's O7 list). At font scale 1.8 the seat tiles' state text (ให้ POS เปิด) overflows the tile (`SeatTile`, fixed height) — not in B6.
 - Gates: lint 0 · typecheck 0 · test 29 suites / 132 passed (`jest --maxWorkers=2`; one full run had `order-menu.test.tsx` time out at load ~18, passes alone) · export:check 0. After the O2 fix (`2d019749`): lint 0 · typecheck 0 · test 29 / 132 passed · export:check 0.
+
+### Ship attempt — 2026-12-12 (stopped before H)
+- Round-4 re-audit: PASS at `22bc1ee9` (Cowork), 0 `Must fix`, S1 / S2 `Suggest` (handoff header revision; *Owner approvals* SHAs).
+- `main` moved since the merge base. BRIEF-062 (PR #179) and later merges changed 6 files this branch also changes; `git merge-tree` reports conflicts in all 6: `components/order/OrderCard.tsx`, `components/table/SeatTile.tsx` (add/add), `lib/api/tables.ts` (add/add), `mocks/tables.ts` (add/add), `docs/BACKLOG.md`, `docs/lessons.md`.
+- `SeatTile`: 062 shipped its own tile (CD-08 §8, `seat` / `onPress` props) at the path BRIEF-074's code map says 062 would reuse. Choosing between the two designs is a code-map deviation → **DR-056 (Pending)**. The other 5 conflicts are mechanical and are listed in the DR.
+- No merge done, no code changed. Next after Field decides DR-056: merge `origin/main` as a fix commit → gates + seat-sheet / tables device check → compact re-audit → ship.
+
