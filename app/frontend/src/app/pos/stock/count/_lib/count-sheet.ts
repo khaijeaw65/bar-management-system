@@ -1,5 +1,5 @@
 import type { StockCountDraft, StockListItem } from "@bar/contracts";
-import { checkCountRow, entryFromBase, type CountEntry, type RowCheck } from "@/lib/stock/count";
+import { checkCountRow, containerOf, entryFromBase, type CountEntry, type RowCheck } from "@/lib/stock/count";
 import { UNIT_WORDS, trimQuantity } from "@/lib/stock/quantity";
 
 // BRIEF-108 P-6: every countable item (active, A or B) from the stock list, by name; a draft fills its rows and a
@@ -18,13 +18,13 @@ export function sheetRows(items: readonly StockListItem[]): SheetRow[] {
   return items
     .filter((item) => item.isActive && item.category !== "C")
     .map((item) => {
-      const hasContainer = item.containerName !== null && item.containerSize !== null;
+      const container = containerOf(item);
       return {
         item,
         category: item.category === "A" ? "A · นับแม่น" : "B · คร่าว ๆ",
-        container: hasContainer ? `${item.containerName} ${trimQuantity(item.containerSize ?? "")} ${UNIT_WORDS[item.unit]}` : "—",
-        containerUnit: hasContainer ? (item.containerName ?? "") : UNIT_WORDS[item.unit],
-        restUnit: hasContainer ? UNIT_WORDS[item.unit] : null,
+        container: container === null ? "—" : `${container.name} ${trimQuantity(container.size)} ${UNIT_WORDS[item.unit]}`,
+        containerUnit: container === null ? UNIT_WORDS[item.unit] : container.name,
+        restUnit: container === null ? null : UNIT_WORDS[item.unit],
       };
     });
 }

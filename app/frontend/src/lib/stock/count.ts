@@ -23,7 +23,15 @@ export interface RowCheck {
   firstError: string | null;
 }
 
-const sizeOf = (item: CountItem) => (item.containerName === null || item.containerSize === null ? null : toScaled(item.containerSize, 3));
+/** The item's container, narrowed once: both name and size, or none. */
+export function containerOf(item: CountItem): { name: string; size: string } | null {
+  return item.containerName === null || item.containerSize === null ? null : { name: item.containerName, size: item.containerSize };
+}
+
+function sizeOf(item: CountItem): bigint | null {
+  const container = containerOf(item);
+  return container === null ? null : toScaled(container.size, 3);
+}
 
 function parse(text: string): bigint | null {
   return COUNT_INPUT.test(text) ? toScaled(text, 3) : null;
@@ -32,9 +40,10 @@ function parse(text: string): bigint | null {
 function restError(rest: string, item: CountItem): string | null {
   if (rest === "") return null;
   const value = parse(rest);
-  const size = sizeOf(item);
   if (value === null) return NOT_A_NUMBER;
-  if (size !== null && value >= size) return `น้อยกว่า ${trimQuantity(item.containerSize ?? "")} ${UNIT_WORDS[item.unit]}`;
+  const container = containerOf(item);
+  const size = sizeOf(item);
+  if (container !== null && size !== null && value >= size) return `น้อยกว่า ${trimQuantity(container.size)} ${UNIT_WORDS[item.unit]}`;
   return null;
 }
 

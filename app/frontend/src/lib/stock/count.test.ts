@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { checkCountRow, entryFromBase, formatDifference, formatDifferenceValue, variancePct } from "./count";
+import { checkCountRow, containerOf, entryFromBase, formatDifference, formatDifferenceValue, variancePct } from "./count";
 
 const jameson = { name: "Jameson", unit: "ml" as const, containerName: "ขวด", containerSize: "700.000" };
 const syrup = { name: "Syrup", unit: "ml" as const, containerName: null, containerSize: null };
 
 describe("count sheet maths (BRIEF-108 P-6, P-7)", () => {
+  it("a container needs both name and size; half of one is no container", () => {
+    expect(containerOf(jameson)).toEqual({ name: "ขวด", size: "700.000" });
+    expect(containerOf(syrup)).toBeNull();
+    expect(containerOf({ ...jameson, containerSize: null })).toBeNull();
+    expect(containerOf({ ...jameson, containerName: null })).toBeNull();
+  });
+
   it("counted = containers × size + เศษ; one blank counts 0; both blank is null", () => {
     expect(checkCountRow({ containers: "1", rest: "200" }, jameson).counted).toBe("900");
     expect(checkCountRow({ containers: "", rest: "100" }, jameson).counted).toBe("100");
