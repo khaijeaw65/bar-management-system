@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-128-shift-restock-checklist` (worktree `.worktrees/BRIEF-128`) |
-| **Status** | Implemented — awaiting audit (e2e gate accepted by Field with the root cause below) |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `a367eac` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49002692340 (green on re-run of the failed jobs; attempt 1 failed only `CheckoutModal.test.tsx` "expired shows the timeout", a frontend timing test with a 4 s `findByText` wait that this diff does not touch; it ran only because contracts changed. CI skips e2e until 2026-12-14, `SKIP_E2E`)
 
 ## Gates
 All through `scripts/field-kit/run.sh` (logs in `.field-kit/logs/`, untracked).
