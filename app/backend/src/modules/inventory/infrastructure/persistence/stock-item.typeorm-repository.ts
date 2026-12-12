@@ -63,6 +63,12 @@ export class StockItemTypeormRepository implements IStockItemRepository {
     return await this.reread(id);
   }
 
+  public async saveDefaultSupplier(id: string, supplierId: string): Promise<void> {
+    const row = await this.items().findOneOrFail({ where: { id } });
+    row.defaultSupplierId = supplierId;
+    await this.items().save(row);
+  }
+
   public async isUsedInRecipe(id: string): Promise<boolean> {
     return await this.txHost.tx.getRepository(MenuVariantIngredientEntity).exists({ where: { inventoryItemId: id } });
   }

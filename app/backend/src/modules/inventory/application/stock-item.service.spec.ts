@@ -77,6 +77,8 @@ class FakeStockItemRepository extends IStockItemRepository {
     return archived;
   }
 
+  public async saveDefaultSupplier(): Promise<void> {}
+
   public async isUsedInRecipe(id: string): Promise<boolean> {
     return this.recipeItemIds.has(id);
   }
