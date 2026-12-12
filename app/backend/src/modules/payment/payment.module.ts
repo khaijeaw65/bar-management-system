@@ -14,6 +14,7 @@ import { BillService } from './application/bill.service.js';
 import { DepositCheckout } from './application/deposit-checkout.js';
 import { PaymentGuard } from './application/payment-guard.js';
 import { PaymentService } from './application/payment.service.js';
+import { PaymentWindowQuery } from './application/payment-window.query.js';
 import { PAYMENT_EXPIRY_QUEUE } from './application/payment.types.js';
 import { PaymentRepository } from './domain/ports/payment.repository.port.js';
 import { ISlipLedger } from './domain/ports/slip-ledger.port.js';
@@ -52,11 +53,12 @@ import { PaymentExpiryProcessor } from './infrastructure/queue/payment-expiry.pr
     DepositCheckout,
     PaymentGuard,
     PaymentService,
+    PaymentWindowQuery,
     PaymentExpiryProcessor,
     AuditLogService,
     EasySlipSlipVerifier,
     { provide: SlipVerifier, useExisting: EasySlipSlipVerifier },
   ],
-  exports: [BillService, PaymentGuard, PaymentService, SlipVerifier, ISlipLedger],
+  exports: [BillService, PaymentGuard, PaymentService, PaymentWindowQuery, SlipVerifier, ISlipLedger],
 })
 export class PaymentModule {}

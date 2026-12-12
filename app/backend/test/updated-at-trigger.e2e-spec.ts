@@ -52,6 +52,8 @@ const TRIGGERED_TABLES = [
   'reservation',
   'event',
   'reservation_payment',
+  'shift',
+  'shift_payment_check',
 ];
 
 describe('Database-owned updated_at (e2e, DR-023)', () => {
@@ -84,7 +86,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     await seedMenu(dataSource);
   });
 
-  it('attaches the trigger to the 29 tables that have updated_at', async () => {
+  it('attaches the trigger to the 31 tables that have updated_at', async () => {
     const rows: Array<{ tgname: string }> = await dataSource.query(
       `SELECT tgname FROM pg_trigger WHERE NOT tgisinternal AND tgname LIKE 'trg\\_%\\_updated\\_at' ORDER BY tgname`,
     );
@@ -205,7 +207,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     });
   });
 
-  it('AC-5: revert drops the 29 triggers and the function, run brings them back', async () => {
+  it('AC-5: revert drops the 31 triggers and the function, run brings them back', async () => {
     const migration = new UpdatedAtTrigger1762500000000();
     const guestSession = new GuestSession1762900000000();
     const customerOrder = new CustomerOrderCallStaff1763000000000();
@@ -225,9 +227,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const EventsCore = migrations.find((registered) => registered.name === 'EventsCore1764100000000');
     assert(EventsCore, 'EventsCore1764100000000 is registered in migrations.ts');
     const eventsCore = new EventsCore();
+    const ShiftCore = migrations.find((registered) => registered.name === 'ShiftCore1764200000000');
+    assert(ShiftCore, 'ShiftCore1764200000000 is registered in migrations.ts');
+    const shiftCore = new ShiftCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await shiftCore.down(runner); // the shift triggers depend on the function too
       await eventsCore.down(runner); // the events triggers depend on the function too
       await mlInsightCore.down(runner); // ml_forecast points at inventory_item
       await purchasingCore.down(runner); // purchasing triggers depend on the function too
@@ -251,6 +257,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await purchasingCore.up(runner);
       await mlInsightCore.up(runner);
       await eventsCore.up(runner);
+      await shiftCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();

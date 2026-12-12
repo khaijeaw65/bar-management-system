@@ -5,6 +5,7 @@ import type { VisitOpenSource, VisitState } from '@bar/contracts';
 import { In, type Repository } from 'typeorm';
 import type { VisitRepository } from '../../domain/visit.repository.js';
 import type {
+  ILiveVisitRecord,
   InsertVisitResult,
   NewVisit,
   VisitRecord,
@@ -62,6 +63,13 @@ const LIVE_BY_SEAT = `
   INNER JOIN table_seat s ON s.id = v.table_seat_id AND s.is_active = true
   WHERE v.table_seat_id = $1 AND v.state IN ('open', 'active', 'idle')
 `;
+const LIST_LIVE = `
+  SELECT v.id, s.label AS seat_label, v.opened_at
+  FROM visit v
+  JOIN table_seat s ON s.id = v.table_seat_id
+  WHERE v.state IN ('open', 'active', 'idle')
+  ORDER BY v.opened_at ASC, v.id ASC
+`;
 
 @Injectable()
 export class VisitTypeormRepository implements VisitRepository {
@@ -91,6 +99,11 @@ export class VisitTypeormRepository implements VisitRepository {
       where: { tableSeatId, state: In([...LIVE_STATES]) },
     });
     return visit ? this.toRecord(visit) : null;
+  }
+
+  public async listLive(): Promise<ILiveVisitRecord[]> {
+    const rows = this.listed(await this.txHost.tx.query(LIST_LIVE));
+    return rows.map((row) => this.toLiveRecord(row as Record<string, unknown>));
   }
 
   public async lockById(id: string): Promise<VisitRecord | null> {
@@ -146,6 +159,10 @@ export class VisitTypeormRepository implements VisitRepository {
     if (!Array.isArray(result)) return [];
     if (Array.isArray(result[0])) return result[0] as unknown[];
     return result;
+  }
+
+  private toLiveRecord(row: Record<string, unknown>): ILiveVisitRecord {
+    return { id: readText(row.id), seatLabel: readText(row.seat_label), openedAt: readDate(row.opened_at) };
   }
 
   private toAnyRecord(row: Record<string, unknown>): VisitRecord {

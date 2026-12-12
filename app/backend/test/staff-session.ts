@@ -48,6 +48,8 @@ export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> 
   await dataSource.query('DELETE FROM menu_variant_ingredient');
   await dataSource.query('DELETE FROM inventory_item');
   await dataSource.query('DELETE FROM supplier');
+  await dataSource.query('DELETE FROM shift_payment_check');
+  await dataSource.query('DELETE FROM shift');
   await dataSource.query('DELETE FROM payment_charge_item');
   await dataSource.query('DELETE FROM payment_order');
   await dataSource.query('DELETE FROM payment_refund');
