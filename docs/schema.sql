@@ -760,14 +760,20 @@ CREATE TABLE shift (
   updated_by               UUID REFERENCES staff_user(id)
 );
 
--- Manager's tick on a hand-confirmed transfer during close.
+-- Manager's tick on a hand-confirmed transfer during close. Un-tick = soft delete; a re-tick is a new row (DR-059).
 CREATE TABLE shift_payment_check (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   shift_id    UUID NOT NULL REFERENCES shift(id),
   payment_id  UUID NOT NULL REFERENCES payment(id),
   checked_by  UUID NOT NULL REFERENCES staff_user(id),
   checked_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   note        TEXT,
-  PRIMARY KEY (shift_id, payment_id)
+  deleted_at  TIMESTAMPTZ,
+  deleted_by  UUID REFERENCES staff_user(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by  UUID REFERENCES staff_user(id),
+  updated_by  UUID REFERENCES staff_user(id)
 );
 
 -- ============================================================
@@ -1299,6 +1305,7 @@ CREATE INDEX idx_receipt_line        ON stock_receipt_line(receipt_id);
 
 -- Shift (one open shift — I-1)
 CREATE UNIQUE INDEX uq_shift_one_open ON shift ((TRUE)) WHERE closed_at IS NULL;
+CREATE UNIQUE INDEX uq_shift_payment_check_live ON shift_payment_check (shift_id, payment_id) WHERE deleted_at IS NULL;  -- DR-059
 
 -- Expenses
 CREATE INDEX idx_expense_incurred    ON expense(incurred_on);
@@ -1367,6 +1374,7 @@ CREATE TRIGGER trg_order_item_updated_at             BEFORE UPDATE ON order_item
 CREATE TRIGGER trg_payment_updated_at                BEFORE UPDATE ON payment                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_bottle_keep_updated_at            BEFORE UPDATE ON bottle_keep            FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_shift_updated_at                  BEFORE UPDATE ON shift                  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_shift_payment_check_updated_at    BEFORE UPDATE ON shift_payment_check    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_expense_category_updated_at       BEFORE UPDATE ON expense_category       FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_expense_updated_at                BEFORE UPDATE ON expense                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_recurring_expense_updated_at      BEFORE UPDATE ON recurring_expense      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
