@@ -274,3 +274,8 @@ export function wholeBarRefusal(error: unknown): Refusal {
   if (overlapping.some((entry) => entry.seats.length === 0)) return { kind: "notice", notice: WHOLE_BAR_TAKEN };
   return { kind: "overlaps", entries: overlapping };
 }
+
+/** The Alert a refusal shows; 403 (toasted by the app) and the overlap list show none. */
+export function noticeOf(refusal: Refusal | null): Notice | null {
+  return refusal && (refusal.kind === "notice" || refusal.kind === "taken") ? refusal.notice : null;
+}

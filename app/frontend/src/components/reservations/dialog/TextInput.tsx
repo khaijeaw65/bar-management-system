@@ -5,7 +5,7 @@ interface TextInputProps {
   value: string;
   error?: string;
   multiline?: boolean;
-  inputMode?: "numeric" | "tel";
+  inputMode?: "numeric" | "decimal" | "tel";
   onChange: (value: string) => void;
 }
 
