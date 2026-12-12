@@ -36,7 +36,11 @@ After the lock-style commit the acceptance files changed once, **mechanics only,
 - `findBy` for footer buttons, which wait on the permissions query (raced under the full parallel run).
 
 ## Owner approvals
-None in this session.
+| Trailer | Commit | What | Date |
+|---|---|---|---|
+| `Approved-by: Field (session)` | this commit | Code was built on Rev 1 before Rev 3 was seeded: fix to Rev 4 on this branch; audit round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4 | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
 
 ## Builder's choices
 | Item | Chosen | Why |

@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
 | **Type** | Feature |
 | **Link** | `standalone` — FRD Staff app · design `docs/design/CD-08-handoff.md` rev 4 (detail·1–14, issue·1–4, J2, R12, queue·11, §6 Strings, §9) · DR-012, DR-013, DR-014 #3 (sold-out auto-cancel) · BRIEF-017 (issue flow API) · BRIEF-027 (sold-out auto-void) |
-| **Status** | Ready · **Revision** 3 |
+| **Status** | Ready · **Revision** 4 |
 | **Depends on** | BRIEF-059 merged ✅ (#158 — queue, `nextAction`, socket, 409 handling) · **BRIEF-062 merged** (table summary sheet — AC 11) · overlap with BRIEF-074 / 075 (not merged) → §9 H7 · **Unblocks** none |
 | **Sections on** | `e2e` `ui` `runproof` |
 | **UI** | screens — CD-08 rev 4 detail·1–14 + issue·1–4 (accepted by Field 2026-10-10 / 2026-10-17; no `docs/design/source/CD-08/` snapshot — same basis as BRIEF-059 / BRIEF-062 G3) |
@@ -23,7 +23,7 @@ Staff tap a card to see the whole ticket, and when something is wrong (out of st
 - **Lines** in array order: "2× ช้างดราฟต์ · {variantName}", modifiers, notes, orderedByName. Cancelled lines struck:
   - POS (`cancellation.system=false`): "ยกเลิกโดย POS {HH:MM} น. · {สาเหตุ}" — reason label map for `AdjustmentReason` (`contracts/src/schemas/orders.ts:61-68`) with the web labels (`app/frontend/src/lib/api/void-comp.ts:16-22`); `reason` null or unknown → no " · {สาเหตุ}".
   - System (`system=true`): "ยกเลิก {qty}× {name} · ของหมด (อัตโนมัติ)" (CD-08 §6 line 121).
-  - Time via `formatTime(iso)` (24 h `HH:MM`, Asia/Bangkok explicit — same function and signature as BRIEF-062 §2, H7).
+  - Time via `formatClock` (from `src/lib/utils`, merged with BRIEF-062, H7).
 - **Footer matrix** (lg buttons; `TicketActionButton` gains a full-width / lg variant — no 190 px cap in the footer):
   | Ticket | With `orders:update_status` | Without |
   |---|---|---|
@@ -96,7 +96,7 @@ Built by BRIEF-012 / BRIEF-017 / BRIEF-027.
 | `src/hooks/useStaffRealtime.ts` | edit — sold-out Toast, `changeNotices` cache subscription |
 | `src/lib/tickets/change-notices.ts` | new — pure |
 | `src/lib/tickets/copy.ts` | edit — `pieceCount`, issue / cancel labels, detail strings |
-| `src/lib/tickets/status.ts` · `src/lib/utils/format.ts` | new or reuse (H7) — status map · `formatTime` |
+| `src/lib/utils` · `components/order/TicketStatusChip.tsx` | reuse (062) — no new file |
 | `src/mocks/tickets.ts` (+ new fixtures export) | edit |
 | `src/__tests__/app/orders-actions.test.tsx` · `orders-live.test.tsx` | edit — stubs / test title only (H6) |
 
@@ -126,6 +126,9 @@ pnpm --filter @bar/mobile export:check
 Acceptance set = §6 (074 §9 B2 — every mobile brief): written red at Step 0 and locked in `test(BRIEF-060): acceptance (red)`. Local Sonar: off (opt-in per brief).
 
 ## 6. Acceptance test plan  *(e2e — component / unit acceptance set)*
+Expected time strings are built with `formatClock(fixtureIso)` (062 pattern,
+`src/__tests__/app/table-summary.test.tsx:61`), never literals such as "20:41" —
+`formatClock` uses the device zone and CI runs in UTC.
 Fixtures: `getFreshMockTickets()` ids `a0000001-0000-4000-8000-0000000000NN`, items `b0000001-…NN`; new variants in a separate fixture export with fixed ISO times (`2026-12-11T13:41:00.000Z` = 20:41 Bangkok). API module mocked; real-mode tests stub the transport as `orders-live.test.tsx` does.
 | AC | Given | When | Then | File |
 |---|---|---|---|---|
@@ -175,7 +178,10 @@ CD-08 rev 4 detail·1–14 + issue·1–4; copy exactly CD-08 §6 (CD-08 wins on
   - **H5** "ดูปัญหา" shown to read-only accounts too (navigation only). Source: Field, in session, 2026-12-11.
   - **H6** `orders-actions.test.tsx` AC-9 keeps its assertion (no `ticket-action-` on #0048); its title may change; `orders-live.test.tsx` may get `useRouter` / `router` in the `expo-router` stub — stubs and titles only. Source: Field, in session, 2026-12-11 (Rev 2 Ready) — code-answered: 059 not locked.
   - **H8** Summary-sheet tap-through belongs to this brief (062 G5 rows stay not tappable in 062). Source: Field, in session, 2026-12-12.
-  - **H7** Overlap with 062 / 074 / 075 (not merged): the second to merge reconciles. `formatTime(iso)` = 062's definition (24 h `HH:MM`, Asia/Bangkok explicit); the status map lives in `src/lib/tickets/status.ts` (062's move); socket handlers are optional and named `on<EventName>` (062 adds table / visit ones, BRIEF-095 reuses `onMenuAvailabilityChanged`); `lib/api/orders.ts` created here, 075 adds `placeOrder`. Source: Field, in session, 2026-12-11 (Rev 2 Ready).
+  - **H7** 062 merged first: reuse its `formatClock` (`src/lib/utils`) and `TicketStatusChip` — no
+    `formatTime`, no `status.ts`; socket handlers optional and named `on<EventName>`; `lib/api/orders.ts`
+    created here, 075 adds `placeOrder`. Overlap with 074 / 075: the second to merge reconciles.
+    Source: Field, in session, 2026-12-12 (Rev 4).
 - Implementation by the executor agent (DR-030) — the Rev 1 "learning mode ≥ 70 %" and G3 walkthrough lines are retired.
 
 ## 10. Dry Run — walk the build steps (before Ready)
@@ -212,7 +218,7 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (code answer, H3
 | # | Step | Done when | AC |
 |---|---|---|---|
 | 0 | Confirm 059 **and 062** on `main`; check which of 074 / 075 merged (H7); confirm HeroUI Native `BottomSheet`, `RadioGroup`, `TextField` in `node_modules/heroui-native` and `typecheck` with `typedRoutes` · write §6 tests, run red, commit `test(BRIEF-060): acceptance (red)` | red + locked | — |
-| 1 | `lib/tickets/change-notices.ts` + labels / `pieceCount` in `copy.ts` + `formatTime` / status map (H7) | unit green | 3, 8 |
+| 1 | `lib/tickets/change-notices.ts` + labels / `pieceCount` in `copy.ts` + `formatClock` / `TicketStatusChip` (H7) | unit green | 3, 8 |
 | 2 | `lib/api/orders.ts` `getOrder`, `tickets.ts` flag / resolve + mocks + fixtures | unit green | 2, 5, 6, 10 |
 | 3 | `useTicketDetail` + route + `TicketDetail` / `TicketLines` / `DetailFooter` + `TicketActionButton` variant | component green | 1–4 |
 | 4 | Card tap + "ดูปัญหา" in `OrderCard` / `QueueList`; summary-sheet rows (H8); H6 test edits | component green, old tests green | 1, 9, 11 |
@@ -231,3 +237,4 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (code answer, H3
 | 2 | 2026-12-11 | Reshaped to the kit brief format; learning mode retired (DR-030), local Sonar off; 059 merged (#158). Dry Run (fresh subagent): 25 gaps closed — sold-out notice moved to `menu.availability_changed` (H3), R12 rule with `at > escalatedAt`, back after serve (H4), "ดูปัญหา" for read-only (H5), footer matrix, error table, cache-first detail without refetch, CD-08 copy, Bangkok time, mocks mirroring the server, test edits (H6), overlap rules (H7), run-proof recipe. Draft until Field's Ready. |
 | 2 | 2026-12-11 | **Ready** — Field, in session ("ready ได้เยล"), 2026-12-11; H6–H7 approved as written. |
 | 3 | 2026-12-12 | H8 (Field, in session): summary-sheet tap-through owned here — scope bullet, AC 11, §6 row, code map + Read list rows, depends on 062, step 4. Ready kept (Field OK on this exact change, 2026-12-12). |
+| 4 | 2026-12-12 | H7 reuses 062's `formatClock` / `TicketStatusChip` (062 merged without formatTime / status.ts); §6 time expectations via `formatClock`. Field, in session. Ready kept. |
