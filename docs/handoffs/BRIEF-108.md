@@ -4,9 +4,10 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-108-stock-count-override-history` (worktree `.worktrees/BRIEF-108`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Changes requested — fix round 1 done, awaiting re-audit |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
 
 ## Gates
 On the branch at `029b0fd` (`origin/main` unchanged since the seed — no merge needed). Backend code is unchanged since `cbf473a`. The web gates re-ran after the review fixes (`82c8051`). Backend e2e ran on its own DB (`PGDATABASE_TEST=bar_test_brief108`) with the default Redis, as §5 says.
@@ -144,3 +145,14 @@ The screen-AC screenshots below come from Playwright on the MSW mocks (the locke
   - `docs/features/stock/design.md` *Slices* ⑧ → `built — BRIEF-106, BRIEF-108`.
   - `docs/api/openapi.json` regenerated.
   - No env keys, no migration.
+
+### Fix round 1 — `4fe4137`
+- Implementer: kj (Claude Code, Opus 5.5) · audited S `1c1fbf4` · **CI run:** CI_FIX1
+- `#1 [R1 · CORE-02]` ✓ Reproduced: `grep -rn '?? ""' src/app/pos/stock/count src/lib/stock` (non-test) found `count-sheet.ts:25`, `:26` and `lib/stock/count.ts:37`. Fixed: a new `containerOf(item)` in `lib/stock/count.ts` returns `{ name, size } | null`, narrowing the name and size once. `sheetRows` branches on it for the container column and units. `restError` builds "น้อยกว่า {size} {unit}" from `container.size`; the comparison still uses the parsed size, which stays `null` when the size cannot be read. Proof: the same `grep` now finds nothing; a new unit test covers `containerOf` (both fields, none, and each half missing). Web lint, typecheck and unit: 458 passed (94 files). `stock-count-sheet.spec.ts`: 9 passed. Its retaken shots (`.field-kit/proof/AC7-count-invalid.png` and others) are unchanged: "ขวด 700 ml", "น้อยกว่า 700 ml", "—" without a container.
+- `#2 [A5 · U2]` ✓ Reproduced: the old `.field-kit/proof/AC5-check-error.png` was taken while the Toast was still entering, so only its bottom edge showed. Retaken with a throwaway Playwright script (not committed): web app on the MSW mocks (`NEXT_PUBLIC_API_MOCKING=enabled next dev --port 3012`), 1280 × 1000, `reducedMotion: "reduce"`. The script ran the locked AC 5 steps (`failCheckOnce: network` → ยังมีของ → Gin ตรวจแล้ว → ตรวจแล้ว) and waited until the Toast's box stopped moving inside the viewport (`y` 16, height 64) before the shot. `.field-kit/proof/AC5-check-error.png` now shows "บันทึกไม่สำเร็จ · ยังไม่ได้บันทึก — กดอีกครั้ง" in full, with the "ตรวจแล้ว · Gin" dialog still open. The server was stopped by its PID. `stock-overrides.spec.ts` was not re-run after the shot, so the spec's own capture does not overwrite it; its code is unchanged since `029b0fd`, where it was green in CI on `1c1fbf4`.
+- Found, not fixed (outside the FIX list):
+  - Outside #2: the claim reads "อีก 0 ขวด + 300 ml" (`override-copy.ts`).
+  - Outside #3: the variance header wording.
+  - Outside #6: `stock/_lib/draft.ts:61` `?? ""` (BRIEF-099).
+  - `history/_components/ItemSearch.tsx:16` `?.name ?? ""`: the empty search box when the URL names no item. I read it as a real empty state rather than invented data, but it is the same pattern.
+- Gates re-run: web lint / typecheck / unit (458), `stock-count-sheet.spec.ts` (9). Backend, contracts and mobile are unchanged since S, and CI on the new S runs them all. Run proof: not affected; the count maths output is unchanged.
