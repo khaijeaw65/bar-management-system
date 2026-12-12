@@ -12,4 +12,6 @@ export abstract class IVenueProfileRepository {
   public abstract insertPhoto(photoKey: string, sortOrder: number): Promise<IVenuePhoto>;
   /** Soft delete (NEST-50); false when no active photo has that id. */
   public abstract removePhoto(removal: IPhotoRemoval): Promise<boolean>;
+  /** `sort_order` = index for each of these active photo ids (DR-055); call under the profile lock. */
+  public abstract saveOrder(ids: string[]): Promise<void>;
 }

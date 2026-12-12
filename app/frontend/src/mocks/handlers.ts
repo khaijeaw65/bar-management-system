@@ -5,12 +5,14 @@ import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
 import { blockMenuByJameson, createInventoryHandlers, isMenuStockFreed, stockMockControls } from "./inventory";
 import { createMenuHandlers, currentMenuItems, setMenuItems } from "./menu";
+import { eventsHandlers, eventsMockControls } from "./events";
 import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
 import { resetStaffMock, staffHandlers } from "./staff";
 import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
+import { resetVenueProfile, venueProfileHandlers, venueProfileMockControls } from "./venue-profile";
 
 export const staffMe = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -264,6 +266,10 @@ export const posMockControls = {
   stock: stockMockControls,
   // BRIEF-107 P-14: purchasing switches; writes() is the same shared log.
   purchasing: purchasingMockControls,
+  // BRIEF-111 §6: events switches; writes() is the same shared log.
+  events: eventsMockControls,
+  // BRIEF-112 §6: venue page switches; writes() is the same shared log.
+  venueProfile: venueProfileMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -325,6 +331,7 @@ export function resetFloor(): void {
   nextOrderNumber = 1;
   venueSettings = { ...initialVenue };
   paymentSettings = { ...initialPaymentSettings };
+  resetVenueProfile();
   seedInitialOrders();
 }
 
@@ -688,6 +695,8 @@ export const handlers = [
   ...reportHandlers,
   ...createInventoryHandlers(currentMenuItems, setMenuItems),
   ...purchasingHandlers,
+  ...eventsHandlers,
+  ...venueProfileHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(venueSettings)),
   http.patch("*/api/venue/settings", async ({ request }) => patchVenue(await request.json())),

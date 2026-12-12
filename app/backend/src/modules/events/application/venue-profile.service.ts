@@ -67,8 +67,16 @@ export class VenueProfileService {
     return await this.presentPhoto(added);
   }
 
+  /** Saves the whole gallery order (DR-055); the URLs are signed after the commit, as on `get`. */
+  public async reorderPhotos(ids: string[]): Promise<VenuePhoto[]> {
+    await this.saveOrder(ids);
+    return await this.presentPhotos(await this.profileRepository.listPhotos());
+  }
+
+  /** Takes the profile row lock first, as every gallery write does, so a remove cannot race a reorder (P-9). */
   @Transactional()
   public async removePhoto(photoId: string, actorId: string): Promise<RemovedVenuePhoto> {
+    await this.requireProfile(await this.profileRepository.lock());
     const isRemoved = await this.profileRepository.removePhoto({ photoId, actorId, removedAt: this.clock.now() });
     this.verifyRemoved(isRemoved);
     return { id: photoId };
@@ -97,6 +105,21 @@ export class VenueProfileService {
       throw new DomainException('VENUE_PHOTO_LIMIT', 'ใส่รูปได้ไม่เกิน 8 รูป', 409);
     }
     return await this.profileRepository.insertPhoto(photo.key, stats.maxSortOrder + 1);
+  }
+
+  /** Under the profile row lock: `ids` must be exactly the active gallery, else nothing is written. */
+  @Transactional()
+  private async saveOrder(ids: string[]): Promise<void> {
+    await this.requireProfile(await this.profileRepository.lock());
+    const gallery = await this.profileRepository.listPhotos();
+    this.verifySameGallery(ids, gallery);
+    await this.profileRepository.saveOrder(ids);
+  }
+
+  private verifySameGallery(ids: string[], gallery: IVenuePhoto[]): void {
+    const activeIds = new Set(gallery.map((photo) => photo.id));
+    const isSameSet = ids.length === activeIds.size && new Set(ids).size === ids.length && ids.every((id) => activeIds.has(id));
+    if (!isSameSet) throw new DomainException('VALIDATION_ERROR', 'รายการรูปไม่ตรงกับแกลเลอรีปัจจุบัน — โหลดใหม่', 400);
   }
 
   private async withPhoto<T>(photo: IAttachedPhoto | null, write: () => Promise<T>): Promise<T> {

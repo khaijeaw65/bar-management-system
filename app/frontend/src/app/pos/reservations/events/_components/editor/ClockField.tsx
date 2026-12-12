@@ -1,0 +1,35 @@
+import { FieldError, Label, TimeField } from "@heroui/react";
+import { Time } from "@internationalized/date";
+
+function toTime(value: string): Time {
+  const [hours, minutes] = value.split(":").map(Number);
+  return new Time(hours, minutes);
+}
+
+const two = (value: number) => String(value).padStart(2, "0");
+
+interface ClockFieldProps {
+  label: string;
+  value: string | null;
+  error?: string;
+  onChange: (value: string | null) => void;
+}
+
+/** A 24-hour HH:MM input; empty is null. */
+export function ClockField({ label, value, error, onChange }: Readonly<ClockFieldProps>) {
+  return (
+    <TimeField
+      value={value === null ? null : toTime(value)}
+      hourCycle={24}
+      shouldForceLeadingZeros
+      isInvalid={error !== undefined}
+      onChange={(time) => onChange(time ? `${two(time.hour)}:${two(time.minute)}` : null)}
+    >
+      <Label>{label}</Label>
+      <TimeField.Group role="presentation" variant="secondary">
+        <TimeField.Input>{(segment) => <TimeField.Segment segment={segment} />}</TimeField.Input>
+      </TimeField.Group>
+      {error ? <FieldError>{error}</FieldError> : null}
+    </TimeField>
+  );
+}
