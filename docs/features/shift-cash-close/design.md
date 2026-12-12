@@ -8,7 +8,7 @@
 | **Owner** | Field |
 | **Status** | Confirmed — P1–P3 rev 2 approved (Field, in session, 2026-12-09) |
 | **Requirements** | [requirements.md](requirements.md) · **UI** not yet — CD in the design plan |
-| **Changed by** | DR-031 (#3) · DR-014 #7 |
+| **Changed by** | DR-031 (#3) · DR-014 #7 · DR-059 |
 
 ## As-is
 
@@ -23,7 +23,8 @@
 |---|---|---|---|
 | One open shift per venue, sequential | A payment belongs to exactly one shift | parallel shifts | Topic 2 S1 |
 | **Reconciliation, not a cash drawer (S2, S5):** no opening float, pay-in / pay-out, blind count or expected cash | Bars rarely take cash; the risk is hand-confirmed transfers | drawer management | Field, in session, 2026-12-09 |
-| **A payment belongs to the shift by time (S4):** `opened_at ≤ completed_at < closed_at` — no `payment.shift_id` | Shifts are sequential, so time is exact; no change to the built `payment` table | add a column to `payment` (migration on existing rows) | Field, in session, 2026-12-09 |
+| **A payment belongs to the shift by time (S4):** window `[windowStart, closed_at)` on `payment.paid_at` (status `completed`) — `windowStart` = the previous shift's `closed_at`, or `opened_at` for the first shift (contiguous: money paid between a close and the next open belongs to the next shift) — no `payment.shift_id` | Shifts are sequential, so time is exact; no change to the built `payment` table; no money falls between shifts | add a column to `payment` (migration on existing rows) · a gap between shifts | Field, in session, 2026-12-09 · contiguous window + `paid_at` wording: Field, BRIEF-117 Dry Run, 2026-12-12 |
+| **Booking deposit parts count in the checkout shift:** a deposit applied at checkout is a `payment` part with `paid_at` = checkout time and the deposit's `confirmed_via` — it counts there like any payment (a hand-confirmed deposit is listed and checked that night); `reservation_payment` is not read | Same numbers as the Today report; no new port; a hand-confirmed deposit gets checked once | count it on the night the deposit was taken (new events → shift port) | Field, BRIEF-117 triage, 2026-12-12 (option A; revisit → BACKLOG) |
 | **Hand-confirmed transfers are checked at close (S1):** `payment_confirmed_via = 'manual'` listed; manager ticks each; unticked stay flagged | Fake-slip risk; feeds ML anomaly later | no review | Field, in session, 2026-12-09 |
 | Close allowed with open tabs; payment counts in the shift that takes the money | Bars run late tabs | block close | Topic 2 S4 |
 | Three separate cut-offs (business day, sale hours, shift) | Different purposes | one cut-off | Topic 2 |
@@ -52,7 +53,7 @@ sequenceDiagram
     API->>STK: requestRestock(itemIds, staffId)
     POS->>API: POST /shifts/current/close
     Note over API,DB: one transaction
-    API->>DB: totals by method for payments in [opened_at, now) → shift snapshot columns
+    API->>DB: totals by confirmed_via for payments with paid_at in [windowStart, now) → shift snapshot columns
     API->>DB: shift.closed_by / closed_at
     API->>DB: check out staff still checked in (if staff-schedule on)
     API-->>POS: 200 summary {verified, manual, cash, manualUnchecked}
@@ -65,7 +66,7 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
 
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
   - `shift (id, business_date, opened_by, opened_at, closed_by NULL, closed_at NULL, total_transfer_verified NUMERIC(12,2) NULL, total_transfer_manual NUMERIC(12,2) NULL, total_cash NUMERIC(12,2) NULL, manual_count INT NULL, manual_unchecked INT NULL, reviewed_by NULL, reviewed_at NULL, note NULL, audit columns)` + partial unique index `WHERE closed_at IS NULL` (I-1). Totals are the snapshot at close (I-2). Dropped from the schema file: `opening_float`, `counted_cash`, `expected_cash`.
-  - `shift_payment_check (shift_id, payment_id, checked_by, checked_at, note NULL, PRIMARY KEY (shift_id, payment_id))` — ticks for hand-confirmed transfers.
+  - `shift_payment_check (id, shift_id, payment_id, checked_by, checked_at, note NULL, deleted_at NULL, deleted_by NULL, audit columns)` + partial unique index `(shift_id, payment_id) WHERE deleted_at IS NULL` + `trg_shift_payment_check_updated_at` — ticks for hand-confirmed transfers; un-tick = soft delete (DR-059).
   - `venue.shift_close_enabled BOOLEAN NOT NULL DEFAULT FALSE` (keep, DR-014 #7).
   - No change to `payment` (S4). No `shift_cash_entry` (S5).
 - **P2 endpoints** (`shift:manage` unless noted):
@@ -99,6 +100,7 @@ Packages: none.
 
 - A closed shift's totals are a snapshot; later payment changes never alter it (I-2).
 - Shift never writes `payment`; it reads through the payment module's port.
+- A tick is never erased: un-tick sets `deleted_at` / `deleted_by`; at most one live tick per (shift, payment); a re-tick is a new row (DR-059).
 
 **Invariant enforcement**
 
@@ -119,6 +121,17 @@ Log `shift.closed` (shiftId, verified, manual, cash, manualUnchecked). No staff 
 | P2 | Endpoints above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P3 | Permission `shift:manage` only | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | Q | Keep `venue.shift_close_enabled` (DR-014 #7 optional per venue) | keep — default off | **Decided:** keep, default off — Field, in session, 2026-12-09 |
+
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag; S① carries the shared spec to `main`. Owner = KJ (POS + back office). **R8 / PS6 (check out staff still in at close, `staffStillIn[]`) ship with the staff-schedule check-in slice, not here** — shift close works without staff-schedule (Field, in session, 2026-12-11).
+
+| # | Slice | Surface | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|---|
+| S① | Open → check → close → review: P1 migration (`shift`, `shift_payment_check`, I-1 partial unique index — new tables only; `venue.shift_close_enabled` already migrated), P3 permission seed, `POST /shifts`, `GET /shifts/current` (summary by method + open tabs + hand-confirmed list PS2), check / un-check (PS3), close (snapshot I-2), review (PS5), `GET /shifts` / `:id`, payment-module port "payments in a time window", `contracts/shift.ts` | backend + contracts | concurrency/tx (I-1 open, I-2 close snapshot — reads money, never writes it) | R1–R6 · Flow 1–4, 6 · Decisions S1 S2 S4 · P1 · P2 (except restock-checklist) · PS1 PS2 PS3 PS5 PS8 · I-1 I-2 · flow steps 6–8 + transaction boundary | — |
+| S② | Low-stock checklist: `POST /shifts/current/restock-checklist`, stock port `requestRestock` (`alreadyRequested`, PS4), `shift:manage` read of `GET /inventory/items?status=low` | backend | none | R7 · Flow 5 · Decision S6 · PS4 PS7 · stock design Code map row `restock-request.service.ts` | S① · BRIEF-087 merged (inventory module overlap) |
+| S③ | Web POS: open shift + close stepper ①–④ | web | none (UI `screens`) | boards `open · POS`, `close · POS stepper`, `close (ต่อ)`, `journey-1`, `phone · 390` ① ② ④ + confirm sheet | S① S② |
+| S④ | Web back office: closed summary + review + history (phone first) | web | none (UI `screens`) | boards `closed · หลังร้าน`, `journey-2`, `phone · 390` closed summary / history · PS8 | S① |
 
 ## Not applicable
 
