@@ -4,16 +4,15 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5; brief named agy — Field ran `execute BRIEF-107` here) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-107-purchasing-web` (worktree `.worktrees/BRIEF-107`) |
-| **Status** | BLOCKED — 3 locked e2e files need Field's `e2e-change` OK (9 cases red on test bugs, not on the build) · run proof stock numbers off by a pre-existing `units_per_purchase` conflict (Blockers) |
+| **Status** | Implemented — every gate green (e2e 169/169) · one open Field item outside this brief: the run proof stock numbers are off by a pre-existing `units_per_purchase` conflict (Blocker 2) |
 
-> Committed as S while BLOCKED: CI on S will be red on the 9 e2e cases of Blocker 1 until the e2e-change lands (a new S follows it). Not waited on.
 
 ## Blockers (Field)
-1. **e2e-change needed on 3 locked files** (my Step 0 test bugs + one BRIEF-106 spec P-1 breaks). Exact proposed diff:
+1. ~~**e2e-change needed on 3 locked files**~~ — **resolved**: Field approved in session (2026-12-12), applied in `13fdbb9` with `Approved-by: Field (e2e-change)`. The 390 test had 2 `noHorizontalScroll` calls, not 3 as first written; the 1024 test keeps the whole-document check. After it: purchasing specs 61/61, full frontend e2e 169/169. The change as applied:
    - `app/frontend/e2e/purchasing-receive.spec.ts` `cashBuy()` — `getByRole("button", { name: "ซื้อหน้าร้าน" })` → `{ name: "ซื้อหน้าร้าน", exact: true }`. Why: P-11 names each cash-buy row's cancel icon "ยกเลิกใบรับ ซื้อหน้าร้าน {date}", which the substring match also hits (strict-mode violation). Unblocks AC 10 (fail case) + AC 11 ×5.
    - `app/frontend/e2e/purchasing-receipts.spec.ts` AC 15 390 test — replace the three whole-document `noHorizontalScroll` calls with a check that `main` does not scroll (`main.scrollWidth <= main.clientWidth`). Why: AC 15 asks "no horizontal scroll" at 1024 only; at 390 the shared POS top bar (clock + theme buttons, 609 px, outside this brief) overflows the document. Unblocks AC 15 390.
    - `app/frontend/e2e/stock-loss.spec.ts:90` and `:339` (BRIEF-106, locked) — expected tab lists gain the third tab: `["รายการสต็อก", "นับสต็อก / ของหาย", "จัดซื้อ"]` and `["รายการ", "นับ / ของหาย", "จัดซื้อ"]`. Why: P-1 shows จัดซื้อ to `purchasing:manage`, which the default mock owner holds.
-   The edit was not applied: it needs `Approved-by: Field (e2e-change)`.
+   The `contentFits` check is a new helper in the same spec file, used only by the 390 test.
 2. **`units_per_purchase` means two things** (Guard: data) — found by the run proof. The stock editor (BRIEF-099, `docs/schema.sql:358` "base units per purchase unit") saves "1 ลัง = 12 ขวด" as `8400.000`; purchasing X3 (`docs/features/purchasing/design.md:29`, BRIEF-098 receive) treats it as containers and multiplies by `container_size` again → 1 ลัง of Gin became 5,880,000 ml, average cost ฿0.0014. The server PO message reads "1 ลัง (8400 ขวด)" for the same reason. This brief's screens follow X3 (P-5 "=", P-8 effect line, P-5 prefill), so with real data they show the same wrong factor. Not fixed here (backend / stock editor, outside the brief) — needs a Field decision and a defect brief.
 
 ## Gates
@@ -23,7 +22,7 @@
 | Frontend lint | `pnpm --filter @bar/frontend lint` | 0 | clean |
 | Frontend typecheck | `pnpm --filter @bar/frontend typecheck` | 0 | clean |
 | Frontend unit | `pnpm --filter @bar/frontend test` | 0 | 97 files · 471 passed |
-| Frontend e2e | `pnpm --filter @bar/frontend test:e2e` | 1 | 160 passed · 9 failed — all 9 are Blocker 1 (7 purchasing, 2 stock-loss) |
+| Frontend e2e | `pnpm --filter @bar/frontend exec playwright test` (run.sh `e2e-final`, after `13fdbb9`) | 0 | 169 passed |
 | Backend | `pnpm --filter @bar/backend lint && … typecheck && … test` | 0 | 126 files · 680 passed (no file changed) |
 | Mobile | `pnpm --filter @bar/mobile typecheck` | 0 | clean (no file changed) |
 
@@ -40,10 +39,12 @@ Lock commit `3557a0f` (pushed right after Step 0) · CI run on it: https://githu
 Already true before the build: none.
 
 ## Owner approvals
-none (the e2e-change in Blocker 1 is pending).
+| Trailer | Commit | What | Date |
+|---|---|---|---|
+| `Approved-by: Field (e2e-change)` | `13fdbb9` | `purchasing-receive.spec.ts` `cashBuy()` exact match · `purchasing-receipts.spec.ts` 390 test checks `main` fits (`contentFits`) · `stock-loss.spec.ts:90`, `:339` tab lists gain "จัดซื้อ" (Blocker 1) | 2026-12-12 |
 
 ## Pre-handoff review
-subagent · general-purpose (sonnet, a different tier from the builder's Opus) · 10 Must: 9 fixed in `fix(BRIEF-107): pre-handoff review …`, 1 open (CODE-2: AC 10 fail-case, AC 11 and 390 receive / cash-buy screenshots — they come with the green run after Blocker 1) · 13 Suggest: 3 taken (sheet message passed in, closed-PO guard on `/receive`, Toast copy built once), 10 open (listed below) · 2026-12-12
+subagent · general-purpose (sonnet, a different tier from the builder's Opus) · 10 Must: 9 fixed in `fix(BRIEF-107): pre-handoff review …`, the 10th (CODE-2: AC 10 fail-case, AC 11 and 390 receive / cash-buy screenshots) closed by the green run after `13fdbb9` · 13 Suggest: 3 taken (sheet message passed in, closed-PO guard on `/receive`, Toast copy built once), 10 open (listed below) · 2026-12-12
 
 Fixed Musts: FE-32 (`useSupplierForm`, `useReceiptForm` back to 3 `useState`) · CORE-01 (`as SupplierField` → key list; mock presign body parsed with `CreateImageUploadUrlSchema`) · CORE-02 (PO body built from the checked values, no `?? line.qty`; unknown / archived supplier → credit unknown, start unpaid with no date instead of `?? 0` → paid) · P-6 (แชร์… rendered only where `navigator.share` exists) · P-2 (mark paid also refreshes `["inventory"]`) · P-10 (a new pick clears the old photo, so a failed upload saves `photoKey: null`).
 Open Suggests (Field's call): own `Picker` / `SideDrawer` / `SendSheet` instead of HeroUI Select / Modal (Builder's choices table) · forms hand-rolled, not react-hook-form (FE-27) · two components in some files (FE-03) · relative imports across route folders (FE-06) · `initialPageParam: undefined as string | undefined` (TanStack idiom) · overdue query key carries `today` · display-only `??` defaults in totals · focus trap on own overlays · mark-paid line keeps the board's "(ใบรับแก้ได้เฉพาะวันที่จ่าย)" (`Screen.dc.html:340`) · mock `?? ""` names.
@@ -95,14 +96,14 @@ Flows (send, copy, receive, mark paid, cancel, PO reopen) behave as specified; t
 | 7 | ✅ | orders spec AC 7 ×4 green | `.field-kit/proof/AC7-send-sheet.png` — sheet; `.field-kit/proof/AC7-sent-toast.png` — Toast + เลิกทำ |
 | 8 | ✅ | receive spec AC 8 green | `.field-kit/proof/AC8-receive-default.png`, `.field-kit/proof/AC8-receive-shortfall.png` (+฿120.00, ขาด 2 ลัง), `.field-kit/proof/AC8-receipts-after-receive.png` |
 | 9 | ✅ | receive spec AC 9 ×7 green | `.field-kit/proof/AC9-receive-invalid.png` — ใส่ราคา + Alert; `.field-kit/proof/AC9-receive-saving.png` — กำลังบันทึก… |
-| 10 | ❌ blocked | upload case green; fail case red at the `cashBuy()` helper (Blocker 1) | `.field-kit/proof/RP-receive-live.png` — photo control (live); error-state shot comes with the green run |
-| 11 | ❌ blocked | 5 cases red at the `cashBuy()` helper (Blocker 1); form logic unit-tested (`receipt-form.test.ts`) | missing — comes with the green run |
+| 10 | ✅ | receive spec AC 10 ×2 green (upload + fail case) | `.field-kit/proof/AC10-cash-photo-error.png` — อัปโหลดรูปไม่สำเร็จ · บันทึกได้โดยไม่มีรูป; `.field-kit/proof/RP-receive-live.png` — photo control (live) |
+| 11 | ✅ | receive spec AC 11 ×5 green; form logic unit-tested (`receipt-form.test.ts`) | `.field-kit/proof/AC11-cash-empty.png`, `.field-kit/proof/AC11-cash-filled.png` — stock + expense lines, รวม ฿480.00, จ่ายแล้ว · เงินสด; `.field-kit/proof/AC11-cash-invalid.png` |
 | 12 | ✅ | receipts spec AC 12 ×7 green | `.field-kit/proof/AC12-receipts-all.png`, `.field-kit/proof/AC12-receipts-unpaid.png`, `.field-kit/proof/AC12-receipts-empty.png` |
 | 13 | ✅ | receipts spec AC 13 ×3 green | `.field-kit/proof/AC13-mark-paid.png` — dialog, วันที่จ่าย |
 | 14 | ✅ | receipts spec AC 14 ×2 green | `.field-kit/proof/AC14-cancel-confirm.png`, `.field-kit/proof/AC14-cancelled-row.png`, `.field-kit/proof/AC14-cancel-blocked.png` |
-| 15 | ❌ blocked | 1024 case green; 390 case red on the whole-document scroll check (Blocker 1) | `.field-kit/proof/AC15-po-list-1024.png`, `.field-kit/proof/AC15-po-editor-1024.png`, `.field-kit/proof/AC15-receipts-1024.png`, `.field-kit/proof/AC15-suppliers-1024.png`, `.field-kit/proof/AC15-receive-1024.png`, `.field-kit/proof/AC15-send-sheet-390.png` |
+| 15 | ✅ | receipts spec AC 15 1024 + 390 green (390: content fits `main`; the shared top bar overflows the phone width, outside this brief) | `.field-kit/proof/AC15-po-list-1024.png`, `.field-kit/proof/AC15-po-editor-1024.png`, `.field-kit/proof/AC15-receipts-1024.png`, `.field-kit/proof/AC15-suppliers-1024.png`, `.field-kit/proof/AC15-receive-1024.png`, `.field-kit/proof/AC15-send-sheet-390.png`, `.field-kit/proof/AC15-receive-390.png`, `.field-kit/proof/AC15-cash-buy-390.png` |
 | 16 | ✅ | §12 below | n/a (no screen) |
-| 17 | ❌ blocked | unit 471/471 green; e2e 9 red = Blocker 1 | n/a (no screen) |
+| 17 | ✅ | unit 471/471, e2e 169/169 (after `13fdbb9`) | n/a (no screen) |
 
 ### §12 chore (AC 16)
 `pnpm --filter @bar/frontend exec vitest run MenuEditor --reporter=verbose`, 10 tests, all `userEvent.setup({ delay: null })` (10 calls, no other change), commit `9d343c0`.
