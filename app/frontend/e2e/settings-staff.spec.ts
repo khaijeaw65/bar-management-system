@@ -48,5 +48,5 @@ test("J2 (390): give เจ ผู้จัดการ until tonight's close fr
   expect(await mainFits(page)).toBe(true);
 
   await page.getByRole("button", { name: "เมนูตั้งค่า" }).click();
-  await expect(page.getByRole("dialog", { name: "เมนูตั้งค่า" }).getByRole("link", { name: "ร้าน" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "เมนูตั้งค่า" }).getByRole("link", { name: "ร้าน", exact: true })).toBeVisible();
 });
