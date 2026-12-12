@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { Button, Chip, Input, cn, useBottomSheetAwareHandlers } from 'heroui-native';
+import { Button, Chip, cn } from 'heroui-native';
+import { SheetTextInput } from '../ui/sheet-inputs';
 
 export interface NamePickerProps {
   /** Names already used in this visit's cart — they live only in the cart (brief §2). */
@@ -41,18 +42,14 @@ interface NewNameInputProps {
 }
 
 function NewNameInput({ value, onChange, onCommit }: Readonly<NewNameInputProps>) {
-  // Lifts the sheet above the keyboard (HeroUI's sheet-aware focus handlers; no direct gorhom import, DR-050).
-  const keyboard = useBottomSheetAwareHandlers();
   return (
     <View className="flex-row gap-2 items-center">
-      <Input
+      <SheetTextInput
         autoFocus
         value={value}
         onChangeText={onChange}
         maxLength={NAME_MAX}
         placeholder="ชื่อลูกค้า"
-        onFocus={keyboard.onFocus}
-        onBlur={keyboard.onBlur}
         onSubmitEditing={onCommit}
         className="flex-1 min-h-11 font-sans"
       />

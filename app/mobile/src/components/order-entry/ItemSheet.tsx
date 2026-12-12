@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import { ScrollView } from 'react-native-gesture-handler';
-import { BottomSheet, Button, Input, useBottomSheetAwareHandlers } from 'heroui-native';
+import { BottomSheet, Button } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
 import type { NewCartLine } from '../../lib/order/cart';
 import {
@@ -15,6 +14,7 @@ import {
   toNewCartLine,
 } from '../../lib/order/item-draft';
 import { formatMoney } from '../../lib/order/money';
+import { SheetScrollView, SheetTextInput } from '../ui/sheet-inputs';
 import { NamePicker } from './NamePicker';
 import { OptionGroup } from './OptionGroup';
 import { QtyStepper } from './QtyStepper';
@@ -54,7 +54,6 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
   const [showErrors, setShowErrors] = useState(false);
   const errors = showErrors ? draftErrors(item, draft) : {};
-  const keyboard = useBottomSheetAwareHandlers();
   const add = () => {
     const line = toNewCartLine(item, draft);
     if (line) onAdd(line);
@@ -62,7 +61,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   };
   return (
     <View testID="item-sheet" className="flex-1">
-      <ScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
+      <SheetScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
         <BottomSheet.Title className="text-lg font-sans-bold text-text-body">{item.name}</BottomSheet.Title>
         <VariantPicker
           variants={item.variants}
@@ -83,16 +82,14 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
           value={draft.orderedByName}
           onChange={(name) => setDraft({ ...draft, orderedByName: name })}
         />
-        <Input
+        <SheetTextInput
           value={draft.notes}
           onChangeText={(notes) => setDraft({ ...draft, notes })}
           maxLength={500}
-          onFocus={keyboard.onFocus}
-          onBlur={keyboard.onBlur}
           placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย"
           className="min-h-11 font-sans"
         />
-      </ScrollView>
+      </SheetScrollView>
       <ItemFooter
         quantity={draft.quantity}
         total={draftTotal(item, draft)}
@@ -107,7 +104,8 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
  * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
  * Stays mounted: HeroUI only slides a sheet in when isOpen flips false → true.
  * One snap point: gorhom lays content out at the tallest detent, so a lower one hides the sticky footer.
- * Scrolls with react-native-gesture-handler's ScrollView: DR-050 keeps @gorhom/bottom-sheet out of app imports.
+ * Scroll view and notes input come from ui/sheet-inputs (DR-050 Amendment 1) so the sheet keeps them above the keyboard.
+ * adjustResize matches Expo's default Android keyboard mode (softwareKeyboardLayoutMode resize), as gorhom requires.
  */
 export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {
   return (
@@ -116,7 +114,6 @@ export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetPro
         <BottomSheet.Overlay />
         <BottomSheet.Content
           snapPoints={['92%']}
-          keyboardBehavior="interactive"
           android_keyboardInputMode="adjustResize"
           enableDynamicSizing={false}
           enableOverDrag={false}
