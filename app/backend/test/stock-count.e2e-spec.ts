@@ -536,6 +536,8 @@ describe('Stock count (e2e, BRIEF-096 AC 1-17)', () => {
       unaccounted: '60.000',
       unaccountedValue: '120.00',
       flagged: true,
+      overThreshold: false,
+      soldBeyond: false,
     });
 
     const detail = await manager(`/api/inventory/items/${k.k1}/loss`).expect(200);

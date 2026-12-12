@@ -1,5 +1,5 @@
-/** Ledger row types written by orders, opens, adjustments (BRIEF-094 P-11) and counts (BRIEF-096 P-10). */
-export type LedgerTxType = 'usage' | 'cancel' | 'waste' | 'loss' | 'adjustment' | 'count';
+/** Ledger row types written by orders, opens, adjustments (BRIEF-094 P-11), counts (BRIEF-096 P-10), and purchases (BRIEF-098 P-3). */
+export type LedgerTxType = 'usage' | 'cancel' | 'waste' | 'loss' | 'adjustment' | 'count' | 'purchase';
 
 /** One order line as placed (BRIEF-087 P-6, BRIEF-090 P-6): the id from save(), variant, menu item and quantity. */
 export interface PlacedLine {
@@ -33,4 +33,24 @@ export interface StockDeduction {
   orderId: string;
   deltas: Array<{ itemId: string; delta: string }>;
   crossings: StockCrossing[];
+}
+
+/** One A/B stock line passed into StockReceiveService.receive (BRIEF-098 P-4). */
+export interface IStockReceiveLine {
+  inventoryItemId: string;
+  qtyBase: string;
+  unitCostBase: string;
+}
+
+/** Input to StockReceiveService.receive — joins the caller's transaction (BRIEF-098 P-4). */
+export interface IStockReceiveInput {
+  receiptId: string;
+  actorId: string | null;
+  lines: readonly IStockReceiveLine[];
+}
+
+/** Input to StockReceiveService.reverseReceive — joins the caller's transaction (BRIEF-104 P-4). */
+export interface IStockReverseInput {
+  receiptId: string;
+  actorId: string | null;
 }

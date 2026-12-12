@@ -34,7 +34,9 @@ export const LOSS_LIST_SQL = `
            SUM(p.used_since_previous) AS used, SUM(p.missing) AS missing,
            SUM(p.explained) AS explained, SUM(p.unmet) AS unmet,
            SUM((p.missing - p.explained) * p.loss_cost) AS open_value,
-           BOOL_OR(p.over_threshold OR p.sold_beyond) AS open_flagged
+           BOOL_OR(p.over_threshold OR p.sold_beyond) AS open_flagged,
+           BOOL_OR(p.over_threshold) AS over_threshold,
+           BOOL_OR(p.sold_beyond) AS sold_beyond
     FROM per_open p
     GROUP BY p.inventory_item_id
   ),
@@ -51,7 +53,9 @@ export const LOSS_LIST_SQL = `
            COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0) AS unmet,
            COALESCE(o.open_value, 0)
              + (COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0)) * COALESCE(i.average_cost, 0) AS value,
-           COALESCE(o.open_flagged, FALSE) OR COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0) > 0 AS flagged
+           COALESCE(o.open_flagged, FALSE) OR COALESCE(o.unmet, 0) + COALESCE(cu.unmet, 0) > 0 AS flagged,
+           COALESCE(o.over_threshold, FALSE) AS over_threshold,
+           COALESCE(o.sold_beyond, FALSE) AS sold_beyond
     FROM inventory_item i
     LEFT JOIN open_items o ON o.inventory_item_id = i.id
     LEFT JOIN count_unmet cu ON cu.inventory_item_id = i.id
@@ -64,7 +68,7 @@ export const LOSS_LIST_SQL = `
          unmet::numeric(14,3)::text AS "unmetQty",
          (missing - explained + unmet)::numeric(14,3)::text AS unaccounted,
          ROUND(value, 2)::numeric(14,2)::text AS "unaccountedValue",
-         flagged
+         flagged, over_threshold AS "overThreshold", sold_beyond AS "soldBeyond"
   FROM per_item
   WHERE $3::boolean IS FALSE OR flagged
   ORDER BY value DESC, name ASC

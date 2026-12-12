@@ -4,6 +4,7 @@ import { asStorage, FakeStorage } from '../../../../test/fake-storage.js';
 import type { IEventCategory, IEventCategoryPatch, IEventFields, IEventRecord, IEventWindow } from '../domain/events.types.js';
 import { IEventCategoryRepository } from '../domain/ports/event-category.repository.port.js';
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
+import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { EventPhotoService } from './event-photo.service.js';
 import { EventService } from './event.service.js';
 
@@ -50,12 +51,36 @@ class MemoryEventRepository extends IEventRepository {
     this.rows.set(id, { ...current, status: 'published' });
   }
 
+  public async insertPrivate(): Promise<string> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async lockByReservation(): Promise<IEventRecord | null> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async moveTimes(): Promise<void> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
+  public async markCancelled(): Promise<void> {
+    throw new Error('private events belong to whole-bar bookings');
+  }
+
   public async overlapsWholeBarBooking(window: IEventWindow): Promise<boolean> {
     return this.wholeBar.some((booking) => booking.startsAt <= window.endsAt && window.startsAt < booking.endsAt);
   }
 
   private record(id: string, fields: IEventFields, status: EventStatus): IEventRecord {
     return { id, ...fields, categoryName: null, status, createdAt: NOW, updatedAt: NOW };
+  }
+}
+
+class RecordingNightLock extends IReservationNightLock {
+  public readonly windows: IEventWindow[] = [];
+
+  public async acquire(window: IEventWindow): Promise<void> {
+    this.windows.push({ startsAt: window.startsAt, endsAt: window.endsAt });
   }
 }
 
@@ -110,12 +135,19 @@ function stored(events: MemoryEventRepository, id: string): IEventRecord {
 describe('EventService', () => {
   let events: MemoryEventRepository;
   let storage: FakeStorage;
+  let nightLock: RecordingNightLock;
   let service: EventService;
 
   beforeEach(() => {
     events = new MemoryEventRepository();
     storage = new FakeStorage();
-    service = new EventService(events, new MemoryCategoryRepository(), new EventPhotoService(asStorage(storage)));
+    nightLock = new RecordingNightLock();
+    service = new EventService(
+      events,
+      new MemoryCategoryRepository(),
+      new EventPhotoService(asStorage(storage)),
+      nightLock,
+    );
   });
 
   it('creates a draft and copies an uploaded poster into events/<id>/', async () => {
@@ -150,6 +182,15 @@ describe('EventService', () => {
     });
     expect(storage.keys('events/')).toEqual([]);
     await expect(service.create(body({ kind: 'open' }))).resolves.toMatchObject({ kind: 'open' });
+  });
+
+  it('takes the night locks over the event window for a ticketed check only (P-6)', async () => {
+    const ticketed = body({ kind: 'ticketed' });
+    const created = await service.create(ticketed);
+    await service.publish(created.id);
+    await service.create(body({ kind: 'open' }));
+    const window = { startsAt: new Date(ticketed.startsAt), endsAt: new Date(ticketed.endsAt) };
+    expect(nightLock.windows).toEqual([window, window]);
   });
 
   it('publishes once; publishing again writes nothing', async () => {

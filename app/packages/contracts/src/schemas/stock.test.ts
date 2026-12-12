@@ -11,7 +11,9 @@ import {
   StockLossQuerySchema,
   CreateStockOverrideRequestSchema,
   InventoryItemListQuerySchema,
+  InventoryItemListSchema,
   InventoryItemSchema,
+  MenuItemRecipesSchema,
   RecipeSchema,
   ReplaceRecipeRequestSchema,
   StockOverrideListSchema,
@@ -132,6 +134,44 @@ describe('InventoryItemSchema', () => {
   });
 });
 
+describe('InventoryItemListSchema (BRIEF-102 P-2, P-3)', () => {
+  const listed = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Jameson',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantityOnHand: '1400.000',
+    lowStockThreshold: '100.000',
+    auto86Enabled: true,
+    purchaseUnit: null,
+    unitsPerPurchase: null,
+    averageCost: '1.0000',
+    isActive: true,
+    status: 'ok',
+    createdAt: '2026-12-11T05:00:00.000Z',
+    updatedAt: '2026-12-11T05:00:00.000Z',
+    sinceOpen: { used: '100.000', size: '700.000' },
+  };
+
+  it('accepts an item with or without averageCost, with sinceOpen or null', () => {
+    const { averageCost: _cost, ...withoutCost } = listed;
+    expect(InventoryItemListSchema.safeParse([listed, { ...withoutCost, sinceOpen: null }]).success).toBe(true);
+  });
+
+  it('needs sinceOpen on every item, at DB scale', () => {
+    const { sinceOpen: _since, ...withoutSince } = listed;
+    expect(InventoryItemListSchema.safeParse([withoutSince]).success).toBe(false);
+    expect(InventoryItemListSchema.safeParse([{ ...listed, sinceOpen: { used: '100', size: '700.000' } }]).success).toBe(false);
+  });
+
+  it('leaves the write shape unchanged: averageCost stays required there', () => {
+    const { averageCost: _cost, sinceOpen: _since, ...withoutCost } = listed;
+    expect(InventoryItemSchema.safeParse(withoutCost).success).toBe(false);
+  });
+});
+
 describe('InventoryItemListQuerySchema', () => {
   it('accepts category, status=low and a trimmed q', () => {
     expect(InventoryItemListQuerySchema.parse({ category: 'A', status: 'low', q: ' jam ' })).toEqual({
@@ -176,6 +216,36 @@ describe('RecipeSchema', () => {
     const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
+  });
+});
+
+describe('MenuItemRecipesSchema (BRIEF-099 P-1)', () => {
+  const menuItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b44';
+  const variantId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b33';
+  const line = {
+    inventoryItemId: '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11',
+    name: 'Gin',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantity: '30.000',
+    isActive: true,
+  };
+
+  it('accepts variants with lines and an empty variant', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [line] }, { variantId: menuItemId, lines: [] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(true);
+  });
+
+  it('accepts a line without a container', () => {
+    const loose = { ...line, unit: 'piece', containerName: null, containerSize: null };
+    expect(MenuItemRecipesSchema.safeParse({ menuItemId, variants: [{ variantId, lines: [loose] }] }).success).toBe(true);
+  });
+
+  it('rejects a quantity not at DB scale', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [{ ...line, quantity: '30' }] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(false);
   });
 });
 
@@ -311,8 +381,13 @@ describe('BRIEF-094 stock open / loss / adjust contracts', () => {
       unaccounted: '60.000',
       unaccountedValue: '60.00',
       flagged: true,
+      overThreshold: true,
+      soldBeyond: false,
     };
     expect(StockLossListSchema.safeParse({ items: [row] }).success).toBe(true);
+    // BRIEF-106 P-1: both flags are required booleans.
+    const { soldBeyond: _dropped, ...withoutFlag } = row;
+    expect(StockLossListSchema.safeParse({ items: [withoutFlag] }).success).toBe(false);
     expect(StockLossListSchema.safeParse({ items: [{ ...row, unaccountedValue: 60 }] }).success).toBe(false);
     expect(InventoryTransactionListSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
   });

@@ -14,6 +14,7 @@ One ECS cluster, one ALB, four workloads — still one NestJS codebase (modular 
 | `ml` *(planned)* | Python image (`app/ml/`, DR-032) | scheduled task — EventBridge, daily after the 06:00 business-day cut-off | 0.5 vCPU / 1 GB, minutes per day |
 
 - **Routing:** host rules on one ALB — `pos.<domain>` → `web`, `api.<domain>` → `api`. Route 53 alias records point both names at the ALB (DR-037); TLS ends at the ALB with an ACM cert (DNS-validated in the same zone). No proxy in front, so no free WAF — the ALB has AWS Shield Standard only. Same site → `lax` host-only cookies work.
+- **Client IP (BRIEF-101):** `api` sets Express `trust proxy` to 1 hop, the ALB (X-Forwarded-For mode `append`), so `request.ip` is the address the ALB appended and the public rate limits count per real client. Adding CloudFront or another proxy, or changing the ALB's X-Forwarded-For mode, requires changing `trust proxy` in `configure-app.ts`.
 - **`worker` → POS events:** `worker` emits through the existing `@socket.io/redis-adapter`; `api` delivers to sockets. Check this first in the worker-split brief — if it cannot emit without an HTTP server, raise a small DR (`@socket.io/redis-emitter`).
 - **`ml` DB role:** read app tables, write `ml_*` tables only.
 - **Rollout (smallest first):** `api` alone → `web` + host routing + Route 53 → `worker` split → `ml` stub task (writes one `ml_model_run` row) until the models exist. Short on time → `worker` stays inside `api` behind a flag.

@@ -179,9 +179,9 @@ One flow + one surface each; ≤ 1 hard flag; ① carries the shared spec to `ma
 | ③ | Availability: derived `out_of_stock`, re-check at order placement, `UnavailableReason 'out_of_stock'`, override create / clear, `stock.low` + `menu.availability_changed` after commit · **status: built — BRIEF-090** | backend + contracts | concurrency/tx (I-1) | R4, R5 · Flow 4–5 · P3 (first 4 bullets) · P2 *Override* create · I-1 | ② |
 | ④ | Container open + loss: open (client key) / undo ≤ 5 s, loss math (L1), explanations, override resolution at open (L2), adjustments, transaction history · **status: built — BRIEF-094** | backend | none (idempotency via `client_key`) | R5 (resolution), R6, R8 adjust · Flow 6–7 · P2 *Open, Loss, Adjust, History, Override check* · P3 *Override resolution* | ③ |
 | ⑤ | Stock count: draft / submit / confirm, variance, override resolution at count · **status: built — BRIEF-096** | backend | none | R8 · Flow 7 · P2 *Count* · P3 *Override resolution* (count) | ④ |
-| ⑥ | Web CD-16: stock list + editor + menu recipe section | web | none (UI `screens`) | ui CD-16 boards + action table · S1 S2 S3 · G1 | ①② |
-| ⑦ | Web CD-17 (bar): open on POS + undo, adjust | web | none (UI `screens`) | ui CD-17 `open · POS`, `adjust` · G3 | ④ |
-| ⑧ | Web CD-17 (owner): loss list / detail / explanations, override list, count, history | web | none (UI `screens`) | ui CD-17 `loss`, `detail`, `override`, `count`, `history`, `phone · 390` · S4 | ④⑤ |
+| ⑥ | Web CD-16: stock list + editor + menu recipe section · **status: built — BRIEF-099** | web | none (UI `screens`) | ui CD-16 boards + action table · S1 S2 S3 · G1 | ①② |
+| ⑦ | Web CD-17 (bar): open on POS + undo, adjust · **status: built — BRIEF-102** | web | none (UI `screens`) | ui CD-17 `open · POS`, `adjust` · G3 | ④ |
+| ⑧ | Web CD-17 (owner): loss list / detail / explanations, override list, count, history · **status: in progress — BRIEF-106 (loss, explain, adjust)** | web | none (UI `screens`) | ui CD-17 `loss`, `detail`, `override`, `count`, `history`, `phone · 390` · S4 | ④⑤ |
 | ⑨ | "ยังมีของ" + out-of-stock state on POS order entry / guest QR | web | none | ui G2 (not drawn — needs a design decision first) | ③ |
 
 Open for Field before the UI slices are Ready: ui.md S1–S4, G1–G4.

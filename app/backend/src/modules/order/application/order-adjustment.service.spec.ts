@@ -58,6 +58,8 @@ class FakeLedger extends IStockLedgerRepository {
     this.saved.push(...updates);
   }
 
+  public async saveAverageCost(): Promise<void> {}
+
   public async insertEntries(entries: ILedgerEntry[]): Promise<void> {
     this.entries.push(...entries);
   }
@@ -77,6 +79,10 @@ class FakeLedger extends IStockLedgerRepository {
 
   public async findManualAdjustment(): Promise<ILedgerRow | null> {
     return null;
+  }
+
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
   }
 }
 

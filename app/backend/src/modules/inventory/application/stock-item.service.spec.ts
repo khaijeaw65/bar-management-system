@@ -1,9 +1,12 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { CreateInventoryItem, InventoryItemListQuery, UpdateInventoryItem } from '@bar/contracts';
+import type { PermissionCode } from '@bar/contracts';
 import { ClsService, type ClsStore } from 'nestjs-cls';
+import { Clock } from '../../../common/clock.js';
+import { PermissionResolver } from '../../iam/application/permission-resolver.service.js';
 import { IStockItemRepository } from '../domain/ports/stock-item.repository.port.js';
 import { StockItemNameTakenError } from '../domain/stock-item.errors.js';
-import type { IOpeningTransaction, IStockItem, IStockItemFields, IStockOpening } from '../domain/stock-item.types.js';
+import type { IOpeningTransaction, ISinceOpen, IStockItem, IStockItemFields, IStockOpening } from '../domain/stock-item.types.js';
 import { stockStatusOf } from '../domain/stock-status.js';
 import type { StockAvailabilityService } from './stock-availability.service.js';
 import { StockItemService } from './stock-item.service.js';
@@ -82,6 +85,12 @@ class FakeStockItemRepository extends IStockItemRepository {
     return [...this.items.values()].filter((item) => item.isActive && (!query.category || item.category === query.category));
   }
 
+  public readonly opens = new Map<string, ISinceOpen>();
+
+  public async sinceOpenFor(itemIds: string[]): Promise<Map<string, ISinceOpen>> {
+    return new Map([...this.opens].filter(([id]) => itemIds.includes(id)));
+  }
+
   private existing(id: string): IStockItem {
     const item = this.items.get(id);
     if (!item) throw new Error(`no item ${id}`);
@@ -101,11 +110,20 @@ class FakeStockItemRepository extends IStockItemRepository {
   }
 }
 
-function setup(): {
+const NOW = new Date('2026-12-12T10:00:00.000Z');
+
+class FixedClock extends Clock {
+  public now(): Date {
+    return NOW;
+  }
+}
+
+function setup(held: PermissionCode[] = ['inventory:manage']): {
   repository: FakeStockItemRepository;
   service: StockItemService;
   cls: ClsService<ClsStore>;
   notified: string[];
+  resolved: Array<[string, Date]>;
 } {
   const repository = new FakeStockItemRepository();
   const cls = new ClsService(new AsyncLocalStorage<ClsStore>());
@@ -115,7 +133,15 @@ function setup(): {
       notified.push(id);
     }),
   } as unknown as StockAvailabilityService;
-  return { repository, service: new StockItemService(repository, cls, stockAvailability), cls, notified };
+  const resolved: Array<[string, Date]> = [];
+  const resolver: PermissionResolver = Object.assign(Object.create(PermissionResolver.prototype), {
+    effectiveFor: vi.fn(async (staffId: string, at: Date) => {
+      resolved.push([staffId, at]);
+      return new Set(held);
+    }),
+  });
+  const service = new StockItemService(repository, cls, stockAvailability, resolver, new FixedClock());
+  return { repository, service, cls, notified, resolved };
 }
 
 function create(input: Partial<CreateInventoryItem> = {}): CreateInventoryItem {
@@ -210,7 +236,7 @@ describe('StockItemService.archive', () => {
     const again = await service.archive(item.id);
     expect(first).toMatchObject({ id: item.id, isActive: false });
     expect(again).toEqual(first);
-    expect(await service.list({})).toEqual([]);
+    expect((await service.listFor(OWNER, {})).items).toEqual([]);
     await expect(service.create(create())).resolves.toMatchObject({ isActive: true });
   });
 
@@ -234,5 +260,38 @@ describe('StockItemService.archive', () => {
     const archivedZero = await service.create(create({ name: 'Archive Whisky' }));
     await service.archive(archivedZero.id);
     expect(notified).toEqual([archivedZero.id]);
+  });
+});
+
+describe('StockItemService.listFor (BRIEF-102 P-2, P-3)', () => {
+  it('shows cost to a holder of inventory:manage, asking the resolver for the caller now', async () => {
+    const { service, resolved } = setup(['inventory:manage', 'inventory:open_container']);
+    await service.create(create());
+
+    const list = await service.listFor(OWNER, {});
+
+    expect(list.showCost).toBe(true);
+    expect(resolved).toEqual([[OWNER, NOW]]);
+  });
+
+  it('hides cost from bar staff holding only inventory:open_container', async () => {
+    const { service } = setup(['inventory:open_container']);
+    await service.create(create());
+
+    expect((await service.listFor(OWNER, {})).showCost).toBe(false);
+  });
+
+  it('puts each item\'s open container on it, null where there is none', async () => {
+    const { service, repository } = setup();
+    const opened = await service.create(create());
+    const never = await service.create(create({ name: 'Never opened' }));
+    repository.opens.set(opened.id, { used: '100.000', size: '700.000' });
+
+    const { items } = await service.listFor(OWNER, {});
+
+    expect(items.map((item) => [item.id, item.sinceOpen])).toEqual([
+      [opened.id, { used: '100.000', size: '700.000' }],
+      [never.id, null],
+    ]);
   });
 });

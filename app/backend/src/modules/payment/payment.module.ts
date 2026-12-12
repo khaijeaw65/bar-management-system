@@ -51,6 +51,6 @@ import { PaymentExpiryProcessor } from './infrastructure/queue/payment-expiry.pr
     EasySlipSlipVerifier,
     { provide: SlipVerifier, useExisting: EasySlipSlipVerifier },
   ],
-  exports: [BillService, PaymentGuard, PaymentService],
+  exports: [BillService, PaymentGuard, PaymentService, SlipVerifier, ISlipLedger],
 })
 export class PaymentModule {}

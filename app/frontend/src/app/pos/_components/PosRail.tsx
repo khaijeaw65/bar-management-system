@@ -5,6 +5,7 @@ import {
   BookOpen,
   ChartColumn,
   Grid2x2,
+  Package,
   ReceiptText,
   Settings,
   Users,
@@ -16,7 +17,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { usePendingRequestCount } from "@/hooks/useAccessRequests";
 import { usePendingTicketCount } from "@/hooks/useTicketBoard";
-import { permissionForPath } from "@/lib/permissions/pos-routes";
+import { canOpenPath } from "@/lib/permissions/pos-routes";
 import { usePermissions } from "@/lib/permissions/usePermissions";
 import { cn } from "@/lib/utils/cn";
 
@@ -24,7 +25,7 @@ interface RailItem {
   key: string;
   label: string;
   icon: LucideIcon;
-  href?: "/pos/menu" | "/pos/orders" | "/pos/payment" | "/pos/reports" | "/pos/settings" | "/pos/tables";
+  href?: "/pos/menu" | "/pos/orders" | "/pos/payment" | "/pos/reports" | "/pos/settings" | "/pos/stock" | "/pos/tables";
 }
 
 const items: RailItem[] = [
@@ -32,6 +33,8 @@ const items: RailItem[] = [
   { key: "orders", label: "ออเดอร์", icon: ReceiptText, href: "/pos/orders" },
   { key: "pay", label: "ชำระเงิน", icon: Banknote, href: "/pos/payment" },
   { key: "menu", label: "เมนู", icon: BookOpen, href: "/pos/menu" },
+  // BRIEF-099 P-3: between เมนู and แขก, the board's rail icon; not a start page.
+  { key: "stock", label: "สต็อก", icon: Package, href: "/pos/stock" },
   { key: "guests", label: "แขก", icon: Users },
   { key: "reports", label: "รายงาน", icon: ChartColumn, href: "/pos/reports" },
   { key: "settings", label: "ตั้งค่า", icon: Settings, href: "/pos/settings" },
@@ -76,7 +79,7 @@ export function PosRail() {
   const pendingAccess = usePendingRequestCount();
   const { can } = usePermissions();
   // Items without a page yet ("เร็ว ๆ นี้") follow the back-office tier until their pages exist.
-  const shown = items.filter((item) => (item.href ? can(permissionForPath(item.href) ?? "tables:read") : can("reports:read")));
+  const shown = items.filter((item) => (item.href ? canOpenPath(item.href, can) : can("reports:read")));
 
   return (
     <div className="flex w-22 shrink-0 flex-col border-r border-line-hairline bg-bg-sunken">

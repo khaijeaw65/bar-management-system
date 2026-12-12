@@ -28,6 +28,7 @@ import { PermissionResolver } from '../dist/modules/iam/application/permission-r
 import { HealthController } from '../dist/modules/health/health.controller.js';
 import { HealthService } from '../dist/modules/health/health.service.js';
 import { MenuCatalogService } from '../dist/modules/menu/application/menu-catalog.service.js';
+import { MenuRecipeQuery } from '../dist/modules/menu/application/menu-recipe.query.js';
 import { MenuWriteService } from '../dist/modules/menu/application/menu-write.service.js';
 import { ModifierGroupService } from '../dist/modules/menu/application/modifier-group.service.js';
 import { MenuItemWriteController } from '../dist/modules/menu/infrastructure/http/menu-item-write.controller.js';
@@ -51,16 +52,30 @@ import { StockTransactionsController } from '../dist/modules/inventory/infrastru
 import { StockCountsController } from '../dist/modules/inventory/infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
+import { ReceiptAdminService } from '../dist/modules/purchasing/application/receipt-admin.service.js';
+import { ReceiptService } from '../dist/modules/purchasing/application/receipt.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
 import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
+import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
+import { PublicRateLimit } from '../dist/modules/events/application/public-rate-limit.js';
+import { ReservationConfirmService } from '../dist/modules/events/application/reservation-confirm.service.js';
+import { ReservationPaymentService } from '../dist/modules/events/application/reservation-payment.service.js';
+import { ReservationService } from '../dist/modules/events/application/reservation.service.js';
+import { ReservationSlipService } from '../dist/modules/events/application/reservation-slip.service.js';
+import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
+import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
+import { ReservationRequestService } from '../dist/modules/events/application/reservation-request.service.js';
+import { ReservationPaymentsController } from '../dist/modules/events/infrastructure/http/reservation-payments.controller.js';
+import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
+import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
 import { VenueProfileController } from '../dist/modules/events/infrastructure/http/venue-profile.controller.js';
 import { OrderQueryService } from '../dist/modules/order/application/order-query.service.js';
 import { OrderService } from '../dist/modules/order/application/order.service.js';
@@ -118,10 +133,15 @@ const documentedControllers = [
   StockCountsController,
   SuppliersController,
   PurchaseOrdersController,
+  ReceiptsController,
   EventsController,
   EventCategoriesController,
   VenueProfileController,
   PublicController,
+  PublicRequestsController,
+  WholeBarReservationsController,
+  ReservationsController,
+  ReservationPaymentsController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -156,6 +176,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: VenueSettingsService, useValue: {} },
       { provide: MenuCatalogService, useValue: {} },
       { provide: MenuWriteService, useValue: {} },
+      { provide: MenuRecipeQuery, useValue: {} },
       { provide: ModifierGroupService, useValue: {} },
       { provide: StockItemService, useValue: {} },
       { provide: RecipeService, useValue: {} },
@@ -168,10 +189,19 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: StockCountService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
+      { provide: ReceiptService, useValue: {} },
+      { provide: ReceiptAdminService, useValue: {} },
       { provide: EventService, useValue: {} },
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },
+      { provide: PublicRateLimit, useValue: {} },
+      { provide: ReservationRequestService, useValue: {} },
+      { provide: ReservationService, useValue: {} },
+      { provide: ReservationConfirmService, useValue: {} },
+      { provide: ReservationPaymentService, useValue: {} },
+      { provide: ReservationSlipService, useValue: {} },
+      { provide: WholeBarReservationService, useValue: {} },
       { provide: OrderService, useValue: {} },
       { provide: OrderAdjustmentService, useValue: {} },
       { provide: OrderQueryService, useValue: {} },

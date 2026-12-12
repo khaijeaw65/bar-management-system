@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
-import { In, LessThan, type Repository } from 'typeorm';
+import { In, LessThan, MoreThan, type Repository } from 'typeorm';
 import {
   IStockLedgerRepository,
   type ILedgerEntry,
@@ -18,6 +18,7 @@ import { lockItemsQuery } from './stock-ledger.query.js';
 const ORDER_ITEM = 'order_item';
 const CONTAINER_OPEN = 'container_open';
 const MANUAL = 'manual';
+const STOCK_RECEIPT = 'stock_receipt';
 
 @Injectable()
 export class StockLedgerTypeormRepository implements IStockLedgerRepository {
@@ -53,6 +54,14 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const rows = await this.items().findBy({ id: In(updates.map((update) => update.id)) });
     if (rows.length !== updates.length) throw new Error(`Stock items missing: ${updates.length - rows.length}`);
     for (const row of rows) row.quantityOnHand = this.newQuantityOf(updates, row.id);
+    await this.items().save(rows);
+  }
+
+  public async saveAverageCost(updates: Array<{ id: string; averageCost: string }>): Promise<void> {
+    if (updates.length === 0) return;
+    const rows = await this.items().findBy({ id: In(updates.map((update) => update.id)) });
+    if (rows.length !== updates.length) throw new Error(`Stock items missing: ${updates.length - rows.length}`);
+    for (const row of rows) row.averageCost = this.newAverageCostOf(updates, row.id);
     await this.items().save(rows);
   }
 
@@ -109,6 +118,19 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     return new Set(rows.map((row) => this.referenceOf(row)));
   }
 
+  public async purchaseRowsFor(receiptId: string): Promise<ILedgerRow[]> {
+    const rows = await this.ledger().find({
+      where: {
+        txType: 'purchase',
+        referenceType: STOCK_RECEIPT,
+        referenceId: receiptId,
+        deltaQuantity: MoreThan('0'),
+      },
+      order: { inventoryItemId: 'ASC', id: 'ASC' },
+    });
+    return rows.map((row) => this.toLedgerRow(row));
+  }
+
   private items(): Repository<InventoryItemEntity> {
     return this.txHost.tx.getRepository(InventoryItemEntity);
   }
@@ -121,6 +143,12 @@ export class StockLedgerTypeormRepository implements IStockLedgerRepository {
     const update = updates.find((candidate) => candidate.id === id);
     if (!update) throw new Error(`No new quantity for stock item ${id}`);
     return update.quantityOnHand;
+  }
+
+  private newAverageCostOf(updates: Array<{ id: string; averageCost: string }>, id: string): string {
+    const update = updates.find((candidate) => candidate.id === id);
+    if (!update) throw new Error(`No new average cost for stock item ${id}`);
+    return update.averageCost;
   }
 
   private toLedgerRow(row: InventoryTransactionEntity): ILedgerRow {

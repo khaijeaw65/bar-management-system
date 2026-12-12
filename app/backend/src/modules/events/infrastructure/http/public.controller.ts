@@ -1,5 +1,5 @@
-import { Controller, Get, Query, Res } from '@nestjs/common';
-import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import type { Response } from 'express';
 import {
   PublicEventListSchema,
@@ -14,13 +14,18 @@ import { Public } from '../../../../common/decorators/public.decorator.js';
 import { ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
 import { PublicEventsService } from '../../application/public-events.service.js';
+import { PublicRateLimitGuard } from './public-rate-limit.guard.js';
 
 // Set only after the service returns: Nest's @Header would also tag error replies (P-4).
 const CACHE_CONTROL = 'public, max-age=60';
-const NO_AUTH = 'No session: public page read. Cache-Control: public, max-age=60 on success only. Not rate-limited yet (E③).';
+const NO_AUTH =
+  'No session: public page read. Cache-Control: public, max-age=60 on success only. ' +
+  '120 requests per IP per minute → 429 RATE_LIMITED with Retry-After (seconds).';
 
 @ApiTags('events')
 @Controller('public')
+@UseGuards(PublicRateLimitGuard)
+@ApiTooManyRequestsResponse({ description: 'RATE_LIMITED', schema: { $ref: '#/components/schemas/ApiError' } })
 export class PublicController {
   public constructor(private readonly publicEvents: PublicEventsService) {}
 

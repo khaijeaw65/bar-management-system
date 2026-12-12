@@ -127,8 +127,20 @@ export const InventoryItemListQuerySchema = z.object({
 });
 export type InventoryItemListQuery = z.infer<typeof InventoryItemListQuerySchema>;
 
+// BRIEF-102 P-3: how much of the container that is open now has been sold, in base units.
+export const SinceOpenSchema = z.object({ used: QuantitySchema, size: QuantitySchema });
+export type SinceOpen = z.infer<typeof SinceOpenSchema>;
+
+// BRIEF-102 P-2 (DR-048 A1): a list item. averageCost only for inventory:manage — absent means "no cost", never a value;
+// sinceOpen null = never opened, category C or no container. Writes still answer InventoryItemSchema.
+export const StockListItemSchema = InventoryItemSchema.extend({
+  averageCost: UnitCostSchema.nullable().optional(),
+  sinceOpen: SinceOpenSchema.nullable(),
+});
+export type StockListItem = z.infer<typeof StockListItemSchema>;
+
 // Active items only, ordered by name, at most 500 rows (no cursor).
-export const InventoryItemListSchema = z.array(InventoryItemSchema);
+export const InventoryItemListSchema = z.array(StockListItemSchema);
 export type InventoryItemList = z.infer<typeof InventoryItemListSchema>;
 
 // BRIEF-087 P-2: a variant's recipe, replaced whole. At most 50 lines (NEST-44), each item once.
@@ -160,6 +172,26 @@ export const RecipeSchema = z.object({
   lines: z.array(z.object({ inventoryItemId: UuidSchema, quantity: QuantitySchema })),
 });
 export type Recipe = z.infer<typeof RecipeSchema>;
+
+// BRIEF-099 P-1: every active variant of one menu item with its lines joined to the stock item,
+// lines ordered by item name. No cost field — DR-048 A1 (cost only with inventory:manage).
+export const MenuItemRecipeLineSchema = z.object({
+  inventoryItemId: UuidSchema,
+  name: z.string(),
+  category: InvCategorySchema,
+  unit: InventoryUnitSchema,
+  containerName: z.string().nullable(),
+  containerSize: QuantitySchema.nullable(),
+  quantity: QuantitySchema,
+  isActive: z.boolean(),
+});
+export type MenuItemRecipeLine = z.infer<typeof MenuItemRecipeLineSchema>;
+
+export const MenuItemRecipesSchema = z.object({
+  menuItemId: UuidSchema,
+  variants: z.array(z.object({ variantId: UuidSchema, lines: z.array(MenuItemRecipeLineSchema) })),
+});
+export type MenuItemRecipes = z.infer<typeof MenuItemRecipesSchema>;
 
 // BRIEF-090 P-11: staff override ("ยังมีของ") for an auto-86'd menu item; claimedQty in base units (> 0).
 export const CreateStockOverrideRequestSchema = z.object({
@@ -268,6 +300,9 @@ export const StockLossRowSchema = z.object({
   unaccounted: QuantitySchema,
   unaccountedValue: MoneySchema,
   flagged: z.boolean(),
+  // BRIEF-106 P-1: any of the row's measured opens in the range.
+  overThreshold: z.boolean(),
+  soldBeyond: z.boolean(),
 });
 export type StockLossRow = z.infer<typeof StockLossRowSchema>;
 

@@ -28,6 +28,7 @@ docs/state/
 .field-kit/state/*
 !.field-kit/state/_TEMPLATE.md
 .field-kit/proof/
+.field-kit/logs/
 .worktrees/
 .env.*
 !.env.example

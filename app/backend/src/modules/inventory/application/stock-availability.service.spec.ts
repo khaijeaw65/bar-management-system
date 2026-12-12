@@ -108,6 +108,7 @@ class FakeLedgerRepository extends IStockLedgerRepository {
   }
 
   public async saveOnHand(): Promise<void> {}
+  public async saveAverageCost(): Promise<void> {}
   public async insertEntries(_entries: ILedgerEntry[]): Promise<void> {}
   public async usageRowsFor(): Promise<IUsageRow[]> {
     return [];
@@ -121,6 +122,9 @@ class FakeLedgerRepository extends IStockLedgerRepository {
 
   public async findManualAdjustment(): Promise<ILedgerRow | null> {
     return null;
+  }
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
   }
 }
 

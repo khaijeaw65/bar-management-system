@@ -1,7 +1,7 @@
 import type { ReportDay } from "@bar/contracts";
 import { Table } from "@heroui/react";
 import { formatTHB } from "@/lib/utils/format";
-import { formatShortDate } from "../period";
+import { formatShortDate } from "@/lib/utils/business-date";
 
 export function DailyTable({ days }: Readonly<{ days: ReportDay[] }>) {
   return (
