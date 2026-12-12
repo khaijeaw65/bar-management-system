@@ -1,4 +1,5 @@
 import './set-auth-env.js';
+import { PERMISSION_CODES } from '@bar/contracts';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -416,7 +417,7 @@ describe('IAM staff API (e2e)', () => {
     const before = await iamVersion();
     await api().put(`/staff/${staffId}/memberships`, approveBody('permanent', GROUPS.owner)).expect(200);
     expect(await iamVersion()).toBe(before + 1);
-    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(28);
+    expect((await api(token).get('/me/permissions').expect(200)).body.data.permissions).toHaveLength(PERMISSION_CODES.length);
 
     await api().patch(`/staff/${staffId}`, { displayName: 'บีม 2' }).expect(200);
     expect(await iamVersion()).toBe(before + 2);

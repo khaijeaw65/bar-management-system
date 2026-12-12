@@ -1,4 +1,5 @@
 import './set-auth-env.js';
+import { PERMISSION_CODES } from '@bar/contracts';
 import type { INestApplication } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
@@ -183,7 +184,7 @@ describe('IAM guard (e2e)', () => {
     expect(body.groups).toEqual([
       { id: DEFAULT_GROUP_IDS.manager, name: 'ผู้จัดการ', validUntil: until.toISOString() },
     ]);
-    expect((await me(await tokenOf(owner)).expect(200)).body.data.permissions).toHaveLength(28);
+    expect((await me(await tokenOf(owner)).expect(200)).body.data.permissions).toHaveLength(PERMISSION_CODES.length);
     await request(app.getHttpServer()).get('/api/me/permissions').expect(401);
   });
 
