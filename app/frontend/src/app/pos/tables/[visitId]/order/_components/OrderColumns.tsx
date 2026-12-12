@@ -17,10 +17,12 @@ export function OrderColumns({
   status,
   disconnected,
   locked,
+  canClaim = false,
   onQuery,
   onCategory,
   onRetry,
   onPick,
+  onClaimTile,
   state,
   dispatch,
   onLeave,
@@ -35,10 +37,12 @@ export function OrderColumns({
   status: "loading" | "error" | "ready";
   disconnected: boolean;
   locked: boolean;
+  canClaim?: boolean;
   onQuery: (value: string) => void;
   onCategory: (id: string) => void;
   onRetry: () => void;
   onPick: (item: MenuItem) => void;
+  onClaimTile?: (item: MenuItem) => void;
   state: CartState;
   dispatch: (action: CartAction) => void;
   onLeave: () => void;
@@ -54,10 +58,12 @@ export function OrderColumns({
         status={status}
         disconnected={disconnected}
         locked={locked}
+        canClaim={canClaim}
         onQuery={onQuery}
         onCategory={onCategory}
         onRetry={onRetry}
         onPick={onPick}
+        onClaim={onClaimTile}
       />
       <CartPanel
         visitId={visitId}

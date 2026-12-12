@@ -1,30 +1,41 @@
 "use client";
 
+import { Button, Chip } from "@heroui/react";
 import type { MenuItem } from "@bar/contracts";
 import { cn } from "@/lib/utils/cn";
 import { tilePrice } from "@/lib/order/catalog";
 import { unavailableLabel } from "../catalog";
 
+interface MenuTileProps {
+  item: MenuItem;
+  count: number;
+  locked: boolean;
+  canClaim?: boolean;
+  disconnected?: boolean;
+  onPick: (item: MenuItem) => void;
+  onClaim?: (item: MenuItem) => void;
+}
+
 export function MenuTile({
   item,
   count,
   locked,
+  canClaim = false,
+  disconnected = false,
   onPick,
-}: Readonly<{
-  item: MenuItem;
-  count: number;
-  locked: boolean;
-  onPick: (item: MenuItem) => void;
-}>) {
+  onClaim,
+}: Readonly<MenuTileProps>) {
   const status = unavailableLabel(item);
   const price = tilePrice(item);
   const held = count > 0 ? `, ในตะกร้า ${count}` : "";
   const label = status ? `${item.name} ${status}` : `${item.name} ${price}${held}`;
+  const showClaim = canClaim && !item.availableNow && item.unavailableReason === "out_of_stock" && onClaim !== undefined;
 
   return (
-    <li>
+    <li className="relative">
       <button
         type="button"
+        data-menu-tile={item.id}
         aria-label={label}
         disabled={locked || status !== null}
         onClick={() => onPick(item)}
@@ -35,16 +46,41 @@ export function MenuTile({
           count > 0 && !status && "border-line-accent",
         )}
       >
-        <span className="line-clamp-2 text-label">{item.name}</span>
-        <span className={cn("text-small tabular-nums", status ? "text-text-faint" : "text-text-accent")}>
-          {status ?? price}
-        </span>
+        {showClaim ? (
+          <span className="flex w-full items-start justify-between gap-1.5">
+            <span className="min-w-0 flex-1 truncate text-label">{item.name}</span>
+            <Chip size="sm" color="danger" variant="soft">
+              หมด
+            </Chip>
+          </span>
+        ) : (
+          <>
+            <span className="line-clamp-2 text-label">{item.name}</span>
+            <span className={cn("text-small tabular-nums", status ? "text-text-faint" : "text-text-accent")}>
+              {status ?? price}
+            </span>
+          </>
+        )}
         {count > 0 ? (
           <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-pill bg-accent text-small text-text-on-accent">
             {count}
           </span>
         ) : null}
       </button>
+      {showClaim ? (
+        <div className="absolute right-2 bottom-2 left-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            fullWidth
+            aria-label={`ยังมีของ — ${item.name}`}
+            isDisabled={locked || disconnected}
+            onPress={() => onClaim(item)}
+          >
+            ยังมีของ
+          </Button>
+        </div>
+      ) : null}
     </li>
   );
 }
