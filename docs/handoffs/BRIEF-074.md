@@ -8,7 +8,7 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `f602c42` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48902646907
 
 ## Gates
 Branch with the `jest.setup.js` mock committed (`cc8c971`), after merging `origin/main`:
@@ -77,6 +77,9 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
   - `9f29056`: sheets never opened (mounted with `isOpen` already true); FAB label clipped (synthetic Thai bold).
   - `e20f287`: item-sheet footer hidden at the 70% detent (now one 92% snap point); category chips clipped (wrapper View).
 - Screenshots in `.field-kit/proof/BRIEF-074/` (untracked).
+- **POS price check (brief §7, audit #5):** dev DB catalog that POS reads (`.field-kit/proof/BRIEF-074/D2-pos-price-check.txt`): ช้างดราฟต์ ปกติ 120.00 · โอลด์แฟชั่น ดับเบิล 360.00 · ก้อนใหญ่ +0.00 · เชอร์รี่ +20.00. Same lines as the device run: 2 × 120.00 + (360.00 + 0.00 + 20.00) = **620.00**; the device cart bar showed "ตะกร้า 3 รายการ · ฿620.00" (`AC7-menu-cart-bar-3-items-toast-dark.png`) — equal. The POS web screen itself was not opened (needs a LINE sign-in on web); the comparison is against the price data POS uses.
+- **Mock run (`EXPO_PUBLIC_USE_MOCKS=1`, audit #3):** Metro restarted with mocks on, mock sign-in, FAB → seat → menu → item sheet → cart, screenshots `A8-mock-*` (see AC 8).
+- **Snap recordings (audit #6):** `DR050-cart-sheet-snap-r1.mp4` and `DR050-item-sheet-snap-r1.mp4` (screenrecord, 7 s each: the sheet is dragged part-way and springs back to the 92% snap) plus separate stills taken mid-drag and after release (`DR050-cart-sheet-mid-drag-r1-dark.png` → `DR050-cart-sheet-snapped-back-r1-dark.png`, `DR050-item-sheet-mid-drag-r1-dark.png` → `DR050-item-sheet-snapped-back-r1-dark.png`). The after-release still is pixel-identical to the open still (`DR050-item-sheet-open-r1-dark.png`) because the sheet returns to exactly the same position, which is the expected result; the recordings show the motion.
 
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs)* |
@@ -86,10 +89,10 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 | 3 | ✅ | `order-menu.test.tsx` · device: "สั่งออเดอร์ — T1", "เริ่มต้น ฿260.00", no-result state | `AC3-menu-dark.png`, `AC3-menu-light.png`, `AC3-menu-no-result-dark.png` |
 | 4 | ✅ | `order-menu.test.tsx` (no refetch) · device: chip ค็อกเทล filters | `AC4-menu-chip-cocktail-dark.png` |
 | 5 | ✅ | `order-menu.test.tsx` · device: "หมด", "ยังไม่เปิดขาย" muted, ค่าเปิดขวด charge row | `AC3-menu-dark.png` (rows visible) |
-| 6 | ✅ | `item-draft.test.ts`, `ItemSheet.test.tsx` · device: required error, options total ฿380.00 | `AC6-item-sheet-simple-dark.png`, `AC6-item-sheet-options-dark.png`, `AC6-item-sheet-options-filled-dark.png`, `AC6-item-sheet-required-error-dark.png`, `AC6-item-sheet-options-light.png`, `AC6-item-sheet-required-error-light.png` |
-| 7 | ✅ | `cart.test.ts` · device: merge ×2, stepper, ✕, totals | `AC7-menu-cart-bar-toast-dark.png`, `AC7-menu-cart-bar-3-items-toast-dark.png`, `AC7-cart-sheet-dark.png`, `AC7-cart-stepper-plus-dark.png`, `AC7-cart-remove-line-dark.png`, `AC7-cart-sheet-light.png` |
-| 8 | ✅ | `menu-fixtures.test.ts` | n/a (no screen) |
-| 9 | ✅ | `cart-store.test.tsx` · device: left T1 and came back, cart kept | `AC9-cart-kept-after-leaving-visit-dark.png` |
+| 6 | ✅ | `item-draft.test.ts`, `ItemSheet.test.tsx` · device (real): required-ice error, options total ฿380.00 · device (mock): 2 toppings chosen, 3rd (อบควัน) disabled with "เลือกได้สูงสุด 2 — เอาออกก่อนเพื่อเลือกอันอื่น", qty 2 → ฿620.00 = (280 + 20 + 10) × 2 | `AC6-item-sheet-max-toppings-mock-dark.png` (max state), `AC6-item-sheet-simple-dark.png`, `AC6-item-sheet-options-dark.png`, `AC6-item-sheet-options-filled-dark.png`, `AC6-item-sheet-required-error-dark.png`, `AC6-item-sheet-options-light.png`, `AC6-item-sheet-required-error-light.png` |
+| 7 | ✅ | `cart.test.ts` · device (mock, T3): ช้างดราฟต์ added twice with qty 1 and the same options → one line qty 2 (฿240.00); added again with note "no ice" → a separate line qty 1 (฿120.00); total ฿980.00 = 120 + 240 + 620 · device (real, T1): stepper 2→3 and ✕ update the total | `AC7-merged-two-adds-bar-mock-dark.png` (bar after the 2nd identical add), `AC7-cart-merged-plus-note-line-mock-dark.png` (merged + note lines), `AC7-cart-stepper-plus-dark.png`, `AC7-cart-remove-line-dark.png`, `AC7-cart-sheet-dark.png`, `AC7-cart-sheet-light.png` |
+| 8 | ✅ | `menu-fixtures.test.ts` · `EXPO_PUBLIC_USE_MOCKS=1` run on the emulator: mock sign-in → queue + FAB → seat sheet (C1 / C2 / T3 / T5 / T6 fixtures) → T3 menu (sold-out เนโกรนี, out-of-window มาร์การิต้า โปร, charge ค่าเปิดขวด, multi-variant โอลด์แฟชั่น "เริ่มต้น ฿280.00") → item sheet → cart | `A8-mock-queue-fab-dark.png`, `A8-mock-seat-sheet-dark.png`, `A8-mock-menu-dark.png`, `A8-mock-item-sheet-dark.png`, `AC7-cart-merged-plus-note-line-mock-dark.png` |
+| 9 | ✅ | `cart-store.test.tsx` · device (mock): T3 has 5 items ฿980.00 → C2 opens with no cart bar (empty) → back to T3: 5 items ฿980.00 kept · device (real): left T1 and came back, cart kept | `AC9-second-seat-empty-mock-dark.png` (C2 empty), `AC9-first-seat-kept-mock-dark.png` (T3 kept), `AC9-cart-kept-after-leaving-visit-dark.png` |
 
 ## Disclosures
 - **Spec vs reality gaps:**
@@ -106,7 +109,24 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
   - The add-button label "เพิ่มลงตะกร้า · ฿380.00" wraps to 2 lines (Suggest).
 - **Callers affected:** `orders-live.test.tsx`, `orders.test.tsx`, `orders-actions.test.tsx` (BRIEF-059, not locked by this brief) now mock `useRouter` in their existing expo-router mock, because the FAB is mounted in the queue.
 - **Files outside the code map:**
+  - `src/hooks/useOrderMenu.ts`: React Query hooks for the menu route (`["menu","categories"]`, `["menu","items"]`); mobile.md puts query hooks in `hooks/`.
+  - `src/hooks/useOrderEntry.ts`: wires the item sheet's add to the cart store and the "เพิ่ม … แล้ว" Toast (CD-14 J1 E4), so the route file stays under 100 lines.
+  - `app/mobile/package.json`, `pnpm-lock.yaml`: `@gorhom/bottom-sheet` exact 5.2.14 (DR-050, `02d456a`).
+  - `app/mobile/jest.setup.js`: one-line gorhom mock (DR-050 Locks, `Approved-by: Field (e2e-change)`, `cc8c971`).
   - `src/hooks/useKeyboardVisible.ts`: hides the cart bar while the keyboard is open (§5).
   - `src/global.css` `--font-sans-semibold` / `--font-sans-bold` tokens and `src/components/table/SeatTile.tsx` weight classes: fix the Thai label clipping.
 - **Out-of-scope defects found:** other briefs' files still use `font-bold font-sans` (e.g. OrderCard) and may clip the same way on Android. Not changed, not logged yet.
 - **Living docs / env keys / migrations:** none new. Running against the dev DB needed `MlInsightCore` + `EventsCore` applied (already on main).
+
+### Fix round 1 — <new S>
+- Implementer: methee (Claude Code, Opus 5.5)
+- `#3 [A8] ✓` no mock-mode run recorded → `EXPO_PUBLIC_USE_MOCKS=1` run FAB → seat → menu → item → cart, `A8-mock-*` screenshots (AC 8 row).
+- `#4 [U2] ✓` AC6 max state, AC7 merged line from two identical adds + a note line, AC9 second seat empty → `AC6-item-sheet-max-toppings-mock-dark.png`, `AC7-merged-two-adds-bar-mock-dark.png`, `AC7-cart-merged-plus-note-line-mock-dark.png`, `AC9-second-seat-empty-mock-dark.png`, `AC9-first-seat-kept-mock-dark.png`; AC7 row text now says what was done.
+- `#5 [D2] ✓` no POS comparison → dev DB catalog vs device cart: 620.00 = ฿620.00 (`D2-pos-price-check.txt`, Run proof).
+- `#6 [D2] ✓` snap-back stills were hash-identical to other files → screen recordings of the item and cart sheet snap plus new mid-drag / after-release stills (Run proof).
+- `#7 [P3] ✓` 5 files missing → listed under *Files outside the code map* with reasons.
+- `#8 [R1] ✓` lines up to 299 chars / ItemForm over 40 JSX lines → prettier (single quotes, width 120) on this brief's new files; `ItemFooter`, `NameChip`, `NewNameInput` extracted; widest JSX return now 39 lines; remaining > 120-byte lines are Thai string literals (≤ 120 characters) — `3ca8ade`.
+- Not in this round (waiting on Field): `#1 [U1]` keyboard / DR-050 import lock, `#2 [T2]` import-error red output.
+- Found, not fixed: none.
+- Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed · export:check 0.
+- Run proof: mock run above re-shot the item sheet after the #8 split (`A8-mock-item-sheet-dark.png`, `AC6-item-sheet-max-toppings-mock-dark.png`). The new-name input split out of `NamePicker` was not re-shot on the device: the BRIEF-062 session force-stopped the app on the shared emulator at 07:30 to take it back, so its behaviour is pinned by a new unit test instead (`src/__tests__/components/order-entry/NamePicker.test.tsx`, not locked: adds a trimmed name and selects it; a blank name adds nothing).
