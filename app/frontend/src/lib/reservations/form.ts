@@ -78,12 +78,11 @@ export function toBody(values: BookingValues): { body: ReservationSeatsWrite } |
   const missing: BookingErrors = {};
   if (values.date === null) missing.date = "ใส่วันที่";
   if (values.start === null) missing.start = "ใส่เวลา";
-  const date = values.date ?? "1970-01-01";
-  const start = values.start ?? "00:00";
+  const when = values.date !== null && values.start !== null ? { date: values.date, start: values.start } : null;
   const parsed = ReservationSeatsWriteSchema.safeParse({
     tableSeatIds: values.tableSeatIds,
-    startsAt: `${date}T${start}:00+07:00`,
-    releaseAt: releaseAt(date, start, values.release),
+    startsAt: when ? `${when.date}T${when.start}:00+07:00` : undefined,
+    releaseAt: when ? releaseAt(when.date, when.start, values.release) : null,
     guestName: values.guestName,
     guestPhone: values.guestPhone.trim() === "" ? null : values.guestPhone,
     headcount: values.headcount.trim() === "" ? 0 : Number(values.headcount),
@@ -92,9 +91,9 @@ export function toBody(values: BookingValues): { body: ReservationSeatsWrite } |
   const errors: BookingErrors = { ...missing };
   for (const issue of parsed.error?.issues ?? []) {
     const field = FIELD_OF[String(issue.path[0])];
-    // With no date or start the time checks would judge a placeholder, so only "ใส่…" shows.
+    // With no date or start there is no instant to check, so only "ใส่…" shows for the time fields.
     const timeField = field === "start" || field === "release";
-    if (field && !errors[field] && !(timeField && (missing.date || missing.start))) errors[field] = issue.message;
+    if (field && !errors[field] && !(timeField && when === null)) errors[field] = issue.message;
   }
   if (Object.keys(errors).length > 0 || !parsed.success) return { errors };
   return { body: parsed.data };

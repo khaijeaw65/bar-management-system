@@ -9,7 +9,11 @@ import { useSaveBooking } from "@/hooks/useSaveBooking";
 // One dialog open = its own values and one Idempotency-Key, reused on a retry (P-4).
 export function useBookingEditor(editing: Reservation | null, now: number, onClose: () => void) {
   const [values, setValues] = useState<BookingValues>(() => (editing ? editBookingValues(editing) : newBookingValues(now)));
-  const [attempt, setAttempt] = useState(() => ({ tried: false, failure: null as { error: unknown } | null, key: generateUuid() }));
+  const [attempt, setAttempt] = useState<{ tried: boolean; failure: { error: unknown } | null; key: string }>(() => ({
+    tried: false,
+    failure: null,
+    key: generateUuid(),
+  }));
   const mutation = useSaveBooking(onClose, (error) => setAttempt((current) => ({ ...current, failure: { error } })));
   const update = (patch: Partial<BookingValues>) => setValues((current) => ({ ...current, ...patch }));
 

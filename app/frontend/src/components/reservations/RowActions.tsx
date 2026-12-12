@@ -29,7 +29,12 @@ export function RowActions({ row, now, tables, actions, align = "end" }: Readonl
   const late = warningOf(row, now) === "late";
   const from = Date.parse(row.releaseAt ?? row.startsAt);
   const arrive = (
-    <Button size="sm" variant={late ? "secondary" : "primary"} isDisabled={actions.busy} onPress={() => actions.startArrive(row, arriveSeats(row, tables))}>
+    <Button
+      size="sm"
+      variant={late ? "secondary" : "primary"}
+      isDisabled={actions.busy || arriveSeats(row, tables).length === 0}
+      onPress={() => actions.startArrive(row, arriveSeats(row, tables))}
+    >
       <UserCheck aria-hidden size={16} />
       ลูกค้ามาแล้ว
     </Button>

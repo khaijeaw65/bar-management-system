@@ -57,7 +57,8 @@ export function useBookingActions() {
   const extend = useMutation({
     mutationFn: ({ row, minutes }: { row: Reservation; minutes: ReservationExtend["minutes"] }) => extendReservation(row.id, minutes),
     onSuccess: (saved) => {
-      toast.success(saved.releaseAt === null ? "ขยายเวลาแล้ว" : `ขยายเวลาแล้ว · ปล่อย ${formatInstantClock(saved.releaseAt)}`);
+      // Extend always sets a release time (reservation.service extend), so the reply carries one.
+      if (saved.releaseAt !== null) toast.success(`ขยายเวลาแล้ว · ปล่อย ${formatInstantClock(saved.releaseAt)}`);
       refetch();
     },
     onError: refused,

@@ -16,7 +16,7 @@ export function useReservations(range: BookingRange, now: number, enabled = true
   const venue = useQuery({ queryKey: VENUE_KEY, queryFn: getVenue, staleTime: 60_000, retry: false, enabled });
   const bounds = venue.data ? rangeBounds(range, new Date(now), venue.data.businessDayCutoff) : null;
   const list = useQuery({
-    queryKey: [...RESERVATIONS_KEY, bounds?.from ?? "", bounds?.to ?? ""],
+    queryKey: [...RESERVATIONS_KEY, bounds?.from, bounds?.to],
     queryFn: bounds && enabled ? () => getReservations(bounds.from, bounds.to) : skipToken,
     refetchInterval: REFETCH_MS,
     refetchOnWindowFocus: true,
