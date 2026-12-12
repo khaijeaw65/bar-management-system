@@ -13,15 +13,18 @@ import { ReceiptCanceller } from './application/receipt-canceller.service.js';
 import { ReceiptPhotoService } from './application/receipt-photo.service.js';
 import { ReceiptRecorder } from './application/receipt-recorder.service.js';
 import { ReceiptService } from './application/receipt.service.js';
+import { ReorderService } from './application/reorder.service.js';
 import { SupplierService } from './application/supplier.service.js';
 import { IPoItemReader } from './domain/ports/po-item.reader.port.js';
 import { IPurchaseOrderQuery } from './domain/ports/purchase-order.query.port.js';
 import { IPurchaseOrderRepository } from './domain/ports/purchase-order.repository.port.js';
 import { IReceiptQuery } from './domain/ports/receipt.query.port.js';
 import { IReceiptRepository } from './domain/ports/receipt.repository.port.js';
+import { IReorderQuery } from './domain/ports/reorder.query.port.js';
 import { ISupplierRepository } from './domain/ports/supplier.repository.port.js';
 import { PurchaseOrdersController } from './infrastructure/http/purchase-orders.controller.js';
 import { ReceiptsController } from './infrastructure/http/receipts.controller.js';
+import { ReorderController } from './infrastructure/http/reorder.controller.js';
 import { SuppliersController } from './infrastructure/http/suppliers.controller.js';
 import { PoItemTypeormReader } from './infrastructure/persistence/po-item.typeorm-reader.js';
 import { PurchaseOrderTypeormQuery } from './infrastructure/persistence/purchase-order.typeorm-query.js';
@@ -29,11 +32,12 @@ import { PurchaseOrderTypeormRepository } from './infrastructure/persistence/pur
 import { purchasingEntities } from './infrastructure/persistence/purchasing.entities.js';
 import { ReceiptTypeormQuery } from './infrastructure/persistence/receipt.typeorm-query.js';
 import { ReceiptTypeormRepository } from './infrastructure/persistence/receipt.typeorm-repository.js';
+import { ReorderTypeormQuery } from './infrastructure/persistence/reorder.typeorm-query.js';
 import { SupplierTypeormRepository } from './infrastructure/persistence/supplier.typeorm-repository.js';
 
 @Module({
   imports: [TypeOrmModule.forFeature(purchasingEntities), VenueModule, IamModule, InventoryModule, StorageModule],
-  controllers: [SuppliersController, PurchaseOrdersController, ReceiptsController],
+  controllers: [SuppliersController, PurchaseOrdersController, ReceiptsController, ReorderController],
   providers: [
     { provide: ISupplierRepository, useClass: SupplierTypeormRepository },
     { provide: IPurchaseOrderRepository, useClass: PurchaseOrderTypeormRepository },
@@ -41,10 +45,12 @@ import { SupplierTypeormRepository } from './infrastructure/persistence/supplier
     { provide: IPoItemReader, useClass: PoItemTypeormReader },
     { provide: IReceiptRepository, useClass: ReceiptTypeormRepository },
     { provide: IReceiptQuery, useClass: ReceiptTypeormQuery },
+    { provide: IReorderQuery, useClass: ReorderTypeormQuery },
     { provide: Clock, useClass: SystemClock },
     PoMessageContextService,
     SupplierService,
     PurchaseOrderService,
+    ReorderService,
     ReceiptPhotoService,
     ReceiptRecorder,
     ReceiptService,
