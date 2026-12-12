@@ -42,6 +42,12 @@ describe("stock mocks (BRIEF-099 P-13)", () => {
     ]);
   });
 
+  it("sets on-hand stock through the quantity control and derives the status (BRIEF-126 P-6)", async () => {
+    stockMockControls.control({ kind: "quantity", item: stockIds.jameson, value: "-20.000" });
+    const jameson = (await getInventoryItems()).find((item) => item.id === stockIds.jameson);
+    expect(jameson).toMatchObject({ quantityOnHand: "-20.000", status: "out" });
+  });
+
   it("reads a menu item's recipes with item details, archived lines flagged", async () => {
     const mojito = await getMenuItemRecipes(MOJITO);
     expect(mojito.variants.map((variant) => variant.lines.map((line) => line.name))).toEqual([

@@ -84,13 +84,14 @@ test.describe("staff", () => {
     await expect(page.getByRole("heading", { name: /ไม่มีสิทธิ์/ })).toBeVisible();
   });
 
-  test("AC-8 rows that cannot be opened say why and have no button; a never-opened row has one", async ({ page }) => {
+  test("AC-8 rows that cannot be opened say why and have no button; an out row and a never-opened row have one (DEFECT-020)", async ({ page }) => {
     await stockWith(page, [{ kind: "sinceOpen", item: JAMESON_ID, value: null }]);
     await expect(row(page, "มะนาว")).toContainText("ไม่นับสต็อก");
     await expect(row(page, "Syrup")).toContainText("ไม่มีภาชนะ");
     await expect(row(page, "ปีกไก่")).toContainText("ไม่มีภาชนะ");
     await expect(row(page, "Gin")).toContainText("หมด — รอรับของ");
-    for (const name of ["มะนาว", "Syrup", "ปีกไก่", "Gin"]) await expect(openButton(page, name)).toHaveCount(0);
+    for (const name of ["มะนาว", "Syrup", "ปีกไก่"]) await expect(openButton(page, name)).toHaveCount(0);
+    await expect(openButton(page, "Gin")).toBeVisible();
     await expect(row(page, "Jameson")).toContainText("ยังไม่เคยเปิด");
     await expect(openButton(page, "Jameson")).toBeVisible();
   });

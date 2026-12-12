@@ -26,7 +26,7 @@ describe("formatStock (P-5)", () => {
     expect(formatStock({ ...bottle("40.000"), unit: "piece", containerName: null, containerSize: null })).toBe("40 ชิ้น");
     expect(formatStock({ ...bottle("3.000"), unit: "portion", containerName: null, containerSize: null })).toBe("3 ที่");
     expect(formatStock({ ...bottle("0.000"), category: "C" })).toBe("—");
-    expect(formatStock(bottle("-30.000"))).toBe("-30 ml");
+    expect(formatStock(bottle("-30.000"))).toBe("−30 ml");
   });
 
   it("trims trailing zeros", () => {
