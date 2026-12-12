@@ -139,7 +139,7 @@ function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolea
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async () => undefined,
     resolveOpenOverrides: async () => undefined,

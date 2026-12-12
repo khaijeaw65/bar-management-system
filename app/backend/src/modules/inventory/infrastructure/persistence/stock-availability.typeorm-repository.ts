@@ -55,9 +55,10 @@ export class StockAvailabilityTypeormRepository implements IStockAvailabilityRep
     return [...new Set(rows.map((row) => row.menuItemVariantId))].sort();
   }
 
-  public async findOpenOverridesForMenuItem(menuItemId: string): Promise<IStockOverrideRecord[]> {
+  public async findUnclearedOverridesForItems(inventoryItemIds: readonly string[]): Promise<IStockOverrideRecord[]> {
+    if (inventoryItemIds.length === 0) return [];
     const rows = await this.overrides().find({
-      where: { menuItemId, clearedAt: IsNull() },
+      where: { inventoryItemId: In([...inventoryItemIds]), clearedAt: IsNull() },
       order: { inventoryItemId: 'ASC', createdAt: 'ASC' },
     });
     return rows.map((row) => this.toRecord(row));

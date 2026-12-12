@@ -9,15 +9,21 @@ export function MenuResults({
   items,
   counts,
   locked,
+  canClaim = false,
+  disconnected = false,
   onRetry,
   onPick,
+  onClaim,
 }: Readonly<{
   status: "loading" | "error" | "ready";
   items: MenuItem[];
   counts: ReadonlyMap<string, number>;
   locked: boolean;
+  canClaim?: boolean;
+  disconnected?: boolean;
   onRetry: () => void;
   onPick: (item: MenuItem) => void;
+  onClaim?: (item: MenuItem) => void;
 }>) {
   if (status === "loading") return <p className="text-text-muted">กำลังโหลดเมนู</p>;
   if (status === "error") {
@@ -44,7 +50,16 @@ export function MenuResults({
   return (
     <ul className="grid grid-cols-[repeat(auto-fill,minmax(9.375rem,1fr))] gap-3 overflow-y-auto">
       {items.map((item) => (
-        <MenuTile key={item.id} item={item} count={counts.get(item.id) ?? 0} locked={locked} onPick={onPick} />
+        <MenuTile
+          key={item.id}
+          item={item}
+          count={counts.get(item.id) ?? 0}
+          locked={locked}
+          canClaim={canClaim}
+          disconnected={disconnected}
+          onPick={onPick}
+          onClaim={onClaim}
+        />
       ))}
     </ul>
   );
