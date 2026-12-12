@@ -18,6 +18,8 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/stock/purchasingx")).toEqual(["inventory:manage"]);
   expect(permissionsForPath("/pos/reports")).toEqual(["reports:read"]);
   expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);
+  expect(permissionsForPath("/pos/reservations/events/7f2c/report")).toEqual(["event:manage"]);
+  expect(permissionsForPath("/pos/reservations")).toEqual(["reservation:write", "event:manage"]);
   expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
   expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);
   expect(permissionsForPath("/pos/settings/website")).toEqual(["event:manage"]);
@@ -46,4 +48,13 @@ test("P-5: /pos/stock opens with either stock code; deeper stock pages need inve
   expect(canOpenPath("/pos/stock/purchasing/receipts", (code) => code === "inventory:manage")).toBe(false);
   expect(canOpenPath("/pos/stock/purchasing/receipts", (code) => code === "purchasing:manage")).toBe(true);
   expect(canOpenPath("/login", () => false)).toBe(true);
+});
+
+test("BRIEF-116 P-1: the bookings page opens with either code; events need event:manage", () => {
+  const staff = (code: string) => code === "reservation:write";
+  const events = (code: string) => code === "event:manage";
+  expect(canOpenPath("/pos/reservations", staff)).toBe(true);
+  expect(canOpenPath("/pos/reservations", events)).toBe(true);
+  expect(canOpenPath("/pos/reservations/events", staff)).toBe(false);
+  expect(canOpenPath("/pos/reservations", () => false)).toBe(false);
 });
