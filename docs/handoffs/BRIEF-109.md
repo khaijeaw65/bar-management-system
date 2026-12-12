@@ -43,7 +43,9 @@ Lock commit **`078e4df`** (test files only: `app/backend/test/checkout-deposit.e
 Already true before the build (passing at Step 0): **AC 11** (today's code also charged the 450.00 cash bill, so the cash total matched — it now proves the applied part counts once) and **AC 16** (pins today's behaviour on purpose). AC 9's walk-in leg also passed inside its (failing) case, as §6 expected. Guest joining an arrived seat's live visit through `startGuest` was confirmed at Step 0 (AC 9 guest leg reached `POST /customer/payments`).
 
 ## Owner approvals
-none
+| Commit | Trailer | What | Given |
+|---|---|---|---|
+| `6f37b71` | `Approved-by: Field (decision)` | DR-053 — one `**Committed:**` line under the Decision block; the CI `decisions` check needs the owner trailer on a commit touching a DR whose Decision section is new on the branch (CI red on the first S `8ee3d4a`, run 48899405514) | Field, in session, 2026-12-12, on the exact diff |
 
 ## Pre-handoff review
 subagent (Sonnet 5.5, clean context, `reviews.md` §5 CODE-1…4) · 1 Must fixed (`443e36d`: dead `PaymentRepository.lockById` + `firstId` removed — CORE-04, P-3.2) · 1 Suggest fixed (same commit: `releaseHeld` now requires the held part `pending`, symmetric with completion) · 6 Suggest open (move more out of `payment.service.ts` — it sits at 299 effective lines; drop the duplicate `findById` / part-1 re-check in `expirePending` / `toPair` — kept, P-3 step 2 asks for the re-check after the lock; assert `confirmedVia` non-null on a paid deposit; parse instead of cast raw enum values in the adapter; share the CLS `staffId()` helper; `openBills` NaN guard) · 2026-12-12
