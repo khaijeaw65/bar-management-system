@@ -57,8 +57,10 @@ function roundHalfUpToScale(scaled: bigint, currentScale: number, targetScale: n
 }
 
 /**
- * X3 conversion (BRIEF-098 P-8, P-10 rules 11 & 12):
- * qty_base = qty_purchase * (units_per_purchase ?? 1) * (container_size ?? 1), half-up to 3 dp.
+ * X3 conversion (DR-054 A, BRIEF-110 P-1; limits BRIEF-098 P-10 rules 11 & 12), half-up to 3 dp:
+ * units_per_purchase is base units per purchase unit, as the stock editor stores it (schema.sql:358), so
+ * qty_base = qty_purchase * units_per_purchase. Without a purchase unit one purchase "unit" is the container,
+ * or the base unit when there is no container: qty_base = qty_purchase * (container_size ?? 1).
  */
 export function computeQtyBaseUnits(
   qtyPurchaseUnits: string,
@@ -66,11 +68,10 @@ export function computeQtyBaseUnits(
   containerSize: string | null,
 ): QtyBaseResult {
   const q = parseNonNegative(qtyPurchaseUnits);
-  const perPurchase = parseNonNegative(unitsPerPurchase ?? '1');
-  const container = parseNonNegative(containerSize ?? '1');
+  const perPurchase = parseNonNegative(unitsPerPurchase ?? containerSize ?? '1');
 
-  const product = q.scaled * perPurchase.scaled * container.scaled;
-  const totalScale = q.scale + perPurchase.scale + container.scale;
+  const product = q.scaled * perPurchase.scaled;
+  const totalScale = q.scale + perPurchase.scale;
   const thousandths = roundHalfUpToScale(product, totalScale, 3);
 
   if (thousandths === 0n) return { ok: false, reason: 'rounds_to_zero' };

@@ -34,6 +34,18 @@ export function multiplyTrimmed(left: string, right: string): string {
   return trimDecimal(formatScaled(a.scaled * b.scaled, a.scale + b.scale));
 }
 
+/** Exact BigInt division rounded half-up to 3 decimal places, trailing zeros removed (divisor > 0). */
+export function divideTrimmed(dividend: string, divisor: string): string {
+  const a = parseDecimal(dividend);
+  const b = parseDecimal(divisor);
+  // (a / 10^as) / (b / 10^bs) * 10^3 = a * 10^(bs + 3) / (b * 10^as)
+  const numerator = a.scaled * 10n ** BigInt(b.scale + 3);
+  const denominator = b.scaled * 10n ** BigInt(a.scale);
+  const quotient = numerator / denominator;
+  const thousandths = (numerator % denominator) * 2n >= denominator ? quotient + 1n : quotient;
+  return trimDecimal(formatScaled(thousandths, 3));
+}
+
 /** Exact BigInt multiplication rounded half-up to 2 decimal places (money). */
 export function multiplyMoneyHalfUp(qty: string, unitCost: string): string {
   const a = parseDecimal(qty);
