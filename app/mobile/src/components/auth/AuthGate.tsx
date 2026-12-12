@@ -14,8 +14,10 @@ export function AuthGate() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inTabsGroup = segments[0] === '(tabs)';
-    if (!session && inTabsGroup) {
+    // Every route but login needs a session — deep links (/order/…, /ticket/…) included (B6 O3).
+    // The root index (no segment) redirects by itself.
+    const needsSession = segments[0] !== undefined && segments[0] !== 'login';
+    if (!session && needsSession) {
       if (getSessionExpiredReason()) {
         clearSessionExpiredReason();
         router.replace('/login?reason=signed_out');
