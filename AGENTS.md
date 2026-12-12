@@ -83,7 +83,7 @@ Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Fiel
 2. **Never audit work you implemented, fixed or paired on** — audits run from the main checkout (never the brief's worktree or branch) on the unmerged brief branch, read by ref, in a clean context: Cowork, or a subagent / fresh session when only the builder tool is available (`/audit` §1). CI blocks the merge when a builder tool audits without saying so.
 3. **Not run is never pass** — a required gate or run proof not run → status `BLOCKED`, never `Implemented`. Report exact commands, exits, limits.
 4. **2-attempt stop** — a step still red after 2 fix attempts → stop and report.
-5. **Bans (`docs/rules/core.md`):** no type cheats (`as any`, `as unknown as`, `@ts-ignore`), no silent catch or invented `?? ''` fallbacks, no fake tests, no dead code / shims.
+5. **Bans (`docs/rules/core.md`):** no type cheats (`as any`, `as unknown as`, `@ts-ignore`), no silent catch or invented `?? ''` fallbacks, no fake tests, no dead code / shims. CI fails on a new line matching `docs/rules/bans.md`; code listed there under *Known violations* is never a precedent to copy.
 6. **Do not reintroduce cut features:** offline mode, member QR, staff performance analytics.
 7. **Every brief runs in its own worktree** `.worktrees/BRIEF-###`; the main checkout stays on `main`. Never `git worktree prune` / `remove` from a VM session.
 8. **Never push to `main`**; merge only on the owner's explicit `approve merge BRIEF-###` (the `pr-review` merge phase), merge commit only. `.env*` files are never committed.

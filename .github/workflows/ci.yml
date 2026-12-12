@@ -134,6 +134,8 @@ jobs:
         run: bash scripts/field-kit/check-audit.sh
       - name: DR decisions (a changed Decision section needs the owner's Approved-by)
         run: bash scripts/field-kit/check-decisions.sh
+      - name: "Bans (docs/rules/bans.md: no new banned pattern on lines this branch adds)"
+        run: bash scripts/field-kit/check-bans.sh
 
   ci:
     if: always()
