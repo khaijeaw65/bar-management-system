@@ -37,6 +37,9 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | — | — | Run proof on the emulator instead of a physical phone: Field, in session ("Run proof บน emu จากนั้น hand กลับมาหลังทำเสร็จ"), screenshot `.field-kit/proof/BRIEF-074/field-approval-runproof-emu.png` | 2026-12-11 |
 | — (handoff record) | — | Acceptance lock red on import errors (`71896ba`): Field, in session, 2026-12-12 — new modules cannot exist in a test-only lock commit, so import-error red is accepted for this brief. | 2026-12-12 |
 | `Approved-by: Field (session)` | `dbf03fe` | DR-050 Amendment 1: gorhom `BottomSheetTextInput` / `BottomSheetScrollView` may be imported directly only in `src/components/ui/sheet-inputs.tsx`; fix the item-sheet keyboard in 074 (audit #1) | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | Brief Rev 5: B6 fix round 4 scope (O1, O2, O3, O5, O7, O8) | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
+| `Approved-by: Field (session)` | this commit | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
 
 ## Pre-handoff review
 self-review (`/review`, same session as the builder) · CORE-01–07 + mobile.md limits · 0 Must · 1 Suggest open (add-button label wraps, see Disclosures) · 2026-12-12. The repo has subagents available; an independent check of the diff is still due at audit.
