@@ -228,6 +228,8 @@ export type Refusal =
   /** Answered on another device: both actions stay off and the list refetches. */
   | { kind: "taken"; notice: Notice }
   | { kind: "notice"; notice: Notice }
+  /** Whole bar: a ticketed event or a booked whole bar holds the night — confirm stays off (P-6). */
+  | { kind: "blocked"; notice: Notice }
   /** Whole bar: the bookings in the way, as the server named them. */
   | { kind: "overlaps"; entries: ServerOverlap[] };
 
@@ -270,12 +272,12 @@ export function wholeBarRefusal(error: unknown): Refusal {
   if (shared) return shared;
   if (!(error instanceof ApiError) || error.code !== "RESERVATION_CONFLICT") return serverMessage(error);
   const { overlapping } = ReservationConflictDataSchema.parse(error.data);
-  if (overlapping.length === 0) return { kind: "notice", notice: TICKETED };
-  if (overlapping.some((entry) => entry.seats.length === 0)) return { kind: "notice", notice: WHOLE_BAR_TAKEN };
+  if (overlapping.length === 0) return { kind: "blocked", notice: TICKETED };
+  if (overlapping.some((entry) => entry.seats.length === 0)) return { kind: "blocked", notice: WHOLE_BAR_TAKEN };
   return { kind: "overlaps", entries: overlapping };
 }
 
 /** The Alert a refusal shows; 403 (toasted by the app) and the overlap list show none. */
 export function noticeOf(refusal: Refusal | null): Notice | null {
-  return refusal && (refusal.kind === "notice" || refusal.kind === "taken") ? refusal.notice : null;
+  return refusal && (refusal.kind === "notice" || refusal.kind === "taken" || refusal.kind === "blocked") ? refusal.notice : null;
 }

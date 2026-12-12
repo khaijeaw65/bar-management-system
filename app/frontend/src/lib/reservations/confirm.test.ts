@@ -170,9 +170,9 @@ describe("refusals (P-5, P-7)", () => {
   });
 
   it("whole bar: ticketed, whole-bar conflict, bookings in the way", () => {
-    expect(wholeBarRefusal(conflict({ overlapping: [] }))).toMatchObject({ notice: { title: "ยืนยันไม่ได้ — มีอีเวนต์ขายตั๋วในช่วงนี้" } });
+    expect(wholeBarRefusal(conflict({ overlapping: [] }))).toMatchObject({ kind: "blocked", notice: { title: "ยืนยันไม่ได้ — มีอีเวนต์ขายตั๋วในช่วงนี้" } });
     const wholeBar = { id: "c0000000-0000-4000-8000-000000000003", guestName: "คุณเจ", startsAt: "2026-12-19T12:00:00.000Z", seats: [] };
-    expect(wholeBarRefusal(conflict({ overlapping: [wholeBar] }))).toMatchObject({ notice: { title: "มีงานเหมาร้านที่ยืนยันแล้วในช่วงนี้" } });
+    expect(wholeBarRefusal(conflict({ overlapping: [wholeBar] }))).toMatchObject({ kind: "blocked", notice: { title: "มีงานเหมาร้านที่ยืนยันแล้วในช่วงนี้" } });
     const seat = { ...wholeBar, guestName: "คุณพี", seats: ["T4"] };
     expect(wholeBarRefusal(conflict({ overlapping: [seat] }))).toEqual({ kind: "overlaps", entries: [seat] });
   });

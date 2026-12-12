@@ -16,11 +16,13 @@ interface BookingDialogProps {
   tables: TableSummary[];
   rows: Reservation[];
   onClose: () => void;
+  /** BRIEF-129 P-6: called after a successful save only (dismissing calls onClose alone). */
+  onDone?: () => void;
 }
 
 // bk new / edit (P-4): a dialog, full screen on a phone. Mounted once per open.
-export function BookingDialog({ editing, now, tables, rows, onClose }: Readonly<BookingDialogProps>) {
-  const editor = useBookingEditor(editing, now, onClose);
+export function BookingDialog({ editing, now, tables, rows, onClose, onDone }: Readonly<BookingDialogProps>) {
+  const editor = useBookingEditor(editing, now, onClose, onDone);
   const phone = useMedia(PHONE_QUERY);
   const title = editing ? `แก้ไขการจอง · ${editing.guestName} ${editing.headcount} คน` : "จองโต๊ะ (โทร / แชท)";
 
