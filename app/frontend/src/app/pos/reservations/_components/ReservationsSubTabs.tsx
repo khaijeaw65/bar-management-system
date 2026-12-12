@@ -32,7 +32,7 @@ export function ReservationsSubTabs() {
       <Tabs.ListContainer>
         <Tabs.List aria-label="การจอง">
           {tabs.map((tab) => (
-            <Tabs.Tab key={tab.id} id={tab.id}>
+            <Tabs.Tab key={tab.id} id={tab.id} className="whitespace-nowrap">
               {tab.label}
               <Tabs.Indicator />
             </Tabs.Tab>

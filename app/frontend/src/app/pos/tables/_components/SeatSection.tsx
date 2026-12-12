@@ -1,6 +1,7 @@
 "use client";
 
 import type { TableSummary } from "@bar/contracts";
+import type { FloorBooking } from "@/lib/reservations/floor";
 import { TableCard } from "./TableCard";
 
 export function SeatSection({
@@ -9,6 +10,7 @@ export function SeatSection({
   now,
   selectedId,
   pending,
+  bookings,
   onSeat,
   onAcknowledge,
 }: Readonly<{
@@ -17,6 +19,7 @@ export function SeatSection({
   now: number | null;
   selectedId: string | null;
   pending: ReadonlyMap<string, number>;
+  bookings: ReadonlyMap<string, FloorBooking>;
   onSeat: (seat: TableSummary) => void;
   onAcknowledge: (seatId: string) => void;
 }>) {
@@ -30,7 +33,7 @@ export function SeatSection({
         className={
           counter
             ? "grid grid-cols-[repeat(auto-fill,7.5rem)] gap-3"
-            : "grid grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))] gap-3 pt-1"
+            : "grid grid-cols-2 gap-3 pt-1 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]"
         }
       >
         {seats.map((seat) => (
@@ -40,6 +43,7 @@ export function SeatSection({
             now={now}
             selected={seat.currentVisit?.id === selectedId}
             pendingOrders={seat.currentVisit ? (pending.get(seat.id) ?? 0) : 0}
+            booking={bookings.get(seat.id) ?? null}
             onPress={() => onSeat(seat)}
             onAcknowledge={() => onAcknowledge(seat.id)}
           />

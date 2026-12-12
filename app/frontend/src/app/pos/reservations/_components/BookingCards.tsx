@@ -1,6 +1,5 @@
-import { warningAccent } from "@/components/reservations/WarningBadge";
+import { AccentBar } from "@/components/reservations/AccentBar";
 import { warningOf } from "@/lib/reservations/warning";
-import { cn } from "@/lib/utils/cn";
 import { releaseText, timeText } from "@/lib/reservations/rows";
 import type { BookingRowsProps } from "./BookingsTable";
 import { GuestCell } from "@/components/reservations/GuestCell";
@@ -11,7 +10,8 @@ export function BookingCards({ rows, now, withDate, actions }: Readonly<Omit<Boo
   return (
     <ul aria-label="รายการจอง" className="flex flex-col gap-2">
       {rows.map((row) => (
-        <li key={row.id} className={cn("flex flex-col gap-2 rounded-card bg-surface-card p-3", warningAccent(warningOf(row, now)))}>
+        <li key={row.id} className="relative flex flex-col gap-2 rounded-card bg-surface-card p-3">
+          <AccentBar warning={warningOf(row, now)} />
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-col">
               <span className="font-semibold tabular-nums">{timeText(row, withDate)}</span>
