@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5; Fable 5.2 for part of the brief check / seed) · **Brief revision** 1 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-109-events-checkout-deposit-report` (worktree `.worktrees/BRIEF-109`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<S>` · **CI run:** <url>
+**Work commit:** `f692339` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48931096914 (green)
 
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree root; logs in `.field-kit/logs/`. e2e ran alone (no other gate in parallel), `redis109` on 6399, `PGDATABASE_TEST=bar_test_brief109`.
