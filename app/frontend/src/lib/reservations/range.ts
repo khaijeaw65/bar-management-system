@@ -15,10 +15,11 @@ export function businessInstant(date: string, cutoff: string): string {
   return `${date}T${cutoff.slice(0, 5)}:00+07:00`;
 }
 
-function firstOfNextMonth(date: string): string {
-  const [year = 0, month = 1] = date.split("-").map(Number);
-  const next = new Date(Date.UTC(year, month, 1));
-  return next.toISOString().slice(0, 10);
+/** "2026-12-10" → "2027-01-01". A malformed business date throws rather than becoming some month. */
+export function firstOfNextMonth(date: string): string {
+  const day = new Date(`${date}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(day.getTime())) throw new RangeError(`Not a business date: ${date}`);
+  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 1)).toISOString().slice(0, 10);
 }
 
 /** วันนี้ = [today, +1 day) · 7 วัน = [today, +7 days) · เดือนนี้ = [1st of this month, 1st of next month). */

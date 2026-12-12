@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessInstant, rangeBounds } from "./range";
+import { businessInstant, firstOfNextMonth, rangeBounds } from "./range";
 
 const now = new Date("2026-12-10T12:56:00Z"); // พฤ. 10 ธ.ค. 19:56 Bangkok
 
@@ -22,5 +22,17 @@ describe("rangeBounds (P-2)", () => {
 
   it("formats a business date + cut-off as a +07:00 instant", () => {
     expect(businessInstant("2026-12-10", "06:00")).toBe("2026-12-10T06:00:00+07:00");
+  });
+});
+
+describe("firstOfNextMonth (audit round 1 #3)", () => {
+  it("rolls the month and the year", () => {
+    expect(firstOfNextMonth("2026-12-01")).toBe("2027-01-01");
+    expect(firstOfNextMonth("2026-01-31")).toBe("2026-02-01");
+  });
+
+  it("throws on a malformed business date instead of inventing a month", () => {
+    expect(() => firstOfNextMonth("2026")).toThrow(RangeError);
+    expect(() => firstOfNextMonth("not-a-date")).toThrow(RangeError);
   });
 });
