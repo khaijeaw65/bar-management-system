@@ -1,26 +1,14 @@
 import type { StockListItem } from "@bar/contracts";
 import Link from "next/link";
-import { baseToTyped, formatStock, trimQuantity, UNIT_WORDS } from "@/lib/stock/quantity";
+import { formatStock } from "@/lib/stock/quantity";
 import { cn } from "@/lib/utils/cn";
 import type { ContainerOpener } from "../_hooks/useContainerOpen";
 import { CATEGORY_LABELS } from "../_lib/filter";
+import { listMetaOf, listWarningOf } from "../_lib/list-copy";
 import { openStateOf } from "../_lib/open-copy";
 import { OpenAction } from "./OpenAction";
 import { OpenStatus } from "./OpenStatus";
 import { StockStatusBadge } from "./StockStatusBadge";
-
-function metaOf(item: StockListItem): string {
-  if (item.category === "C") return "ไม่มีคงเหลือ";
-  const word = UNIT_WORDS[item.unit];
-  if (item.containerName === null || item.containerSize === null) return word;
-  return `${word} · ${item.containerName} ${trimQuantity(item.containerSize)} ${word}`;
-}
-
-function warningOf(item: StockListItem): string | null {
-  if (item.category === "C" || item.lowStockThreshold === null) return null;
-  const unit = item.containerName ?? UNIT_WORDS[item.unit];
-  return `เตือนที่ ${baseToTyped(item.lowStockThreshold, item.containerName ? item.containerSize : null)} ${unit}`;
-}
 
 function autoOf(item: StockListItem): string {
   if (item.category === "C") return "—";
@@ -39,7 +27,7 @@ interface StockRowProps {
 }
 
 export function StockRow({ item, opener, canOpen, belowXl }: Readonly<StockRowProps>) {
-  const warning = warningOf(item);
+  const warning = listWarningOf(item);
   const open = openStateOf(item);
 
   return (
@@ -48,11 +36,11 @@ export function StockRow({ item, opener, canOpen, belowXl }: Readonly<StockRowPr
         <Link href={`/pos/stock/${item.id}`} className="block text-body-strong text-text-body md:truncate">
           {item.name}
         </Link>
-        {belowXl ? <span className="block text-small text-text-muted">{`${CATEGORY_LABELS[item.category]} · ${metaOf(item)}`}</span> : null}
+        {belowXl ? <span className="block text-small text-text-muted">{`${CATEGORY_LABELS[item.category]} · ${listMetaOf(item)}`}</span> : null}
       </th>
       <td className={cn(cell, "hidden xl:table-cell")}>
         <span className="text-label text-text-body">{CATEGORY_LABELS[item.category]}</span>
-        <span className="block text-small text-text-muted">{metaOf(item)}</span>
+        <span className="block text-small text-text-muted">{listMetaOf(item)}</span>
       </td>
       <td className={cn(cell, "text-right")}>
         <span className={cn("block tabular-nums", item.status === "out" ? "text-text-danger" : "text-text-body")}>
