@@ -5,6 +5,7 @@ import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
 import { createInventoryHandlers, stockMockControls } from "./inventory";
 import { createMenuHandlers, currentMenuItems } from "./menu";
+import { eventsHandlers, eventsMockControls } from "./events";
 import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
@@ -265,6 +266,8 @@ export const posMockControls = {
   stock: stockMockControls,
   // BRIEF-107 P-14: purchasing switches; writes() is the same shared log.
   purchasing: purchasingMockControls,
+  // BRIEF-111 §6: events switches; writes() is the same shared log.
+  events: eventsMockControls,
   // BRIEF-112 §6: venue page switches; writes() is the same shared log.
   venueProfile: venueProfileMockControls,
   setRole(role: MockRole) {
@@ -692,6 +695,7 @@ export const handlers = [
   ...reportHandlers,
   ...createInventoryHandlers(currentMenuItems),
   ...purchasingHandlers,
+  ...eventsHandlers,
   ...venueProfileHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(venueSettings)),
