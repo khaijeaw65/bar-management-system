@@ -2,7 +2,7 @@ import type { InventoryUnit } from "@bar/contracts";
 import { fromScaled, toScaled } from "./decimal";
 import { UNIT_WORDS } from "./quantity";
 
-// BRIEF-108 §8: signed values use U+2212 "−" and "+" with thousands separators. formatStock (ASCII "-", no
+// BRIEF-108 §8: signed values use U+2212 "−" and "+" with thousands separators. formatStock (same "−", no
 // separators) stays for the stock list; these are the one formatter for every signed or grouped stock figure.
 const MINUS = "−";
 const ZERO = BigInt(0);
