@@ -65,3 +65,30 @@ Auditor: Cowork (separate tool). Scope (`audit.md` §4): finding #1 and the fix 
 Fix diff touches no locked, protected or frontend file. Suggest #2 (redundant try / catch in `publishInserted`) left as is — not on the FIX list.
 
 **Recommendation: PASS**
+
+## Re-audit — 2026-12-12 · `69236f5` · round 3
+Auditor: Claude Code (subagent) · the brief header assigned Cowork; this round is a clean-context subagent of the builder tool, which wrote none of the code. Scope (`workflow.md` §3.4, `audit.md` §4): merge commit `69236f5` only (parents `607545b`, `7b7f07d`; merge base `cbe3d35`). No tests or servers started.
+
+| # | Row | Result | Evidence |
+|---|---|---|---|
+| M1 | Conflict resolution | pass | `git show --remerge-diff 69236f5`: one conflict, the import block of `app/frontend/src/mocks/handlers.ts`. Keeps BRIEF-114's `blockMenuByJameson` / `isMenuStockFreed` / `setMenuItems` and main's `events` import; main's `venue-profile` import and `...eventsHandlers` / `...venueProfileHandlers` merged beside `createInventoryHandlers(currentMenuItems, setMenuItems)` |
+| M2 | Files both sides changed | pass | Only `handlers.ts` and `docs/api/openapi.json`. For each, the +/- lines `cbe3d35`→`607545b` equal `7b7f07d`→`69236f5`, and `cbe3d35`→`7b7f07d` equal `607545b`→`69236f5`. `openapi.json` parses (154 paths); `merge-openapi.log` shows no diff |
+| M3 · P1 | Nothing added or dropped; locked / protected files | pass | `git merge-tree --write-tree 607545b 7b7f07d` against `69236f5` differs only by the 5 removed conflict lines in `handlers.ts`, so every e2e file, brief, DR, design doc and audit equals its parent's version. No conflict markers in `app/` or `docs/` |
+| M4 | Semantic interaction | pass | Main adds events / venue-profile (backend: venue-profile only; no stock, order or menu code). Its mocks import `logWrite` / `mockWrites` from `inventory.ts` and `mockBucket` from `menu.ts`, all still exported; new routes do not overlap the stock mocks; BRIEF-114's `no_toggle` mock role is additive. `merge-fe-e2e.log`: 254 passed, including the 9 stock tests and main's events / venue specs |
+| M5 | CI on `69236f5` | pass, without e2e | Run 48963988847: `lock`, `checks`, `ci` success, head SHA matches. The run prints `e2e SKIPPED (SKIP_E2E=true)` (`.github/workflows` TEMP until 2026-12-14) — it is not e2e proof |
+| M6 | Local gates on the merged tree | pass with a recorded red | Logs: unit contracts 285, backend 714, frontend 535 passed; lint / typecheck no errors; frontend e2e 254 passed; backend e2e 586 / 588, both failures in `test/push-delivery.e2e-spec.ts` (not in this branch's diff), re-run alone 3 / 3 (`merge-be-e2e-push.log`) — handled as brief §5 says (re-run alone, recorded) |
+| D2 | Handoff *Merge round* | pass | Counts and conflict description match the logs and the diff (worktree, uncommitted) |
+
+### Outside the checklist
+| # | Type | What | Owner decision |
+|---|---|---|---|
+| 6 | risk | Brief §5 names "CI on S" as the clean full e2e run, but e2e is skipped in CI, so the full backend suite has no all-green run on this tree | accept · or re-run the full backend e2e once when Redis is idle |
+| 7 | coordination | `origin/main` has since moved to `c62eddd` (PR #190, BRIEF-115). `git merge-tree` of `69236f5` with it is clean and it touches no file BRIEF-114 changed; the CI run above predates it | — |
+| 8 | taste | `react-hooks/exhaustive-deps` warning at `order/_hooks/useStockClaim.ts:52` (CI annotation; from before the merge) | — |
+
+Not verified: gate exit codes and the `bar_test_brief114` database (not printed in the logs); the stated cause of the push-delivery failures (shared Redis) is unproven; run proof not re-run.
+
+### FIX
+none
+
+**Recommendation: PASS**

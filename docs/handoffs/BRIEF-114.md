@@ -8,7 +8,7 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `6f23db4` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597
+**Work commit:** `69236f5` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48963988847
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -114,3 +114,9 @@ Throwaway DB `bar_proof_114` migrated (`migration:run`, 25 migrations) and seede
 - #1 [R1 · CORE-04] ✓ Repro: `grep -rn "publishItems" app/backend/src/ app/backend/test/` showed zero production callers (only `stock-events.publisher.ts:41` and `stock-events.publisher.spec.ts:207`). Removed `StockEventsPublisher.publishItems` and its spec case (`6f23db4`, `fix(BRIEF-114): address audit #1`). After fix: grep across `app/backend/src`, `app/backend/test`, `app/frontend/src`, `app/mobile/src`, `app/packages/contracts/src` returned `0 matches`; backend lint/typecheck/openapi:check exit 0; backend unit 130 files / 707 passed; affected e2e (`stock-claim-per-ingredient`, `stock-override`) 2 files / 10 passed; CI green on `6f23db4` (https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597).
 - **Found, not fixed (outside the FIX list):** none.
 - **Gates re-run:** backend `lint` / `typecheck` / `openapi:check` (`fix1-be-static`, exit 0) · backend unit targeted (`fix1-be-unit-targeted`, 2 files / 8 passed, exit 0) · backend unit full (`fix1-be-unit`, 130 files / 707 passed, exit 0) · backend e2e affected (`fix1-be-e2e`, `stock-claim-per-ingredient.e2e-spec.ts` + `stock-override.e2e-spec.ts`, 2 files / 10 passed, exit 0) · pre-push turbo affected (`typecheck` + `test`, 5/5, exit 0) · CI on `6f23db4` (green · https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597) · **Run proof:** unchanged (dead unused method removal only; no screen, public signature, or write path changed).
+
+### Merge round — 69236f5 (merge of `origin/main` 7b7f07d, workflow §3.4)
+- Implementer: kj (Claude Code) · **Prior H:** `607545b` (PR #189 conflicting after PR #187 / #188)
+- **Conflict:** `app/frontend/src/mocks/handlers.ts` import block only — kept BRIEF-114's `blockMenuByJameson` / `isMenuStockFreed` / `setMenuItems` and main's `events` import. `docs/api/openapi.json` merged automatically.
+- **Gates re-run on the merged tree:** contracts, backend, frontend lint / typecheck / unit exit 0 (285 · 714 · 535 passed; frontend lint 1 warning, 0 errors) · `openapi:check` exit 0 · mobile typecheck exit 0 · frontend e2e 254 passed · backend e2e (`PGDATABASE_TEST=bar_test_brief114`) exit 1: 586 / 588, the 2 failures in `test/push-delivery.e2e-spec.ts` (untouched by this branch; BRIEF-113 ran backend e2e on the shared Redis around the same time — likely cause, not proven), re-run alone 3 / 3 passed.
+- **Run proof:** not re-run (conflict resolution is mock imports only).
