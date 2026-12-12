@@ -53,13 +53,6 @@ export function depositHint(perHead: string | null, headcount: number): string {
   return `ค่าเริ่ม ฿${shortBaht(perHead)} × ${headcount} คน = ฿${total} · ใส่ 0 ได้ (เพื่อน / ลูกค้าประจำ)`;
 }
 
-/** P-2: one deposit text for every row kind — table, cards and drawer. */
-export function rowDepositText(row: Reservation, perHead: string | null): string {
-  if (row.status !== "requested") return depositText(row);
-  if (row.scope === "whole_bar") return "—";
-  return perHead === null ? "ไม่เก็บมัดจำ" : `ค่าเริ่ม ฿${shortBaht(perHeadTotal(perHead, row.headcount).toFixed(2))}`;
-}
-
 // ── confirm request form (P-3) ───────────────────────────────────────────────
 
 export interface ConfirmValues {

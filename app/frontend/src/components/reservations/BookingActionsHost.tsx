@@ -19,5 +19,6 @@ export function BookingActionsHost({ actions, now, tables, rows }: Readonly<Book
   if (open === null) return null;
   if (open.kind === "arrive") return <ArriveChooser open={open} actions={actions} />;
   if (open.kind === "cancel") return <CancelDialog row={open.row} actions={actions} />;
-  return <BookingDialog editing={open.row} now={now} tables={tables} rows={rows} onClose={actions.close} />;
+  if (open.kind === "edit") return <BookingDialog editing={open.row} now={now} tables={tables} rows={rows} onClose={actions.close} />;
+  return null;
 }

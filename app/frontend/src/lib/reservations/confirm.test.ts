@@ -2,6 +2,7 @@ import type { Reservation } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
 import { reservationSeed } from "@/mocks/reservations";
+import { rowDepositText } from "./rows";
 import {
   busyValues,
   clearedText,
@@ -14,7 +15,6 @@ import {
   overlapItems,
   requestInfo,
   requestRefusal,
-  rowDepositText,
   toConfirmBody,
   toWholeBarBody,
   wholeBarBlocked,

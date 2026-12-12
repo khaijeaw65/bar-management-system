@@ -1,5 +1,8 @@
+"use client";
+
 import type { Reservation } from "@bar/contracts";
-import { depositText } from "@/lib/reservations/rows";
+import { useDepositPerHead } from "@/hooks/useDepositPerHead";
+import { rowDepositText } from "@/lib/reservations/rows";
 import { BookingBadge, type BadgeTone } from "./BookingBadge";
 
 function toneOf(row: Reservation): BadgeTone {
@@ -9,5 +12,5 @@ function toneOf(row: Reservation): BadgeTone {
 }
 
 export function DepositBadge({ row }: Readonly<{ row: Reservation }>) {
-  return <BookingBadge tone={toneOf(row)}>{depositText(row)}</BookingBadge>;
+  return <BookingBadge tone={toneOf(row)}>{rowDepositText(row, useDepositPerHead())}</BookingBadge>;
 }
