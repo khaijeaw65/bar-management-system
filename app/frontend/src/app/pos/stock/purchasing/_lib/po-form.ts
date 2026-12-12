@@ -7,6 +7,7 @@ export interface PoLineDraft {
   name: string;
   unit: InventoryUnit;
   containerName: string | null;
+  containerSize: string | null;
   purchaseUnit: string | null;
   unitsPerPurchase: string | null;
   qty: string;
@@ -30,6 +31,7 @@ export function draftFromPo(po: PurchaseOrder): PoDraft {
       name: line.itemName,
       unit: line.unit,
       containerName: line.containerName,
+      containerSize: line.containerSize,
       purchaseUnit: line.purchaseUnit,
       unitsPerPurchase: line.unitsPerPurchase,
       qty: trimQty(line.qtyPurchaseUnits),
@@ -49,6 +51,7 @@ export function lineFromItem(item: PickedItem): PoLineDraft {
     name: item.name,
     unit: item.unit,
     containerName: item.containerName,
+    containerSize: item.containerSize,
     purchaseUnit: item.purchaseUnit,
     unitsPerPurchase: item.unitsPerPurchase,
     qty: "1",

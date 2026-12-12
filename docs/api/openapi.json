@@ -20485,6 +20485,11 @@
                                       "nullable": true,
                                       "type": "string"
                                     },
+                                    "containerSize": {
+                                      "nullable": true,
+                                      "pattern": "^\\d+\\.\\d{3}$",
+                                      "type": "string"
+                                    },
                                     "expectedUnitCost": {
                                       "nullable": true,
                                       "pattern": "^\\d+\\.\\d{2}$",
@@ -20536,6 +20541,7 @@
                                     "itemName",
                                     "unit",
                                     "containerName",
+                                    "containerSize",
                                     "purchaseUnit",
                                     "unitsPerPurchase",
                                     "qtyPurchaseUnits",
@@ -20795,6 +20801,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -20846,6 +20857,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -21102,6 +21114,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -21153,6 +21170,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -21350,6 +21368,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -21401,6 +21424,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -21604,6 +21628,11 @@
                                     "nullable": true,
                                     "type": "string"
                                   },
+                                  "containerSize": {
+                                    "nullable": true,
+                                    "pattern": "^\\d+\\.\\d{3}$",
+                                    "type": "string"
+                                  },
                                   "expectedUnitCost": {
                                     "nullable": true,
                                     "pattern": "^\\d+\\.\\d{2}$",
@@ -21655,6 +21684,7 @@
                                   "itemName",
                                   "unit",
                                   "containerName",
+                                  "containerSize",
                                   "purchaseUnit",
                                   "unitsPerPurchase",
                                   "qtyPurchaseUnits",
@@ -21859,6 +21889,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -21910,6 +21945,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",

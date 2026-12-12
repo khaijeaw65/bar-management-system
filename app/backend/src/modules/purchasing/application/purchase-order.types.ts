@@ -13,6 +13,7 @@ export interface IPurchaseOrderLineView {
   itemName: string;
   unit: InventoryUnit;
   containerName: string | null;
+  containerSize: string | null;
   purchaseUnit: string | null;
   unitsPerPurchase: string | null;
   qtyPurchaseUnits: string;

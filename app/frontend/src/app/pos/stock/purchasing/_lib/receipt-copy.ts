@@ -4,6 +4,7 @@ import { formatTHB } from "@/lib/utils/format";
 import { baseWord, METHOD_LABELS, unitLabel } from "./labels";
 import { isPositiveQty, moneyInput, multiplyQty, qtyInput } from "./money";
 import { draftTotal, receiveFlag, type ReceiptDraft, type ReceiveLine } from "./receipt-form";
+import { containersPerPurchase } from "./units";
 
 // P-8 effect box (simplified, P-12: no average-cost projection) and P-9 Toasts.
 const shortCount = (draft: ReceiptDraft) =>
@@ -11,12 +12,18 @@ const shortCount = (draft: ReceiptDraft) =>
 
 const closing = (poNo: string, short: number) => (short > 0 ? `${poNo} ปิด · ขาด ${short} รายการ` : `${poNo} ปิด`);
 
+/** Containers received (DR-054 A): got × containers per purchase unit; no purchase unit → got as typed. */
+function receivedCount(got: string, line: ReceiveLine): string {
+  const per = containersPerPurchase(line);
+  return per === null ? got : (multiplyQty(got, per) ?? got);
+}
+
 export function effectLines(draft: ReceiptDraft, poNo: string | null): string[] {
   const out: string[] = [];
   for (const line of draft.lines) {
     if (line.kind === "po") {
       const got = qtyInput(line.got);
-      if (got && isPositiveQty(got)) out.push(`${line.name} +${multiplyQty(got, line.unitsPerPurchase ?? "1") ?? got} ${baseWord(line)}`);
+      if (got && isPositiveQty(got)) out.push(`${line.name} +${receivedCount(got, line)} ${baseWord(line)}`);
     } else if (line.pick === "expense") {
       const total = moneyInput(line.total);
       if (line.description.trim() && total) out.push(`${line.description.trim()} ${formatTHB(total)} → ค่าใช้จ่าย`);
