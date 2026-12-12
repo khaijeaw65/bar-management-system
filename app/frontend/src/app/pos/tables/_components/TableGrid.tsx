@@ -9,6 +9,7 @@ import { useState } from "react";
 import { LoadError } from "@/components/ui/LoadError";
 import { useTableLive } from "@/hooks/useSocketEvent";
 import { useAcknowledgeCall } from "@/hooks/useStaffCalls";
+import { useFloorBookings } from "@/hooks/useFloorBookings";
 import { usePendingBySeat } from "@/hooks/useTicketBoard";
 import { getTables, TABLES_KEY } from "@/lib/api/tables";
 import { usePermissions } from "@/lib/permissions/usePermissions";
@@ -38,6 +39,7 @@ export function TableGrid() {
   const disconnected = useTableLive();
   const now = useMinuteClock();
   const pending = usePendingBySeat();
+  const bookings = useFloorBookings(tables.data?.items ?? []);
   const acknowledge = useAcknowledgeCall();
   const [draft, setDraft] = useState<{ seatId: string | null } | null>(null);
   const params = useSearchParams();
@@ -92,8 +94,8 @@ export function TableGrid() {
         <>
           {disconnected ? <DisconnectedBanner /> : null}
           <FloorSummary items={items} />
-          <SeatSection title="เคาน์เตอร์" seats={items.filter((seat) => seat.kind === "counter").sort(byOrder)} now={now} selectedId={selectedId} pending={pending} onSeat={onSeat} onAcknowledge={acknowledge.mutate} />
-          <SeatSection title="โต๊ะ" seats={items.filter((seat) => seat.kind === "table").sort(byOrder)} now={now} selectedId={selectedId} pending={pending} onSeat={onSeat} onAcknowledge={acknowledge.mutate} />
+          <SeatSection title="เคาน์เตอร์" seats={items.filter((seat) => seat.kind === "counter").sort(byOrder)} now={now} selectedId={selectedId} pending={pending} bookings={bookings} onSeat={onSeat} onAcknowledge={acknowledge.mutate} />
+          <SeatSection title="โต๊ะ" seats={items.filter((seat) => seat.kind === "table").sort(byOrder)} now={now} selectedId={selectedId} pending={pending} bookings={bookings} onSeat={onSeat} onAcknowledge={acknowledge.mutate} />
         </>
       ) : null}
       {draft && can("visits:open") ? (

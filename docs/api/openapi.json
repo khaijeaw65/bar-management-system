@@ -41040,6 +41040,11 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "bookingShowBeforeMin": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
                         "businessDayCutoff": {
                           "pattern": "^\\d{2}:\\d{2}$",
                           "type": "string"
@@ -41067,7 +41072,8 @@
                         "kitchenDisplayEnabled",
                         "businessDayCutoff",
                         "counterQrEnabled",
-                        "lossThresholdPct"
+                        "lossThresholdPct",
+                        "bookingShowBeforeMin"
                       ],
                       "type": "object"
                     },
@@ -43174,6 +43180,11 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "bookingShowBeforeMin": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
                         "businessDayCutoff": {
                           "pattern": "^\\d{2}:\\d{2}$",
                           "type": "string"
@@ -43201,7 +43212,8 @@
                         "kitchenDisplayEnabled",
                         "businessDayCutoff",
                         "counterQrEnabled",
-                        "lossThresholdPct"
+                        "lossThresholdPct",
+                        "bookingShowBeforeMin"
                       ],
                       "type": "object"
                     },

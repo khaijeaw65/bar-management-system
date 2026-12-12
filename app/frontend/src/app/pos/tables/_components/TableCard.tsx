@@ -2,6 +2,9 @@
 
 import { Chip } from "@heroui/react";
 import type { TableSummary } from "@bar/contracts";
+import { AccentBar } from "@/components/reservations/AccentBar";
+import { WarningBadge } from "@/components/reservations/WarningBadge";
+import type { FloorBooking } from "@/lib/reservations/floor";
 import { cn } from "@/lib/utils/cn";
 import { StaffCallRow } from "../../_components/StaffCallRow";
 import { formatTHB } from "@/lib/utils/format";
@@ -16,6 +19,7 @@ export function TableCard({
   now,
   selected,
   pendingOrders,
+  booking,
   onPress,
   onAcknowledge,
 }: Readonly<{
@@ -23,6 +27,8 @@ export function TableCard({
   now: number | null;
   selected: boolean;
   pendingOrders: number;
+  /** BRIEF-116 P-9: the coming booking on this seat, or null. */
+  booking: FloorBooking | null;
   onPress: () => void;
   onAcknowledge: () => void;
 }>) {
@@ -35,11 +41,12 @@ export function TableCard({
     // The acknowledge Button is a sibling of the card button (no nested buttons), so its tap never opens the drawer.
     <div
       className={cn(
-        "flex w-full flex-col rounded-card border border-line shadow-(--shadow-card)",
+        "relative flex w-full flex-col rounded-card border border-line shadow-(--shadow-card)",
         visit ? "bg-surface-card text-text-body" : "bg-bg-sunken text-text-faint",
         selected && "ring-2 ring-line-accent",
       )}
     >
+      <AccentBar warning={booking?.warning ?? null} />
       <button
         type="button"
         onClick={onPress}
@@ -72,6 +79,7 @@ export function TableCard({
           </>
         ) : null}
       </button>
+      {booking ? <BookingLine booking={booking} /> : null}
       {pendingOrders > 0 || seat.staffCall ? (
         <div className="flex flex-col items-start gap-2 px-3 pb-3">
           {pendingOrders > 0 ? (
@@ -84,6 +92,16 @@ export function TableCard({
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// P-9: outside the tile's <button>, so the button's name stays the seat label; walk-ins are never blocked.
+function BookingLine({ booking }: Readonly<{ booking: FloorBooking }>) {
+  return (
+    <div className="flex flex-col items-start gap-1 px-3 pb-3">
+      <span className="text-small text-text-body">{booking.line}</span>
+      {booking.warning ? <WarningBadge warning={booking.warning} /> : null}
     </div>
   );
 }

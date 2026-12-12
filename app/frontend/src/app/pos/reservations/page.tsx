@@ -1,6 +1,10 @@
-import { redirect } from "next/navigation";
+"use client";
 
-// BRIEF-111 P-1: การจอง opens on อีเวนต์ until the bookings list exists (W4).
+import { BookingsScreen } from "./_components/BookingsScreen";
+import { useBookingsAccess } from "./_hooks/useBookingsAccess";
+
+// BRIEF-116: การจอง lands on tonight's bookings (W4); events moved to its own sub-tab.
 export default function ReservationsPage() {
-  redirect("/pos/reservations/events");
+  const allowed = useBookingsAccess();
+  return allowed ? <BookingsScreen /> : null;
 }

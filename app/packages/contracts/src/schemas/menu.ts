@@ -101,6 +101,8 @@ export const VenueSettingsSchema = z.object({
   counterQrEnabled: z.boolean(),
   // BRIEF-094 P-10: loss flag threshold, always 2 decimals.
   lossThresholdPct: z.string().regex(/^\d{1,3}\.\d{2}$/),
+  // DR-058: read-only here for the staff POS; written only through PUT /venue-profile.
+  bookingShowBeforeMin: z.number().int(),
 });
 export type VenueSettings = z.infer<typeof VenueSettingsSchema>;
 
