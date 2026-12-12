@@ -1,5 +1,6 @@
-import type { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { EntityManager } from 'typeorm';
 import {
   LOCK_REORDER_ITEMS_SQL,
   LOCK_REORDER_PO_SQL,
@@ -14,7 +15,10 @@ const ITEM_B = '22222222-2222-4222-8222-222222222222';
 const SUPPLIER_1 = '33333333-3333-4333-8333-333333333333';
 
 function makeHost(queryFn: ReturnType<typeof vi.fn>): TransactionHost<TransactionalAdapterTypeOrm> {
-  return { tx: { query: queryFn } } as unknown as TransactionHost<TransactionalAdapterTypeOrm>;
+  const manager: EntityManager = Object.assign(Object.create(EntityManager.prototype), { query: queryFn });
+  const txHost: TransactionHost<TransactionalAdapterTypeOrm> = Object.create(TransactionHost.prototype);
+  Object.defineProperty(txHost, 'tx', { value: manager });
+  return txHost;
 }
 
 describe('ReorderTypeormQuery & SQL contracts (BRIEF-113 P-2, P-4)', () => {

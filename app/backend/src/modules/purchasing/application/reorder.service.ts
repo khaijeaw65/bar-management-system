@@ -107,23 +107,21 @@ export class ReorderService {
       ctx.unassigned.push(ctx.line.inventoryItemId);
       return;
     }
-    this.appendToGroup(ctx.groupsBySupplier, ctx.state, ctx.line);
+    const supplier = { supplierId: ctx.state.defaultSupplierId, supplierName: ctx.state.defaultSupplierName };
+    this.appendToGroup(ctx.groupsBySupplier, supplier, ctx.line);
   }
 
   private appendToGroup(
     groupsBySupplier: Map<string, ISupplierLineGroup>,
-    state: IReorderLineState,
+    supplier: Pick<ISupplierLineGroup, 'supplierId' | 'supplierName'>,
     line: PurchaseOrderLineInput,
   ): void {
-    const supplierId = state.defaultSupplierId;
-    const supplierName = state.defaultSupplierName;
-    if (!supplierId || !supplierName) return;
-    const existing = groupsBySupplier.get(supplierId);
+    const existing = groupsBySupplier.get(supplier.supplierId);
     if (existing) {
       existing.lines.push(line);
       return;
     }
-    groupsBySupplier.set(supplierId, { supplierId, supplierName, lines: [line] });
+    groupsBySupplier.set(supplier.supplierId, { ...supplier, lines: [line] });
   }
 
   private sortGroups(groupsBySupplier: ReadonlyMap<string, ISupplierLineGroup>): ISupplierLineGroup[] {

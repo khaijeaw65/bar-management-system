@@ -1,10 +1,10 @@
 import { Logger } from '@nestjs/common';
 import type { CreatePurchaseOrder } from '@bar/contracts';
-import type { StockItemSupplierService } from '../../inventory/application/stock-item-supplier.service.js';
-import type { IPoItemReader } from '../domain/ports/po-item.reader.port.js';
-import type { IReorderCandidate, IReorderLineState, IReorderQuery } from '../domain/ports/reorder.query.port.js';
-import type { ISupplierRepository } from '../domain/ports/supplier.repository.port.js';
-import type { PurchaseOrderService } from './purchase-order.service.js';
+import { StockItemSupplierService } from '../../inventory/application/stock-item-supplier.service.js';
+import { IPoItemReader } from '../domain/ports/po-item.reader.port.js';
+import { IReorderQuery, type IReorderCandidate, type IReorderLineState } from '../domain/ports/reorder.query.port.js';
+import { ISupplierRepository } from '../domain/ports/supplier.repository.port.js';
+import { PurchaseOrderService } from './purchase-order.service.js';
 import type { IPurchaseOrderView } from './purchase-order.types.js';
 import { ReorderService } from './reorder.service.js';
 
@@ -19,6 +19,19 @@ const ITEM_C = '33333333-3333-4333-8333-333333333333';
 const ITEM_D = '44444444-4444-4444-8444-444444444444';
 const SUP_CHAROEN = '55555555-5555-4555-8555-555555555555';
 const SUP_CHANG = '66666666-6666-4666-8666-666666666666';
+
+// Typed doubles built on the real prototypes (CORE-01: no `as unknown as`), as receipt.typeorm-query.spec.ts does.
+function fakeOf<T extends object>(prototype: T, members: Partial<T> = {}): T {
+  return Object.assign(Object.create(prototype), members);
+}
+const fakeQuery = (members: Partial<IReorderQuery> = {}): IReorderQuery => fakeOf(IReorderQuery.prototype, members);
+const fakePoService = (members: Partial<PurchaseOrderService> = {}): PurchaseOrderService =>
+  fakeOf(PurchaseOrderService.prototype, members);
+const fakeSuppliers = (members: Partial<ISupplierRepository> = {}): ISupplierRepository =>
+  fakeOf(ISupplierRepository.prototype, members);
+const fakeItemReader = (members: Partial<IPoItemReader> = {}): IPoItemReader => fakeOf(IPoItemReader.prototype, members);
+const fakeStockSupplier = (members: Partial<StockItemSupplierService> = {}): StockItemSupplierService =>
+  fakeOf(StockItemSupplierService.prototype, members);
 
 function makeCandidate(overrides: Partial<IReorderCandidate> = {}): IReorderCandidate {
   return {
@@ -73,7 +86,7 @@ function makeOrderView(poNo: string, input: CreatePurchaseOrder, supplierName: s
 describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
   it('computes reason and suggestedQty for threshold and request candidates', async () => {
     const requestedAt = new Date('2026-12-12T10:00:00.000Z');
-    const query = {
+    const query = fakeQuery({
       list: vi.fn().mockResolvedValue([
         makeCandidate(),
         makeCandidate({
@@ -83,13 +96,13 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
           request: { requestedAt, requestedByName: 'Beam', note: 'เหลือลังเดียว' },
         }),
       ]),
-    } as unknown as IReorderQuery;
+    });
     const service = new ReorderService(
       query,
-      {} as PurchaseOrderService,
-      {} as ISupplierRepository,
-      {} as IPoItemReader,
-      {} as StockItemSupplierService,
+      fakePoService(),
+      fakeSuppliers(),
+      fakeItemReader(),
+      fakeStockSupplier(),
     );
 
     const result = await service.list();
@@ -141,7 +154,7 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
           hasOpenPo: true,
         },
       ];
-      const query = {
+      const query = fakeQuery({
         lockReorderPo: vi.fn().mockImplementation(async () => {
           events.push('lockReorderPo');
         }),
@@ -149,21 +162,21 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
           events.push('readLineStates');
           return states;
         }),
-      } as unknown as IReorderQuery;
+      });
       let poSeq = 1;
-      const poService = {
+      const poService = fakePoService({
         create: vi.fn().mockImplementation(async (input: CreatePurchaseOrder) => {
           const name = input.supplierId === SUP_CHAROEN ? 'เจริญผล ลิคเคอร์' : 'ช้างทอง ดิสทริบิวชั่น';
           events.push(`create:${name}`);
           return makeOrderView(`PO-000${poSeq++}`, input, name);
         }),
-      } as unknown as PurchaseOrderService;
+      });
       const service = new ReorderService(
         query,
         poService,
-        {} as ISupplierRepository,
-        {} as IPoItemReader,
-        {} as StockItemSupplierService,
+        fakeSuppliers(),
+        fakeItemReader(),
+        fakeStockSupplier(),
       );
 
       const res = await service.createPos({
@@ -212,11 +225,11 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
           hasOpenPo: false,
         },
       ];
-      const query = {
+      const query = fakeQuery({
         lockReorderPo: vi.fn().mockResolvedValue(undefined),
         readLineStates: vi.fn().mockResolvedValue(states),
-      } as unknown as IReorderQuery;
-      const poService = {
+      });
+      const poService = fakePoService({
         create: vi
           .fn()
           .mockResolvedValueOnce(
@@ -227,13 +240,13 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
             ),
           )
           .mockRejectedValueOnce(new Error('second group failed')),
-      } as unknown as PurchaseOrderService;
+      });
       const service = new ReorderService(
         query,
         poService,
-        {} as ISupplierRepository,
-        {} as IPoItemReader,
-        {} as StockItemSupplierService,
+        fakeSuppliers(),
+        fakeItemReader(),
+        fakeStockSupplier(),
       );
 
       await expect(
@@ -252,7 +265,7 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
 
   it('rejects an inactive item in createPos before creating any PO', async () => {
     const poCreate = vi.fn();
-    const query = {
+    const query = fakeQuery({
       lockReorderPo: vi.fn().mockResolvedValue(undefined),
       readLineStates: vi.fn().mockResolvedValue([
         {
@@ -264,13 +277,13 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
           hasOpenPo: false,
         },
       ]),
-    } as unknown as IReorderQuery;
+    });
     const service = new ReorderService(
       query,
-      { create: poCreate } as unknown as PurchaseOrderService,
-      {} as ISupplierRepository,
-      {} as IPoItemReader,
-      {} as StockItemSupplierService,
+      fakePoService({ create: poCreate }),
+      fakeSuppliers(),
+      fakeItemReader(),
+      fakeStockSupplier(),
     );
 
     await expect(
@@ -287,26 +300,26 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
 
   it('validates item first, then supplier, then delegates to StockItemSupplierService', async () => {
     const order: string[] = [];
-    const itemReader = {
+    const itemReader = fakeItemReader({
       findByIds: vi.fn().mockImplementation(async () => {
         order.push('item');
         return [{ id: ITEM_A, isActive: true }];
       }),
-    } as unknown as IPoItemReader;
-    const supplierRepo = {
+    });
+    const supplierRepo = fakeSuppliers({
       findById: vi.fn().mockImplementation(async () => {
         order.push('supplier');
         return { id: SUP_CHAROEN, isActive: true };
       }),
-    } as unknown as ISupplierRepository;
-    const stockSupplier = {
+    });
+    const stockSupplier = fakeStockSupplier({
       setDefaultSupplier: vi.fn().mockImplementation(async () => {
         order.push('port');
       }),
-    } as unknown as StockItemSupplierService;
+    });
     const service = new ReorderService(
-      {} as IReorderQuery,
-      {} as PurchaseOrderService,
+      fakeQuery(),
+      fakePoService(),
       supplierRepo,
       itemReader,
       stockSupplier,
@@ -321,11 +334,11 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
     const supplierFind = vi.fn();
     const portWrite = vi.fn();
     const serviceBadItem = new ReorderService(
-      {} as IReorderQuery,
-      {} as PurchaseOrderService,
-      { findById: supplierFind } as unknown as ISupplierRepository,
-      { findByIds: vi.fn().mockResolvedValue([{ id: ITEM_A, isActive: false }]) } as unknown as IPoItemReader,
-      { setDefaultSupplier: portWrite } as unknown as StockItemSupplierService,
+      fakeQuery(),
+      fakePoService(),
+      fakeSuppliers({ findById: supplierFind }),
+      fakeItemReader({ findByIds: vi.fn().mockResolvedValue([{ id: ITEM_A, isActive: false }]) }),
+      fakeStockSupplier({ setDefaultSupplier: portWrite }),
     );
     await expect(serviceBadItem.setDefaultSupplier(ITEM_A, SUP_CHAROEN)).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
@@ -336,11 +349,11 @@ describe('ReorderService (BRIEF-113 P-2, P-3, P-4, P-5)', () => {
     expect(portWrite).not.toHaveBeenCalled();
 
     const serviceBadSupplier = new ReorderService(
-      {} as IReorderQuery,
-      {} as PurchaseOrderService,
-      { findById: vi.fn().mockResolvedValue({ id: SUP_CHAROEN, isActive: false }) } as unknown as ISupplierRepository,
-      { findByIds: vi.fn().mockResolvedValue([{ id: ITEM_A, isActive: true }]) } as unknown as IPoItemReader,
-      { setDefaultSupplier: portWrite } as unknown as StockItemSupplierService,
+      fakeQuery(),
+      fakePoService(),
+      fakeSuppliers({ findById: vi.fn().mockResolvedValue({ id: SUP_CHAROEN, isActive: false }) }),
+      fakeItemReader({ findByIds: vi.fn().mockResolvedValue([{ id: ITEM_A, isActive: true }]) }),
+      fakeStockSupplier({ setDefaultSupplier: portWrite }),
     );
     await expect(serviceBadSupplier.setDefaultSupplier(ITEM_A, SUP_CHAROEN)).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
