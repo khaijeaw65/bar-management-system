@@ -12,6 +12,7 @@ export abstract class IStockItemRepository {
   public abstract lockById(id: string): Promise<IStockItem | null>;
   public abstract update(id: string, fields: IStockItemFields): Promise<IStockItem>;
   public abstract archive(id: string): Promise<IStockItem>;
+  public abstract saveDefaultSupplier(id: string, supplierId: string): Promise<void>;
   public abstract isUsedInRecipe(id: string): Promise<boolean>;
   /** Active items only, ordered by name, at most 500. */
   public abstract list(query: InventoryItemListQuery): Promise<IStockItem[]>;
