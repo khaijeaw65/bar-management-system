@@ -12,6 +12,13 @@ import { AuthGate } from '../components/auth/AuthGate';
 import { CartProvider } from '../lib/order/cart-store';
 import '../global.css';
 
+/**
+ * Toasts start below the screen header so they never cover its back button (BRIEF-074 B6 O5b).
+ * HeroUI's custom top inset replaces (not adds to) safe area + 12, so it is the full offset:
+ * screen top padding pt-12 (48) + header row (48) + 8 gap.
+ */
+const TOAST_TOP = 104;
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -33,8 +40,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      {/* Toasts start below the screen header so they never cover its back button (BRIEF-074 B6 O5b). */}
-      <HeroUINativeProvider config={{ toast: { insets: { top: 56 } } }}>
+      <HeroUINativeProvider config={{ toast: { insets: { top: TOAST_TOP } } }}>
         <StatusBar style="auto" />
         <QueryClientProvider client={queryClient}>
           <CartProvider>

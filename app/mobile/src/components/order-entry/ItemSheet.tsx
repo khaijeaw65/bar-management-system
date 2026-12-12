@@ -42,15 +42,13 @@ interface ItemFooterProps {
 function ItemFooter({ quantity, total, onQuantity, onAdd }: Readonly<ItemFooterProps>) {
   return (
     <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
-      <QtyStepper testID="item-qty" size="lg" value={quantity} onChange={onQuantity} />
+      <QtyStepper testID="item-qty" size="md" value={quantity} onChange={onQuantity} />
       <Button testID="item-add" size="lg" className="flex-1 min-h-13 px-3 bg-accent" onPress={onAdd}>
-        {/* One line at 360 px (B6 O5c): the label shrinks a little rather than wrap. */}
-        <Button.Label
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          className="font-sans-bold text-text-on-accent"
-        >
+        {/*
+          One line at 360 px (B6 O5c): md stepper + text-sm leave the label ~180 dp, so it shrinks only
+          slightly. minimumFontScale is iOS-only — Android shrinks as far as needed, hence the room.
+        */}
+        <Button.Label numberOfLines={1} adjustsFontSizeToFit className="text-sm font-sans-bold text-text-on-accent">
           {`เพิ่มลงตะกร้า · ${formatMoney(total)}`}
         </Button.Label>
       </Button>
