@@ -5,7 +5,9 @@ import {
   CreateImageUploadUrlSchema,
   ImageUploadUrlSchema,
   RemovedVenuePhotoSchema,
+  ReorderVenuePhotosSchema,
   UuidSchema,
+  VenuePhotoListSchema,
   VenuePhotoSchema,
   VenueProfileSchema,
   VenueProfileWriteSchema,
@@ -93,6 +95,20 @@ export class VenueProfileController {
     const gate = await this.idempotencyService.begin<VenuePhoto>({ scope: PHOTO_SCOPE, key, hash });
     if (gate.kind === 'replay') return gate.body;
     return await this.addNewPhoto(parsed.key, key, hash);
+  }
+
+  @Put('photos/order')
+  @RequirePermissions('event:manage')
+  @ApiOperation({
+    summary: 'Save the gallery order (DR-055)',
+    description:
+      `${staffAccess('event:manage')} Send every active photo id in the new order; each gets sort order = its index. ` +
+      'A list that is not exactly the active gallery (missing, unknown, removed or repeated id) → 400 VALIDATION_ERROR, nothing saved.',
+  })
+  @ApiBody({ schema: zodToOpenApi(ReorderVenuePhotosSchema) })
+  @ApiEnvelopedOk(VenuePhotoListSchema)
+  public async reorderPhotos(@Body() body: unknown): Promise<VenuePhoto[]> {
+    return await this.profileService.reorderPhotos(ReorderVenuePhotosSchema.parse(body).ids);
   }
 
   @Delete('photos/:id')

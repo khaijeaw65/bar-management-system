@@ -66,3 +66,18 @@ test("tables:manage alone sees โต๊ะและ QR", async () => {
   expect(screen.queryByRole("link", { name: "ร้าน" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /พนักงาน/ })).not.toBeInTheDocument();
 });
+
+test("BRIEF-112 P-1 event:manage alone sees หน้าเว็บร้าน, placed after ร้าน for the owner", async () => {
+  server.use(onlyPermissions("event:manage", "tables:read"));
+  const { unmount } = renderWithClient(<SettingsNav />);
+  expect(await screen.findByRole("link", { name: "หน้าเว็บร้าน" })).toHaveAttribute("href", "/pos/settings/website");
+  expect(screen.queryByRole("link", { name: "ร้าน" })).not.toBeInTheDocument();
+  unmount();
+
+  server.resetHandlers();
+  posMockControls.setRole("owner");
+  renderWithClient(<SettingsNav />);
+  await screen.findByRole("link", { name: "หน้าเว็บร้าน" });
+  const labels = screen.getAllByRole("link").map((link) => link.textContent);
+  expect(labels.indexOf("หน้าเว็บร้าน")).toBe(labels.indexOf("ร้าน") + 1);
+});

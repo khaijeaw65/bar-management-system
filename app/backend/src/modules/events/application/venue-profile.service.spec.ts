@@ -41,12 +41,15 @@ class MemoryProfileRepository extends IVenueProfileRepository {
     privacyNotice: null,
   };
   public photos: Array<IVenuePhoto & { deletedAt: Date | null; deletedBy: string | null }> = [];
+  /** Lock / photo read / photo write calls in order, to check the lock comes first. */
+  public calls: string[] = [];
 
   public async find(): Promise<IVenueProfile | null> {
     return this.profile;
   }
 
   public async lock(): Promise<IVenueProfile | null> {
+    this.calls.push('lock');
     return this.profile;
   }
 
@@ -55,7 +58,10 @@ class MemoryProfileRepository extends IVenueProfileRepository {
   }
 
   public async listPhotos(): Promise<IVenuePhoto[]> {
-    return this.photos.filter((photo) => photo.deletedAt === null);
+    this.calls.push('listPhotos');
+    return this.photos
+      .filter((photo) => photo.deletedAt === null)
+      .sort((left, right) => left.sortOrder - right.sortOrder || left.id.localeCompare(right.id));
   }
 
   public async galleryStats(): Promise<IGalleryStats> {
@@ -70,11 +76,21 @@ class MemoryProfileRepository extends IVenueProfileRepository {
   }
 
   public async removePhoto(removal: IPhotoRemoval): Promise<boolean> {
+    this.calls.push('removePhoto');
     const photo = this.photos.find((row) => row.id === removal.photoId && row.deletedAt === null);
     if (!photo) return false;
     photo.deletedAt = removal.removedAt;
     photo.deletedBy = removal.actorId;
     return true;
+  }
+
+  public async saveOrder(ids: string[]): Promise<void> {
+    this.calls.push('saveOrder');
+    ids.forEach((id, index) => {
+      const photo = this.photos.find((row) => row.id === id && row.deletedAt === null);
+      if (!photo) throw new Error(`no active photo ${id}`);
+      photo.sortOrder = index;
+    });
   }
 }
 
@@ -171,5 +187,63 @@ describe('VenueProfileService', () => {
     expect(await service.removePhoto(added.id, 'staff-1')).toEqual({ id: added.id });
     expect(repository.photos[0]).toMatchObject({ deletedAt: NOW, deletedBy: 'staff-1' });
     await expect(service.removePhoto(added.id, 'staff-1')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  describe('reorderPhotos (DR-055)', () => {
+    async function addOne(n: number): Promise<string> {
+      storage.upload(tmpKey(n), 1024, 'image/jpeg');
+      return (await service.addPhoto(tmpKey(n))).id;
+    }
+
+    async function threePhotos(): Promise<[string, string, string]> {
+      return [await addOne(1), await addOne(2), await addOne(3)];
+    }
+
+    it('saves index order under the lock and returns the fresh gallery', async () => {
+      const [a, b, c] = await threePhotos();
+      repository.calls = [];
+      const reordered = await service.reorderPhotos([c, a, b]);
+      expect(reordered.map((photo) => [photo.id, photo.sortOrder])).toEqual([
+        [c, 0],
+        [a, 1],
+        [b, 2],
+      ]);
+      expect(reordered.every((photo) => photo.url !== null)).toBe(true);
+      expect(repository.calls).toEqual(['lock', 'listPhotos', 'saveOrder', 'listPhotos']);
+    });
+
+    it.each([
+      ['a missing id', ([a, b]: [string, string, string]) => [a, b]],
+      ['an unknown id', ([a, b, c]: [string, string, string]) => [a, b, c, 'photo-99']],
+      ['a duplicate', ([a, b]: [string, string, string]) => [a, a, b]],
+    ])('refuses %s before any write', async (_label, pick) => {
+      const ids = await threePhotos();
+      repository.calls = [];
+      await expect(service.reorderPhotos(pick(ids))).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+        status: 400,
+        message: 'รายการรูปไม่ตรงกับแกลเลอรีปัจจุบัน — โหลดใหม่',
+      });
+      expect(repository.calls).toEqual(['lock', 'listPhotos']);
+      expect(repository.photos.map((photo) => photo.sortOrder)).toEqual([1, 2, 3]);
+    });
+
+    it('refuses a removed photo', async () => {
+      const [a, b, c] = await threePhotos();
+      await service.removePhoto(c, 'staff-1');
+      await expect(service.reorderPhotos([a, b, c])).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+    });
+
+    it('accepts an empty gallery', async () => {
+      expect(await service.reorderPhotos([])).toEqual([]);
+    });
+  });
+
+  it('removePhoto takes the profile lock before touching the photo (P-9)', async () => {
+    storage.upload(tmpKey(1), 1024, 'image/jpeg');
+    const added = await service.addPhoto(tmpKey(1));
+    repository.calls = [];
+    await service.removePhoto(added.id, 'staff-1');
+    expect(repository.calls).toEqual(['lock', 'removePhoto']);
   });
 });
