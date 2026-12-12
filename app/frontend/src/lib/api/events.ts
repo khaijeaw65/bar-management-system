@@ -2,6 +2,7 @@ import {
   EventCategoryListSchema,
   EventCategorySchema,
   EventListSchema,
+  EventReportSchema,
   EventSchema,
   ImageUploadUrlSchema,
   type EventWrite,
@@ -12,6 +13,10 @@ import { apiGet, apiPatch, apiPost } from "./client";
 
 export function getEvents() {
   return apiGet("/events", EventListSchema);
+}
+
+export function getEventReport(id: string) {
+  return apiGet(`/events/${id}/report`, EventReportSchema);
 }
 
 export function createEvent(body: EventWrite, idempotencyKey: string) {

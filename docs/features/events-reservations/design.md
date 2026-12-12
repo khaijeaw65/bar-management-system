@@ -12,7 +12,7 @@
 
 ## As-is
 
-Backend built (E①–E⑧, merged 2026-12-11 → 12); screens W1–W8 not built yet.
+Backend built (E①–E⑧, merged 2026-12-11 → 12); screens: W1 (BRIEF-111, 112) and W8 (BRIEF-115) built; W2–W7 not yet.
 - Schema: every §13 table, `payment.reservation_payment_id`, `payment_refund`, the 3 `venue` booking columns (`1764100000000-EventsCore.ts`, BRIEF-093); `used_slip` with back-fill (BRIEF-089).
 - Events CMS, categories, venue profile + photos, `GET /public/*` (BRIEF-093) · staff bookings, whole bar by the owner, arrive (BRIEF-100) · public requests with Turnstile, rate limits, daily phone purge (BRIEF-101) · confirm / decline (BRIEF-103) · deposit + fee QR / slip / record / refund / forfeit (BRIEF-105) · checkout applies the deposit + event report (BRIEF-109).
 - Payments reach the deposit through `IVisitDeposit` + a payments-owned SQL adapter (no module cycle; BRIEF-109 P-4) — moving `reservation_payment` into a shared module is in `docs/BACKLOG.md`.
@@ -143,7 +143,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` · `phone-purge.scheduler.ts` · `application/phone-purge.service.ts` | daily phone purge (I-3): job scheduler `reservation-phone-purge` 04:00 Bangkok, batches of 500, `save()` — E③ (BRIEF-101 P-7) |
 | `modules/payment/application/deposit-checkout.ts` · `payment.service.ts` · `payment-guard.ts` · `bill.service.ts` · `domain/ports/visit-deposit.port.ts` · `infrastructure/persistence/visit-deposit.typeorm-adapter.ts` | checkout applies the deposit: deposit ≥ bill → one completed part + `payment_refund`; deposit < bill → held deposit part paired with the rest (cancel / expire / mark-paid / slip move both); `deposit` on the visit detail; payments-owned port, raw SQL on `reservation_payment` (no `forwardRef`) — E⑦ (BRIEF-109 P-2–P-5, DR-039, DR-053) |
 | `app/frontend/src/app/(public)/events/**` | public page + request form |
-| `app/frontend/src/app/pos/reservations/**` | อีเวนต์ list, editor, categories — `events/**`, `lib/api/events.ts` (BRIEF-111) · bookings, requests, POS timers (W4) |
+| `app/frontend/src/app/pos/reservations/**` | อีเวนต์ list, editor, categories — `events/**`, `lib/api/events.ts` (BRIEF-111) · event report `events/[id]/report` (BRIEF-115) · bookings, requests, POS timers (W4) |
 
 Packages: none (Turnstile is a server-side HTTPS check).
 
@@ -203,7 +203,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | W5 | POS requests + confirm / decline + whole-bar overlap | KJ | CD-21/bookings (requests, confirm, overlaps) · journey-4 | E④ W4 |
 | W6 | POS deposit / fee: QR, slip, record, refund / forfeit | KJ | CD-21/bookings (deposit QR → paid, cancel, no-show) | E⑥ W5 |
 | W7 | Checkout with a deposit | KJ | CD-21/checkout | E⑦ |
-| W8 | Event report screen | KJ | CD-20 report states | E⑧ W1 |
+| W8 | Event report screen · **built — BRIEF-115** | KJ | CD-20 report states | E⑧ W1 |
 
 ## Not applicable
 
