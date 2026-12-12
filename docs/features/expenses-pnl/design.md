@@ -109,6 +109,18 @@ None beyond request logs (read-only reports).
 | P2 | Endpoints above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P3 | Permission `finance:manage` (Owner) — replaces the monthly job proposal | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag; F① carries the shared spec to `main`. Owner = KJ (back office). **Sources from other features (Q1, Field, in session, 2026-12-11):** one slice (F③) reads their tables from the finance module and waits only for each feature's first migration, not its logic — no other feature edits `pnl.service`; before their logic ships the rows are empty and totals stay correct.
+
+| # | Slice | Surface | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|---|
+| F① | Expenses: P1 migration (3 new tables, seeded categories incl. system category), P3 `finance:manage` seed, categories CRUD + soft delete with PIN + audit (R5, PS5), manual expenses CRUD + delete with PIN (PS2, PS4), recurring templates + end (F4, PS3), `GET /expenses` (manual + recurring), `contracts/finance.ts` | backend + contracts | none (new tables only; PIN reuses the DR-016 check) | R1 R5 · Flow 1–2 · Decisions F4, category delete · P1 · P2 expenses / categories / recurring · PS2–PS6 · Errors `SYSTEM_CATEGORY` `PIN_INVALID` `EXPENSE_NOT_MANUAL` | — |
+| F② | P&L core: `GET /pnl` (day / month / year, PS8), `GET /pnl/items` (PS7), revenue by order line (F6), stock port `costByBucket` (F2 F3), manual + recurring expenses | backend | none (read-only; I-1 test per bucket) | R2 R3 · Flow 4–5 · Decisions F2 F3 F6, periods · Flow diagram · P2 `/pnl*` · PS7 PS8 · Rules · I-1 · stock design Code map row `stock-cost.query.ts` | F① · BRIEF-087 merged |
+| F③ | Other sources into P&L + `GET /expenses` (PS6): receipt expense lines (F1), event performer fee (events PS8), other income (whole-bar fee, forfeited deposit, tickets — ticketing T7), payroll wages (R4: arrive as `expense` rows `source = 'payroll'` written by staff-schedule H④ through `ExpenseRecorder` — F③ only labels the source) | backend | none | R1 R3 R4 · Flow 3 · Decisions F1, other income · PS6 · staff-schedule Decision Q1 | F② · first migration slice of purchasing (①), events (E①), ticketing (T①) |
+| F④ | Web: expenses + recurring + categories | web | none (UI `screens`) | boards `expenses`, `recurring + categories`, journeys (expense parts), `phone · 390` expenses / categories / sheets | F① |
+| F⑤ | Web: P&L + margin per item | web | none (UI `screens`) | boards `pnl`, `items`, `phone · 390` P&L / items | F② |
+
 ## Not applicable
 
 VAT · ledger · multi-branch.
