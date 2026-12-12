@@ -9,7 +9,7 @@ export interface SeatPickTileProps {
   onPressSeated: (visitId: string, label: string) => void;
 }
 
-/** CD-08 R4 compact seat tile (72 px) for the order-entry seat sheet; the tables grid has its own `table/SeatTile` (DR-056). */
+/** CD-08 R4 compact seat tile (72 px) for the order-entry seat sheet; the tables grid has its own `table/SeatTile` (DR-059). */
 export function SeatPickTile({ label, visitId, onPressSeated }: Readonly<SeatPickTileProps>) {
   const seated = visitId !== null;
   return (
