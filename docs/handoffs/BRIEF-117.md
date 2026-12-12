@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-117-shift-core` (worktree `.worktrees/BRIEF-117`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -140,3 +140,11 @@ Own DB `bar_brief117`, API `dist/main.js` on `:3117` from this worktree; migrati
   - `docs/api/openapi.json` regenerated.
   - Migration `1764200000000-ShiftCore` to run (up → down → up clean on `bar_mig117`).
   - No env keys.
+
+### Fix round 1 — 52280eb
+- Implementer: kj (Claude Code, Opus 5.5)
+- `#1 [R1] ✓` reproduced: `shift-row.mapper.spec.ts` "throws on a result that is not an array" and `payment-paid-between.spec.ts` "throws on a result that is not an array" + "throws when seat_label is missing" → 3 red on assertions (`fix1-red.log`: `expected [Function] to throw` · `promise resolved "[]" instead of rejecting` · `promise resolved "[ { …(10) } ]" instead of rejecting`) → `rowsOf` and `findPaidBetween` throw on a non-array result, `toPaidRecord` reads `seat_label` with `readText` (the SQL `COALESCE`s it, P-4) → 6/6 green (`fix1-green.log`)
+- `#2 [P3] ✓` `visit.types.ts` was in `git diff origin/main...HEAD` and 0 times in the handoff → now listed under *Files outside the code map* with its reason (`ILiveVisitRecord`, P-7)
+- Found, not fixed (outside the FIX list): `VisitTypeormRepository.listLive` maps rows through the existing private `listed()` helper, which returns `[]` for a non-array result (`visit.typeorm-repository.ts`, pre-existing helper shared by older methods) — the same CORE-02 shape as #1, on the open-tabs read only (no money, no snapshot)
+- Gates re-run at the fix: backend lint ✓ · typecheck ✓ · unit 140 files / 763 passed (`fx-unit.log`) · `openapi:check` ✓ · pre-push turbo 9/9
+- Caller tests: `shift`, `payment`, `payments-today`, `checkout-deposit`, `reports` e2e — 5 files / 72 passed (`fx-e2e.log`; own DB `bar_test_brief117`, Redis `:6417`). No transaction boundary moved; run proof unchanged (no route or response changed)
