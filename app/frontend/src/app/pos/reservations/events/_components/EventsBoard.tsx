@@ -7,6 +7,7 @@ import { useState } from "react";
 import { LoadError } from "@/components/ui/LoadError";
 import { useIsPhone } from "../../../stock/_hooks/useIsPhone";
 import { useEvents } from "../_hooks/useEvents";
+import { useNow } from "../_hooks/useNow";
 import { filterEvents, type EventFilter } from "../_lib/filter";
 import { EventCards } from "./EventCards";
 import { EventChips } from "./EventChips";
@@ -33,11 +34,11 @@ interface EventsBoardProps {
 export function EventsBoard({ onCreate, onEdit, onManageCategories }: Readonly<EventsBoardProps>) {
   const list = useEvents();
   const phone = useIsPhone();
+  const now = useNow();
   const [filter, setFilter] = useState<EventFilter>("upcoming");
   if (list.isPending) return <Loading />;
   if (list.isError) return <LoadError title="โหลดอีเวนต์ไม่สำเร็จ" onRetry={() => void list.refetch()} />;
 
-  const now = list.dataUpdatedAt;
   const rows = filterEvents(list.data, filter, now);
   const Rows = phone ? EventCards : EventsTable;
 
