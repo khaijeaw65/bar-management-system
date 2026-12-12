@@ -150,11 +150,11 @@ const FIGURES: Record<number, Figures> = {
 };
 
 /** No usable week: all 8 candidates fall before the first sale. */
-function noBaseline(startsAt: string, figures: Figures | undefined): Figures {
+function noBaseline(startsAt: string, { revenue, performerFee }: Figures): Figures {
   const weekBefore = (weeks: number) => new Date(Date.parse(startsAt) + BANGKOK_MS - weeks * 7 * DAY_MS).toISOString().slice(0, 10);
   return {
-    revenue: figures?.revenue ?? "0.00",
-    performerFee: figures?.performerFee ?? "0.00",
+    revenue,
+    performerFee,
     baseline: { average: null, weeksUsed: 0, weeks: Array.from({ length: 8 }, (_, index) => skipped(weekBefore(index + 1), "before_first_sale")) },
     vsBaseline: null,
     vsBaselinePercent: null,
@@ -325,8 +325,9 @@ function report(id: string) {
   if (found.status !== "published") return unavailable(found.status);
   if (Date.parse(found.startsAt) > Date.now()) return unavailable("not_started");
   const figures = figuresOf(id);
-  const answer = controls.reportMode === "noBaseline" || !figures ? noBaseline(found.startsAt, figures) : figures;
-  return json(reportOf(found, answer));
+  // Fail loudly: invented takings would read as a real night.
+  if (!figures) return json(null, 500, "INTERNAL_ERROR", "mock: ไม่มีรายงานตัวอย่างของอีเวนต์นี้");
+  return json(reportOf(found, controls.reportMode === "noBaseline" ? noBaseline(found.startsAt, figures) : figures));
 }
 
 // ---------- handlers ----------
