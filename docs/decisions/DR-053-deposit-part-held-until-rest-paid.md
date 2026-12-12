@@ -43,3 +43,4 @@ Option A. It is the only option under which "remaining = orders not yet covered"
 **Decision:** Approved: A
 **Why:** a cancelled or expired QR for the rest must never leave the bill at ฿0.
 **Date:** 2026-12-12 · recorded by Cowork on Field's explicit choice in session ("Hold the deposit part (Recommended)", BRIEF-109 triage)
+**Committed:** BRIEF-109 seed `ee9852c` — Field confirmed in session, 2026-12-12
