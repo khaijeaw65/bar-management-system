@@ -1,3 +1,4 @@
+import { VenueSettingsSchema } from './menu.js';
 import { UpdateVenueSettingsSchema } from './venue-settings.js';
 
 describe('UpdateVenueSettingsSchema', () => {
@@ -31,5 +32,29 @@ describe('UpdateVenueSettingsSchema', () => {
     for (const value of ['101', '100.01', '-1', '12.345', '1e2', '']) {
       expect(UpdateVenueSettingsSchema.safeParse({ lossThresholdPct: value }).success).toBe(false);
     }
+  });
+});
+
+describe('VenueSettingsSchema bookingShowBeforeMin (DR-058)', () => {
+  const venue = {
+    name: 'Bar',
+    slug: 'main',
+    kitchenDisplayEnabled: false,
+    businessDayCutoff: '06:00',
+    counterQrEnabled: false,
+    lossThresholdPct: '10.00',
+    bookingShowBeforeMin: 60,
+  };
+
+  it('carries the whole minutes and refuses a reply without them', () => {
+    expect(VenueSettingsSchema.parse(venue).bookingShowBeforeMin).toBe(60);
+    const { bookingShowBeforeMin: _dropped, ...withoutField } = venue;
+    expect(VenueSettingsSchema.safeParse(withoutField).success).toBe(false);
+    expect(VenueSettingsSchema.safeParse({ ...venue, bookingShowBeforeMin: 1.5 }).success).toBe(false);
+  });
+
+  it('is never written through PATCH /venue/settings: the update schema strips it', () => {
+    expect(UpdateVenueSettingsSchema.safeParse({ bookingShowBeforeMin: 45 }).success).toBe(false);
+    expect(UpdateVenueSettingsSchema.parse({ name: 'Bar', bookingShowBeforeMin: 45 })).toEqual({ name: 'Bar' });
   });
 });
