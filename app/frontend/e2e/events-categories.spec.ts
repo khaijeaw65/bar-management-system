@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // BRIEF-111 AC 12–15 — event categories and the 1024 / 390 sizes on the MSW mocks. Clock: พฤ. 10 ธ.ค. 2569 18:00 Bangkok.
 test.use({ viewport: { width: 1280, height: 1000 }, reducedMotion: "reduce" });
@@ -44,6 +44,8 @@ const categoryRow = (page: Page, name: string) => dialog(page).getByRole("row", 
 const newName = (page: Page) => dialog(page).getByRole("textbox", { name: "หมวดใหม่", exact: true });
 const add = (page: Page) => dialog(page).getByRole("button", { name: "เพิ่ม", exact: true });
 const activeSwitch = (page: Page, name: string) => categoryRow(page, name).getByRole("switch", { name: `ใช้งาน ${name}` });
+/** Clicks the visible track, as a person does: focusing the hidden input from a script makes the grid take focus back. */
+const toggle = (row: Locator) => row.locator('[data-slot="switch-control"]').click();
 const editor = (page: Page) => page.getByRole("dialog", { name: /^(อีเวนต์ใหม่|แก้อีเวนต์)/ });
 const categoryTrigger = (page: Page) => editor(page).getByRole("button", { name: /หมวด \(แสดงบนหน้าเว็บ\)/ });
 
@@ -165,9 +167,9 @@ test.describe("AC 13 — category actions", () => {
     await openList(page);
     await openCategories(page);
     const halloween = categoryRow(page, "ฮาโลวีน");
-    await activeSwitch(page, "ฮาโลวีน").press("Space");
+    await toggle(halloween);
     await expect(halloween.getByText("ใช้งาน", { exact: true })).toBeVisible();
-    await activeSwitch(page, "ฮาโลวีน").press("Space");
+    await toggle(halloween);
     await expect(halloween.getByText("ปิดใช้", { exact: true })).toBeVisible();
     expect(await categoryPatches(page)).toEqual([
       { id: category(5), body: { isActive: true } },
@@ -178,7 +180,7 @@ test.describe("AC 13 — category actions", () => {
     await newName(page).fill("ฮาโลวีน");
     await add(page).click();
     await expect(rows(page)).toHaveCount(6);
-    await rows(page).filter({ hasText: "ปิดใช้" }).getByRole("switch").press("Space");
+    await toggle(rows(page).filter({ hasText: "ปิดใช้" }));
     await expect(page.getByText("มีหมวดชื่อนี้แล้ว")).toBeVisible();
     await expect(rows(page).filter({ hasText: "ปิดใช้" })).toHaveCount(1);
   });
@@ -210,7 +212,7 @@ test.describe("AC 14 — หมวด in the editor", () => {
   test("an event's deactivated category stays selected, marked ปิดใช้", async ({ page }) => {
     await openList(page);
     await openCategories(page);
-    await activeSwitch(page, "DJ").press("Space");
+    await toggle(categoryRow(page, "DJ"));
     await expect(categoryRow(page, "DJ").getByText("ปิดใช้", { exact: true })).toBeVisible();
     await closeCategories(page);
 
