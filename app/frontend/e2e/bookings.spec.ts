@@ -241,18 +241,18 @@ test.describe("AC 3–5 — list", () => {
     await page.screenshot({ path: `${PROOF}/AC4-bookings-month.png` });
   });
 
-  test("AC 5: guest requests are read-only and counted under รอยืนยัน", async ({ page }) => {
+  test("AC 5: guest requests are counted under รอยืนยัน and carry their confirm action (W5)", async ({ page }) => {
     await openBookings(page);
     const d = row(page, "คุณดี");
     for (const text of ["จากเว็บ", "ยังไม่จัดโต๊ะ", "รอยืนยัน"]) await expect(d).toContainText(text);
-    await expect(d.getByRole("button")).toHaveCount(0);
+    await expect(d.getByRole("button")).toHaveText(["ยืนยัน"]);
     await chip(page, "รอยืนยัน", 1).click();
     await expectOrder(page, ["คุณดี"]);
 
     await rangeButton(page, "เดือนนี้").click();
     const h = row(page, "คุณเอช");
     for (const text of ["จากเว็บ", "เหมาร้าน", "รอเจ้าของติดต่อกลับ"]) await expect(h).toContainText(text);
-    await expect(h.getByRole("button")).toHaveCount(0);
+    await expect(h.getByRole("button")).toHaveText(["ยืนยันเหมาร้าน"]);
   });
 });
 
@@ -445,7 +445,7 @@ test.describe("AC 9–12 — row actions", () => {
     await expect(row(page, "คุณเอฟ").getByRole("button", { name: "ขยายเวลา" })).toBeVisible();
     await expect(row(page, "คุณเอฟ").getByRole("button", { name: "ลูกค้ามาแล้ว" })).toBeVisible();
     await expect(row(page, "คุณอี").getByRole("button")).toHaveCount(0);
-    await expect(row(page, "คุณดี").getByRole("button")).toHaveCount(0);
+    await expect(row(page, "คุณดี").getByRole("button")).toHaveText(["ยืนยัน"]);
 
     // A booked whole bar (ส. 19 ธ.ค., only in เดือนนี้): arrive only, the chooser lists every active table.
     await rangeButton(page, "เดือนนี้").click();
