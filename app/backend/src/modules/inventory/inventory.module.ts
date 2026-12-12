@@ -13,6 +13,7 @@ import { StaffNamesService } from './application/staff-names.service.js';
 import { StockAdjustmentService } from './application/stock-adjustment.service.js';
 import { StockHistoryQuery } from './application/stock-history.query.js';
 import { StockLossReport } from './application/stock-loss.query.js';
+import { StockOverrideReviewService } from './application/stock-override-review.service.js';
 import { StockAvailabilityService } from './application/stock-availability.service.js';
 import { StockCountService } from './application/stock-count.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
@@ -27,12 +28,14 @@ import { IStockLedgerRepository } from './domain/ports/stock-ledger.repository.p
 import { IStockHistoryRepository } from './domain/ports/stock-history.repository.port.js';
 import { IStockItemRepository } from './domain/ports/stock-item.repository.port.js';
 import { IStockLossRepository } from './domain/ports/stock-loss.repository.port.js';
+import { IStockOverrideReviewRepository } from './domain/ports/stock-override-review.repository.port.js';
 import { ContainerOpensController } from './infrastructure/http/container-opens.controller.js';
 import { RecipesController } from './infrastructure/http/recipes.controller.js';
 import { StockAdjustmentsController } from './infrastructure/http/stock-adjustments.controller.js';
 import { StockCountsController } from './infrastructure/http/stock-counts.controller.js';
 import { StockItemsController } from './infrastructure/http/stock-items.controller.js';
 import { StockLossController } from './infrastructure/http/stock-loss.controller.js';
+import { StockOverrideReviewController } from './infrastructure/http/stock-override-review.controller.js';
 import { StockTransactionsController } from './infrastructure/http/stock-transactions.controller.js';
 import { ContainerOpenTypeormRepository } from './infrastructure/persistence/container-open.typeorm-repository.js';
 import { inventoryEntities } from './infrastructure/persistence/inventory.entities.js';
@@ -44,6 +47,7 @@ import { StockLedgerTypeormRepository } from './infrastructure/persistence/stock
 import { StockHistoryTypeormRepository } from './infrastructure/persistence/stock-history.typeorm-repository.js';
 import { StockItemTypeormRepository } from './infrastructure/persistence/stock-item.typeorm-repository.js';
 import { StockLossTypeormRepository } from './infrastructure/persistence/stock-loss.typeorm-repository.js';
+import { StockOverrideReviewTypeormRepository } from './infrastructure/persistence/stock-override-review.typeorm-repository.js';
 
 @Module({
   // BRIEF-094 P-13: IamModule for staff display names (it imports only TypeORM, so no cycle).
@@ -56,6 +60,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     StockAdjustmentsController,
     StockTransactionsController,
     StockCountsController,
+    StockOverrideReviewController,
   ],
   providers: [
     { provide: IStockItemRepository, useClass: StockItemTypeormRepository },
@@ -67,6 +72,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     { provide: IStockHistoryRepository, useClass: StockHistoryTypeormRepository },
     { provide: IStockCountRepository, useClass: StockCountTypeormRepository },
     { provide: IRestockRequestRepository, useClass: RestockRequestTypeormRepository },
+    { provide: IStockOverrideReviewRepository, useClass: StockOverrideReviewTypeormRepository },
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
@@ -82,6 +88,7 @@ import { StockLossTypeormRepository } from './infrastructure/persistence/stock-l
     StockAdjustmentService,
     StockHistoryQuery,
     StockCountService,
+    StockOverrideReviewService,
   ],
   exports: [StockDeductionService, StockAvailabilityService, StockReceiveService, RecipeService],
 })

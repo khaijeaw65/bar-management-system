@@ -2,7 +2,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils/cn";
 import type { LossRowView } from "../_lib/loss-copy";
 import { lossDetailHref } from "../_lib/loss-period";
-import { LossBadge } from "./LossBadge";
+import { StockBadge } from "../../_components/StockBadge";
 
 // CD-17 phone · 390 ·3: one card per item, the whole card opens the detail.
 export function LossCards({ rows, search }: Readonly<{ rows: LossRowView[]; search: string }>) {
@@ -21,7 +21,7 @@ export function LossCards({ rows, search }: Readonly<{ rows: LossRowView[]; sear
               </span>
               <span className="flex flex-wrap gap-1">
                 {row.badges.map((badge) => (
-                  <LossBadge key={badge.label} tone={badge.tone} label={badge.label} />
+                  <StockBadge key={badge.label} tone={badge.tone} label={badge.label} />
                 ))}
               </span>
             </span>

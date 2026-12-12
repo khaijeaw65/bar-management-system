@@ -3,6 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   adjustStock,
   archiveInventoryItem,
+  checkStockOverride,
+  confirmCount,
+  getCurrentCount,
+  getStockOverrides,
+  getStockTransactions,
+  putCurrentCount,
+  submitCurrentCount,
   explainLoss,
   getInventoryItems,
   getItemLoss,
@@ -122,5 +129,70 @@ describe("stock mocks (BRIEF-099 P-13)", () => {
     expect((await adjustStock(stockIds.jameson, body)).quantityOnHand).toBe("420.000");
     expect((await adjustStock(stockIds.jameson, body)).quantityOnHand).toBe("420.000");
     expect(mockWrites().filter((entry) => entry.url.endsWith("/adjustments"))).toHaveLength(3);
+  });
+});
+
+describe("override review, count and history mocks (BRIEF-108 P-10)", () => {
+  it("lists the three claims newest first through the contract; check stamps Beam once", async () => {
+    const list = await getStockOverrides();
+    expect(list.items.map((row) => [row.itemName, row.status, row.checkedAt === null])).toEqual([
+      ["Gin", "open", true],
+      ["Jameson", "unmet", true],
+      ["ปีกไก่", "met", false],
+    ]);
+    const gin = list.items[0];
+    if (!gin) throw new Error("Gin claim missing");
+    const checked = await checkStockOverride(gin.id, { note: "ok" });
+    expect(checked).toMatchObject({ checkedBy: { displayName: "Beam" }, checkNote: "ok" });
+    const again = await checkStockOverride(gin.id, { note: "x" });
+    expect(again.checkedAt).toBe(checked.checkedAt);
+    expect(again.checkNote).toBe("ok");
+  });
+
+  it("a missing claim answers 404 once", async () => {
+    stockMockControls.control({ kind: "checkMissing" });
+    await expect(checkStockOverride("f0000000-0000-4000-8000-000000000002", {})).rejects.toBeInstanceOf(ApiError);
+    await expect(checkStockOverride("f0000000-0000-4000-8000-000000000002", {})).resolves.toMatchObject({ checkNote: null });
+  });
+
+  it("count: draft → submit freezes the seed on-hand → confirm applies it", async () => {
+    expect(await getCurrentCount()).toBeNull();
+    await putCurrentCount({
+      lines: [
+        { inventoryItemId: stockIds.gin, countedQty: "100" },
+        { inventoryItemId: stockIds.jameson, countedQty: "1100" },
+        { inventoryItemId: stockIds.syrup, countedQty: "450" },
+        { inventoryItemId: stockIds.wings, countedQty: null },
+      ],
+    });
+    const variance = await submitCurrentCount();
+    expect(variance.lines.map((line) => [line.name, line.systemQty, line.difference, line.differenceValue])).toEqual([
+      ["Gin", "0.000", "100.000", "100.00"],
+      ["Jameson", "1120.000", "-20.000", "-30.00"],
+      ["Syrup", "450.000", "0.000", "0.00"],
+    ]);
+    expect(variance.totalDifferenceValue).toBe("70.00");
+    const result = await confirmCount(variance.id);
+    expect(result).toMatchObject({ applied: 2, totalDifferenceValue: "70.00" });
+    expect(await getCurrentCount()).toBeNull();
+  });
+
+  it("count modes: a draft of Jameson 900, and a refused submit", async () => {
+    stockMockControls.control({ kind: "countMode", mode: "draft" });
+    const draft = await getCurrentCount();
+    expect(draft).toMatchObject({ status: "draft", countedBy: { displayName: "Beam" } });
+    stockMockControls.control({ kind: "submitRefuse" });
+    await expect(submitCurrentCount()).rejects.toMatchObject({ status: 400 });
+  });
+
+  it("history pages by cursor and filters by type and item", async () => {
+    const first = await getStockTransactions({});
+    expect(first.items.map((row) => row.txType)).toEqual(["count", "adjustment", "usage"]);
+    expect(first.nextCursor).toBe("page-2");
+    const second = await getStockTransactions({ cursor: "page-2" });
+    expect(second.items.map((row) => row.txType)).toEqual(["purchase", "opening"]);
+    expect(second.nextCursor).toBeNull();
+    expect((await getStockTransactions({ type: "adjustment" })).items).toHaveLength(1);
+    expect((await getStockTransactions({ itemId: stockIds.jameson })).items).toHaveLength(2);
   });
 });

@@ -30,9 +30,17 @@ export function formatDateRange(from: string, to: string): string {
   return `${formatShortDate(from)}–${formatShortDate(to)}`;
 }
 
+/** An ISO instant's Bangkok date: "8 พ.ย." (BRIEF-108 P-4). */
+export function formatInstantDate(iso: string): string {
+  return formatShortDate(new Date(new Date(iso).getTime() + BANGKOK_OFFSET_MS).toISOString().slice(0, 10));
+}
+
+/** An ISO instant's Bangkok clock: "18:05" (BRIEF-108 P-6, P-8). */
+export function formatInstantClock(iso: string): string {
+  return clock.format(new Date(iso));
+}
+
 /** An ISO instant in Bangkok: "8 พ.ย. 18:05" (BRIEF-106 P-5). */
 export function formatShortDateTime(iso: string): string {
-  const instant = new Date(iso);
-  const bangkokDate = new Date(instant.getTime() + BANGKOK_OFFSET_MS).toISOString().slice(0, 10);
-  return `${formatShortDate(bangkokDate)} ${clock.format(instant)}`;
+  return `${formatInstantDate(iso)} ${formatInstantClock(iso)}`;
 }

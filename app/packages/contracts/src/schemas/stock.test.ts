@@ -22,6 +22,9 @@ import {
   SignedMoneySchema,
   StockCountCurrentSchema,
   StockCountResultSchema,
+  CheckStockOverrideSchema,
+  StockOverrideQuerySchema,
+  StockOverrideRowListSchema,
 } from './stock.js';
 
 const bourbon = {
@@ -453,5 +456,53 @@ describe('BRIEF-096 stock count contracts', () => {
     const result = { id, status: 'confirmed', confirmedAt: '2026-12-11T13:00:00.000Z', applied: 2, totalDifferenceValue: '-60.00' };
     expect(StockCountResultSchema.safeParse(result).success).toBe(true);
     expect(StockCountResultSchema.safeParse({ ...result, applied: -1 }).success).toBe(false);
+  });
+});
+
+describe('BRIEF-108 override review contracts (P-1, P-2)', () => {
+  const staff = { staffId: '7d2a3c1e-5b6f-4a8d-9e0c-1f2b3c4d5e6f', displayName: 'ต้น' };
+  const row = {
+    id: '0b1c2d3e-4f5a-4b6c-8d7e-9f0a1b2c3d4e',
+    inventoryItemId: '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f',
+    itemName: 'Jameson',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    menuItemId: '2d3e4f5a-6b7c-4d8e-9f0a-1b2c3d4e5f6a',
+    staff,
+    createdAt: '2026-12-12T11:05:00.000Z',
+    systemQty: '0.000',
+    claimedQty: '100.000',
+    status: 'unmet',
+    unmetQty: '30.000',
+    unmetValue: '45.00',
+    resolvedByType: 'container_open',
+    resolvedAt: '2026-12-12T21:05:00.000Z',
+    clearedAt: null,
+    checkedBy: null,
+    checkedAt: null,
+    checkNote: null,
+  };
+
+  it('accepts a row and an open claim with every resolution field null', () => {
+    const open = { ...row, claimedQty: null, status: 'open', unmetQty: null, unmetValue: null, resolvedByType: null, resolvedAt: null };
+    expect(StockOverrideRowListSchema.parse({ items: [row, open] }).items).toHaveLength(2);
+  });
+
+  it('refuses a negative unmet value and an unknown resolver', () => {
+    expect(StockOverrideRowListSchema.safeParse({ items: [{ ...row, unmetValue: '-1.00' }] }).success).toBe(false);
+    expect(StockOverrideRowListSchema.safeParse({ items: [{ ...row, resolvedByType: 'adjustment' }] }).success).toBe(false);
+  });
+
+  it('filters by one status only', () => {
+    expect(StockOverrideQuerySchema.parse({ status: 'unmet' })).toEqual({ status: 'unmet' });
+    expect(StockOverrideQuerySchema.parse({})).toEqual({});
+    expect(StockOverrideQuerySchema.safeParse({ status: 'checked' }).success).toBe(false);
+  });
+
+  it('trims the check note, allows none, refuses over 500 characters', () => {
+    expect(CheckStockOverrideSchema.parse({ note: '  ถังรั่ว ' })).toEqual({ note: 'ถังรั่ว' });
+    expect(CheckStockOverrideSchema.parse({})).toEqual({});
+    expect(CheckStockOverrideSchema.safeParse({ note: 'ก'.repeat(501) }).success).toBe(false);
   });
 });
