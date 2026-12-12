@@ -527,7 +527,8 @@ export async function flagMockTicketIssue(id: string, body: FlagIssueRequest): P
     throw new ApiError(400, 'VALIDATION_ERROR', 'รายการนี้ไม่อยู่ในใบงาน');
   }
   const issue = { reason: body.reason, itemId, note: body.note ?? null, reportedBy: staffBeam, escalatedAt: null };
-  return saveMockTicket({ ...ticket, status: 'issue', issue, updatedAt: new Date().toISOString() });
+  // The server clears the acceptor on flag (BRIEF-017); the resolver becomes it again on substitute.
+  return saveMockTicket({ ...ticket, status: 'issue', issue, acceptedBy: null, updatedAt: new Date().toISOString() });
 }
 
 /** Mirrors `issueStatus(resolution, …)`: substitute → accepted (issue cleared) · escalate once → stays issue. */
@@ -539,7 +540,7 @@ export async function resolveMockTicketIssue(id: string, body: ResolveIssueReque
   }
   const now = new Date().toISOString();
   if (body.resolution === 'substitute') {
-    return saveMockTicket({ ...ticket, status: 'accepted', issue: null, updatedAt: now });
+    return saveMockTicket({ ...ticket, status: 'accepted', issue: null, acceptedBy: staffBeam, updatedAt: now });
   }
   if (ticket.issue.escalatedAt) {
     throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'ใบงานนี้ส่งให้ POS แล้ว');
