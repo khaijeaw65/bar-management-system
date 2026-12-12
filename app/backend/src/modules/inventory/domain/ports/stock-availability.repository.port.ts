@@ -37,7 +37,8 @@ export interface IInventoryMenuPair {
 export abstract class IStockAvailabilityRepository {
   public abstract findBlockedIngredients(pairs: readonly VariantMenuPair[]): Promise<IBlockedVariantIngredient[]>;
   public abstract findVariantIdsUsing(inventoryItemIds: readonly string[]): Promise<string[]>;
-  public abstract findOpenOverridesForMenuItem(menuItemId: string): Promise<IStockOverrideRecord[]>;
+  /** DR-056 / BRIEF-114 P-1: uncleared claims (cleared_at IS NULL, any menu item) for these ingredients. */
+  public abstract findUnclearedOverridesForItems(inventoryItemIds: readonly string[]): Promise<IStockOverrideRecord[]>;
   public abstract findOpenOverridesForPairs(pairs: readonly IInventoryMenuPair[]): Promise<IInventoryMenuPair[]>;
   public abstract insertOverrides(rows: readonly INewStockOverride[]): Promise<void>;
   public abstract clearOpenOverrides(inventoryItemIds: readonly string[]): Promise<void>;

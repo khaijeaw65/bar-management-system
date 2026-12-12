@@ -45,10 +45,11 @@ class FakeAvailabilityRepository extends IStockAvailabilityRepository {
     return this.variantIds;
   }
 
-  public async findOpenOverridesForMenuItem(menuItemId: string): Promise<IStockOverrideRecord[]> {
+  public async findUnclearedOverridesForItems(inventoryItemIds: readonly string[]): Promise<IStockOverrideRecord[]> {
+    const wanted = new Set(inventoryItemIds);
     return this.openOverrides
-      .filter((row) => row.menuItemId === menuItemId)
-      .sort((a, b) => a.inventoryItemId.localeCompare(b.inventoryItemId));
+      .filter((row) => wanted.has(row.inventoryItemId))
+      .sort((a, b) => a.inventoryItemId.localeCompare(b.inventoryItemId) || a.createdAt.getTime() - b.createdAt.getTime());
   }
 
   public async findOpenOverridesForPairs(): Promise<IInventoryMenuPair[]> {
@@ -276,6 +277,50 @@ describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {
       }),
     ).rejects.toThrow(DomainException);
     expect(repo.inserted).toHaveLength(0);
+  });
+
+  it('reuses an uncleared claim on the same ingredient created by another menu item (DR-056 / BRIEF-114 P-1)', async () => {
+    const MENU_2 = '00000000-0000-4000-8000-000000000209';
+    ledger.uses = [{ variantId: VARIANT_2, inventoryItemId: JAMESON, quantity: '45.000' }];
+    ledger.items.set(JAMESON, {
+      id: JAMESON,
+      name: 'Jameson',
+      category: 'A',
+      isActive: true,
+      auto86Enabled: true,
+      quantityOnHand: '0.000',
+      lowStockThreshold: '100.000',
+      averageCost: '1.0000',
+    });
+    repo.openOverrides = [
+      {
+        id: 'ovr-existing',
+        inventoryItemId: JAMESON,
+        menuItemId: MENU_1,
+        systemQty: '0.000',
+        claimedQty: '700.000',
+        createdAt: NOW,
+      },
+    ];
+
+    const result = await service.createOverride({
+      menuItemId: MENU_2,
+      pairs: [{ variantId: VARIANT_2, menuItemId: MENU_2 }],
+      staffId: STAFF,
+      claimedQty: '350',
+    });
+
+    expect(repo.inserted).toHaveLength(0);
+    expect(result.insertedItemIds).toEqual([]);
+    expect(result.overrides).toEqual([
+      {
+        id: 'ovr-existing',
+        inventoryItemId: JAMESON,
+        systemQty: '0.000',
+        claimedQty: '700.000',
+        createdAt: NOW.toISOString(),
+      },
+    ]);
   });
 
   it('settles every open claim of the counted items at a count, measured from the claim (BRIEF-096 P-5)', async () => {
