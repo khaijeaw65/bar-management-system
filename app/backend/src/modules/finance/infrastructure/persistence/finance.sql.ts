@@ -1,5 +1,6 @@
 import { readDate, readOptionalText, readText } from '../../../../common/persistence/row-values.js';
 import type { IManualExpenseRow, IRecurringExpense } from '../../domain/finance.types.js';
+import type { IMonthExpense } from '../../domain/pnl.types.js';
 
 /** Upper bound on every finance list read (NEST-44); a month or a category is tens of rows. */
 export const FINANCE_LIST_LIMIT = 500;
@@ -19,6 +20,16 @@ export const MANUAL_OF_CATEGORY_SQL = `${MANUAL_SELECT} AND e.category_id = $1 $
 
 export const MANUAL_BY_ID_SQL = `${MANUAL_SELECT} AND e.id = $1`;
 
+// One row per month and category, so no LIMIT: a capped list would silently understate the P&L (BRIEF-131 P-7).
+export const MANUAL_TOTALS_SQL = `
+  SELECT to_char(e.incurred_on, 'YYYY-MM') AS month, c.id AS category_id, c.name AS category_name,
+         (c.deleted_at IS NOT NULL) AS category_deleted, SUM(e.amount)::text AS amount
+    FROM expense e
+    JOIN expense_category c ON c.id = e.category_id
+   WHERE e.source = 'manual' AND e.deleted_at IS NULL AND e.incurred_on BETWEEN $1 AND $2
+   GROUP BY 1, c.id
+   ORDER BY 1, c.id`;
+
 const TEMPLATE_SELECT = `
   SELECT r.id, r.category_id, c.name AS category_name, (c.deleted_at IS NOT NULL) AS category_deleted, r.name,
          r.amount::text AS amount, r.active_from::text AS active_from, r.active_until::text AS active_until,
@@ -27,7 +38,7 @@ const TEMPLATE_SELECT = `
     JOIN expense_category c ON c.id = r.category_id`;
 
 export const TEMPLATES_STARTED_BY_SQL = `${TEMPLATE_SELECT}
-   WHERE r.active_from <= $1
+   WHERE r.active_from <= $1 AND (r.active_until IS NULL OR r.active_until >= $2)
    ORDER BY r.created_at DESC, r.id DESC LIMIT ${FINANCE_LIST_LIMIT}`;
 
 export const TEMPLATES_LIVE_SQL = `${TEMPLATE_SELECT}
@@ -50,6 +61,16 @@ export function toManualRow(row: Record<string, unknown>): IManualExpenseRow {
     incurredOn: readText(row.incurred_on),
     note: readOptionalText(row.note),
     createdAt: readDate(row.created_at),
+  };
+}
+
+export function toMonthExpense(row: Record<string, unknown>): IMonthExpense {
+  return {
+    month: readText(row.month),
+    categoryId: readText(row.category_id),
+    categoryName: readText(row.category_name),
+    categoryDeleted: readFlag(row.category_deleted),
+    amount: readText(row.amount),
   };
 }
 

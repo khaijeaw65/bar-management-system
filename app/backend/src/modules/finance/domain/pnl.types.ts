@@ -1,3 +1,5 @@
+import type { ICostByBucket } from '../../inventory/domain/stock-cost.types.js';
+
 /** Business dates, both inclusive. */
 export interface IPnlSpan {
   from: string;
@@ -23,4 +25,15 @@ export interface IExpenseAmount {
   categoryName: string;
   categoryDeleted: boolean;
   amount: string;
+}
+
+/** An expense amount inside one calendar month (`YYYY-MM`). */
+export interface IMonthExpense extends IExpenseAmount {
+  month: string;
+}
+
+export interface IFiguresInput {
+  revenues: string[];
+  costs: ICostByBucket[];
+  expenses: IExpenseAmount[];
 }

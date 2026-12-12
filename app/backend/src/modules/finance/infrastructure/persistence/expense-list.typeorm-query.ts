@@ -3,12 +3,15 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import type { IManualExpenseRow, IMonthBounds, IRecurringExpense } from '../../domain/finance.types.js';
 import { IExpenseListQuery } from '../../domain/ports/expense-list.query.port.js';
+import type { IMonthExpense } from '../../domain/pnl.types.js';
 import {
   MANUAL_BY_ID_SQL,
   MANUAL_IN_MONTH_SQL,
   MANUAL_OF_CATEGORY_SQL,
+  MANUAL_TOTALS_SQL,
   TEMPLATES_STARTED_BY_SQL,
   toManualRow,
+  toMonthExpense,
   toRecurring,
 } from './finance.sql.js';
 
@@ -29,8 +32,15 @@ export class ExpenseListTypeormQuery implements IExpenseListQuery {
     return row ?? null;
   }
 
-  public async templatesStartedBy(lastDay: string): Promise<IRecurringExpense[]> {
-    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(TEMPLATES_STARTED_BY_SQL, [lastDay]);
+  public async manualTotals(bounds: IMonthBounds): Promise<IMonthExpense[]> {
+    const params = [bounds.first, bounds.last];
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(MANUAL_TOTALS_SQL, params);
+    return rows.map((row) => toMonthExpense(row));
+  }
+
+  public async templatesStartedBy(lastDay: string, firstDay: string): Promise<IRecurringExpense[]> {
+    const params = [lastDay, firstDay];
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(TEMPLATES_STARTED_BY_SQL, params);
     return rows.map((row) => toRecurring(row));
   }
 

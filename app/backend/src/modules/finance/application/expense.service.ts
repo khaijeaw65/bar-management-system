@@ -66,7 +66,7 @@ export class ExpenseService {
   private async listMonth(month: string): Promise<ExpenseRow[]> {
     const bounds = monthBounds(month);
     const manual = await this.expenseListQuery.manualInMonth(bounds);
-    const templates = await this.expenseListQuery.templatesStartedBy(bounds.last);
+    const templates = await this.expenseListQuery.templatesStartedBy(bounds.last, bounds.first);
     return monthRows(manual, templates.filter((template) => countsInMonth(template, bounds)), bounds);
   }
 
