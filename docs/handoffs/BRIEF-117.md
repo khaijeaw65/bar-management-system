@@ -14,25 +14,25 @@ All through `scripts/field-kit/run.sh` from the worktree root; logs in `.field-k
 | Gate | Command | Exit | Result |
 |---|---|---|---|
 | Contracts lint / typecheck / test / build | `pnpm --filter @bar/contracts lint` · `typecheck` · `test` · `build` | 0 | 23 files / 293 passed (`g-contracts-*.log`, after the merge of `origin/main`) |
-| Backend lint | `pnpm --filter @bar/backend lint` (oxlint + `check-class-files.mjs`) | 0 | `be-lint.log` at `3700ade` |
-| Backend typecheck | `pnpm --filter @bar/backend typecheck` | 0 | `be-typecheck.log` at `3700ade` |
-| Backend unit | `pnpm --filter @bar/backend test` | 0 | 138 files / 757 passed (`be-unit.log` at `3700ade`) |
-| Backend e2e (full) | `REDIS_URL=redis://127.0.0.1:6417 PGDATABASE_TEST=bar_test_brief117 pnpm --filter @bar/backend test:e2e` | 0 | 82 files / 611 passed (`g-backend-e2e.log` at `1ec4082`, fresh DB) |
-| Backend e2e after the review fix | same env · `test/shift.e2e-spec.ts test/updated-at-trigger.e2e-spec.ts test/iam-guard.e2e-spec.ts test/iam-staff.e2e-spec.ts` | 0 | 4 files / 57 passed (`e2e-shift-final.log` at `3700ade`; the fix touched `modules/shift/application/*` and `shift.sql.ts` only) |
-| OpenAPI | `pnpm --filter @bar/backend openapi:check` | 0 | no diff (`openapi-final.log` at `3700ade`) |
+| Backend lint | `pnpm --filter @bar/backend lint` (oxlint + `check-class-files.mjs`) | 0 | `be-lint.log` at `222473b` |
+| Backend typecheck | `pnpm --filter @bar/backend typecheck` | 0 | `be-typecheck.log` at `222473b` |
+| Backend unit | `pnpm --filter @bar/backend test` | 0 | 138 files / 757 passed (`be-unit.log` at `222473b`) |
+| Backend e2e (full) | `REDIS_URL=redis://127.0.0.1:6417 PGDATABASE_TEST=bar_test_brief117 pnpm --filter @bar/backend test:e2e` | 0 | 82 files / 611 passed (`g-backend-e2e.log` at `417cba7`, fresh DB) |
+| Backend e2e after the review fix | same env · `test/shift.e2e-spec.ts test/updated-at-trigger.e2e-spec.ts test/iam-guard.e2e-spec.ts test/iam-staff.e2e-spec.ts` | 0 | 4 files / 57 passed (`e2e-shift-final.log` at `222473b`; the fix touched `modules/shift/application/*` and `shift.sql.ts` only) |
+| OpenAPI | `pnpm --filter @bar/backend openapi:check` | 0 | no diff (`openapi-final.log` at `222473b`) |
 | Frontend typecheck | `pnpm --filter @bar/frontend typecheck` | 0 | `g-frontend-typecheck.log` |
 | Mobile typecheck | `pnpm --filter @bar/mobile typecheck` | 0 | `g-mobile-typecheck.log` |
-| Lock check (local) | `bash scripts/field-kit/check-lock.sh` | 0 | "locked at 4151d9a (6 files incl. runner config)" |
+| Lock check (local) | `bash scripts/field-kit/check-lock.sh` | 0 | "locked at bbc3b44 (6 files incl. runner config)" |
 
 Earlier red runs in this session, all explained:
-1. Full e2e at the merge commit: 188 failures in 45 files. Cause: the locked `updated-at-trigger` AC-5 reverts every migration down to `UpdatedAtTrigger`. Dropping `set_updated_at` failed on the two new shift triggers, which left the DB half-reverted (IAM tables gone). Every later spec then failed. Fixed by the approved e2e-change `1ec4082`; the DB was dropped and rebuilt.
+1. Full e2e at the merge commit: 188 failures in 45 files. Cause: the locked `updated-at-trigger` AC-5 reverts every migration down to `UpdatedAtTrigger`. Dropping `set_updated_at` failed on the two new shift triggers, which left the DB half-reverted (IAM tables gone). Every later spec then failed. Fixed by the approved e2e-change `417cba7`; the DB was dropped and rebuilt.
 2. With that spec excluded: 597 passed / 2 failed — `iam-guard` AC-7 and `iam-staff` AC-9 hardcode the permission counts. Fixed in the same approved commit.
 3. The first force-push: the pre-push hook (turbo typecheck + unit) failed. Its output was cut off; it overlapped the review-fix edits in the working tree, at host load ~52. The re-push after committing the fix passed: 9/9 turbo tasks (`push.log`).
 
 `--no-verify` not used.
 
 ## Acceptance lock
-Lock commit `4151d9a` (originally `f6bee85`, pushed right after Step 0; its SHA changed with the history rewrite under *Owner approvals*; same tree). CI run on the original lock: https://github.com/khaijeaw65/bar-management-system/actions/runs/48968849614. Its `lock` job failed because the Rev 3 brief commit had no `(session)` trailer, now fixed. Red output, all assertions (`.field-kit/logs/step0-red.log`; copy at `../../.field-kit/state/BRIEF-117-step0-red.log`):
+Lock commit `bbc3b44` (originally `f6bee85`, then `4151d9a`; pushed right after Step 0; its SHA changed with the history rewrite under *Owner approvals*; same tree). CI run on the original lock: https://github.com/khaijeaw65/bar-management-system/actions/runs/48968849614. Its `lock` job failed because the Rev 3 brief commit had no `(session)` trailer, now fixed. Red output, all assertions (`.field-kit/logs/step0-red.log`; copy at `../../.field-kit/state/BRIEF-117-step0-red.log`):
 ```text
 19 failed: AC 1 · AC 2 · AC 4–5 … → Error: expected 201 "Created", got 404 "Not Found" (and 200 / 409 → 404)
 AC 2 race → AssertionError: expected [ 404, 404 ] to deeply equal [ 201, 409 ]
@@ -44,13 +44,16 @@ Already true before the build: none.
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd (file + change) | Date |
 |---|---|---|---|
-| `Approved-by: Field (session)` | `f24eadf` | Brief Rev 3: `POST /shifts/:id/review` returns `Shift` (P-1 line). OK given in this session at Step 0. The trailer was missing on the first commit (`cee6e2f`). Field chose "reword + force-push": message only, same tree. Rewritten with `git filter-branch --msg-filter` over BRIEF-117's own commits; `main`'s commits are untouched, and the merge's second parent stays `eefea4d`. Pushed with `--force-with-lease` (`f6bee85...3700ade`). | 2026-12-12 |
-| `Approved-by: Field (e2e-change)` | `1ec4082` | `test/iam-guard.e2e-spec.ts:181` 25→26 · `:186` 27→28 · `test/iam-staff.e2e-spec.ts:419` 27→28 · `test/updated-at-trigger.e2e-spec.ts`: `shift`, `shift_payment_check` added to `TRIGGERED_TABLES`, titles 29→31, AC-5 reverts `ShiftCore` first and restores it last. Field approved the exact edit command in session; the diff is kept at `../../.field-kit/state/kj-BRIEF-117-e2e-change.diff`. Same kind of edit as BRIEF-091 `48457b9` and BRIEF-093 `4533394`. | 2026-12-12 |
+| `Approved-by: Field (session)` | `158c9f8` | Brief Rev 3: `POST /shifts/:id/review` returns `Shift` (P-1 line). OK given in this session at Step 0. The trailer was missing on the first commit (`cee6e2f`). Field chose "reword + force-push": message only, same tree. Rewritten with `git filter-branch --msg-filter` over BRIEF-117's own commits; `main`'s commits are untouched, and the merge's second parent stays `eefea4d`. Pushed with `--force-with-lease` (`f6bee85...222473b`). | 2026-12-12 |
+| `Approved-by: Field (decision)` | `93c84bc` | Seed commit carrying DR-059 with its Decision (Approved A, Field, 18:12). CI's `check-decisions.sh` failed on S `4698f97`: the seed (`0e1a8d6`) had no trailer (BRIEF-114 precedent `011c6cd`). Field OK'd a second message-only reword (same tree, BRIEF-117 commits only, `main` untouched). Pushed with `--force-with-lease` (`4698f97...` new S). | 2026-12-12 |
+| `Approved-by: Field (e2e-change)` | `417cba7` | `test/iam-guard.e2e-spec.ts:181` 25→26 · `:186` 27→28 · `test/iam-staff.e2e-spec.ts:419` 27→28 · `test/updated-at-trigger.e2e-spec.ts`: `shift`, `shift_payment_check` added to `TRIGGERED_TABLES`, titles 29→31, AC-5 reverts `ShiftCore` first and restores it last. Field approved the exact edit command in session; the diff is kept at `../../.field-kit/state/kj-BRIEF-117-e2e-change.diff`. Same kind of edit as BRIEF-091 `48457b9` and BRIEF-093 `4533394`. | 2026-12-12 |
 
-Brief Rev 2 (gap 1) is in the seed commit `0e1a8d6`, approved by Field in this session before seeding.
+Brief Rev 2 (gap 1) is in the seed commit `93c84bc`, approved by Field in this session before seeding.
+
+All SHAs in this handoff are post-rewrite. Pre-rewrite → now: lock `f6bee85` → `bbc3b44` · Rev 3 `cee6e2f` → `158c9f8` · e2e-change `3e81f06` → `417cba7` · review fix `3700ade` → `222473b` · first S `4698f97` (CI red: decisions trailer + a 15 s `PoliciesScreen.test.tsx` timeout outside the diff; that file passes locally 10/10, `fe-policies.log`).
 
 ## Pre-handoff review
-subagent · sonnet (fresh context, reviews.md §5 CODE-1…4 + audit rows A T P F U R) · 1 Must fixed (`3700ade`: NEST-11 — public `open`, `check`, `current`, `detail`, `list` carried an inline `if` or built objects inline; moved into private helpers) · 9 Suggest: 3 fixed in `3700ade` (the `shift.unclassified_payment` warn now logs after commit from `close()`, not inside the transaction or on every poll; bucket lookup is a `Map<PaymentConfirmedVia, Bucket>` instead of `in` on a record; the list SQL has a `LIMIT 500` cap), 6 left as written and disclosed below · 2026-12-12
+subagent · sonnet (fresh context, reviews.md §5 CODE-1…4 + audit rows A T P F U R) · 1 Must fixed (`222473b`: NEST-11 — public `open`, `check`, `current`, `detail`, `list` carried an inline `if` or built objects inline; moved into private helpers) · 9 Suggest: 3 fixed in `222473b` (the `shift.unclassified_payment` warn now logs after commit from `close()`, not inside the transaction or on every poll; bucket lookup is a `Map<PaymentConfirmedVia, Bucket>` instead of `in` on a record; the list SQL has a `LIMIT 500` cap), 6 left as written and disclosed below · 2026-12-12
 
 ## Brief check
 pass · 2026-12-12 (execute §1b) — gaps found: 2 · closed in session. Rev 2: AC 7's `audit_log` row is written through `AuditLogService.record`, because `AuditSubscriber` only stamps `created_by` / `updated_by` (`audit.subscriber.ts:32-45`); `ShiftModule` provides `AuditLogService`. Rev 3 (found while writing Step 0): review returns `Shift`. A third gap surfaced later, in the gates: three locked e2e specs hardcode permission and trigger counts. It was closed by the e2e-change above, and the Dry Run should list these specs for every brief that adds a permission or an `updated_at` table. Gate baseline on `main`: green (CI run 48965078421 on `11ef078`).
@@ -125,7 +128,7 @@ Own DB `bar_brief117`, API `dist/main.js` on `:3117` from this worktree; migrati
 - **Files outside the code map** (brief §4 / §9):
   - `app/backend/src/modules/shift/application/shift-check.service.ts`, `shift-read.service.ts`, `shift-money.ts` (+ spec), `shift-presenter.ts`, `shift.types.ts` · `infrastructure/persistence/shift-row.mapper.ts`, `shift.sql.ts` · `infrastructure/http/shifts.openapi.ts` — file split inside the code-map folders (Builder's choice row; NEST-18 / NEST-71).
   - `app/backend/src/modules/payment/application/payment-window.query.spec.ts` — the code map said "(+ spec)".
-  - `app/backend/test/iam-guard.e2e-spec.ts`, `iam-staff.e2e-spec.ts`, `updated-at-trigger.e2e-spec.ts` — locked specs, `Approved-by: Field (e2e-change)` `1ec4082`.
+  - `app/backend/test/iam-guard.e2e-spec.ts`, `iam-staff.e2e-spec.ts`, `updated-at-trigger.e2e-spec.ts` — locked specs, `Approved-by: Field (e2e-change)` `417cba7`.
   - `docs/BACKLOG.md`, `docs/features/INVARIANTS.md` (INV-14, INV-15), `docs/features/shift-cash-close/requirements.md`, `ui.md` — the planner's uncommitted hunks carried by the seed (brief Dry Run row E).
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:**
