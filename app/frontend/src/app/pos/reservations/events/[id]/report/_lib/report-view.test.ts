@@ -58,11 +58,11 @@ describe("tiles (P-3, P-4)", () => {
 
 describe("weeks and summary (P-3, P-4)", () => {
   it("lists the weeks oldest first and says why one is skipped", () => {
-    expect(weekRows(jazz).map((row) => [row.label, row.revenue])).toEqual([
+    expect(weekRows(jazz).map((row) => [row.label, row.value])).toEqual([
       ["ศ. 30 ต.ค.", "฿27,800.00"],
       ["ศ. 6 พ.ย.", "฿30,200.00"],
       ["ศ. 13 พ.ย.", "฿31,400.00"],
-      ["ศ. 20 พ.ย. — ข้าม (มีอีเวนต์)", null],
+      ["ศ. 20 พ.ย. — ข้าม (มีอีเวนต์)", "—"],
       ["ศ. 27 พ.ย.", "฿27,000.00"],
     ]);
     expect(weekRows(two)[0]!.label).toBe("อา. 4 ต.ค. — ข้าม (ก่อนเริ่มขาย)");

@@ -21,7 +21,8 @@ export interface Tile {
 export interface WeekRow {
   date: string;
   label: string;
-  revenue: string | null;
+  value: string;
+  isSkipped: boolean;
 }
 
 export interface SumRow {
@@ -98,7 +99,7 @@ export function weeksHeading(report: EventReport): { title: string; window: stri
 function weekRow(week: EventReportWeek): WeekRow {
   const day = formatDay(`${week.date}T00:00:00+07:00`);
   const label = week.skipped === null ? day : `${day} — ข้าม (${SKIPPED[week.skipped]})`;
-  return { date: week.date, label, revenue: week.revenue === null ? null : money(week.revenue) };
+  return { date: week.date, label, value: week.revenue === null ? NONE : money(week.revenue), isSkipped: week.skipped !== null };
 }
 
 /** Oldest first, as the board lists them; the API sends the newest first. */
