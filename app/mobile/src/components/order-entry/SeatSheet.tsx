@@ -114,7 +114,17 @@ export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
     <BottomSheet isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
-        <BottomSheet.Content backgroundClassName="rounded-t-xl bg-surface-overlay">
+        {/*
+          Fixed height, as ItemSheet: a dynamically sized sheet grows past the screen instead of
+          letting its scroll view scroll, so seats below the edge were unreachable (B6 O2, checked on device).
+        */}
+        <BottomSheet.Content
+          snapPoints={['92%']}
+          enableDynamicSizing={false}
+          enableOverDrag={false}
+          contentContainerClassName="h-full"
+          backgroundClassName="rounded-t-xl bg-surface-overlay"
+        >
           {/* Body only while open: the portal keeps a closed sheet mounted off-screen. */}
           {isOpen && (
             // Scrolls: a bar with more seats than fit must still reach every tile (B6 O2).
