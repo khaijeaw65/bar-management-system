@@ -213,5 +213,5 @@ Whole-brief checks:
 | 4 | 2026-12-09 | **Ready** — Field, in session ("ready นะ"), 2026-12-09. |
 | 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
 | 5 | 2026-12-12 | B6 fix round 4 scope from the audit notes (O1, O2, O3, O5, O7, O8), Field in session. Ready kept. |
-| 5 | 2026-12-12 | DR-059 (was DR-056) Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |
+| 5 | 2026-12-12 | DR-060 (was DR-056) Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |
 | 5 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |

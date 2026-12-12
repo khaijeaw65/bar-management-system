@@ -1,6 +1,6 @@
-# DR-059 — Two different `SeatTile` components collide when BRIEF-074 merges `main`
+# DR-060 — Two different `SeatTile` components collide when BRIEF-074 merges `main`
 
-> Renumbered from DR-056 on 2026-12-12: `main` took DR-056 for BRIEF-114 (stock claim) and DR-058 is in use on BRIEF-116. Content unchanged. Field OK, in session.
+> Renumbered DR-056 → DR-059 → DR-060 on 2026-12-12: `main` took DR-056 (BRIEF-114, stock claim) and DR-059 (BRIEF-117, shift payment check); DR-058 is BRIEF-116's. Content unchanged. Field OK, in session.
 
 | | |
 |---|---|
