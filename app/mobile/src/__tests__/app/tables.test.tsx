@@ -11,6 +11,7 @@ import { resetAckedHere } from '../../lib/tables/acked-here';
 
 interface ShownToast {
   id?: string;
+  variant?: string;
   label?: string;
   description?: string;
   actionLabel?: string;
@@ -154,6 +155,30 @@ describe('Tables tab (mocks mode)', () => {
     expect(post).toHaveBeenCalledWith(`/tables/${t2?.id}/acknowledge-call`);
     await waitFor(() => expect(screen.queryByTestId('seat-call-T2')).toBeNull());
     expect(screen.getByTestId('seat-tile-T2').props.className).not.toContain('bg-accent-soft');
+  });
+
+  it('AC-3: a failed acknowledge shows the CD-08 danger Toast and keeps the call open', async () => {
+    process.env.EXPO_PUBLIC_USE_MOCKS = '0';
+    const tables = getFreshMockTables();
+    jest.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (url === '/tables') return tables;
+      if (url === '/me/permissions') return { permissions: ['tables:read', 'orders:read'], groups: [] };
+      throw new Error(`unexpected GET ${url}`);
+    });
+    jest.spyOn(apiClient, 'post').mockRejectedValue(new Error('Network Error'));
+    await render(wrap(<><TabsLayout /><TablesScreen /></>));
+    await waitFor(() => expect(callToasts()).toHaveLength(1));
+
+    await act(async () => callToasts()[0]?.onActionPress?.({ show: jest.fn(), hide: jest.fn() }));
+
+    await waitFor(() =>
+      expect(mockShow).toHaveBeenCalledWith({
+        variant: 'danger',
+        label: 'บันทึกไม่สำเร็จ',
+        description: 'สถานะยังไม่เปลี่ยน ตรวจการเชื่อมต่อแล้วกดอีกครั้ง',
+      }),
+    );
+    expect(screen.getByTestId('seat-call-T2')).toBeTruthy();
   });
 
   it('AC-5: a transfer call shows "แจ้งโอนแล้ว" and has no รับทราบ action', async () => {

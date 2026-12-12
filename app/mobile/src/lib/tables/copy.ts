@@ -16,7 +16,7 @@ export const TABLES_COPY = {
   posNote: 'ชำระเงินและปิดโต๊ะทำที่ POS',
   acknowledge: 'รับทราบ',
   ackFailedTitle: 'บันทึกไม่สำเร็จ',
-  ackFailedBody: 'ยังไม่ได้รับเรียก ตรวจการเชื่อมต่อแล้วกดอีกครั้ง',
+  ackFailedBody: 'สถานะยังไม่เปลี่ยน ตรวจการเชื่อมต่อแล้วกดอีกครั้ง',
 } as const;
 
 /** "ใช้งาน 9 · ว่าง 4" — busy = the seat has a live visit. */
