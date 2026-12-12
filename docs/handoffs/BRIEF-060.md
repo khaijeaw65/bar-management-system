@@ -2,120 +2,150 @@
 
 | | |
 |---|---|
-| **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 1 · **Date** 2026-12-11 |
-| **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — **stacked on `feat/BRIEF-059-mobile-queue-live-actions`** (see *Blockers*) |
-| **Status** | **BLOCKED** — code, tests and the four mobile gates are green; AC-10 (device run), the AC-11 mock-mode app smoke, the result screenshots and the local Sonar scan are **not run** (see *Not run*) |
+| **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
+| **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
+| **Status** | **BLOCKED (narrow)** — code at Rev 4, acceptance set locked, four mobile gates green, **§7 run proof passed** on the dev stack, mock-mode app run passed, 37 result screenshots + 4 recordings. Missing: screenshots of two on-screen states — AC 2 load error and the read-only footer (AC 4 / AC 9); both covered by tests only (*Not run*) |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
+## How this branch got here
+1. Built on Rev 1 (2026-12-11, `65df358` … `b507b83`), stacked on 059 before 059 merged.
+2. Cowork audit round 1 → CHANGES REQUIRED. Field (LINE, 2026-12-11 18:01, relayed by Metee): B1 AC-10 may run on the emulator · fix B2 and B3 in this brief → `21c710f` (B2), `3f8828a` (B3).
+3. Field seeded Rev 3 (`fbec6dc`) and Rev 4 (`1b79c70`) on this branch, 2026-12-12: fix to Rev 4 here; round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4.
+4. Rev 4 rework: acceptance set §6 written and locked red (`46252c1`), then one commit per build step for each Rev 1 → Rev 4 delta.
+
 ## Brief check
-2026-12-11 — `bash scripts/field-kit/check-brief.sh docs/briefs/BRIEF-060-mobile-detail-issue.md` → pass (no vague wording). Walk against `reviews.md` §2: BR-5 gap — *Depends on* BRIEF-059 not merged (Blocker 1); BR-7 run proof needs the dev stack + LINE sign-in (Blocker 2). No other gap; the brief was not edited.
+2026-12-12 — `bash scripts/field-kit/check-brief.sh docs/briefs/BRIEF-060-mobile-detail-issue.md` → pass. *Depends on*: 059 ✅ (#158, merged `80133f4`), 062 ✅ (merged on `main`, in this branch since `8ec041d`). The brief was not edited by the executor.
 
 ## Blockers
-1. **Depends on BRIEF-059 merged — it is not.** PR #158 (059) is open, CI green, waiting for `pr-review`. Metee asked to start 060 anyway ("ทำ brief-060", 2026-12-11), so this branch merges `origin/feat/BRIEF-059-mobile-queue-live-actions` at `a1a3c43` (merge commit `e31b3c2`) and builds on it. **This branch must not merge before 059.** If 059 changes during its review, merge `origin/main` again after 059 lands and re-run the gates. No DR raised: the brief and its contracts are unchanged; only the start order differs. Field to confirm.
-2. **Run proof not run** — AC-10 needs the dev stack (Docker Postgres + Redis, backend, POS web, ngrok) and a LINE sign-in on the phone / emulator; Docker was not running and the sign-in is the owner's. Same for the AC-11 app smoke and the screenshots.
-3. **Local Sonar not run** — `pnpm sonar` needs the local SonarQube container (Docker off). The brief requires it ("always for Metee").
+1. ~~059 not merged~~ — **resolved**: 059 merged (#158); `origin/main` merged into this branch twice (`49ae4df`, `8ec041d` with 062). Conflicts with 062 resolved by keeping both sides (one `formatClock`, one `TicketStatusChip`, both socket handlers) — Rev 4 H7 then confirmed reuse of 062's helpers.
+2. ~~§7 run proof~~ — **done** 2026-12-12 17:33–17:50 after BRIEF-074 released the shared emulator (*Run proof*).
+3. **Two screen states without a screenshot** — AC 2 load error (needs the API cut off mid-run) and the read-only footer (needs a temporary permission change on the shared dev DB). The emulator went back to BRIEF-074 first. Field: accept as test-covered, or I take them when the emulator is free.
 
-## Gates
+## Gates (Rev 4 code, `e81f802`)
 | Gate | Command | Exit | Result |
 |---|---|---|---|
 | Lint | `pnpm --filter @bar/mobile lint` | 0 | clean |
 | Typecheck | `pnpm --filter @bar/mobile typecheck` | 0 | clean |
-| Unit / component | `pnpm --filter @bar/mobile test` | 0 | 24 suites, 130 passed (after both review rounds; 128 / 128 twice back to back before them). Jest prints act() / HeroUI colorKit `console.error` noise from the test environment; exit 0 |
-| Export | `pnpm --filter @bar/mobile export:check` | 0 | Android bundle exported to `.expo-export` |
-| Sonar | `pnpm sonar` | — | **not run** (Blocker 3) |
-
-Baseline on the untouched worktree (`e31b3c2` = origin/main `6d62154` + 059 `a1a3c43`): lint 0 · typecheck 0 · test 19 suites / 92 passed · export 0. Setup notes: a fresh worktree needs `pnpm --filter @bar/contracts build` before lint / typecheck resolve `@bar/contracts`; the first `expo lint` run cached the unresolved state, so lint stayed red until `npx expo lint --no-cache` once — no code change. No `--no-verify`.
+| Unit / component | `pnpm --filter @bar/mobile test` | 0 | 30 suites, 169 passed. Under machine load one real-time test from 059 / 062 times out now and then (*Found, not fixed* 1); re-run green |
+| Export | `pnpm --filter @bar/mobile export:check` | 0 | Android bundle exported |
+| Sonar (off per H2) | `pnpm sonar` + mobile override | 0 | run for audit #4 before Rev 4: gate **OK** — new-code coverage 92.9 %, 0 violations (after `fe00254` fixed 2 × S6754). Not re-run on the Rev 4 code |
 
 ## Acceptance lock
-None — BRIEF-060 finishes under Rev 23 (workflow §6 *Finish under Rev 23*, `LEGACY_BRIEFS` in `ci.yml`). Tests were still written first: `65df358 test(BRIEF-060): acceptance (red)` (pushed). Red output: all three suites failed to run on `Cannot find module` (`lib/tickets/change-notices`, `app/ticket/[ticketId]`) — the modules did not exist yet, so the red is a missing-module red, not an assertion red.
-After the lock-style commit the acceptance files changed once, **mechanics only, no assertion added, removed or loosened** — `2b0fe07`:
-- `jest.mock('lucide-react-native')` (same pattern as `orders-live.test.tsx`);
-- HeroUI `RadioGroup.Item` has no `onPress` for `fireEvent.press`, and `fireEvent.press` on a Button inside the `Modal` left its press feedback pending and broke the next test's render → those presses use `userEvent.press`;
-- the AC-4 "footer + read-only" case split into two tests (a mid-test `cleanup()` aborts later `waitFor`);
-- `findBy` for footer buttons, which wait on the permissions query (raced under the full parallel run).
+`46252c1 test(BRIEF-060): acceptance (red)` — brief Rev 4 §6, locked after most code existed (test-after deviation, Field 2026-12-12, *Owner approvals*). Rev 1 acceptance files moved to the §6 names (`issue-sheet` → `ticket-issue`, `useChangeNotices` → `useStaffRealtime-notices`, `ticket-issues` → `ticket-issue-mocks`); new `queue-card-tap`, `summary-tap`. 059's `orders-live` / `socket` tests restored to `main` (the Rev 1 B2 tests there are replaced by §6 8e). The fixed-time fixture export (`getTicketDetailFixtures`, `FIXTURE_AT`) is in the same commit — data only, so rows the code already met stay green.
+Red at the lock: **12 of 169, each a Rev 1 → Rev 4 delta** — AC 2 (detail fetched the queue) · AC 3 ×2 (strings) · AC 4 H4 · AC 8b ×2 (`at > escalatedAt`, ", " join) · AC 8e (payload Toast) · AC 9 ×2 (testID) · AC 10 (mock `acceptedBy`) · AC 11 ×2. Typecheck red only on 059's `socket.test` (handler had to become optional, H3). No acceptance file changed after `46252c1`.
+
+## Rev 1 → Rev 4 deltas
+| # | Delta | Commit | Green |
+|---|---|---|---|
+| 1 | H3 sold-out Toast from `menu.availability_changed` `autoVoided[]` (replaces the B2 diff + `GET /orders`) | `7105886` | AC 8e |
+| 2 | H4 "เสิร์ฟแล้ว" in detail → `router.back` + 059 served Toast | `2482c02` | AC 4 |
+| 3 | AC 3 strings "ยกเลิกโดย POS {HH:MM} น. · …" (unknown / null reason → no suffix), "ยกเลิก {qty}× {name} · ของหมด (อัตโนมัติ)" | `fdd89f4` | AC 3 |
+| 4 | AC 9 testID `ticket-issue-{id}` (shown to read-only too) | `7547710` | AC 9 |
+| 5 | AC 11 summary-sheet rows → close, then push (H8) | `7547710` | AC 11 |
+| 6 | H7 reuse 062's `formatClock` / `TicketStatusChip` | `8ec041d` (merge) | AC 3, AC 4 |
+| 7 | §6 acceptance set | `46252c1` | all |
+| 8 | §7 run proof | — (proof, no code) | ✅ (*Run proof*) |
+Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `acceptedBy: null`, substitute → mock staff (`3a581f7`); detail reads the queue cache with `enabled: false`, split on the order path counts station tickets only (`2482c02`); 400 / 404 on flag / resolve → danger Toast with the server message (`16daafb`).
+
+## Audit round 1 — where each item stands
+| Item | Now |
+|---|---|
+| #1 AC-10 on the dev stack, recording | ✓ §7 run proof + 4 recordings (*Run proof*) |
+| #2 mock-mode app smoke | ✓ re-run on Rev 4 (`AC10-mock-*`) |
+| #3 screenshots dark + light | ✓ 37 on Rev 4; 2 states missing (*Not run*) |
+| #4 Sonar | ✓ gate OK (*Gates*) |
+| #5 merge main, gates, Blocker 1 | ✓ (*Blockers* 1) |
+| B2 sold-out on a ticket's last line | superseded by H3 (payload-built Toast covers it — the payload lists the auto-voided ticket even when it left the queue) |
+| B3 session expiry on detail | ✓ kept — `AuthGate` treats `ticket` as signed-in (`3f8828a`) + test in `auth-gate.test.tsx` |
 
 ## Owner approvals
 | Trailer | Commit | What | Date |
 |---|---|---|---|
-| `Approved-by: Field (session)` | this commit | Code was built on Rev 1 before Rev 3 was seeded: fix to Rev 4 on this branch; audit round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4 | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
+| `Approved-by: Field (session)` | `1b79c70` | Code was built on Rev 1 before Rev 3 was seeded: fix to Rev 4 on this branch; audit round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4 | 2026-12-12 |
+| `Approved-by: Field (session)` | `1b79c70` | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
+| `Approved-by: Field (session)` | `1b79c70` | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
+| — (LINE, relayed by Metee; sender name not visible in the screenshot) | `21c710f`, `3f8828a` | B1 AC-10 may run on the emulator · B2 and B3 fixed in this brief | 2026-12-11 18:01 |
 
 ## Builder's choices
 | Item | Chosen | Why |
 |---|---|---|
-| Issue sheet | React Native `Modal` (slide, `KeyboardAvoidingView`) | HeroUI Native 1.0.10 `BottomSheet` needs the optional peer `@gorhom/bottom-sheet`, which is not installed; brief §7 pre-decides the `Modal` fallback. No package added. |
-| Report reason | no reason preselected; "รายงานปัญหา" disabled until one is chosen | avoids a wrong reason sent by an accidental tap |
-| Picked line | optional `RadioGroup` of non-cancelled lines; cannot be cleared once picked (close and reopen the sheet) | HeroUI RadioGroup has no deselect; adding a "none" option would invent copy |
-| Sheet validation | `FlagIssueRequestSchema.safeParse` (server's own rule); error text is CD-08's "กรอกรายละเอียดเมื่อเลือก อื่นๆ", not the schema's "ต้องระบุหมายเหตุ" | brief §6 "CD-08 §6 wins" |
-| Issue Alert | one warning `Alert`: title "มีปัญหากับออเดอร์นี้", description "{item} · {reason}" (+ the note when given) — this is also the AC-5 "Alert {item} · {reason}" | CD-08 issue·2 shows both on one banner |
-| Escalated badge | `Chip` in the making / info tone, "ส่งให้ POS แล้ว"; hint under the buttons switches to "ถ้าแก้เองได้แล้ว กดเพื่อทำต่อ — POS จะเห็นว่าแก้แล้ว" | CD-08 §8: badge tone info = making |
-| POS cancel reason | AdjustmentReason → same Thai labels as the POS void dialog (`app/frontend/src/lib/api/void-comp.ts`); unknown reason string shown as is; no reason → "ยกเลิกโดย POS 20:41" only | one term per concept (mobile.md *Language*) |
-| Change-notice Toasts | default duration; sold-out = `warning`, POS resolved = `default` (HeroUI has no `info`) | 059 convention; CD-08 asks persistent only for call-staff and 409 |
-| When notices run | query-cache subscription on `['tickets','queue']`, fetch results only (`action.manual` skipped): the phone's own `setQueryData` after a tap moves the baseline but never notifies | otherwise "แก้แล้ว ทำต่อ" on an escalated ticket would announce "POS แก้ … แล้ว" |
-| Detail data | queue cache first (live); not there → `GET /orders/:orderId` once the queue has answered; key `['orders','order',id]` | brief §2; mobile.md query keys |
-| Shared code from 059 | `TicketStatusChip` extracted from `OrderCard` (same map, same testIDs); `useTicketAction` now exports `replaceTicket`, `handleActionError` (`action: NextAction \| null`, `null` = issue flow → never the "taken by" Toast) | detail reuses the M3 chip and the M3 error Toasts (AC-7 "M3 Toast rules apply") |
-| Jest config | `app/mobile/jest.config.js`: `standard-navigation` added to `transformIgnorePatterns` | the queue now imports `expo-router` (card tap); 059's `orders*.test.tsx` render `OrdersScreen` without mocking the router, and `expo-router`'s dependency ships untranspiled ESM. Fixing the config keeps 059's tests untouched. |
+| Issue sheet | React Native `Modal` (slide, `KeyboardAvoidingView`) | HeroUI Native 1.0.10 `BottomSheet` needs `@gorhom/bottom-sheet` (not installed); 074's sheet is not on `main`. No package added |
+| Report reason | none preselected; submit disabled until one is chosen | no wrong reason from a stray tap |
+| R12 call site | private `usePosFixedNotices` inside `useStaffRealtime`; every queue success moves the baseline, the phone's own `setQueryData` (`action.manual`) never notifies | otherwise "แก้แล้ว ทำต่อ" on an escalated ticket would announce "POS แก้ … แล้ว" on the same phone |
+| Sold-out payload | `MenuAvailabilityChangedPayloadSchema.safeParse`; failure → refetch only; one Toast per `autoVoided` entry | brief §2 |
+| `onMenuAvailabilityChanged` | optional, receives the payload | brief H7 "handlers optional"; 059's socket test needs no stub |
+| Summary rows | `Pressable` with no button role | 062's locked "no buttons in the sheet" test stays untouched and green (H8) |
+| 400 / 404 on flag / resolve | handled in `useIssueActions`; 059's `handleActionError` unchanged | 059's card step keeps its own mapping |
+| Detail data | `useQuery(QUEUE_KEY, enabled:false)` reads + subscribes to the cache, never fetches; else `GET /orders/:id` once | brief §2 Data, AC 2 "no `GET /tickets`" |
+| AC 8d pull-to-refresh | test calls `refetchQueries(QUEUE_KEY)` — what `RefreshControl.onRefresh` runs | RNTL 14 has no `UNSAFE_getByType`; the RefreshControl has no testID |
+| Jest config | `standard-navigation` in `transformIgnorePatterns` | `expo-router` dependency ships untranspiled ESM; keeps 059's tests untouched |
 
 ## Questions the brief did not answer
-1. **Sold-out on a ticket's last waiting line** — the ticket becomes `cancelled` and leaves `GET /tickets?status=pending,accepted,ready,issue`, so `changeNotices(before, after)` never sees the struck line and no "แจ้งลูกค้าโต๊ะ …" Toast shows. Fixing it needs either `cancelled` in the queue query or using the WS payload — both outside this brief (contract / M3 rule "events only notify"). Not built; Field to decide (CD-08 §4 row "Sold out (86)").
-2. **Multiple newly cancelled lines in one POS resolution** — names joined with ", " in one Toast ("A, B ถูกยกเลิก — แจ้งลูกค้าโต๊ะ T2").
-3. **Detail link params** — both `ticketId` and `orderId` must be UUIDs (parsed at the route); a bad link shows "โหลดออเดอร์ไม่สำเร็จ" with no retry. A future push deep link must pass `orderId` too.
-4. **"POS แก้ #n แล้ว" when a colleague's phone resolved it** — an escalated `issue` → `accepted` is announced as a POS resolution even when another phone pressed "แก้แล้ว ทำต่อ"; the ticket snapshot carries no resolver, so the phone cannot tell (CD-08 R12). Needs a resolver field (contract) — Field to decide.
-5. **Refetch racing the phone's own write** — a queue refetch started before the phone's own flag / resolve and finishing after it can reset the notice baseline to the older state, so the next refetch may raise one false Toast. Not seen in tests; fix would be `cancelQueries` in `onMutate`.
-6. **Session expiry on detail** — `/ticket/[ticketId]` sits outside `(tabs)`, and the 059 `AuthGate` (`components/auth/AuthGate.tsx:17-18`) redirects only when `segments[0] === '(tabs)'`, so a session that expires on detail does not redirect to login·5. Not changed here — Field to decide.
-7. **409 on flag / resolve with detail served from the order cache** — only the queue is refetched; a detail opened from `GET /orders` keeps its data until reopened.
-8. **Split suffix** — from the order cache, `isSplit` counts all the order's tickets (sent ones too); from the queue it counts active tickets only, so card and detail can differ on the station suffix for a partly served split order.
-9. **Skeleton flash after "เสิร์ฟแล้ว" from detail** — the sent ticket leaves the queue, so detail shows the skeleton until `GET /orders` answers, then the sent footer. Writing the updated ticket into the order cache on success would skip it.
+1. **"POS แก้ #n แล้ว" when a colleague's phone resolved it** — the snapshot carries no resolver (CD-08 R12); needs a contract field.
+2. **Refetch racing the phone's own write** — a refetch started before the phone's flag / resolve and finishing after it can reset the baseline to older data → one false Toast possible. Fix: `cancelQueries` in `onMutate`.
+3. **409 with detail served from the order cache** — only the queue is refetched; detail from `GET /orders` keeps its data until reopened.
+4. **Detail link params** — `ticketId` and `orderId` must be UUIDs; a future push deep link must pass `orderId`.
+5. **400 / 404 row of the §2 error table** has no §6 test (set locked) — covered by code review only.
+
+## Run proof (§7) — 2026-12-12, emulator `Medium_Phone_API_36.1` (Field accepted emulator, round 1 B1)
+Stack: Docker Postgres + Redis · backend `dist` of this branch on :3011 (`PGHOST=192.168.1.181`, 0 pending migrations) · ngrok `ebay-ride-everybody.ngrok-free.dev` → :3011 · POS web this branch :3010 (Demo ผู้จัดการ) · Metro :8081 `EXPO_PUBLIC_USE_MOCKS=0` · phone signed in with Metee's LINE (staff "Metee"). Files: `.field-kit/proof/BRIEF-060/` (gitignored).
+| # | Did | Saw | Proof |
+|---|---|---|---|
+| 1 | POS "สั่งแทนลูกค้า" T2 → #1 ช้างดราฟต์ + ไฮบอลมะนาวโซดา · phone opens #0001 · รายงานปัญหา → ของหมด + ไฮบอล → ส่งให้ POS | phone: chip มีปัญหา, Alert "ไฮบอลมะนาวโซดา · ของหมด", then badge "ส่งให้ POS แล้ว" + only "แก้แล้ว ทำต่อ". POS board: #0001 · T2 under มีปัญหา "ของหมด" only **after** escalate (BRIEF-034 Q1 = A) | `rp1-report-escalate.mp4`, AC1/AC5/AC6 dark |
+| 2 | POS T2 drawer → ยกเลิก / Comp on #1 ไฮบอล → ยกเลิก · ของหมด (manager) → POS board จัดการปัญหา → ทำต่อ | POS: T2 ฿960 → ฿780, toast "ทำต่อ #0001 แล้ว" | `rp2-pos-fix.mp4` |
+| 3 | (phone on #0001 detail) | Toast "POS แก้ #0001 แล้ว" / "ไฮบอลมะนาวโซดา ถูกยกเลิก — แจ้งลูกค้าโต๊ะ T2" (UI dump + recording); detail "กำลังเตรียม · Demo ผู้จัดการ", line struck "ยกเลิกโดย POS 17:38 น. · ของหมด", "1 รายการ · 1 ชิ้น" | `rp2-pos-fix.mp4`, `AC3-detail-pos-cancelled-dark.png` |
+| 4 | POS #2 สิงห์ดราฟต์ + ช้างดราฟต์ (pending) → เมนู → สิงห์ดราฟต์ switch off | Toast "สิงห์ดราฟต์ หมด — ยกเลิกอัตโนมัติ 1 รายการ" / "#0002 · แจ้งลูกค้าโต๊ะ T2" (UI dump + recording); #0002 detail "ยกเลิก 1× สิงห์ดราฟต์ · ของหมด (อัตโนมัติ)" | `rp3-soldout.mp4`, `AC3-detail-system-cancelled-dark.png` |
+| H4 | #0002 รับออเดอร์ in detail → เสิร์ฟแล้ว | Toast "เสิร์ฟ #0002 แล้ว · T2" on detail, then back on the queue with the Toast; card gone after the refetch | `rp4-serve-h4.mp4`, `AC4-served-*` |
+| light | #3 ช้าง + ไฮบอล: same J2 in light; POS cancel reason ลูกค้าเปลี่ยนใจ | Toast "POS แก้ #0003 แล้ว" + "ยกเลิกโดย POS 17:48 น. · ลูกค้าเปลี่ยนใจ" in one frame | `AC8-toast-posfixed-light.png` |
+| AC 11 | Tables tab → T2 sheet → served row #0001 | sheet closes, detail "เสิร์ฟเมื่อ 17:39 น. · ไม่มีการทำงานต่อ", no buttons | `AC11-*`, `AC4-detail-sent-*` |
+| mock | Metro :8085 `EXPO_PUBLIC_USE_MOCKS=1`, mock sign-in → #0047 → อุปกรณ์มีปัญหา + หมูมะนาว → ส่งให้ POS → แก้แล้ว ทำต่อ | issue → escalated → "กำลังเตรียม · บีม" (mock `acceptedBy`) | `AC10-mock-*` |
+Toasts in dark were seen in the UI dump and the recordings; the screenshot came ~2 s later, after they faded (`AC8-after-*-no-toast-dark.png`). Light Toasts were caught with burst screenshots. Keyboard check: with the keyboard up, the อื่นๆ field error and both buttons stay above it (`AC5-sheet-other-error-keyboard-dark.png`).
 
 ## AC check
 | AC | Proof | Result |
 |---|---|---|
-| AC-1 | `ticket-detail.test.tsx` — card tap opens detail, button acts without opening; header, seat line, chip, "3 รายการ · 4 ชิ้น", lines in entry order, modifiers, notes | ✅ test · screenshot **not taken** |
-| AC-2 | `ticket-detail.test.tsx` — not cached → `GET /orders/:orderId` once; loading; network error → Alert + "ลองอีกครั้ง" → second call shows the ticket | ✅ test · screenshot **not taken** |
-| AC-3 | `ticket-detail.test.tsx` — "ยกเลิกโดย POS 20:41 · ลูกค้าเปลี่ยนใจ" / "ยกเลิก · ของหมด (อัตโนมัติ)", both struck; summary excludes them | ✅ test · screenshot **not taken** |
-| AC-4 | `ticket-detail.test.tsx` — sent "เสิร์ฟเมื่อ 20:41 น. · ไม่มีการทำงานต่อ" no buttons; next step + "รายงานปัญหา"; read-only notice no buttons; footer step → `/send`, sent footer "เสิร์ฟเมื่อ 20:50 น. · ไม่มีการทำงานต่อ", buttons gone, success Toast; a link without a valid `orderId` → load-failed Alert, no retry, no request | ✅ test · screenshot **not taken** |
-| AC-5 | `issue-sheet.test.tsx` — reasons + non-cancelled lines only; อื่นๆ + blank → field error, no request; ของหมด + line → one `flag-issue {reason, itemId}`, sheet closes, chip มีปัญหา, Alert "จินโทนิค · ของหมด"; ยกเลิก → no request | ✅ test · screenshot **not taken** |
-| AC-6 | `issue-sheet.test.tsx` — ส่งให้ POS → one `resolve {escalate}`, badge, only แก้แล้ว ทำต่อ; แก้แล้ว ทำต่อ → one `resolve {substitute}`, chip กำลังเตรียม; escalated ticket opens escalated | ✅ test · screenshot **not taken** |
-| AC-7 | `issue-sheet.test.tsx` — 409 / network on flag: sheet stays with reason + note, warning / danger Toast; on resolve: buttons and issue state unchanged + Toast | ✅ test |
-| AC-8 | `change-notices.test.ts` (a)–(d) + POS-cancel-not-system, non-escalated issue, brand-new ticket; `useChangeNotices.test.tsx` — first load silent, refetch → one Toast, same refetch → none, own cache write → none | ✅ test |
-| AC-9 | `ticket-detail.test.tsx` — issue card "ดูปัญหา" opens detail | ✅ test · screenshot **not taken** |
-| AC-10 | real device J2 + sold-out | ❌ **not run** (Blocker 2) |
-| AC-11 | gates green; mock flag / resolve / order update the mock store (`mocks/ticket-issues.test.ts`); `EXPO_PUBLIC_USE_MOCKS=1` app smoke | gates ✅ · mock store ✅ · app smoke ❌ **not run** |
+| 1 | `ticket-detail.test.tsx` (card tap push · detail #0044 · split #0042 "บาร์") · `queue-card-tap.test.tsx` (button acts, no push) | ✅ test · ✅ device `AC1-queue-card-*`, `AC1-detail-pending-*` |
+| 2 | `ticket-detail.test.tsx` — one `GET /orders/…` with a charge ticket, no `GET /tickets` · network → Alert → retry · no `orderId` → not-found, 0 requests | ✅ test · ✅ device order path (`AC4-detail-sent-*`, opened from the sheet) · load-error screenshot **not taken** |
+| 3 | `ticket-detail.test.tsx` — POS / null-reason / system strings via `formatClock`, struck | ✅ test · ✅ device `AC3-detail-pos-cancelled-*`, `AC3-detail-system-cancelled-dark` |
+| 4 | `ticket-detail.test.tsx` — sent (order path) · read-only · "เสิร์ฟแล้ว" → `router.back` + served Toast | ✅ test · ✅ device `AC4-*` · read-only screenshot **not taken** |
+| 5 | `ticket-issue.test.tsx` — #0043 อื่นๆ "" / "   " → error, 0 POSTs · #0044 ของหมด + จินโทนิค → one POST, no `note`, chip, Alert | ✅ test · ✅ device `AC5-*` |
+| 6 | `ticket-issue.test.tsx` — #0048 escalate → Chip, one button · substitute (plain + escalated) → "กำลังเตรียม · บีม" | ✅ test · ✅ device `AC6-detail-escalated-*`, `AC10-mock-substituted-dark` |
+| 7 | `ticket-issue.test.tsx` — 409 (stale Toast + queue refetch) · 403 (read-only Toast + permissions refetch) · network (saveFailed, re-enabled) | ✅ test |
+| 8 | `change-notices.test.ts` 8a–8c (+ early cancel, ", " join, gone ticket) · `useStaffRealtime-notices.test.tsx` 8d, 8e | ✅ test · ✅ device (run proof 3, 4, light) |
+| 9 | `queue-card-tap.test.tsx` — with / without `orders:update_status` | ✅ test · ✅ device `AC9-queue-issue-card-*` ("ดูปัญหา" opened detail) · read-only screenshot **not taken** |
+| 10 | gates ✅ · `ticket-issue-mocks.test.ts` ✅ · §7 run proof ✅ · mock-mode app run ✅ | ✅ |
+| 11 | `summary-tap.test.tsx` — waiting and served rows: `onClose` before push | ✅ test · ✅ device `AC11-summary-sheet-*` → `AC4-detail-sent-*` |
 
 ## Not run
 | What | Needs | Next |
 |---|---|---|
-| AC-10 J2 on the dev stack + sold-out Toast, screen recording | Docker (Postgres + Redis), backend, POS web, ngrok, emulator / phone with LINE sign-in; a menu item set sold out on POS with a waiting order | Metee on the Mac (059 used emulator `Medium_Phone_API_36.1`, Field accepted emulator for 059) |
-| AC-11 app smoke `EXPO_PUBLIC_USE_MOCKS=1` | emulator + dev client | same session |
-| Result screenshots — detail (pending / accepted / issue / escalated / sent / read-only), sheet (default, อื่นๆ error with keyboard open), queue card "ดูปัญหา", dark + light → `.field-kit/proof/AC<n>-<screen>-<state>.png` | the running app | same session; also check the sheet above the Android keyboard (brief §7 *Likely DRs*) |
-| `pnpm sonar` (+ mobile override scan as in 059) | local SonarQube | when Docker is up |
+| Screenshot AC 2 load error (dark + light) | cut the API off while detail loads from `GET /orders` | when the emulator is free, or Field accepts the test |
+| Screenshot read-only footer / "ดูปัญหา" without buttons (AC 4, AC 9) | a temporary permission change for the phone's staff on the shared dev DB (restore + log) | same |
+| Sonar on the Rev 4 code | — (off per H2) | — |
+
+## Dev-DB changes
+| What | Before → after | Restored |
+|---|---|---|
+| Menu item **สิงห์ดราฟต์** availability (run proof 4) | พร้อมขาย → หมด → พร้อมขาย | ✅ 17:43 (POS toast "สิงห์ดราฟต์ พร้อมขายแล้ว") |
+| Test orders on T2 (visit `f423ccbd…`): **#1** ช้าง + ไฮบอล (ไฮบอล cancelled ของหมด, served) · **#2** สิงห์ + ช้าง (สิงห์ auto-voided, served) · **#3** ช้าง + ไฮบอล (ไฮบอล cancelled ลูกค้าเปลี่ยนใจ, accepted — still on the queue) | new rows | test data, left in place (T2 total ฿1,020); close T2 on POS when done |
+| Emulator night mode (shared with BRIEF-074) | yes → no → yes | ✅ ends on yes; density / font / rotation untouched |
+
+## Found, not fixed
+1. **Real-time test flakes under load** — 059 `orders-live` AC-7 / AC-8 and 062 `tables-live` tables·7 wait > 3 s in real time; they time out now and then when the Mac is loaded (load 6–15 with the emulator), pass alone and on re-run.
+2. **LINE sign-in failure deep link** — `barapp://auth?error=login_failed` lands on expo-router "Unmatched Route" instead of the login screen with a message (BRIEF-022 area).
+3. **Stale worktrees vs the shared dev DB** — permissions added by later briefs make an un-merged worktree's POS fail Zod on `/me/permissions` ("โหลดสิทธิ์ไม่สำเร็จ").
+4. ~~Issue sheet with the keyboard open~~ — checked on device: error and buttons stay above the keyboard. Not a bug.
+6. **POS drawer shows the raw cancel reason** — `SessionDrawer` prints `out_of_stock` / `guest_changed` under a cancelled line instead of the Thai label (web, not 060). The phone shows the Thai label.
+7. **Android back on the issue sheet closes it** together with the keyboard (one press). Expected for a modal; noted because the typed note is lost.
+5. **One emulator, several sessions** — sessions stop each other's apps; no coordination today.
 
 ## Read beyond the Read list
-The brief has no Read list (old template). Read: `docs/rules/mobile.md`; `docs/design/CD-08-handoff.md` §2, §4, §6–§9; `docs/design/CD-08-staff-app-core.md` prompts 3–4 and `docs/briefs/ui/staff-mobile.md` (detail / issue layout); `app/packages/contracts/src/schemas/orders.ts`; backend `ticket-transition.ts` + `ticket.service.ts` (issue rules and error codes, to mirror them in the mock); web `void-comp.ts` (reason labels); BRIEF-059 handoff (format, Rev 23 lock rule).
+`docs/rules/mobile.md`; 062's `table-summary.test.tsx` (formatClock pattern, "no buttons" assertion); BRIEF-059 handoff (Sonar override). Rev 1 reads (CD-08 §2, §4, §6–§9; staff-mobile UI brief; web `void-comp.ts`) carried over.
 
 ## Disclosures
-- **Acceptance assertion changed after the red commit (one):** AC-8 (a) in `change-notices.test.ts` and its echo in `useChangeNotices.test.tsx` were written from brief §2's sold-out wording ("แจ้งลูกค้าโต๊ะ {seat}" / "{item} · ของหมด (อัตโนมัติ)"). CD-08 §6 (Strings, handoff line 121) says "{item} หมด — ยกเลิกอัตโนมัติ {n} รายการ" / "#{n} · {station} · แจ้งลูกค้าโต๊ะ {seat}", and brief §6 says CD-08 §6 wins. Code and both assertions moved to the CD-08 §6 string in `9b60ec0` (found by the pre-handoff review); "{station}" only on a split order (R18, same as the card), with one added split-order test, in `3062028`. Field to confirm. One Toast per item per ticket; `{n}` = number of lines of that item cancelled.
-- **Learning-mode line in the brief** ("Metee writes ≥ 70 %… sheet validation, `changeNotices` and all tests himself") is superseded by DR-030 (agents write 100 % of app code; Metee reviews). All code and tests here were written by the agent. AI usage: **High** — everything; Metee reviews. Suggested G3 walkthrough topic stays: how `changeNotices` avoids duplicate Toasts (it diffs two snapshots, so an unchanged refetch yields nothing; the hook skips the phone's own cache writes).
-- **Files outside the brief's §2 list** (the brief has no code map), each needed by an AC:
-  | File | Why |
-  |---|---|
-  | `app/mobile/src/lib/api/orders.ts`, `mocks/orders.ts` | `getOrder` for the detail fallback (AC-2) and its mock (AC-11) |
-  | `app/mobile/src/lib/utils/format.ts` (shared since BRIEF-010) | `clockTime()` for "ยกเลิกโดย POS 20:41" and "เสิร์ฟเมื่อ 20:41 น." |
-  | `app/mobile/src/lib/tickets/seat-line.ts` (059) | `STATION_LABEL` exported for the sold-out Toast's "{station}" |
-  | `app/mobile/jest.config.js` | `standard-navigation` transformed (see Builder's choices) |
-  | `app/mobile/test/detailHarness.tsx` | test-only transport stub shared by the two detail suites |
-- **Files from BRIEF-059 touched** (needed by this brief, behaviour unchanged, 059 tests green): `OrderCard.tsx` (wrapped in a `Pressable`, chip moved to `TicketStatusChip`), `QueueList.tsx` (card tap + "ดูปัญหา" footer), `useTicketAction.ts` (exports), `(tabs)/_layout.tsx` (mounts `useChangeNotices`), `mocks/tickets.ts` (issue mocks + snapshot), `lib/api/tickets.ts` (two calls).
-- No backend, frontend or contracts change. No package added. No protected file touched.
-
-## Pre-handoff review
-Reviewer: subagent (fresh context, read-only, `reviews.md` §5) on `git diff e31b3c2..HEAD` · 2026-12-11 · **4 Must · 12 Suggest**.
-- Must fixed (`9b60ec0` + this handoff): sold-out copy → CD-08 §6 (Disclosures) · files outside the brief disclosed (Disclosures) · AC-4 footer-step test asserts the outcome · route params parsed with `UuidSchema`, bad link → load-failed Alert, no fetch (new test).
-- Suggest fixed: reason change clears the note error · copy literals ("ดูปัญหา", "เสิร์ฟเมื่อ … น.", "ไม่มีการทำงานต่อ") into `ISSUE_COPY` · `ShowToast` no longer exported.
-- Suggest open (recorded, not built): see *Questions* 4–9; card a11y — this brief added the card `Pressable` with `accessibilityRole` / `accessibilityLabel` ("#0044 T3 · ต้น"), the CD-08 §9 summary label and `accessibilityActions` are not built; long JSX lines in `DetailFooter` / `IssueSheet` (style only); 409-on-flag test does not re-check the kept reason / line.
-- Re-review (same subagent, fixed items only): 3 of 4 held; 2 new Must from the fixes — sold-out "{station}" shown on unsplit orders (R18) and `TicketDetailUnavailable` as a second component in `TicketDetailView.tsx` (mobile.md *Components*) — both fixed (station only when split + split test; `DetailBackBar`, `DetailLoadState`, `TicketDetailUnavailable` in their own files); 4 handoff-wording Suggests fixed.
-- Reviewed: subagent · fresh context · 6 Must fixed · 4 Suggest open · 2026-12-11
+- **Files from 059 / 062 touched** (each needed by an AC; their tests green): `OrderCard.tsx` (card `Pressable`), `QueueList.tsx` ("ดูปัญหา"), `TicketStatusChip.tsx` (062's, + optional `testID` / `size`), `SummarySections.tsx` / `TableSummarySheet.tsx` (H8), `socket.ts` (optional handler), `useStaffRealtime.ts` (sold-out + R12), `useTicketAction.ts` (exports `replaceTicket`, `handleActionError`), `mocks/tickets.ts`, `lib/api/tickets.ts`, `AuthGate.tsx` (B3 — auth behaviour, Field-approved) + one test in `auth-gate.test.tsx`, `jest.config.js`.
+- Agent wrote all code and tests (DR-030). No backend, frontend or contracts change. No package added. No protected file touched.
 
 ## Commits
-`65df358` acceptance (red) · `ea77e6f` changeNotices · `5b8ba4f` API + mock store · `0987afd` hooks + notices wiring · `2b0fe07` test mechanics · `56c48d4` detail, sheet, card tap · `9b60ec0` review fixes · `3062028` re-review fixes · this handoff = S.
+Rev 1: `65df358` … `b507b83` · round 1: `49ae4df` merge main · `21c710f` B2 · `3f8828a` B3 · `fe00254` Sonar S6754 · `8ec041d` merge main (062) · Field `fbec6dc` Rev 3, `1b79c70` Rev 4 · Rev 4: `46252c1` acceptance (red) · `fdd89f4` step 1 · `3a581f7` step 2 · `2482c02` step 3 · `7547710` step 4 · `7105886` step 6 · `16daafb` §2 errors · `e81f802` cleanup · this handoff (run proof) = S.
