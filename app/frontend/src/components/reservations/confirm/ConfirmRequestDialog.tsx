@@ -27,7 +27,7 @@ function ConfirmRequestForm({ row, now, tables, rows, onClose, venue }: Readonly
   const form = useConfirmRequest(row, venue.depositPerHead, onClose);
   const off = form.requests.busy || form.requests.taken;
   const footer = (
-    <div className="flex gap-2">
+    <div className="flex w-full gap-2">
       <Button variant="secondary" className="min-h-11 flex-1" onPress={onClose}>ยกเลิก</Button>
       <Button variant="danger" className="min-h-11 flex-1" isDisabled={off} onPress={form.decline}>
         <X aria-hidden size={16} />

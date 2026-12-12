@@ -55,7 +55,7 @@ export function WholeBarFlow({ open, actions, now, tables }: Readonly<WholeBarFl
 function WholeBarFooter({ form }: Readonly<{ form: WholeBarConfirmState }>) {
   const phone = useMedia(PHONE_QUERY);
   return (
-    <div className="flex gap-2">
+    <div className="flex w-full gap-2">
       <Button variant="secondary" className="min-h-11 flex-1" isDisabled={!form.canDecline} onPress={form.decline}>ปฏิเสธ</Button>
       <Button className="min-h-11 flex-1" isDisabled={!form.canConfirm} onPress={form.submit}>
         <Check aria-hidden size={16} />
