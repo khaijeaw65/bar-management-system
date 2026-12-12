@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
 | **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
-| **Status** | **Implemented** — code at Rev 4, acceptance set locked, four mobile gates green, **§7 run proof passed** on the dev stack, mock-mode app run passed, 44 result screenshots + 4 recordings, one per screen AC. One sub-state without its own shot: "ดูปัญหา" on a read-only account (AC 9 — read-only queue shot taken, no issue ticket was open at that moment); covered by `queue-card-tap.test.tsx` |
+| **Status** | **BLOCKED (B4 — Field)** — audit round 2: #1, #2, #3 fixed (`48e5e83`), #2 deviations approved by Metee in session, #5 CI recorded; **#4 waits on Field's decision on the issue sheet** (RN `Modal` as 062, or 074's DR-050 sheet). Gates green, keyboard proof retaken on device |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
@@ -20,6 +20,7 @@
 ## Blockers
 1. ~~059 not merged~~ — **resolved**: 059 merged (#158); `origin/main` merged into this branch twice (`49ae4df`, `8ec041d` with 062). Conflicts with 062 resolved by keeping both sides (one `formatClock`, one `TicketStatusChip`, both socket handlers) — Rev 4 H7 then confirmed reuse of 062's helpers.
 2. ~~§7 run proof~~ — **done** 2026-12-12 17:33–17:50 after BRIEF-074 released the shared emulator (*Run proof*).
+4. **B4 (audit round 2 #4) — Field decides:** issue sheet = RN `Modal` (Rev 1 fallback, as 062 shipped) or wait for BRIEF-074's DR-050 sheet. DR-057: a change to an approved design stays with Field. Not decided by the executor or Metee.
 3. ~~Read-only footer without a screenshot~~ — **done** 2026-12-12 18:10–18:15 with Metee's approval ("Do the IAM change"): temporary policy + group, owner moved and restored (*Dev-DB changes*).
 
 ## Gates (Rev 4 code, `e81f802`)
@@ -65,12 +66,27 @@ Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `accept
 | `Approved-by: Field (session)` | `1b79c70` | Code was built on Rev 1 before Rev 3 was seeded: fix to Rev 4 on this branch; audit round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4 | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
+| `Approved-by: Metee (session)` | `48e5e83` + this handoff | Audit round 2 #2: the 8 code-map / §2 deviations in *Deviations from the code map* (DR-057 — file split, naming, in-scope brief deviations) — "Approve all 8" | 2026-12-12 |
 | — (LINE, relayed by Metee; sender name not visible in the screenshot) | `21c710f`, `3f8828a` | B1 AC-10 may run on the emulator · B2 and B3 fixed in this brief | 2026-12-11 18:01 |
+
+## Deviations from the code map / §2 — `Approved-by: Metee (session)` (DR-057), 2026-12-12
+Moved to the brief's wording in round 2 (`48e5e83`): detail footer uses `TicketActionButton`'s `footer` variant (also gives it `accessibilityState busy`, audit O4) · order query key `['orders','detail',orderId]`.
+
+| # | Brief | Built | Why |
+|---|---|---|---|
+| 1 | `components/ticket/{TicketDetail,TicketLines,DetailFooter,IssueSheet,IssuePanel}` | `components/order/{TicketDetailView,DetailLine,DetailFooter,IssueSheet,IssueAlert,DetailBackBar,DetailLoadState,TicketDetailUnavailable}` | next to the 059 / 062 order components they reuse (`OrderCard`, `TicketStatusChip`, `OrderItemLines`); split further to stay ≤ 150 lines / JSX ≤ 40; the issue panel is a HeroUI `Alert` → `IssueAlert` |
+| 2 | `pieceCount` in `lib/tickets/copy.ts` | `lineSummary(items)` → "n รายการ · m ชิ้น" in new `lib/tickets/issue-copy.ts` | detail strings grouped with the issue / cancel labels; `copy.ts` stays 059's queue copy |
+| 3 | R12 runs `changeNotices` on every new success incl. 059's own `setQueryData` | every queue success moves the baseline; a cache write from this phone's own action never shows the notice | otherwise "แก้แล้ว ทำต่อ" on this phone would announce "POS แก้ #n แล้ว" on the same phone |
+| 4 | — | `lib/tickets/open-detail.ts` | one push call for card tap, "ดูปัญหา", summary row (AC 1, 9, 11) |
+| 5 | — | `mocks/orders.ts` | mock `getOrder` for mock mode (`mobile.md` Mocks: same signature as `lib/api/orders.ts`) |
+| 6 | — | `test/detailHarness.tsx` | shared transport stub + fixtures for the §6 tests |
+| 7 | — | `hooks/useKeyboardInset.ts`; issue sheet: only the choices scroll, note + error + buttons pinned | audit round 2 #1 |
+| 8 | — | `TicketActionButton` takes `action` / `isPending` / `onPress` from its caller; private `QueueCard` in `QueueList` owns the mutation | audit round 2 #3: the button and the card's screen-reader action share one mutation |
 
 ## Builder's choices
 | Item | Chosen | Why |
 |---|---|---|
-| Issue sheet | React Native `Modal` (slide, `KeyboardAvoidingView`) | HeroUI Native 1.0.10 `BottomSheet` needs `@gorhom/bottom-sheet` (not installed); 074's sheet is not on `main`. No package added |
+| Issue sheet | React Native `Modal` (slide); keyboard inset from the keyboard event (round 2) — **pending Field B4** | HeroUI Native 1.0.10 `BottomSheet` needs `@gorhom/bottom-sheet` (not installed); 074's sheet is not on `main`. No package added |
 | Report reason | none preselected; submit disabled until one is chosen | no wrong reason from a stray tap |
 | R12 call site | private `usePosFixedNotices` inside `useStaffRealtime`; every queue success moves the baseline, the phone's own `setQueryData` (`action.manual`) never notifies | otherwise "แก้แล้ว ทำต่อ" on an escalated ticket would announce "POS แก้ … แล้ว" on the same phone |
 | Sold-out payload | `MenuAvailabilityChangedPayloadSchema.safeParse`; failure → refetch only; one Toast per `autoVoided` entry | brief §2 |
@@ -79,6 +95,7 @@ Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `accept
 | 400 / 404 on flag / resolve | handled in `useIssueActions`; 059's `handleActionError` unchanged | 059's card step keeps its own mapping |
 | Detail data | `useQuery(QUEUE_KEY, enabled:false)` reads + subscribes to the cache, never fetches; else `GET /orders/:id` once | brief §2 Data, AC 2 "no `GET /tickets`" |
 | AC 8d pull-to-refresh | test calls `refetchQueries(QUEUE_KEY)` — what `RefreshControl.onRefresh` runs | RNTL 14 has no `UNSAFE_getByType`; the RefreshControl has no testID |
+| Card accessibility (CD-08 §9, Rev 4 §10) — round 2 | card label = "#n · seat · status · lines"; actions `activate` (open detail) + `status` (label = the step, e.g. รับออเดอร์) when the account can act; no visual change | TalkBack treats the `Pressable` card as one element, so the inner button was not reachable on its own |
 | Jest config | `standard-navigation` in `transformIgnorePatterns` | `expo-router` dependency ships untranspiled ESM; keeps 059's tests untouched |
 
 ## Questions the brief did not answer
@@ -137,10 +154,12 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 1. **Real-time test flakes under load** — 059 `orders-live` AC-7 / AC-8 and 062 `tables-live` tables·7 wait > 3 s in real time; they time out now and then when the Mac is loaded (load 6–15 with the emulator), pass alone and on re-run.
 2. **LINE sign-in failure deep link** — `barapp://auth?error=login_failed` lands on expo-router "Unmatched Route" instead of the login screen with a message (BRIEF-022 area).
 3. **Stale worktrees vs the shared dev DB** — permissions added by later briefs make an un-merged worktree's POS fail Zod on `/me/permissions` ("โหลดสิทธิ์ไม่สำเร็จ").
-4. ~~Issue sheet with the keyboard open~~ — checked on device: error and buttons stay above the keyboard. Not a bug.
+4. ~~Issue sheet with the keyboard open~~ — **wrong in round 1**: the Rev 4 shot showed the keyboard covering the field and buttons. Fixed in round 2 (#1).
 6. **POS drawer shows the raw cancel reason** — `SessionDrawer` prints `out_of_stock` / `guest_changed` under a cancelled line instead of the Thai label (web, not 060). The phone shows the Thai label.
 7. **Android back on the issue sheet closes it** together with the keyboard (one press). Expected for a modal; noted because the typed note is lost.
 5. **One emulator, several sessions** — sessions stop each other's apps; no coordination today.
+8. **Phone signs out when the API's DB is down** — the Mac's LAN IP changed (.181 → .190), the backend lost Postgres, `/api/auth/mobile/refresh` failed and the app cleared the session (any refresh failure = sign out; BRIEF-022 area). A 5xx might better keep the session.
+9. **Emulator's LINE browser session is another account** ("MFLUCK|{", the pending access request) — not Metee's; real-API runs need Metee to sign in on the emulator.
 
 ## Read beyond the Read list
 `docs/rules/mobile.md`; 062's `table-summary.test.tsx` (formatClock pattern, "no buttons" assertion); BRIEF-059 handoff (Sonar override). Rev 1 reads (CD-08 §2, §4, §6–§9; staff-mobile UI brief; web `void-comp.ts`) carried over.
@@ -150,4 +169,14 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 - Agent wrote all code and tests (DR-030). No backend, frontend or contracts change. No package added. No protected file touched.
 
 ## Commits
-Rev 1: `65df358` … `b507b83` · round 1: `49ae4df` merge main · `21c710f` B2 · `3f8828a` B3 · `fe00254` Sonar S6754 · `8ec041d` merge main (062) · Field `fbec6dc` Rev 3, `1b79c70` Rev 4 · Rev 4: `46252c1` acceptance (red) · `fdd89f4` step 1 · `3a581f7` step 2 · `2482c02` step 3 · `7547710` step 4 · `7105886` step 6 · `16daafb` §2 errors · `e81f802` cleanup · this handoff (run proof) = S.
+Rev 1: `65df358` … `b507b83` · round 1: `49ae4df` merge main · `21c710f` B2 · `3f8828a` B3 · `fe00254` Sonar S6754 · `8ec041d` merge main (062) · Field `fbec6dc` Rev 3, `1b79c70` Rev 4 · Rev 4: `46252c1` acceptance (red) · `fdd89f4` step 1 · `3a581f7` step 2 · `2482c02` step 3 · `7547710` step 4 · `7105886` step 6 · `16daafb` §2 errors · `e81f802` cleanup · this handoff (run proof) · `643a562` read-only proof = round-2 audited S · round 2: `48e5e83` fixes #1–#3 · this handoff = S.
+
+### Fix round 2 — 2026-12-12 · code `48e5e83`, S = this commit
+- #1 [U1 · U2] ✓ Repro on device: sheet lifted but the error line clipped under the field (Android scrolls the focused field's bottom to the viewport edge); Rev 4 shot showed no lift at all. Fix: keyboard height from the keyboard event (`useKeyboardInset`), only the choices scroll. 6 runs on #0045 / #0046 / #0047 (3, 2, 1 lines): field, error "กรอกรายละเอียดเมื่อเลือก อื่นๆ" (y 1323) and both buttons (y 1438) above the keyboard (top 1517) every time. Proof: `AC5-sheet-other-error-keyboard-dark/light`, `-long-dark`, `-short-dark`, `AC5-sheet-default-r2-light` (no keyboard: layout unchanged); old shot kept as `…-round1-covered`. Mock mode (`:8085`): the real-API app was signed out (*Found, not fixed* 8–9); the sheet code is the same in both modes. *Found, not fixed* 4 corrected
+- #2 [P3] ✓ footer variant + query key moved to the map; 8 remaining deviations listed in *Deviations from the code map*, `Approved-by: Metee (session)` ("Approve all 8")
+- #3 [U1 · D2] ✓ `card-a11y.test.tsx` ×2 (label = summary; `status` action → one `/accept`, no push; read-only → `activate` only, opens detail, 0 POSTs) — fails on the round-1 code (label was "#0043 T3", no actions). Device: queue dump shows the content-desc "#0045 · C5 · กำลังเตรียม · บีม · 1× เฟรนช์ฟรายส์, …"; TalkBack itself not switched on (shared emulator settings). Footer after the variant change: `AC4-detail-footer-variant-r2-dark` (unchanged look). In *Builder's choices*
+- #4 [D2] ✗ **open — Field's B4 decision** (Blockers 4)
+- #5 [D2] ✓ CI on round-2 audited S `643a562`: run 48967669181 success. CI on this S: appended below after the push
+- Gates on `48e5e83`: lint 0 · typecheck 0 · test 0 (31 suites / 171) · export:check 0
+- Not touched: S1 (Suggest — locked set needs `Approved-by: Field (e2e-change)`), O1–O3 (Field)
+- Dev changes this round: backend :3011 restarted with `PGHOST=192.168.1.190` (was .181, IP changed); mock Metro :8085 + `adb reverse 8085` started and removed; app back on :8081 (signed out — *Found, not fixed* 8); night mode yes → no → yes
