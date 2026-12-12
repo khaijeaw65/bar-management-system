@@ -128,13 +128,13 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed · export:check 0.
 - Run proof: mock run above re-shot the item sheet after the #8 split (`A8-mock-item-sheet-dark.png`, `AC6-item-sheet-max-toppings-mock-dark.png`). The new-name input split out of `NamePicker` was not re-shot on the device: the BRIEF-062 session force-stopped the app on the shared emulator at 07:30 to take it back, so its behaviour is pinned by a new unit test instead (`src/__tests__/components/order-entry/NamePicker.test.tsx`, not locked: adds a trimmed name and selects it; a blank name adds nothing).
 
-### Fix round 2 — <new S>
+### Fix round 2 — 9a80b05
 - Implementer: methee (Claude Code, Opus 5.5)
 - `#1 [U1] ✓` reproduced on the emulator first: notes field (bottom of โอลด์แฟชั่น's sheet) under the keyboard, sheet not lifted (`OPEN-keyboard-covers-notes-input-dark.png`). Fix (Field: DR-050 Amendment 1, `dbf03fe`):
   - `6616b26` new `src/components/ui/sheet-inputs.tsx` (only gorhom import): `SheetScrollView` + `SheetTextInput` (gorhom's TextInput with HeroUI's Input classes); item sheet scroll + notes + new-name input use them; removed `useBottomSheetAwareHandlers` and `keyboardBehavior`.
   - `99d765a` on device the sheet still did not move with `adjustResize` (Android 15+ is edge-to-edge, the window is not resized) → dropped it so gorhom lifts the sheet; the form scrolls to its end when the keyboard opens (both inputs are the last fields); `keyboardBlurBehavior="restore"` returns the sheet to the 92% snap when the keyboard closes.
   - Proof (emulator, mock mode, T3 โอลด์แฟชั่น scrolled to the bottom): notes "less sweet" above the keyboard with the footer visible: `U1-notes-keyboard-dark.png`, `U1-notes-keyboard-light.png`; new name "Mint" above the keyboard: `U1-name-keyboard-dark.png`, `U1-name-keyboard-light.png`; sheet back at 92% after the keyboard closes: `U1-restored-keyboard-dark.png`, `U1-restored-keyboard-light.png`.
   - Emulator note: Gboard had switched to its stylus toolbar (adb motion events registered as a stylus); `stylus_handwriting_enabled` set to 0 on the emulator so the normal keyboard shows.
-- `#2 [T2] ✓` Field accepted the import-error red at the lock → *Owner approvals* row (2026-12-12); kit lesson logged (`/lesson`).
+- `#2 [T2] ✓` Field accepted the import-error red at the lock → *Owner approvals* row (2026-12-12); kit lesson logged: `docs/lessons.md` L-004 (Target kit, export text handed to the owner for field-kit).
 - Found, not fixed: none.
 - Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`; with default workers 2 suites timed out once while the host load average was ~10, both pass alone) · export:check 0.
