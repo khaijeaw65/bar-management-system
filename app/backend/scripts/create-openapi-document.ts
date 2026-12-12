@@ -77,9 +77,11 @@ import { EventCategoriesController } from '../dist/modules/events/infrastructure
 import { ExpenseCategoryService } from '../dist/modules/finance/application/expense-category.service.js';
 import { ExpenseService } from '../dist/modules/finance/application/expense.service.js';
 import { RecurringExpenseService } from '../dist/modules/finance/application/recurring-expense.service.js';
+import { PnlService } from '../dist/modules/finance/application/pnl.service.js';
 import { ExpenseCategoriesController } from '../dist/modules/finance/infrastructure/http/expense-categories.controller.js';
 import { ExpensesController } from '../dist/modules/finance/infrastructure/http/expenses.controller.js';
 import { RecurringExpensesController } from '../dist/modules/finance/infrastructure/http/recurring-expenses.controller.js';
+import { PnlController } from '../dist/modules/finance/infrastructure/http/pnl.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
 import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
@@ -163,6 +165,7 @@ const documentedControllers = [
   ExpenseCategoriesController,
   ExpensesController,
   RecurringExpensesController,
+  PnlController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -243,6 +246,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ExpenseCategoryService, useValue: {} },
       { provide: ExpenseService, useValue: {} },
       { provide: RecurringExpenseService, useValue: {} },
+      { provide: PnlService, useValue: {} },
       { provide: ShiftRestockService, useValue: {} },
       { provide: GuestSessionService, useValue: {} },
       { provide: CustomerTabGateway, useValue: {} },
