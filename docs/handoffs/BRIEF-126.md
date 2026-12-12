@@ -12,11 +12,14 @@
 | Lint | `pnpm --filter @bar/frontend lint` | 0 | clean |
 | Typecheck | `pnpm --filter @bar/frontend typecheck` | 0 | clean |
 | Unit | `pnpm --filter @bar/frontend test` | 0 | 559 passed (114 files) |
-| e2e | `pnpm --filter @bar/frontend test:e2e` | 1 | 284 passed · 8 failed, then those 8 files alone: exit 0, 108 passed |
+| e2e | `pnpm --filter @bar/frontend test:e2e` | 0 | 292 passed (full run at `1fe3ee6`) |
 
-The 8 red cases of the full run (load average ≈ 32 at the time): events-report AC 1 18:00 · menu-editor "adds an item" · order-entry-stock AC 4 · pos-permissions staff URL · purchasing-orders AC 1 owner · purchasing-receipts AC 14 blocked dialog · purchasing-receive AC 8 defaults · purchasing-reorder AC 7 owner. Each was a click whose page change did not arrive in time; this branch edits none of those files. Re-run alone as brief §5 says; CI on S is the clean full run.
+An earlier full run at `2caf926` had 284 passed · 8 failed (load average ≈ 32): events-report AC 1 18:00 · menu-editor "adds an item" · order-entry-stock AC 4 · pos-permissions staff URL · purchasing-orders AC 1 owner · purchasing-receipts AC 14 blocked dialog · purchasing-receive AC 8 defaults · purchasing-reorder AC 7 owner — each a click whose page change did not arrive in time, in files this branch does not edit; alone: 108 passed. The full run above is the clean one.
+
+**CI does not run e2e at the moment** (repo variable `SKIP_E2E=TRUE`, `ci.yml` "TEMP until 2026-12-14"), so brief §5's "CI on S is the clean full run" does not hold: the local run above is the only full e2e proof.
 
 ## Acceptance lock
+CI run on the lock commit: https://github.com/khaijeaw65/bar-management-system/actions/runs/48975143361 — green, because e2e is skipped there; the red output below is from the local run.
 Lock commit `4f3e1edfb932596333d8e6a096db5cce8a216256` (pushed right after Step 0) — 7 red on assertions, 13 passed:
 ```text
 AC-1, stock-open AC-8 : toBeVisible — Gin's เปิดของใหม่ button: element(s) not found
@@ -75,7 +78,7 @@ Before shots: `.field-kit/proof/before-owner-1024.png` · `.field-kit/proof/befo
 | 7 | ✅ | gates above (see the e2e note) | n/a (no screen) |
 
 ## Disclosures
-- **Spec vs reality gaps:** none.
+- **Spec vs reality gaps:** brief §5 expects CI to run the full e2e; it is skipped by `SKIP_E2E` (see Gates).
 - **Compromises:** none.
 - **Callers affected** (`formatStock` now writes U+2212 below zero): bar and manager rows, phone cards, editor `CurrentStock`, reorder desktop / phone / source cells, loss forms, `AdjustDrawer`, `useStockSave` Toast. Unit suite and e2e re-run.
 - **Files outside the code map** (brief §4 / §9): none.
