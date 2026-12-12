@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** kj (Claude Code) · **Auditor** Cowork |
 | **Type** | Feature |
 | **Link** | `Feature: shift-cash-close` → [requirements](../features/shift-cash-close/requirements.md) · [design](../features/shift-cash-close/design.md) *Slices* S① |
-| **Status** | Ready · **Revision** 2 |
+| **Status** | Ready · **Revision** 3 |
 | **Depends on** | payments core — merged · stock ① (BRIEF-085) — merged (`9d11837`) · DR-059 — Approved A (Field, 2026-12-12) · **Unblocks** S② (restock checklist), S③ (POS open + close), S④ (back-office summary + review) |
 | **Sections on** | `e2e` `runproof` `guard` |
 | **UI** | none |
@@ -189,6 +189,7 @@ Every later call uses `-b /tmp/j117 -H 'content-type: application/json'`.
     - `OpenTab = { visitId, tableLabel, openedAt }`.
     - `CurrentShift = { shift, summary, handConfirmed[], openTabs[] }`.
     - `ShiftDetail = { shift, summary, handConfirmed[] }` — returned by close and by `GET /shifts/:id`.
+    - `POST /shifts/:id/review` returns `Shift` (Field, session, 2026-12-12 — Rev 3).
     - `ShiftListItem = Shift & { summary }`; the list is `{ items }`.
     - Bodies `OpenShift`, `CheckPayment`, `ReviewShift` = `{ note?: string trimmed 1–500 }` (PS5).
     - Query `{ from, to }`: both required `YYYY-MM-DD` (`z.iso.date`, the shape of the unexported `BusinessDateSchema` `reports.ts:8` — a local schema in `shift.ts`), `from ≤ to`, span ≤ 92 days (NEST-53).
@@ -304,3 +305,4 @@ Walked by a fresh subagent on `origin/main` @ `11ef078` (BR-1…BR-9), and by a 
 | 1 | 2026-12-12 | DR-059 Approved A (Field, in session, 18:12). Blocker cleared; design P1 / *Rules* and ui.md:66 updated per DR-059 *Locks*. |
 | 1 | 2026-12-12 | Ready — Field, in session (18:14, "ready"); Implementer Claude Code. |
 | 2 | 2026-12-12 | Rev 2 — brief check gaps (1): un-tick writes its `audit_log` row through `AuditLogService.record`; `ShiftModule` provides it · Source: Field, session, 2026-12-12 |
+| 3 | 2026-12-12 | Rev 3 — brief check gap (Step 0): `POST /shifts/:id/review` returns `Shift` · Source: Field, session, 2026-12-12 |
