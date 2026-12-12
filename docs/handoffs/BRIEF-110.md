@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-110-purchasing-units-base` (worktree `.worktrees/BRIEF-110`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `10c0227` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48941586878 (green)
 
 ## Gates
 All run through `scripts/field-kit/run.sh` (logs in `.field-kit/logs/`). Backend e2e on `PGDATABASE_TEST=bar_test_brief110` (own DB, no other run in flight).
