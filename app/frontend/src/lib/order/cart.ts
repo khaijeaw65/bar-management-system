@@ -51,6 +51,7 @@ export type CartAction =
   | { type: "pending"; value: boolean }
   | { type: "unavailable"; details: UnavailableLine[] }
   | { type: "sync"; items: readonly OrderableItem[] }
+  | { type: "revive"; items: readonly OrderableItem[] }
   | { type: "closed" }
   | { type: "forbidden" }
   | { type: "network" }
@@ -224,6 +225,22 @@ function syncMenu(state: CartState, items: readonly OrderableItem[]): CartState 
   return changed ? { ...state, lines } : state;
 }
 
+// BRIEF-114 P-7: clear unavailable on lines that are now orderable and whose variant has no stock blocker.
+function reviveLines(state: CartState, items: readonly OrderableItem[]): CartState {
+  let changed = false;
+  const lines = state.lines.map((line) => {
+    if (!line.unavailable) return line;
+    if (lineReason(line, items) !== null) return line;
+    const variant = items
+      .find((entry) => entry.id === line.itemId)
+      ?.variants.find((entry) => entry.id === line.variantId);
+    if (variant?.blockedBy && variant.blockedBy.length > 0) return line;
+    changed = true;
+    return { ...line, unavailable: null };
+  });
+  return changed ? { ...state, lines } : state;
+}
+
 function setPending(state: CartState, value: boolean): CartState {
   return { ...state, pending: value, notice: value ? null : state.notice, rateLimited: value ? null : state.rateLimited };
 }
@@ -246,6 +263,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return flagUnavailable(state, action.details);
     case "sync":
       return syncMenu(state, action.items);
+    case "revive":
+      return reviveLines(state, action.items);
     case "closed":
       return { ...state, closed: true, pending: false };
     case "forbidden":

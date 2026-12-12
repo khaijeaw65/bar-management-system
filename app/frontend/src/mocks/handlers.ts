@@ -3,8 +3,8 @@ import { UpdateVenuePaymentSettingsSchema, UpdateVenueSettingsSchema } from "@ba
 import { http, HttpResponse } from "msw";
 import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
-import { createInventoryHandlers, stockMockControls } from "./inventory";
-import { createMenuHandlers, currentMenuItems } from "./menu";
+import { blockMenuByJameson, createInventoryHandlers, isMenuStockFreed, stockMockControls } from "./inventory";
+import { createMenuHandlers, currentMenuItems, setMenuItems } from "./menu";
 import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
@@ -686,7 +686,7 @@ export const handlers = [
     return json({ visit, attached: false }, 201);
   }),
   ...reportHandlers,
-  ...createInventoryHandlers(currentMenuItems),
+  ...createInventoryHandlers(currentMenuItems, setMenuItems),
   ...purchasingHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(venueSettings)),
@@ -742,6 +742,25 @@ export const handlers = [
     if (items.some((item) => item.notes === "หมดทดสอบ")) {
       return json(
         { details: items.map((item) => ({ variantId: item.variantId, reason: "sold_out" as const })) },
+        409,
+        "ITEM_UNAVAILABLE",
+        "สินค้าหมด",
+      );
+    }
+    // BRIEF-114 P-10: lines with note "หมดสต็อกทดสอบ" 409 out_of_stock until their item is rescued via override.
+    const liveMenu = currentMenuItems();
+    const stockStale = items.filter((entry) => {
+      if (entry.notes !== "หมดสต็อกทดสอบ") return false;
+      const menu = liveMenu.find((candidate) => candidate.variants.some((variant) => variant.id === entry.variantId));
+      return menu ? !isMenuStockFreed(menu.id) : true;
+    });
+    if (stockStale.length > 0) {
+      for (const entry of stockStale) {
+        const menu = liveMenu.find((candidate) => candidate.variants.some((variant) => variant.id === entry.variantId));
+        if (menu) blockMenuByJameson(menu.id);
+      }
+      return json(
+        { details: stockStale.map((entry) => ({ variantId: entry.variantId, reason: "out_of_stock" as const })) },
         409,
         "ITEM_UNAVAILABLE",
         "สินค้าหมด",
