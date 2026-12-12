@@ -25,7 +25,7 @@ export interface QueueListProps {
 function ViewIssueButton({ ticket }: Readonly<{ ticket: Ticket }>) {
   return (
     <Button
-      testID={`ticket-view-issue-${ticket.id}`}
+      testID={`ticket-issue-${ticket.id}`}
       variant="secondary"
       size="md"
       className="self-start max-w-[190px] min-h-[44px] mt-1 px-5 rounded-xl"
