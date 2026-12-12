@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { VenueHoursSchema, VenueSocialsSchema } from '@bar/contracts';
-import { IsNull, type Repository } from 'typeorm';
+import { In, IsNull, type Repository } from 'typeorm';
 import type {
   IGalleryStats,
   IPhotoRemoval,
@@ -86,6 +86,14 @@ export class VenueProfileTypeormRepository implements IVenueProfileRepository {
     return true;
   }
 
+  public async saveOrder(ids: string[]): Promise<void> {
+    if (ids.length === 0) return;
+    const rows = await this.photos().find({ where: { id: In(ids), deletedAt: IsNull() } });
+    const rowsById = new Map(rows.map((row) => [row.id, row]));
+    const ordered = ids.map((id, index) => this.withSortOrder(rowsById.get(id), index));
+    await this.photos().save(ordered);
+  }
+
   private profiles(): Repository<VenueProfileEntity> {
     return this.txHost.tx.getRepository(VenueProfileEntity);
   }
@@ -112,6 +120,13 @@ export class VenueProfileTypeormRepository implements IVenueProfileRepository {
       gettingHereNote: row.gettingHereNote,
       privacyNotice: row.privacyNotice,
     };
+  }
+
+  // The service checked the set under the profile lock, so a missing row here is a broken caller, not user input.
+  private withSortOrder(row: VenuePhotoEntity | undefined, sortOrder: number): VenuePhotoEntity {
+    if (!row) throw new Error('saveOrder: an id is not an active venue photo');
+    row.sortOrder = sortOrder;
+    return row;
   }
 
   private toPhoto(row: VenuePhotoEntity): IVenuePhoto {

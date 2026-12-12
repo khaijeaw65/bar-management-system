@@ -84,7 +84,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
   - `reservation_payment (id, reservation_id, kind 'deposit'|'fee', amount NUMERIC(12,2), method 'promptpay'|'cash', status 'pending'|'paid'|'applied'|'refunded'|'forfeited', qr_payload NULL, slip_trans_ref NULL, confirmed_via, paid_at NULL, resolved_by NULL, resolved_note NULL, audit columns)` + `UNIQUE (reservation_id, kind)` + `CHECK (status <> 'applied' OR kind = 'deposit')` — DR-039, DR-041 (was `reservation_deposit`; the fee lives here too). Slip spent once via `used_slip` (owned by `payments`, DR-041).
   - `payment` + `reservation_payment_id UUID NULL` (deposit rows only) · new `payment_refund (id, payment_id, amount, method 'transfer'|'cash', note, created_by, created_at)` — DR-039.
 - **P2 endpoints:**
-  - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile` · `POST/DELETE /venue-profile/photos` · `GET/POST/PATCH /event-categories`
+  - Events (`event:manage`): `GET/POST/PATCH /events` · `POST /events/:id/publish` · `GET /events/:id/report` · `GET/PUT /venue-profile` · `POST/DELETE /venue-profile/photos` · `PUT /venue-profile/photos/order` (body `{ ids }` = every active photo exactly once; 400 on mismatch; returns the gallery in order — DR-055) · `GET/POST/PATCH /event-categories`
   - Public (no auth, rate-limited, cached reads): `GET /public/venue` · `GET /public/events` · `GET /public/whole-bar-availability?month` (≤ horizon) · `POST /public/reservation-requests` (Turnstile + consent; scope seats or whole bar)
   - Whole bar entered by the owner (`event:manage`, BRIEF-100): `POST /reservations/whole-bar` · `PATCH /reservations/whole-bar/:id` · `POST /reservations/whole-bar/:id/cancel` — also refused over a published ticketed event (Field, 2026-12-11)
   - Reservations (`reservation:write`): `GET/POST/PATCH /reservations` · `POST /reservations/:id/{confirm|decline|arrive|extend|cancel}` · deposit: `POST /reservations/:id/deposit/qr` · `POST …/deposit/slip` · `POST …/deposit/record`
@@ -120,7 +120,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/application/event.service.ts` | events create / PATCH / publish + PS4 whole-bar check (E①) |
 | `modules/events/application/event-report.service.ts` · `event-report-math.ts` · `domain/ports/event-report.queries.port.ts` · `infrastructure/persistence/event-report.typeorm-queries.ts` · `events.controller.ts` (`GET /events/:id/report`) | event night report: revenue in the window, 8-week look-back for 4 normal same weekdays, performer fee, open bills (E4, PS8) — E⑧ (BRIEF-109 P-7) |
 | `modules/events/application/event-category.service.ts` | event categories (R19) — E① |
-| `modules/events/application/venue-profile.service.ts` | venue profile, gallery ≤ 8, upload URL (R18, R21) — E① |
+| `modules/events/application/venue-profile.service.ts` | venue profile, gallery ≤ 8, upload URL (R18, R21) — E① · + gallery reorder (DR-055) |
 | `modules/events/application/event-photo.service.ts` | `tmp/` → `venue/cover` · `venue/gallery` · `events/<id>` copy and cleanup (DR-020) — E① |
 | `modules/events/application/public-events.service.ts` · `infrastructure/persistence/public-events.query.ts` | public venue / events / whole-bar availability reads, horizon (R20) — E① |
 | `modules/venue/application/venue-settings.service.ts` | `updateBookingSettings()` / `bookingSettings()` — the `venue` booking columns (E① P-9) |
@@ -196,7 +196,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 
 | # | Slice | Owner | Read list seeds (ui.md boards) | Depends on |
 |---|---|---|---|---|
-| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields wait for T⑧) | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
+| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields wait for T⑧) · W1b built — BRIEF-112 | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
 | W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) | Metee (KJ if busy) | CD-20/public home + 390 · no events | E① |
 | W3 | Public request forms (table + whole-bar calendar) + Turnstile widget | Metee (KJ if busy) | CD-20/public form states · calendar · 390 | E③ W2 |
 | W4 | POS bookings: list + 5-min warning timers + floor tiles + new / edit / extend / cancel + arrive | KJ | CD-21/bookings · journey-5 · pos · 390 | E② |

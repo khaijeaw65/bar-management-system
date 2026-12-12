@@ -20,6 +20,7 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
   expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);
+  expect(permissionsForPath("/pos/settings/website")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/settings/staff")).toEqual(["staff:manage"]);
   expect(permissionsForPath("/pos/settings/staff/7f2c")).toEqual(["staff:manage"]);
   expect(permissionsForPath("/pos/settings/groups")).toEqual(["staff:manage"]);
