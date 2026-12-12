@@ -3,9 +3,10 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork |
+| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design is `docs/design/CD-14-handoff.md` rev 5 (approved 2026-10-10); no contract change (see Open question Q1) · Backlog: none — DR-009 staff app "take order (3 taps/drink) S1" |
-| **Status** | Ready · **Revision** 4 |
+| **Status** | Ready · **Revision** 5 |
 | **Depends on** | BRIEF-010, BRIEF-022 — merged · **merge order:** 074 merges only after BRIEF-059 (owner-accepted overlap on `src/app/(tabs)/orders.tsx`, §9 B4) · **Unblocks** BRIEF-075 (send + FAB permission gate) |
 | **Sections on** | `e2e` `ui` `runproof` |
 | **UI** | screens — CD-14 rev 5 (approved 2026-10-10, snapshot `docs/design/source/CD-14/`) |
@@ -62,7 +63,7 @@ A waiter at T3 taps "+ ออเดอร์", picks T3, finds the drink, picks 
 | `src/app/(tabs)/orders.tsx` | edit — mount `<OrderFab />` only (import + one line), so the 059 merge conflict stays one line (B4) |
 | `src/components/order-entry/OrderFab.tsx` | FAB + opens the seat sheet; tested standalone (AC1) |
 | `src/app/order/[visitId].tsx` | — |
-| `src/components/table/SeatTile.tsx` | BRIEF-062 reuses it |
+| `src/components/order-entry/SeatPickTile.tsx` | seat sheet only; `components/table/SeatTile.tsx` belongs to BRIEF-062 |
 | `src/components/order-entry/{SeatSheet,MenuList,ItemSheet,OptionGroup,CartSheet}.tsx` | — |
 | `src/lib/api/{menu,tables}.ts` | — |
 | `src/lib/order/cart-store.tsx` | `CartProvider` + `useVisitCart(visitId)` — reducer state keyed by `visitId` (B5) |
@@ -125,6 +126,14 @@ CD-14 rev 5 (approved 2026-10-10) — FAB, seat sheet, menu, item sheet, cart sh
   - **B2** Mobile acceptance set = AC-mapped component / unit tests (§6), written red at Step 0 and locked — rule for every mobile brief. Source: Field, in session, 2026-12-09.
   - **B3** Run proof data: if missing, the executor creates the multi-variant item with a required modifier group in the POS menu editor and names it in the handoff. Source: Field, in session, 2026-12-09.
   - **B5** One cart per visit, kept in memory while the app runs (CD-14 R6 / requirements R7) — built once here instead of route state now and a rewrite in 075. Source: Field, in session, 2026-12-09.
+  - **B6** Fix round 4 scope (audit notes, Field, in session, 2026-12-12) — fix in this brief, no rework later:
+    - O1 `CartBar` background = an opaque surface token already in `global.css` (`--surface-bar` itself unchanged); bar text never shows rows through it.
+    - O2 `SeatSheet` body scrolls: add `SheetScrollView` to `src/components/ui/sheet-inputs.tsx` (DR-061 Amendment 1 allows `BottomSheetScrollView` there only); every seat, counters included, reachable at 360×780.
+    - O3 `AuthGate`: signed out on any route except the login route → redirect to login (not only `(tabs)`); covers `/order/[visitId]` and BRIEF-060's `ticket/[ticketId]`. New test in `src/__tests__/` (non-locked file).
+    - O5 (a) the global gear button never draws over an open sheet — Builder's choice: z-order or hidden while a sheet is open; (b) the add Toast never covers the header back button — Builder's choice: offset below the header, or bottom above the cart bar; (c) "เพิ่มลงตะกร้า · ฿{price}" on one line at 360 px — copy unchanged, layout only.
+    - O7 synthetic Thai bold: replace `font-bold` / `font-semibold` on the Regular family with the real-weight font tokens in `(tabs)/more.tsx`, `(tabs)/orders.tsx`, `auth/LoginView.tsx`, `order/OrderCard.tsx`.
+    - O8 WHY comment at `components/ui/sheet-inputs.tsx` `SheetTextInput`: copied class names come from heroui-native 1.0.10 `Input` (file path) — re-check on any heroui-native upgrade; add the same line to `docs/BACKLOG.md`.
+    - Locked tests unchanged. Run proof: emulator screenshots dark + light for O1, O2 (counter seats visible), O3 (deep link signed out → login), O5 a–c, O7 (each screen).
   - **B4** FAB lives in `src/app/(tabs)/orders.tsx` as CD-14 draws it — owner-accepted overlap with BRIEF-059 (workflow §3.4): 074 merges only after 059; before S the executor runs `git merge origin/main` and reconciles `orders.tsx` by hand (keep 059's queue, add the FAB). Source: Field, in session, 2026-12-09.
 
 ## 10. Dry Run — walk the build steps (before Ready)
@@ -189,7 +198,7 @@ Whole-brief checks:
 | 7 | `ItemSheet` + `CartSheet` (bar + sheet) | component green | 6, 7 |
 | 8 | `git merge origin/main` (after 059 lands, B4) → gates → run proof on the device + screenshots | all gates green, proof recorded | all |
 
-## Open questions (for Field)
+## Open questions (Field · in-design items: Metee, DR-057)
 - ~~**Q1 — Feature folder?**~~ **Resolved 2026-11-15:** `features/staff-order-entry/` created (requirements); CD-14 stays the approved design. Take order spans 3 briefs (074–076) → workflow §2 says Feature Tier. *Cowork recommends:* skip — CD-14 handoff is already the approved spec and no contract changes; each brief stays standalone.
 - ~~**Q2 — Order in Metee's queue.**~~ **Superseded 2026-12-09:** 059 (DR plan, Sat) and 074 (Metee) run in parallel; 074 merges after 059 (§9 B4).
 - ~~**Q-lock — mobile acceptance tests.**~~ **Resolved 2026-12-09 (§9 B2):** `e2e` on; the AC-mapped component / unit tests are the acceptance set, red at Step 0, locked — for every mobile brief.
@@ -202,3 +211,8 @@ Whole-brief checks:
 | 3 | 2026-11-15 | Linked to `features/staff-order-entry/` (Link row, Read list); feature-folder question resolved. |
 | 4 | 2026-12-09 | Kit build ccfe650 header (UI, Run with) · `e2e` on with §6 acceptance plan (B2) · no dependency on 059, FAB without permission gate (B1, AC1) · run-proof data (B3) · FAB in `orders.tsx`, merge after 059 (B4) · Step 0 = lock. Dry Run (fresh agent) walked; 15 gaps closed (cart lifetime → B5, per-visit cart now, AC9): `OrderFab` standalone, seat param, checkbox composition, required rule, copy, tokens / radius / blur, satang helpers, Read list additions, Builder's choice rows. |
 | 4 | 2026-12-09 | **Ready** — Field, in session ("ready นะ"), 2026-12-09. |
+| 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
+| 5 | 2026-12-12 | B6 fix round 4 scope from the audit notes (O1, O2, O3, O5, O7, O8), Field in session. Ready kept. |
+| 5 | 2026-12-12 | DR-060 (was DR-056) Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |
+| 5 | 2026-12-12 | DR-050 → DR-061, DR-054 → DR-062 (numbers taken on main, audit #R9-1). |
+| 5 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |

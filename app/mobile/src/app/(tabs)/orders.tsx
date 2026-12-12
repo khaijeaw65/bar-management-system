@@ -9,6 +9,7 @@ import { useNewOrders } from '../../lib/realtime/new-orders';
 import { QueueFilterChips } from '../../components/order/QueueFilterChips';
 import { QueueNotices } from '../../components/order/QueueNotices';
 import { QueueList } from '../../components/order/QueueList';
+import { OrderFab } from '../../components/order-entry/OrderFab';
 
 export default function OrdersScreen() {
   const { data, isLoading, isError, isRefetching, refetch } = useTicketQueue();
@@ -23,10 +24,11 @@ export default function OrdersScreen() {
   if (isLoading) {
     return (
       <View className="flex-1 bg-bg-app p-4 pt-12 gap-3" testID="orders-loading">
-        <Text className="text-2xl font-bold text-text-body font-sans mb-2">ออเดอร์</Text>
+        <Text className="text-2xl font-sans-bold text-text-body mb-2">ออเดอร์</Text>
         {[1, 2, 3, 4].map((i) => (
           <Skeleton key={i} testID="order-skeleton" isLoading className="h-28 rounded-xl bg-surface-card" />
         ))}
+        <OrderFab />
       </View>
     );
   }
@@ -43,15 +45,16 @@ export default function OrdersScreen() {
           className="bg-surface-raised border border-line px-6 py-3 rounded-xl min-h-[44px]"
           onPress={() => refetch()}
         >
-          <Button.Label className="text-sm font-semibold text-text-body font-sans">ลองอีกครั้ง</Button.Label>
+          <Button.Label className="text-sm font-sans-semibold text-text-body">ลองอีกครั้ง</Button.Label>
         </Button>
+        <OrderFab />
       </View>
     );
   }
 
   return (
     <View className="flex-1 bg-bg-app pt-12">
-      <Text className="text-2xl font-bold text-text-body font-sans px-4 mb-3">ออเดอร์</Text>
+      <Text className="text-2xl font-sans-bold text-text-body px-4 mb-3">ออเดอร์</Text>
       <QueueNotices disconnected={disconnected} readOnly={readOnly} />
       <QueueFilterChips
         currentFilter={filter}
@@ -68,6 +71,7 @@ export default function OrdersScreen() {
         isRefetching={isRefetching}
         onRefresh={refetch}
       />
+      <OrderFab />
     </View>
   );
 }

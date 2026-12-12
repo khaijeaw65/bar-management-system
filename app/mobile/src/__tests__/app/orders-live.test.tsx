@@ -13,6 +13,7 @@ import { getMockPermissions } from '../../mocks/permissions';
 import type { FakeSocket } from '../../../test/fakeSocket';
 
 const mockShow = jest.fn();
+
 jest.mock('heroui-native', () => ({
   ...jest.requireActual('heroui-native'),
   useToast: () => ({ toast: { show: mockShow, hide: jest.fn() }, isToastVisible: false }),
@@ -37,7 +38,8 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function TabScreen({ name, options }: { name: string; options?: { tabBarBadge?: number } }) {
     return options?.tabBarBadge !== undefined ? <RNText testID={`badge-${name}`}>{options.tabBarBadge}</RNText> : null;
   };
-  return { Tabs };
+  // useRouter: OrdersScreen mounts the order FAB, whose seat sheet navigates (BRIEF-074).
+  return { Tabs, useRouter: () => ({ push: jest.fn(), back: jest.fn() }) };
 });
 
 const fixtures = getFreshMockTickets().items;

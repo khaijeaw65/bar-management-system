@@ -28,7 +28,7 @@ export function OrderCard({ ticket, isSplit, highlighted = false, footer }: Read
     >
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center gap-2 flex-shrink">
-          <Text className="text-base font-bold text-text-body font-sans">{orderTag(ticket.orderNumber)}</Text>
+          <Text className="text-base font-sans-bold text-text-body">{orderTag(ticket.orderNumber)}</Text>
           <TicketStatusChip ticket={ticket} />
         </View>
         <Text className="text-sm text-text-muted font-sans">{timeAgo(ticket.createdAt)}</Text>

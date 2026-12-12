@@ -3,10 +3,15 @@ import { ApiError } from '../lib/api/client';
 import { minutesAgo, mockTicketsForSeat } from './tickets';
 
 let mockError = false;
-const mockDelayMs = process.env.NODE_ENV === 'test' ? 0 : 300;
+let mockDelayMs = process.env.NODE_ENV === 'test' ? 0 : 300;
 
 export function setMockTablesError(error: boolean): void {
   mockError = error;
+}
+
+/** The seat-sheet tests (BRIEF-074) slow the fetch down to see the loading skeleton. */
+export function setMockTablesDelayMs(ms: number): void {
+  mockDelayMs = ms;
 }
 
 const seatId = (n: number) => `e0000001-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -50,6 +55,9 @@ export function getFreshMockTables(): TableList {
     ],
   };
 }
+
+/** Fresh fixture for read-only checks (BRIEF-074 seat sheet, schema test). */
+export const mockTables: TableList = getFreshMockTables();
 
 let mockState: TableList | null = null;
 

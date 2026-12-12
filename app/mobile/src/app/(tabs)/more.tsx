@@ -33,10 +33,10 @@ export default function MoreScreen() {
   return (
     <View className="flex-1 bg-bg-app p-6 justify-between">
       <View className="gap-6 pt-12">
-        <Text className="text-2xl font-bold text-text-body font-sans">อื่นๆ</Text>
+        <Text className="text-2xl font-sans-bold text-text-body">อื่นๆ</Text>
         <View className="bg-surface-card border border-line p-4 rounded-xl gap-1">
           <Text className="text-xs text-text-faint font-sans">พนักงาน</Text>
-          <Text className="text-lg font-bold text-text-body font-sans">
+          <Text className="text-lg font-sans-bold text-text-body">
             {session?.staffName ?? 'พนักงาน'}
           </Text>
         </View>
@@ -51,7 +51,7 @@ export default function MoreScreen() {
         {isLoggingOut ? (
           <Spinner size="sm" className="text-text-danger" />
         ) : (
-          <Button.Label className="text-base font-semibold text-text-danger font-sans">
+          <Button.Label className="text-base font-sans-semibold text-text-danger">
             ออกจากระบบ
           </Button.Label>
         )}
