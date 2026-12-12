@@ -35,7 +35,8 @@ test("AC-1 a new policy 'รับเงิน' is built in the matrix and liste
 test("a list row shows the code count and who uses it; ทั้งหมด is marked ระบบ · ทุกสิทธิ์", async () => {
   renderWithClient(<PoliciesScreen />);
   const staff = (await screen.findByRole("heading", { name: "พนักงานหน้าร้าน" })).closest("li") as HTMLElement;
-  expect(staff).toHaveTextContent("12 สิทธิ์ · ใช้อยู่ 1 กลุ่ม · 2 คน");
+  // The mock policy mirrors ROLE_CODES.staff: 12 codes + inventory:open_container (BRIEF-102 P-11).
+  expect(staff).toHaveTextContent("13 สิทธิ์ · ใช้อยู่ 1 กลุ่ม · 2 คน");
   expect(within((await screen.findByRole("heading", { name: "ทั้งหมด" })).closest("li") as HTMLElement).getByText("ระบบ · ทุกสิทธิ์")).toBeInTheDocument();
 });
 
@@ -65,7 +66,7 @@ test("AC-2 a resource's ทั้งหมด flips every action, the bar counts
   await userEvent.click(screen.getByRole("button", { name: "บันทึก" }));
   await waitFor(() => expect(puts).toHaveLength(1));
   expect(puts[0]?.codes).toContain("payments:mark_paid");
-  expect(puts[0]?.codes).toHaveLength(13);
+  expect(puts[0]?.codes).toHaveLength(14);
   await screen.findByRole("heading", { name: "นโยบายสิทธิ์" });
 });
 

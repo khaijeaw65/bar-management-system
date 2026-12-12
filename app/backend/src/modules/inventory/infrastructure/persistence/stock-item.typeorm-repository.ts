@@ -4,13 +4,19 @@ import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-t
 import type { InventoryItemListQuery } from '@bar/contracts';
 import type { Repository } from 'typeorm';
 import { StockItemNameTakenError } from '../../domain/stock-item.errors.js';
-import type { IOpeningTransaction, IStockItem, IStockItemFields, IStockOpening } from '../../domain/stock-item.types.js';
+import type {
+  IOpeningTransaction,
+  ISinceOpen,
+  IStockItem,
+  IStockItemFields,
+  IStockOpening,
+} from '../../domain/stock-item.types.js';
 import { IStockItemRepository } from '../../domain/ports/stock-item.repository.port.js';
 import { stockStatusOf } from '../../domain/stock-status.js';
 import { InventoryItemEntity } from './inventory-item.entity.js';
 import { InventoryTransactionEntity } from './inventory-transaction.entity.js';
 import { MenuVariantIngredientEntity } from './menu-variant-ingredient.entity.js';
-import { containsPattern, isNameCollision, LIST_LIMIT, LOW_OR_OUT } from './stock-item.sql.js';
+import { containsPattern, isNameCollision, LIST_LIMIT, LOW_OR_OUT, SINCE_OPEN_SQL } from './stock-item.sql.js';
 
 @Injectable()
 export class StockItemTypeormRepository implements IStockItemRepository {
@@ -68,6 +74,12 @@ export class StockItemTypeormRepository implements IStockItemRepository {
     if (query.q) builder.andWhere('item.name ILIKE :pattern', { pattern: containsPattern(query.q) });
     const rows = await builder.orderBy('LOWER(item.name)').addOrderBy('item.id').limit(LIST_LIMIT).getMany();
     return rows.map((row) => this.toStockItem(row));
+  }
+
+  public async sinceOpenFor(itemIds: string[]): Promise<Map<string, ISinceOpen>> {
+    if (itemIds.length === 0) return new Map();
+    const rows: Array<{ itemId: string; used: string; size: string }> = await this.txHost.tx.query(SINCE_OPEN_SQL, [itemIds]);
+    return new Map(rows.map((row) => [row.itemId, { used: row.used, size: row.size }]));
   }
 
   private items(): Repository<InventoryItemEntity> {

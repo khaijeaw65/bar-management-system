@@ -48,3 +48,20 @@ export interface IStockItemEditOutcome {
   item: IStockItem;
   notifyAvailability: boolean;
 }
+
+/** P-3: how much of the container that is open now has been sold (base units, 3 decimals). */
+export interface ISinceOpen {
+  used: string;
+  size: string;
+}
+
+/** A listed item with its open container; null = never opened, category C or no container. */
+export interface IStockListItem extends IStockItem {
+  sinceOpen: ISinceOpen | null;
+}
+
+/** P-2: the list as one caller may read it — cost only with inventory:manage. */
+export interface IStockList {
+  items: IStockListItem[];
+  showCost: boolean;
+}

@@ -75,9 +75,11 @@ describe('Stock schema migration (e2e, BRIEF-085 AC 1-2)', () => {
   it('AC 1: down removes all of it; up brings it back and gives an existing venue loss_threshold_pct 10.00', async () => {
     const stockCore = registeredMigration('StockCore1763700000000');
     const purchasingCore = registeredMigration('PurchasingCore1763900000000');
+    const mlInsightCore = registeredMigration('MlInsightCore1764000000000');
     const runner = dataSource.createQueryRunner();
     let venueId: string | undefined;
     try {
+      await mlInsightCore.down(runner);
       await purchasingCore.down(runner);
       await stockCore.down(runner);
       expect(await existingTables()).toEqual([]);
@@ -91,6 +93,7 @@ describe('Stock schema migration (e2e, BRIEF-085 AC 1-2)', () => {
     } finally {
       await stockCore.up(runner);
       await purchasingCore.up(runner);
+      await mlInsightCore.up(runner);
       await runner.release();
     }
 

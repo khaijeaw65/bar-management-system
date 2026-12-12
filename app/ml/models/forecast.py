@@ -1,5 +1,6 @@
 """LightGBM forecast of daily usage per inventory item (one model across all items)."""
 
+from collections.abc import Sequence
 from datetime import date
 
 import lightgbm as lgb
@@ -84,3 +85,16 @@ def fit_predict(
         raise ValueError("usage history does not reach 28 days before every predict date")
     target["qty"] = np.clip(model.predict(x_target[FEATURES]), 0.0, None)
     return target
+
+
+BUSY_QUANTILES = (0.2, 0.4, 0.6, 0.8)
+
+
+def busy_levels(history: Sequence[float], predicted: Sequence[float]) -> list[int]:
+    """Map predicted daily demand to 1-5 busy levels from historical quintiles."""
+    if len(history) == 0:
+        raise ValueError("history must not be empty")
+    thresholds = np.quantile(history, BUSY_QUANTILES)
+    return [
+        1 + sum(1 for threshold in thresholds if threshold < float(value)) for value in predicted
+    ]

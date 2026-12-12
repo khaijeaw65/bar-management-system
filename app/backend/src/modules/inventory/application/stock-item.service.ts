@@ -2,13 +2,18 @@ import { Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
 import type { CreateInventoryItem, InventoryItemListQuery, InventoryUnit, UpdateInventoryItem } from '@bar/contracts';
 import { ClsService } from 'nestjs-cls';
+import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
+import { PermissionResolver } from '../../iam/application/permission-resolver.service.js';
 import { IStockItemRepository } from '../domain/ports/stock-item.repository.port.js';
 import { StockItemNameTakenError } from '../domain/stock-item.errors.js';
 import type {
+  ISinceOpen,
   IStockItem,
   IStockItemEditOutcome,
   IStockItemFields,
+  IStockList,
+  IStockListItem,
   IStockOpening,
 } from '../domain/stock-item.types.js';
 import { toThousandths } from '../domain/stock-quantity.js';
@@ -20,6 +25,8 @@ export class StockItemService {
     private readonly stockItemRepository: IStockItemRepository,
     private readonly cls: ClsService,
     private readonly stockAvailability: StockAvailabilityService,
+    private readonly permissionResolver: PermissionResolver,
+    private readonly clock: Clock,
   ) {}
 
   // The name clash is translated here, after the failed transaction has rolled back (TX-3).
@@ -44,8 +51,22 @@ export class StockItemService {
     return outcome.item;
   }
 
-  public async list(query: InventoryItemListQuery): Promise<IStockItem[]> {
-    return await this.stockItemRepository.list(query);
+  // P-2 / P-3: the list as this caller may read it — cost only with inventory:manage — with each open container.
+  public async listFor(staffId: string, query: InventoryItemListQuery): Promise<IStockList> {
+    const items = await this.stockItemRepository.list(query);
+    const sinceOpen = await this.stockItemRepository.sinceOpenFor(items.map((item) => item.id));
+    const showCost = await this.canSeeCost(staffId);
+    return { items: this.withSinceOpen(items, sinceOpen), showCost };
+  }
+
+  // DR-048 A1: the same resolver and cache PermissionsGuard uses, so the cost rule follows any IAM change at once.
+  private async canSeeCost(staffId: string): Promise<boolean> {
+    const held = await this.permissionResolver.effectiveFor(staffId, this.clock.now());
+    return held.has('inventory:manage');
+  }
+
+  private withSinceOpen(items: IStockItem[], sinceOpen: Map<string, ISinceOpen>): IStockListItem[] {
+    return items.map((item) => ({ ...item, sinceOpen: sinceOpen.get(item.id) ?? null }));
   }
 
   private async runUpdate(id: string, input: UpdateInventoryItem): Promise<IStockItemEditOutcome> {

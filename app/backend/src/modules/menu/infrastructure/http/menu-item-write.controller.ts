@@ -1,15 +1,17 @@
-import { Body, Controller, Headers, HttpCode, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post } from '@nestjs/common';
 import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import {
   CreateImageUploadUrlSchema,
   CreateMenuItemSchema,
   ImageUploadUrlSchema,
+  MenuItemRecipesSchema,
   MenuItemSchema,
   UpdateMenuItemSchema,
   UuidSchema,
   type CreateMenuItem,
   type ImageUploadUrl,
   type MenuItem,
+  type MenuItemRecipes,
 } from '@bar/contracts';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
 import { requireUuid, staffAccess } from '../../../../common/http/http-input.js';
@@ -18,6 +20,7 @@ import { IdempotencyService } from '../../../../common/idempotency/idempotency.s
 import { requestHash } from '../../../../common/idempotency/request-hash.js';
 import { ApiEnvelopedCreated, ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
+import { MenuRecipeQuery } from '../../application/menu-recipe.query.js';
 import { MenuWriteService } from '../../application/menu-write.service.js';
 
 const SCOPE = 'menu-item';
@@ -28,6 +31,7 @@ export class MenuItemWriteController {
   public constructor(
     private readonly menuWrite: MenuWriteService,
     private readonly idempotency: IdempotencyService,
+    private readonly menuRecipeQuery: MenuRecipeQuery,
   ) {}
 
   @Post('image-upload-url')
@@ -83,6 +87,21 @@ export class MenuItemWriteController {
   @ApiEnvelopedOk(MenuItemSchema)
   public update(@Param('id') id: string, @Body() body: unknown): Promise<MenuItem> {
     return this.menuWrite.updateItem(requireUuid(id, 'ไม่พบเมนู'), UpdateMenuItemSchema.parse(body));
+  }
+
+  @Get(':id/ingredients')
+  @RequirePermissions('menu:write')
+  @ApiOperation({
+    summary: 'Recipe lines of every active option of a menu item',
+    description:
+      `${staffAccess('menu:write')} One entry per option still on sale (a switched-off option is left out), ` +
+      'ordered by option id; lines ordered by stock item name, quantities in the item\'s base unit. ' +
+      'An archived stock item keeps its line with `isActive: false`. No cost fields. Unknown item → 404 NOT_FOUND.',
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiEnvelopedOk(MenuItemRecipesSchema)
+  public findIngredients(@Param('id') id: string): Promise<MenuItemRecipes> {
+    return this.menuRecipeQuery.findByMenuItem(requireUuid(id, 'ไม่พบเมนู'));
   }
 
   private async createNew(parsed: CreateMenuItem, key: string | null, hash: string): Promise<MenuItem> {

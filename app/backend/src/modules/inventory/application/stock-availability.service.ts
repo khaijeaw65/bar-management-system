@@ -14,9 +14,13 @@ import type {
   BlockedIngredient,
   CreateOverrideCommand,
   CreateOverrideResult,
+  OverrideResolution,
   StockChangeSink,
   VariantMenuPair,
 } from '../domain/stock-availability.types.js';
+import { settleClaim } from '../domain/count-math.js';
+import type { ICountResolution, IOverrideSettlement, IOverrideToSettle } from '../domain/stock-count.types.js';
+import type { StockChange } from '../domain/stock-ledger.types.js';
 import { fromThousandths, toThousandths } from '../domain/stock-quantity.js';
 
 /** Derived stock availability, override writes, and sink registration (BRIEF-090 P-1, P-4, P-10, P-11, P-16). */
@@ -34,7 +38,34 @@ export class StockAvailabilityService {
   }
 
   public async notifyItemChanged(inventoryItemId: string): Promise<void> {
-    await this.invokeSink(inventoryItemId);
+    await this.invokeSink((sink) => sink.itemChanged(inventoryItemId));
+  }
+
+  /** BRIEF-094 P-11: after commit only — stock moved by an open, an undo or an adjustment. */
+  public async notifyStockChanged(change: StockChange): Promise<void> {
+    await this.invokeSink((sink) => sink.stockChanged(change));
+  }
+
+  /** BRIEF-094 P-3: joins the caller's transaction, which holds the item lock (P-5). */
+  public async resolveOverridesAtOpen(resolution: OverrideResolution): Promise<void> {
+    await this.availabilityRepository.resolveOpenOverrides(resolution);
+  }
+
+  /** BRIEF-094 P-4: joins the caller's transaction, which holds the item lock (P-5). */
+  public async reopenOverridesOf(openId: string): Promise<void> {
+    await this.availabilityRepository.reopenOverridesResolvedBy(openId);
+  }
+
+  /**
+   * BRIEF-096 P-5 (L2): every open claim on a counted item becomes met / unmet, measured from the claim. Joins
+   * the caller's transaction, which holds the item locks (BRIEF-094 P-5).
+   */
+  public async resolveOverridesAtCount(resolution: ICountResolution): Promise<void> {
+    const open = await this.availabilityRepository.findOpenOverridesOfItems(
+      resolution.lines.map((line) => line.inventoryItemId),
+    );
+    const settlements = this.buildCountSettlements(resolution, open);
+    await this.availabilityRepository.settleOverridesAtCount(resolution.countId, settlements);
   }
 
   /** One unlocked query per call, grouped by variantId (P-4). */
@@ -58,9 +89,27 @@ export class StockAvailabilityService {
     return await this.insertAndReadOverrides(command, blocking, existing);
   }
 
-  private async invokeSink(inventoryItemId: string): Promise<void> {
+  private buildCountSettlements(
+    resolution: ICountResolution,
+    open: readonly IOverrideToSettle[],
+  ): IOverrideSettlement[] {
+    const lines = new Map(resolution.lines.map((line) => [line.inventoryItemId, line]));
+    return open.flatMap((override) => {
+      const line = lines.get(override.inventoryItemId);
+      if (!line) return [];
+      const settled = settleClaim({
+        claimedQty: override.claimedQty,
+        systemQtyAtClaim: override.systemQty,
+        frozenSystemQty: line.frozenSystemQty,
+        countedQty: line.countedQty,
+      });
+      return [{ id: override.id, status: settled.status, unmetQty: settled.unmetQty }];
+    });
+  }
+
+  private async invokeSink(call: (sink: StockChangeSink) => Promise<void> | void): Promise<void> {
     if (!this.changeSink) return;
-    await this.changeSink(inventoryItemId);
+    await call(this.changeSink);
   }
 
   private async loadBlockedRows(pairs: readonly VariantMenuPair[]): Promise<IBlockedVariantIngredient[]> {

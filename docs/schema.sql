@@ -53,6 +53,7 @@ CREATE TABLE venue (
   loss_threshold_pct       NUMERIC(5,2) NOT NULL DEFAULT 10, -- stock P1: container loss above this % is flagged
   booking_show_before_min  INT NOT NULL DEFAULT 60,          -- events P1: POS shows a booking X min before
   deposit_per_head         NUMERIC(12,2),                    -- events P1 · DR-039: default deposit per guest; NULL = none
+  booking_horizon_months   INT NOT NULL DEFAULT 6,           -- events R20: whole-bar request calendar, months ahead
   alcohol_sale_start       TIME DEFAULT '11:00',             -- compliance-lock (DR-044): reminder + guest-QR hide outside these hours
   alcohol_sale_end         TIME DEFAULT '24:00',             -- compliance-lock (DR-044)
   guest_intelligence_enabled BOOLEAN NOT NULL DEFAULT FALSE, -- guest-intelligence P1: venue opt-in (layer 1 of 2)
@@ -819,14 +820,47 @@ CREATE TABLE recurring_expense (
 -- 13. EVENTS + RESERVATIONS (features/events-reservations — P1 rev 2 approved 2026-12-09 · DR-039 · DR-041)
 -- ============================================================
 
--- Public page venue block — single row.
+-- Public page venue block — single row, seeded by the events migration (R21, CD-20/21 review 2026-12-10).
 CREATE TABLE venue_profile (
+  id                 UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name               VARCHAR(200) NOT NULL,
+  tagline            VARCHAR(200),
+  about_text         TEXT,
+  cover_photo_key    VARCHAR(500),                  -- S3 key (DR-020)
+  address            TEXT,
+  map_url            VARCHAR(500),
+  phone              VARCHAR(20),                   -- the venue's public number, tap-to-call
+  line_oa_url        VARCHAR(500),
+  email              VARCHAR(200),
+  socials            JSONB,                         -- { instagram, facebook, … } URLs
+  hours              JSONB,                         -- per weekday { open, close, closed }
+  getting_here_note  TEXT,
+  privacy_notice     TEXT,                          -- PDPA notice for phone numbers collected on the public forms
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by         UUID REFERENCES staff_user(id),
+  updated_by         UUID REFERENCES staff_user(id)
+);
+
+-- Public page gallery (R18): at most 8 active photos, checked by the app. Soft delete (NEST-50).
+CREATE TABLE venue_photo (
   id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  name        VARCHAR(200) NOT NULL,
-  address     TEXT,
-  map_url     VARCHAR(500),
-  hours_text  TEXT,
-  socials     JSONB,
+  photo_key   VARCHAR(500) NOT NULL,               -- S3 key (DR-020)
+  sort_order  SMALLINT NOT NULL,
+  deleted_at  TIMESTAMPTZ,
+  deleted_by  UUID REFERENCES staff_user(id),
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_by  UUID REFERENCES staff_user(id),
+  updated_by  UUID REFERENCES staff_user(id)
+);
+
+-- Owner-editable event labels (R19): a label only; behaviour comes from event.kind.
+CREATE TABLE event_category (
+  id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name        VARCHAR(50) NOT NULL,
+  sort_order  SMALLINT NOT NULL DEFAULT 0,
+  is_active   BOOLEAN NOT NULL DEFAULT TRUE,
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by  UUID REFERENCES staff_user(id),
@@ -863,7 +897,8 @@ CREATE TABLE reservation_seat (
 
 CREATE TABLE event (
   id                UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  type              VARCHAR(10) NOT NULL CHECK (type IN ('ticketed', 'live', 'private')),
+  kind              VARCHAR(10) NOT NULL CHECK (kind IN ('ticketed', 'open', 'private')),  -- fixed; drives behaviour (R19)
+  category_id       UUID REFERENCES event_category(id),  -- owner label, optional (R19)
   title             VARCHAR(200) NOT NULL,
   poster_key        VARCHAR(500),                  -- S3 key
   description       TEXT,
@@ -1270,6 +1305,8 @@ CREATE INDEX idx_expense_incurred    ON expense(incurred_on);
 
 -- Events + reservations + ticketing
 CREATE UNIQUE INDEX uq_venue_profile_single ON venue_profile ((TRUE));
+CREATE UNIQUE INDEX uq_event_category_name_active ON event_category (lower(trim(name))) WHERE is_active;
+CREATE INDEX idx_venue_photo_active  ON venue_photo(sort_order) WHERE deleted_at IS NULL;
 CREATE INDEX idx_reservation_starts  ON reservation(starts_at);
 CREATE INDEX idx_reservation_purge   ON reservation(phone_purge_at) WHERE guest_phone IS NOT NULL;
 CREATE INDEX idx_event_starts        ON event(starts_at);
@@ -1334,6 +1371,8 @@ CREATE TRIGGER trg_expense_category_updated_at       BEFORE UPDATE ON expense_ca
 CREATE TRIGGER trg_expense_updated_at                BEFORE UPDATE ON expense                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_recurring_expense_updated_at      BEFORE UPDATE ON recurring_expense      FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_venue_profile_updated_at          BEFORE UPDATE ON venue_profile          FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_venue_photo_updated_at            BEFORE UPDATE ON venue_photo            FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_event_category_updated_at         BEFORE UPDATE ON event_category         FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_reservation_updated_at            BEFORE UPDATE ON reservation            FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_event_updated_at                  BEFORE UPDATE ON event                  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_reservation_payment_updated_at    BEFORE UPDATE ON reservation_payment    FOR EACH ROW EXECUTE FUNCTION set_updated_at();
@@ -1375,3 +1414,7 @@ INSERT INTO permission (resource, action) VALUES
   ('ticket',    'check_in'),         -- ticketing P2 (Staff, Manager, Owner)
   ('staff',     'schedule'),         -- staff-schedule P3 (Owner, Manager)
   ('payroll',   'manage');           -- staff-schedule P3 (Owner)
+
+-- Event categories (events-reservations R19) — seeded by the events migration
+INSERT INTO event_category (name, sort_order) VALUES
+  ('Live', 1), ('DJ', 2), ('ธีมไนท์', 3), ('ดูบอล', 4);

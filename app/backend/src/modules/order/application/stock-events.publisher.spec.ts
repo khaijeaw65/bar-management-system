@@ -180,7 +180,23 @@ describe('StockEventsPublisher (BRIEF-090 P-1, P-8, P-9, P-16)', () => {
   it('registers the inventory change sink on module init (P-1, P-16)', async () => {
     publisher.onModuleInit();
     expect(registeredSink).not.toBeNull();
-    await registeredSink?.(JAMESON);
+    await registeredSink?.itemChanged(JAMESON);
+    expect(emitted.filter((entry) => entry.event === MENU_AVAILABILITY_CHANGED)).toHaveLength(2);
+  });
+
+  it('publishes stock moved by an open, undo or adjustment through the same sink (BRIEF-094 P-11)', async () => {
+    publisher.onModuleInit();
+    const outCrossing: StockCrossing = {
+      inventoryItemId: JAMESON,
+      name: 'Jameson',
+      before: '100.000',
+      after: '0.000',
+      lowStockThreshold: '100.000',
+      auto86Tracked: true,
+      lowTracked: true,
+    };
+    await registeredSink?.stockChanged({ crossings: [outCrossing] });
+    expect(emitted.filter((entry) => entry.event === STOCK_LOW)).toHaveLength(1);
     expect(emitted.filter((entry) => entry.event === MENU_AVAILABILITY_CHANGED)).toHaveLength(2);
   });
 

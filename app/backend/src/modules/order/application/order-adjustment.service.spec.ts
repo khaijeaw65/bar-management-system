@@ -24,6 +24,7 @@ import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
   type IRecipeUse,
   type IUsageRow,
 } from '../../inventory/domain/ports/stock-ledger.repository.port.js';
@@ -57,6 +58,8 @@ class FakeLedger extends IStockLedgerRepository {
     this.saved.push(...updates);
   }
 
+  public async saveAverageCost(): Promise<void> {}
+
   public async insertEntries(entries: ILedgerEntry[]): Promise<void> {
     this.entries.push(...entries);
   }
@@ -68,6 +71,18 @@ class FakeLedger extends IStockLedgerRepository {
 
   public async answeredLineIds(): Promise<Set<string>> {
     return new Set();
+  }
+
+  public async findOpenLoss(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
   }
 }
 

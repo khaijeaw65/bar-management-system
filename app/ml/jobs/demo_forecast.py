@@ -11,6 +11,7 @@ from pathlib import Path
 import matplotlib
 import pandas as pd
 
+from generator.synth import DEMO_END, DEMO_START
 from models.baselines import seasonal_naive
 from models.forecast import fit_predict
 from models.metrics import wape
@@ -20,8 +21,8 @@ from sources.usage import daily_usage
 
 matplotlib.use("Agg")  # headless: before pyplot is imported
 
-START = date(2026, 6, 4)
-END = date(2026, 11, 30)
+START = DEMO_START
+END = DEMO_END
 TRAIN_END = date(2026, 11, 2)
 HOLDOUT = [TRAIN_END + timedelta(days=i) for i in range(1, 29)]
 CHART_NAME = "demo_forecast.png"

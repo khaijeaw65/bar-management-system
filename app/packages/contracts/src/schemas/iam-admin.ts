@@ -79,6 +79,16 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
     label: 'จัดซื้อ',
     actions: [{ code: 'purchasing:manage', label: 'จัดการจัดซื้อ' }],
   },
+  {
+    resource: 'event',
+    label: 'อีเวนต์และหน้าเว็บร้าน',
+    actions: [{ code: 'event:manage', label: 'จัดการอีเวนต์ หน้าเว็บร้าน และการเหมาร้าน' }],
+  },
+  {
+    resource: 'reservation',
+    label: 'การจอง',
+    actions: [{ code: 'reservation:write', label: 'รับจองและยืนยันคำขอ' }],
+  },
 ];
 
 export const PermissionCatalogSchema = z.array(

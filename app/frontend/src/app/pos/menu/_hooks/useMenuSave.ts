@@ -1,14 +1,12 @@
 "use client";
 
 import { MenuItemSchema, type CreateMenuItem, type MenuItem, type UpdateMenuItem } from "@bar/contracts";
-import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { createMenuItem, updateMenuItem } from "@/lib/api/menu";
 import { generateUuid } from "@/lib/utils/uuid";
-import { renamesOf, validate, type MenuDraft, type Rename } from "../_lib/draft";
+import { renamesOf, validate, type DraftErrors, type MenuDraft, type Rename } from "../_lib/draft";
 
 function staleCopy(error: unknown): MenuItem | null {
   if (!(error instanceof ApiError) || error.status !== 409 || error.code !== "MENU_ITEM_STALE") return null;
@@ -17,9 +15,12 @@ function staleCopy(error: unknown): MenuItem | null {
   return parsed.success ? parsed.data : null;
 }
 
-export function useMenuSave({ item, base, draft }: Readonly<{ item: MenuItem | undefined; base: MenuDraft; draft: MenuDraft }>) {
+// `extraErrors` block the save too (the ตัดสต็อก lines, BRIEF-099); `onSaved` runs after the menu is stored (P-9).
+export function useMenuSave(
+  { item, base, draft }: Readonly<{ item: MenuItem | undefined; base: MenuDraft; draft: MenuDraft }>,
+  { extraErrors, onSaved }: Readonly<{ extraErrors: DraftErrors; onSaved: (saved: MenuItem) => void }>,
+) {
   const client = useQueryClient();
-  const router = useRouter();
   const [attempted, setAttempted] = useState(false);
   const [renames, setRenames] = useState<Rename[] | null>(null);
   const [stale, setStale] = useState<MenuItem | null>(null);
@@ -35,26 +36,26 @@ export function useMenuSave({ item, base, draft }: Readonly<{ item: MenuItem | u
     },
     onSuccess: (saved) => {
       void client.invalidateQueries({ queryKey: ["menu"] });
-      toast.success("บันทึกเมนูแล้ว", { description: `${saved.name} · ${saved.variants.length} ตัวเลือก` });
-      router.push(`/pos/menu?highlight=${saved.id}`);
+      onSaved(saved);
     },
     onError: (error) => setStale(staleCopy(error)),
   });
 
   const result = validate(draft, item?.updatedAt);
+  const blocked = !result.ok || Object.keys(extraErrors).length > 0;
   const send = () => {
-    if (result.ok && !mutation.isPending) mutation.mutate(result.payload);
+    if (result.ok && !blocked && !mutation.isPending) mutation.mutate(result.payload);
   };
 
   return {
-    errors: attempted && !result.ok ? result.errors : {},
+    errors: attempted ? { ...(result.ok ? {} : result.errors), ...extraErrors } : {},
     renames,
     stale,
     pending: mutation.isPending,
     failure: mutation.isError && !stale ? mutation.error.message : null,
     submit: () => {
       setAttempted(true);
-      if (!result.ok) return;
+      if (blocked) return;
       const changed = item ? renamesOf(base, draft) : [];
       if (changed.length > 0) setRenames(changed);
       else send();

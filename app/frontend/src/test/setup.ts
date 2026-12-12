@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { resetApiSession } from "../lib/api/client";
 import { resetCustomer } from "../mocks/customer";
 import { resetFloor } from "../mocks/handlers";
+import { resetInventory } from "../mocks/inventory";
 import { resetMenu } from "../mocks/menu";
 import { server } from "../mocks/node";
 
@@ -51,6 +52,7 @@ afterEach(() => {
   resetFloor();
   resetCustomer();
   resetMenu();
+  resetInventory();
 });
 
 afterAll(() => {

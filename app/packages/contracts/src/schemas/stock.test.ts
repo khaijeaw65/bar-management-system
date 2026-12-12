@@ -1,13 +1,27 @@
 import { StockLowPayloadSchema } from '../events/stock.js';
 import {
+  ContainerOpenResultSchema,
   CreateInventoryItemSchema,
+  CreateLossExplanationSchema,
+  CreateStockAdjustmentSchema,
+  InventoryTransactionListSchema,
+  InventoryTransactionQuerySchema,
+  OpenContainerRequestSchema,
+  StockLossListSchema,
+  StockLossQuerySchema,
   CreateStockOverrideRequestSchema,
   InventoryItemListQuerySchema,
+  InventoryItemListSchema,
   InventoryItemSchema,
+  MenuItemRecipesSchema,
   RecipeSchema,
   ReplaceRecipeRequestSchema,
   StockOverrideListSchema,
   UpdateInventoryItemSchema,
+  PutStockCountSchema,
+  SignedMoneySchema,
+  StockCountCurrentSchema,
+  StockCountResultSchema,
 } from './stock.js';
 
 const bourbon = {
@@ -120,6 +134,44 @@ describe('InventoryItemSchema', () => {
   });
 });
 
+describe('InventoryItemListSchema (BRIEF-102 P-2, P-3)', () => {
+  const listed = {
+    id: '11111111-1111-4111-8111-111111111111',
+    name: 'Jameson',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantityOnHand: '1400.000',
+    lowStockThreshold: '100.000',
+    auto86Enabled: true,
+    purchaseUnit: null,
+    unitsPerPurchase: null,
+    averageCost: '1.0000',
+    isActive: true,
+    status: 'ok',
+    createdAt: '2026-12-11T05:00:00.000Z',
+    updatedAt: '2026-12-11T05:00:00.000Z',
+    sinceOpen: { used: '100.000', size: '700.000' },
+  };
+
+  it('accepts an item with or without averageCost, with sinceOpen or null', () => {
+    const { averageCost: _cost, ...withoutCost } = listed;
+    expect(InventoryItemListSchema.safeParse([listed, { ...withoutCost, sinceOpen: null }]).success).toBe(true);
+  });
+
+  it('needs sinceOpen on every item, at DB scale', () => {
+    const { sinceOpen: _since, ...withoutSince } = listed;
+    expect(InventoryItemListSchema.safeParse([withoutSince]).success).toBe(false);
+    expect(InventoryItemListSchema.safeParse([{ ...listed, sinceOpen: { used: '100', size: '700.000' } }]).success).toBe(false);
+  });
+
+  it('leaves the write shape unchanged: averageCost stays required there', () => {
+    const { averageCost: _cost, sinceOpen: _since, ...withoutCost } = listed;
+    expect(InventoryItemSchema.safeParse(withoutCost).success).toBe(false);
+  });
+});
+
 describe('InventoryItemListQuerySchema', () => {
   it('accepts category, status=low and a trimmed q', () => {
     expect(InventoryItemListQuerySchema.parse({ category: 'A', status: 'low', q: ' jam ' })).toEqual({
@@ -164,6 +216,36 @@ describe('RecipeSchema', () => {
     const inventoryItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11';
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45.000' }] }).success).toBe(true);
     expect(RecipeSchema.safeParse({ variantId, lines: [{ inventoryItemId, quantity: '45' }] }).success).toBe(false);
+  });
+});
+
+describe('MenuItemRecipesSchema (BRIEF-099 P-1)', () => {
+  const menuItemId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b44';
+  const variantId = '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b33';
+  const line = {
+    inventoryItemId: '0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11',
+    name: 'Gin',
+    category: 'A',
+    unit: 'ml',
+    containerName: 'ขวด',
+    containerSize: '700.000',
+    quantity: '30.000',
+    isActive: true,
+  };
+
+  it('accepts variants with lines and an empty variant', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [line] }, { variantId: menuItemId, lines: [] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(true);
+  });
+
+  it('accepts a line without a container', () => {
+    const loose = { ...line, unit: 'piece', containerName: null, containerSize: null };
+    expect(MenuItemRecipesSchema.safeParse({ menuItemId, variants: [{ variantId, lines: [loose] }] }).success).toBe(true);
+  });
+
+  it('rejects a quantity not at DB scale', () => {
+    const body = { menuItemId, variants: [{ variantId, lines: [{ ...line, quantity: '30' }] }] };
+    expect(MenuItemRecipesSchema.safeParse(body).success).toBe(false);
   });
 });
 
@@ -227,5 +309,149 @@ describe('Stock override schemas and stock.low payload (BRIEF-090 P-8, P-11)', (
         status: 'ok',
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('BRIEF-094 stock open / loss / adjust contracts', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+
+  it('requires a uuid clientKey to open', () => {
+    expect(OpenContainerRequestSchema.safeParse({ clientKey: id }).success).toBe(true);
+    expect(OpenContainerRequestSchema.safeParse({ clientKey: 'tap-1' }).success).toBe(false);
+  });
+
+  it('accepts a first open (previous null) and a measured previous container', () => {
+    expect(ContainerOpenResultSchema.parse({ id, openedAt: '2026-12-11T09:00:00.000Z', previous: null }).previous).toBeNull();
+    const measured = {
+      used: '600.000',
+      size: '700.000',
+      missing: '100.000',
+      pct: '14.29',
+      overThreshold: true,
+      soldBeyond: false,
+    };
+    expect(ContainerOpenResultSchema.parse({ id, openedAt: '2026-12-11T09:00:00.000Z', previous: measured }).previous).toEqual(
+      measured,
+    );
+    expect(
+      ContainerOpenResultSchema.safeParse({ id, openedAt: '2026-12-11T09:00:00.000Z', previous: { ...measured, pct: 14.29 } })
+        .success,
+    ).toBe(false);
+  });
+
+  it('needs a note for reason other, on explanations and adjustments alike', () => {
+    expect(CreateLossExplanationSchema.safeParse({ qty: '10', reason: 'other' }).success).toBe(false);
+    expect(CreateLossExplanationSchema.safeParse({ qty: '10', reason: 'other', note: '   ' }).success).toBe(false);
+    expect(CreateLossExplanationSchema.parse({ qty: '10', reason: 'other', note: ' ชิม ' }).note).toBe('ชิม');
+    expect(CreateLossExplanationSchema.safeParse({ qty: '10', reason: 'spill' }).success).toBe(true);
+    const adjust = { direction: 'out', qty: '10', reason: 'other', clientKey: id };
+    expect(CreateStockAdjustmentSchema.safeParse(adjust).success).toBe(false);
+    expect(CreateStockAdjustmentSchema.safeParse({ ...adjust, note: 'นับผิด' }).success).toBe(true);
+  });
+
+  it('rejects zero quantities, unknown reasons and directions', () => {
+    expect(CreateLossExplanationSchema.safeParse({ qty: '0', reason: 'spill' }).success).toBe(false);
+    expect(CreateLossExplanationSchema.safeParse({ qty: '5', reason: 'theft' }).success).toBe(false);
+    expect(
+      CreateStockAdjustmentSchema.safeParse({ direction: 'sideways', qty: '1', reason: 'spill', clientKey: id }).success,
+    ).toBe(false);
+  });
+
+  it('parses the loss and history queries', () => {
+    expect(StockLossQuerySchema.parse({ from: '2026-12-01', to: '2026-12-07', flagged: 'true' })).toEqual({
+      from: '2026-12-01',
+      to: '2026-12-07',
+      flagged: 'true',
+    });
+    expect(StockLossQuerySchema.safeParse({ from: '1/12/2026' }).success).toBe(false);
+    expect(InventoryTransactionQuerySchema.safeParse({ type: 'adjustment', itemId: id }).success).toBe(true);
+    expect(InventoryTransactionQuerySchema.safeParse({ type: 'void' }).success).toBe(false);
+  });
+
+  it('carries money as a 2-decimal string in the loss list and a nullable cursor in history', () => {
+    const row = {
+      inventoryItemId: id,
+      name: 'Jameson',
+      unit: 'ml',
+      opens: 1,
+      used: '600.000',
+      missing: '100.000',
+      explained: '40.000',
+      unmetQty: '0.000',
+      unaccounted: '60.000',
+      unaccountedValue: '60.00',
+      flagged: true,
+      overThreshold: true,
+      soldBeyond: false,
+    };
+    expect(StockLossListSchema.safeParse({ items: [row] }).success).toBe(true);
+    // BRIEF-106 P-1: both flags are required booleans.
+    const { soldBeyond: _dropped, ...withoutFlag } = row;
+    expect(StockLossListSchema.safeParse({ items: [withoutFlag] }).success).toBe(false);
+    expect(StockLossListSchema.safeParse({ items: [{ ...row, unaccountedValue: 60 }] }).success).toBe(false);
+    expect(InventoryTransactionListSchema.parse({ items: [], nextCursor: null }).nextCursor).toBeNull();
+  });
+
+});
+
+describe('BRIEF-096 stock count contracts', () => {
+  const id = '11111111-1111-4111-8111-111111111111';
+
+  it('BRIEF-096 P-1: a count PUT takes ≥ 0 quantities or null, each item once, at most 500 lines', () => {
+    const other = '22222222-2222-4222-8222-222222222222';
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '980' }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: null }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '0' }] }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: [{ inventoryItemId: id, countedQty: '-1' }] }).success).toBe(false);
+    const twice = [
+      { inventoryItemId: id, countedQty: '1' },
+      { inventoryItemId: id, countedQty: '2' },
+    ];
+    expect(PutStockCountSchema.safeParse({ lines: twice }).success).toBe(false);
+    const line = { inventoryItemId: other, countedQty: '1' };
+    const distinct = (n: number) =>
+      Array.from({ length: n }, (_, index) => ({ ...line, inventoryItemId: `${other.slice(0, 24)}${String(index).padStart(12, '0')}` }));
+    expect(PutStockCountSchema.safeParse({ lines: distinct(500) }).success).toBe(true);
+    expect(PutStockCountSchema.safeParse({ lines: distinct(501) }).success).toBe(false);
+  });
+
+  it('BRIEF-096 P-4: signed money allows a minus sign and still needs 2 decimals', () => {
+    expect(SignedMoneySchema.safeParse('-60.00').success).toBe(true);
+    expect(SignedMoneySchema.safeParse('0.00').success).toBe(true);
+    expect(SignedMoneySchema.safeParse('-60').success).toBe(false);
+    expect(SignedMoneySchema.safeParse(-60).success).toBe(false);
+  });
+
+  it('BRIEF-096 P-2 / P-5: current is a draft, a variance or null; a draft never carries a system quantity', () => {
+    const draft = {
+      id,
+      status: 'draft',
+      countedBy: { staffId: id, displayName: 'Manager M' },
+      lines: [{ inventoryItemId: id, name: 'Jameson', unit: 'ml', countedQty: null }],
+    };
+    const variance = {
+      id,
+      status: 'submitted',
+      submittedAt: '2026-12-11T13:00:00.000Z',
+      lines: [
+        {
+          inventoryItemId: id,
+          name: 'Jameson',
+          unit: 'ml',
+          countedQty: '980.000',
+          systemQty: '1000.000',
+          difference: '-20.000',
+          differenceValue: '-20.00',
+        },
+      ],
+      totalDifferenceValue: '-20.00',
+    };
+    expect(StockCountCurrentSchema.parse(draft)).toEqual(draft);
+    expect(StockCountCurrentSchema.parse(variance)).toEqual(variance);
+    expect(StockCountCurrentSchema.parse(null)).toBeNull();
+    expect(StockCountCurrentSchema.safeParse({ ...variance, status: 'draft' }).success).toBe(false);
+    const result = { id, status: 'confirmed', confirmedAt: '2026-12-11T13:00:00.000Z', applied: 2, totalDifferenceValue: '-60.00' };
+    expect(StockCountResultSchema.safeParse(result).success).toBe(true);
+    expect(StockCountResultSchema.safeParse({ ...result, applied: -1 }).success).toBe(false);
   });
 });

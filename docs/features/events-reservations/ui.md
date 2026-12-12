@@ -66,7 +66,7 @@
 | Extend release | `POST …/extend` (+15 · +30 · +60 นาที from the ขยายเวลา ▾ menu) | Toast, next warning time | 409 NOT_OPEN |
 | Cancel / no-show | `POST …/cancel` | status cancelled | 409 NOT_OPEN |
 | Refund / forfeit deposit (`event:manage`) | `POST …/deposit/refund` · `…/forfeit` | badge | `DEPOSIT_ALREADY_APPLIED` 409 |
-| Confirm whole bar (`event:manage`) | confirm with fee + deposit · `POST …/fee/qr|slip|record` | calendar Private, public banner | `RESERVATION_CONFLICT` 409 with `overlapping[]` → dialog lists each booking [ยกเลิก] / [ย้ายวัน]; confirm disabled until empty (PS6) · `RESERVATION_CONFLICT` 409 (another confirmed whole bar) |
+| Confirm whole bar (`event:manage`) | confirm with fee + deposit · `POST …/fee/qr|slip|record` | calendar Private, public banner | `RESERVATION_CONFLICT` 409 with `overlapping[]` → dialog lists each booking [ยกเลิก] / [ย้ายวัน]; confirm disabled until empty (PS6) · `RESERVATION_CONFLICT` 409 (another confirmed whole bar — listed in `overlapping[]` the same way; a published ticketed event → `overlapping: []`, BRIEF-100) |
 | Checkout with deposit | payments checkout (DR-039) | pay rest / cashier records remainder refund, method + note required (`payment_refund`, PS2) | `DEPOSIT_ALREADY_APPLIED` 409 |
 | Public event card "ซื้อตั๋ว" | navigate to the CD-23 buy page — no payment on this page (PS9) | buy page | — |
 | Events CRUD / publish | `GET/POST/PATCH /events` (kind ticketed · open · private; category; poster; ticket price, early bird + end, seats, max per order 6, max per phone 10) · `POST /events/:id/publish` | Toast | 400 (seats below sold + holds → inline) · `RESERVATION_CONFLICT` 409 (ticketed on whole-bar night — PS4) |

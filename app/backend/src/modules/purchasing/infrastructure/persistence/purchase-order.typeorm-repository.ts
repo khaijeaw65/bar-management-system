@@ -45,6 +45,11 @@ export class PurchaseOrderTypeormRepository implements IPurchaseOrderRepository 
     return row ? this.toOrderRecord(row) : null;
   }
 
+  public async findLines(poId: string): Promise<IPurchaseOrderLineRecord[]> {
+    const rows = await this.lines().find({ where: { poId }, order: { lineNo: 'ASC' } });
+    return rows.map((row) => this.toLineRecord(row));
+  }
+
   public async replaceAndSave(id: string, input: IPurchaseOrderSaveFields): Promise<IPurchaseOrderWithLines> {
     const row = await this.orders().findOneOrFail({ where: { id } });
     row.supplierId = input.supplierId;

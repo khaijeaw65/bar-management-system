@@ -1,36 +1,41 @@
 import { PERMISSION_CODES, type PermissionCode } from "@bar/contracts";
 import { http, HttpResponse } from "msw";
 
-export type MockRole = "owner" | "manager" | "staff";
+export type MockRole = "owner" | "manager" | "staff" | "menu_writer";
+
+const STAFF_CODES: readonly PermissionCode[] = [
+  "menu:read",
+  "menu:toggle_availability",
+  "orders:read",
+  "orders:create",
+  "orders:update_status",
+  "tables:read",
+  "visits:read",
+  "visits:open",
+  "visits:close",
+  "payments:read",
+  "payments:create",
+  "venue:read",
+];
 
 // The BRIEF-053 default policies, spelled out so a test reads what each role can do.
 export const ROLE_CODES: Record<MockRole, readonly PermissionCode[]> = {
   owner: PERMISSION_CODES,
   manager: PERMISSION_CODES.filter((code) => code !== "staff:manage" && code !== "venue:update_payment"),
-  staff: [
-    "menu:read",
-    "menu:toggle_availability",
-    "orders:read",
-    "orders:create",
-    "orders:update_status",
-    "tables:read",
-    "visits:read",
-    "visits:open",
-    "visits:close",
-    "payments:read",
-    "payments:create",
-    "venue:read",
-  ],
+  // BRIEF-102 P-11: the พนักงาน group opens containers (StockCore.ts); menu_writer keeps STAFF_CODES as before.
+  staff: [...STAFF_CODES, "inventory:open_container"],
+  // BRIEF-099 P-13: edits menus but holds no inventory:manage (ui.md S3 read-only recipe count).
+  menu_writer: [...STAFF_CODES, "menu:write"],
 };
 
-const ROLE_GROUP: Record<MockRole, string> = { owner: "เจ้าของ", manager: "ผู้จัดการ", staff: "พนักงาน" };
+const ROLE_GROUP: Record<MockRole, string> = { owner: "เจ้าของ", manager: "ผู้จัดการ", staff: "พนักงาน", menu_writer: "ดูแลเมนู" };
 
 // Kept in sessionStorage so a Playwright test can pick a role and then open a page by URL (a reload restarts the worker).
 const STORAGE_KEY = "pos-mock-role";
 
 function currentRole(): MockRole {
   const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(STORAGE_KEY);
-  return stored === "manager" || stored === "staff" ? stored : "owner";
+  return stored === "manager" || stored === "staff" || stored === "menu_writer" ? stored : "owner";
 }
 
 /** The mock enforces the same codes the permission endpoint reports, like the server does. */

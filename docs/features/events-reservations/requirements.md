@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed 2026-12-09 · deposit → [DR-039](../../decisions/DR-039-reservation-deposit.md) (Approved) |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Events + reservations |
 | **UI** | not yet — CD-20 (events + CMS + public page) and CD-21 (reservations on the POS floor) in the design plan · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced E①–E⑧ + W1–W8 — [design.md → Slices](design.md) (Field, in session, 2026-12-11); no brief yet |
 | **Sources** | DR-031 #6 · notes Topic 5 |
 
 ## Why / who
@@ -57,7 +57,7 @@ Every line has a **Source**.
 | R13 | Guest table request on the public page, any day: name, phone, headcount, time, note → "รอยืนยัน"; staff assign tables and confirm; deposit pre-filled from the venue default per head (editable, ฿0 allowed) | Field, in session, 2026-12-09 (E1, M1) |
 | R14 | Guest whole-bar request on dates without a confirmed whole-bar booking → "รอเจ้าของติดต่อกลับ"; the owner sets fee + deposit when confirming; a pending request blocks nothing | Field, in session, 2026-12-09 (E1) |
 | R15 | Deposit: taken by amount-locked PromptPay + slip verify or recorded by staff (โอน / เงินสด); at checkout the bill is reduced by the deposit — bill above → pay the rest, bill below → the remainder is refunded and recorded; cancel or no-show → owner refunds or forfeits; a forfeited deposit is other income | Field, in session, 2026-12-09 (M1, M4; advisor feedback) — DR-039 |
-| R16 | Public requests: rate limit + Turnstile (DR-034); PDPA consent tick; the guest phone is deleted 30 days after the booking date | Field, in session, 2026-12-09 (E1) |
+| R16 | Public requests: rate limit + Turnstile (DR-040); PDPA consent tick; the guest phone is deleted 30 days after the booking date | Field, in session, 2026-12-09 (E1) |
 | R17 | No payment on the public page; staff send the deposit QR by chat | Field, in session, 2026-12-09 (M2) |
 | R18 | Public page shows photos — a cover photo, event posters and a venue gallery (up to 8; no alcohol bottle or label in focus) — and **no promotions and no public drink menu** (Thai Alcoholic Beverage Control Act s.32; drink promotions go out through LINE OA later, under the same rule) | Field, in session, 2026-12-10 (CD-20/21 review) |
 | R21 | The public page is a one-page venue site: hero (cover photo, name, tagline, open now / closing time, book button) · tonight + upcoming events · about + gallery · booking forms (table, whole bar) · contact & getting there (address + map link, tap-to-call phone, LINE OA, Instagram / Facebook, hours per weekday, parking / transport note) · footer (20+ notice, privacy notice for the phone numbers we collect) | Field, in session, 2026-12-10 (CD-20/21 review) |

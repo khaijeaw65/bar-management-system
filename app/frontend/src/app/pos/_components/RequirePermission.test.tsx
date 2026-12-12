@@ -99,3 +99,15 @@ test("AC-12 staff:manage alone opens /pos/settings/staff, and /pos/settings stay
   renderGuard();
   expect(await screen.findByRole("alert")).toHaveTextContent("ไม่มีสิทธิ์");
 });
+
+test("BRIEF-102 P-5: inventory:open_container alone opens /pos/stock, and /pos/stock/new stays ไม่มีสิทธิ์", async () => {
+  server.use(onlyPermissions("inventory:open_container", "tables:read"));
+  nav.path = "/pos/stock";
+  const view = renderGuard();
+  expect(await screen.findByText("เนื้อหาหน้า")).toBeInTheDocument();
+  view.unmount();
+
+  nav.path = "/pos/stock/new";
+  renderGuard();
+  expect(await screen.findByRole("alert")).toHaveTextContent("ไม่มีสิทธิ์");
+});
