@@ -98,6 +98,10 @@ import { PaymentService } from '../dist/modules/payment/application/payment.serv
 import { PaymentsController } from '../dist/modules/payment/infrastructure/http/payments.controller.js';
 import { ReportsService } from '../dist/modules/reports/application/reports.service.js';
 import { ReportsController } from '../dist/modules/reports/infrastructure/http/reports.controller.js';
+import { ShiftCheckService } from '../dist/modules/shift/application/shift-check.service.js';
+import { ShiftReadService } from '../dist/modules/shift/application/shift-read.service.js';
+import { ShiftService } from '../dist/modules/shift/application/shift.service.js';
+import { ShiftsController } from '../dist/modules/shift/infrastructure/http/shifts.controller.js';
 import { TableAdminService } from '../dist/modules/venue/application/table-admin.service.js';
 import { TableSeatService } from '../dist/modules/venue/application/table-seat.service.js';
 import { VenueSettingsService } from '../dist/modules/venue/application/venue-settings.service.js';
@@ -156,6 +160,7 @@ const documentedControllers = [
   StockOverridesController,
   PaymentsController,
   ReportsController,
+  ShiftsController,
   NotificationsController,
   CustomerScanController,
   CustomerSessionController,
@@ -222,6 +227,9 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: BillService, useValue: {} },
       { provide: PaymentService, useValue: {} },
       { provide: ReportsService, useValue: {} },
+      { provide: ShiftService, useValue: {} },
+      { provide: ShiftCheckService, useValue: {} },
+      { provide: ShiftReadService, useValue: {} },
       { provide: GuestSessionService, useValue: {} },
       { provide: CustomerTabGateway, useValue: {} },
       { provide: CustomerMenuService, useValue: {} },

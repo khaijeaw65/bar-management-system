@@ -58,6 +58,7 @@ describe('VisitService', () => {
     insert: vi.fn(),
     findById: vi.fn(),
     findLiveBySeat: vi.fn(),
+    listLive: vi.fn(),
     closeIfLive: vi.fn(),
     lockById: vi.fn(),
     activateIfWaiting: vi.fn(),
@@ -157,6 +158,15 @@ describe('VisitService', () => {
     await expect(service.lockIfLive(visit().id)).resolves.toBe(false);
     visits.lockById.mockResolvedValue(null);
     await expect(service.lockIfLive(visit().id)).resolves.toBe(false);
+  });
+
+  it('lists live visits for the shift close as the repository orders them', async () => {
+    const live = [
+      { id: 'v-2', seatLabel: 'C4', openedAt: new Date('2026-12-09T11:30:00.000Z') },
+      { id: 'v-1', seatLabel: 'C3', openedAt: new Date('2026-12-09T12:00:00.000Z') },
+    ];
+    visits.listLive.mockResolvedValue(live);
+    await expect(service.listLive()).resolves.toEqual(live);
   });
 
   it('returns not found when the close matches no visit', async () => {

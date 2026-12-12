@@ -12,7 +12,7 @@ import { StaffUserService } from '../../iam/application/staff-user.service.js';
 import { NotificationsService } from '../../notifications/notifications.service.js';
 import { TableSeatRepository } from '../domain/table-seat.repository.js';
 import { VisitRepository } from '../domain/visit.repository.js';
-import type { InsertVisitResult, VisitRecord } from '../domain/visit.types.js';
+import type { ILiveVisitRecord, InsertVisitResult, VisitRecord } from '../domain/visit.types.js';
 import { PaymentGuard } from '../../payment/application/payment-guard.js';
 import { toTableSummary } from './table-summary.js';
 import type {
@@ -95,6 +95,11 @@ export class VisitService {
     const locked = await this.visitRepository.lockById(visitId);
     if (!locked) return false;
     return this.isLiveVisit(locked.state);
+  }
+
+  /** Open tabs for the shift close (BRIEF-117 P-7): read only, never stored. */
+  public async listLive(): Promise<ILiveVisitRecord[]> {
+    return await this.visitRepository.listLive();
   }
 
   public async close(id: string): Promise<VisitView> {

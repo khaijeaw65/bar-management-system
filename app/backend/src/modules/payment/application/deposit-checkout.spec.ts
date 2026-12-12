@@ -6,6 +6,7 @@ import type { PaymentRepository } from '../domain/ports/payment.repository.port.
 import type { IVisitDeposit } from '../domain/ports/visit-deposit.port.js';
 import type {
   INewPaymentRefund,
+  IPaidPaymentRecord,
   IVisitDepositRecord,
   NewPayment,
   PaymentRecord,
@@ -323,6 +324,10 @@ class MemoryPayments implements PaymentRepository {
   }
 
   public async findToday(): Promise<TodayPaymentRecord[]> {
+    throw new Error('unused');
+  }
+
+  public async findPaidBetween(): Promise<IPaidPaymentRecord[]> {
     throw new Error('unused');
   }
 }
