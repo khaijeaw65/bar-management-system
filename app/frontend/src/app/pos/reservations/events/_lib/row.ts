@@ -35,6 +35,11 @@ export function subLine(event: Event): string {
   return parts.filter((part) => part !== null).join(" · ");
 }
 
+/** P-1 (BRIEF-115): a night report exists once a published event has started, of any kind. */
+export function canReport(event: Event, now: number): boolean {
+  return event.status === "published" && Date.parse(event.startsAt) <= now;
+}
+
 /** Private and cancelled rows are the API's to refuse; an ended event is history. */
 export function isEditable(event: Event, now: number): boolean {
   return event.kind !== "private" && event.status !== "cancelled" && !hasEnded(event, now);
