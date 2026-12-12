@@ -10,6 +10,7 @@ import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { reservationsHandlers, reservationsMockControls, resetReservations } from "./reservations";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
+import { mockShiftCloseEnabled, resetShiftMock, shiftHandlers, shiftMockControls, venueFlagMockControls } from "./shift";
 import { resetStaffMock, staffHandlers } from "./staff";
 import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
@@ -273,6 +274,10 @@ export const posMockControls = {
   venueProfile: venueProfileMockControls,
   // BRIEF-116 §6: bookings switches (kept in sessionStorage); writes() is the same shared log.
   reservations: reservationsMockControls,
+  // BRIEF-130 P-5: shift switches (kept in sessionStorage); writes() is the same shared log.
+  shift: shiftMockControls,
+  // BRIEF-130 P-5: the venue's shiftCloseEnabled flag (default off).
+  venue: venueFlagMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -324,6 +329,7 @@ seedInitialOrders();
 export function resetFloor(): void {
   resetMockRole();
   resetReservations();
+  resetShiftMock();
   resetStaffMock();
   seats = buildSeats();
   ordersByVisit.clear();
@@ -450,13 +456,17 @@ const initialPaymentSettings = {
 };
 let paymentSettings = { ...initialPaymentSettings };
 
+function currentVenue() {
+  return { ...venueSettings, shiftCloseEnabled: mockShiftCloseEnabled() };
+}
+
 function patchVenue(raw: unknown) {
   const parsed = UpdateVenueSettingsSchema.safeParse(raw);
   if (!parsed.success) {
     return json(null, 400, "VALIDATION_ERROR", parsed.error.issues.map((issue) => issue.message));
   }
   venueSettings = { ...venueSettings, ...parsed.data };
-  return json(venueSettings);
+  return json(currentVenue());
 }
 
 function patchPromptPay(raw: unknown) {
@@ -701,12 +711,14 @@ export const handlers = [
     return json({ visit, attached: false }, 201);
   }),
   ...reportHandlers,
+  // BRIEF-130 P-5: before the inventory handlers, so the open mock shift answers GET /inventory/items.
+  ...shiftHandlers,
   ...createInventoryHandlers(currentMenuItems, setMenuItems),
   ...purchasingHandlers,
   ...eventsHandlers,
   ...venueProfileHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
-  http.get("*/api/venue", () => json(venueSettings)),
+  http.get("*/api/venue", () => json(currentVenue())),
   http.patch("*/api/venue/settings", async ({ request }) => patchVenue(await request.json())),
   http.get("*/api/venue/payment-settings", () => json(paymentSettings)),
   http.patch("*/api/venue/payment-settings", async ({ request }) => patchPromptPay(await request.json())),
