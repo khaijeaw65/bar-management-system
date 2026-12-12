@@ -42,6 +42,7 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | `Approved-by: Field (session)` | `66502b54` | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
 | `Approved-by: Field (session)` | `7581df5f` | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
 | `Approved-by: Field (session)` | `b2af803e` | DR-056 → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
+| `Approved-by: Field (session)` | `a7266fe4` | Brief Decisions row (in-design deviations on this brief → Metee, DR-057), Open-questions section title, changelog row 5; no scope / AC change (commit by KJ) | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
 | `Approved-by: Field (e2e-change)` | `2ffb962e` | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
@@ -174,7 +175,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - `SeatTile`: 062 shipped its own tile (CD-08 §8, `seat` / `onPress` props) at the path BRIEF-074's code map says 062 would reuse. Choosing between the two designs is a code-map deviation → **DR-056 (Pending)**. The other 5 conflicts are mechanical and are listed in the DR.
 - No merge done, no code changed. Next after Field decides DR-056: merge `origin/main` as a fix commit → gates + seat-sheet / tables device check → compact re-audit → ship.
 
-### Fix round 5 — merge `origin/main` (DR-056) · S below
+### Fix round 5 — merge `origin/main` (DR-056) · S `9e188251`
 - **Merge:** `2ffb962e` = `a7266fe4` + `origin/main` `c62eddd8` (BRIEF-062 tables tab, BRIEF-107…115). Trailers: `Approved-by: Field (session)` (DR-056 A), `Approved-by: Field (e2e-change)`, `Approved-by: Metee (session)` (DR-057).
 - **Conflicts (6) and how each was resolved:**
   - `components/table/SeatTile.tsx`, `lib/api/tables.ts`, `mocks/tables.ts`: main's (BRIEF-062) versions. 074's compact tile is now `components/order-entry/SeatPickTile.tsx` (same code, renamed; DR-056 A), used only by `SeatSheet`.
@@ -194,3 +195,13 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
   - Emulator settings before → after: density 420, font 1.0, night yes, auto-rotate 1 (light shots taken, then restored).
 - **Found, not fixed:** 062's call Toast (top, persistent until รับทราบ) covers the seat sheet's title "สั่งให้โต๊ะไหน?" while a call is open (`R5-merge-seatsheet-*.png`). The Toast is 062's and its placement is CD-08's. Recorded for Field; not changed here.
 - **Audit Suggest from round 4:** S1, header "Brief revision" → 5. S2, *Owner approvals* "this commit" → real SHAs (`66502b54`, `7581df5f`, `b2af803e`, `2ffb962e`).
+
+### Fix round 6 — audit round 5 · S below
+- `#R5-1 [P1] ✓` Before the fix, *Owner approvals* had 0 rows naming `a7266fe4`, though the commit carries `Approved-by: Field (session)` (KJ, Decisions row / DR-057). Now it has 1 row: trailer, commit, what Field OK'd, date.
+- Found, not fixed (outside the FIX list, left for the owner):
+  - R5-2 `Suggest`: *Builder's choices* still names the query key `["tables"]`.
+  - O16: the app-wide `TOAST_TOP = 104` also moves 062's call Toast.
+  - O17: DR-056 number clash with `main`'s `DR-056-stock-claim-per-ingredient.md`, to renumber at ship.
+  - O18: the seat-sheet sort is no longer covered within a kind.
+  - O19: the O12 LINE sign-in check on a device is still open.
+- Gates: no code changed in this round (handoff only), so the round-5 run stands: lint 0 · typecheck 0 · jest 33 / 170 · export:check 0.
