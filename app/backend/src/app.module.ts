@@ -12,6 +12,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { MenuModule } from './modules/menu/menu.module.js';
 import { InventoryModule } from './modules/inventory/inventory.module.js';
 import { EventsModule } from './modules/events/events.module.js';
+import { FinanceModule } from './modules/finance/finance.module.js';
 import { PurchasingModule } from './modules/purchasing/purchasing.module.js';
 import { OrderModule } from './modules/order/order.module.js';
 import { PaymentModule } from './modules/payment/payment.module.js';
@@ -43,6 +44,7 @@ import { RedisModule } from './providers/redis/redis.module.js';
     MenuModule,
     InventoryModule,
     EventsModule,
+    FinanceModule,
     PurchasingModule,
     OrderModule,
     PaymentModule,

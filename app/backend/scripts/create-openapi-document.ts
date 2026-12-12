@@ -74,6 +74,12 @@ import { ReservationSlipService } from '../dist/modules/events/application/reser
 import { WholeBarReservationService } from '../dist/modules/events/application/whole-bar-reservation.service.js';
 import { VenueProfileService } from '../dist/modules/events/application/venue-profile.service.js';
 import { EventCategoriesController } from '../dist/modules/events/infrastructure/http/event-categories.controller.js';
+import { ExpenseCategoryService } from '../dist/modules/finance/application/expense-category.service.js';
+import { ExpenseService } from '../dist/modules/finance/application/expense.service.js';
+import { RecurringExpenseService } from '../dist/modules/finance/application/recurring-expense.service.js';
+import { ExpenseCategoriesController } from '../dist/modules/finance/infrastructure/http/expense-categories.controller.js';
+import { ExpensesController } from '../dist/modules/finance/infrastructure/http/expenses.controller.js';
+import { RecurringExpensesController } from '../dist/modules/finance/infrastructure/http/recurring-expenses.controller.js';
 import { EventsController } from '../dist/modules/events/infrastructure/http/events.controller.js';
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
 import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
@@ -153,6 +159,9 @@ const documentedControllers = [
   WholeBarReservationsController,
   ReservationsController,
   ReservationPaymentsController,
+  ExpenseCategoriesController,
+  ExpensesController,
+  RecurringExpensesController,
   OrdersController,
   OrderItemsController,
   TicketsController,
@@ -230,6 +239,9 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ShiftService, useValue: {} },
       { provide: ShiftCheckService, useValue: {} },
       { provide: ShiftReadService, useValue: {} },
+      { provide: ExpenseCategoryService, useValue: {} },
+      { provide: ExpenseService, useValue: {} },
+      { provide: RecurringExpenseService, useValue: {} },
       { provide: GuestSessionService, useValue: {} },
       { provide: CustomerTabGateway, useValue: {} },
       { provide: CustomerMenuService, useValue: {} },
