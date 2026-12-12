@@ -8,6 +8,7 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+
 ## Gates
 | Gate | Command | Exit | Result |
 |---|---|---|---|
@@ -139,3 +140,22 @@ Run on `bbf5a2b` (before the review-fix commit `06204e3`, which changes no path 
 - `origin/main` moved to `cef6892` (BRIEF-118: four docs files, none on this branch) — not merged; no shared file.
 - Found, not fixed (outside the FIX list): audit Suggests #6 (`TableCard` JSX length, pre-existing), #7 (mock `JSON.parse` cast); *Outside* #1 (AC 15 e2e-change) is for Field to confirm — approved in session on 2026-12-12, commit `06ff0e0`.
 - Gates re-run: web as above · backend, contracts, mobile untouched since the last full run (only `app/frontend/src/lib/reservations/range*.ts` changed) · Run proof: unchanged paths, not re-run · Caller tests: `rangeBounds` callers covered by `range.test.ts` and the `bookings.spec.ts` AC 4 range queries.
+
+### Fix round 2 — `483c2e7` (merge of `origin/main` `2415ff7`) · S = the handoff commit on top
+- Implementer: kj (Claude Code, Opus 5.5)
+- `#8 [workflow §3.4] ✓` `origin/main` `2415ff7` (BRIEF-118 #193, BRIEF-117 #194) merged as `483c2e7`, no conflicts. `docs/api/openapi.json`: git merged it textually; `pnpm --filter @bar/backend openapi:export` then regenerated it byte-identical (no diff) — it holds both `bookingShowBeforeMin` (DR-058) and BRIEF-117's `/api/shifts…` routes. Gates on `483c2e7`, all through `run.sh`:
+
+| Gate | Exit | Result |
+|---|---|---|
+| `pnpm --filter @bar/backend openapi:check` | 0 | no diff |
+| `pnpm --filter @bar/contracts lint && … typecheck && … test` | 0 | 23 files · 295 passed |
+| `pnpm --filter @bar/backend lint && … typecheck && … test` | 0 | 140 files · 764 passed |
+| `pnpm --filter @bar/frontend lint && … typecheck && … test` | 0 | 122 files · 590 passed |
+| `pnpm --filter @bar/frontend test:e2e` (`playwright test --workers=2`) | 0 | 317 passed |
+| `pnpm --filter @bar/mobile typecheck` | 0 | pass |
+
+- `shift:manage`: added to `PERMISSION_CODES`, so only the owner (all codes) and the manager (all but two) mock roles gain it; the `staff` / `menu_writer` entries this brief changed or asserts on do not. No count this branch asserts moves — web unit stays 590, `pos-permissions` staff rail stays 6, `PoliciesScreen` staff policy stays 14 สิทธิ์ (the new contracts / backend counts are BRIEF-117's own tests). BRIEF-117 changed none of `PosRail.tsx`, `pos-routes.ts`, `mocks/permissions.ts`, `pos-permissions.spec.ts`.
+- Locked files untouched: `git diff a8abdf5 483c2e7` on `bookings.spec.ts`, `booking-warnings.spec.ts`, `events-cms.spec.ts`, `pos-permissions.spec.ts`, `venue-booking-setting.e2e-spec.ts`, `menu.e2e-spec.ts` is empty.
+- Not re-run (not in the round-2 list): backend e2e — this branch's backend change is one field on `get()`, unchanged since the green full run (595 passed); run proof — no changed path.
+- Proof shots `AC14-soon-toast.png`, `AC15-drawer.png` (and `AC6-booking-saved.png`, `AC8-*`, `AC10-extend-menu.png`) retaken after the e2e run with the same throwaway spec as round 1 (not committed), since the full run rewrites them with the Toast still moving.
+- Found, not fixed: none new.
