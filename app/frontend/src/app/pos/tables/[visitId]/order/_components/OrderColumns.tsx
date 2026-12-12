@@ -23,6 +23,7 @@ export function OrderColumns({
   onRetry,
   onPick,
   onClaimTile,
+  onClaimVoid,
   state,
   dispatch,
   onLeave,
@@ -43,6 +44,7 @@ export function OrderColumns({
   onRetry: () => void;
   onPick: (item: MenuItem) => void;
   onClaimTile?: (item: MenuItem) => void;
+  onClaimVoid?: (item: MenuItem) => void;
   state: CartState;
   dispatch: (action: CartAction) => void;
   onLeave: () => void;
@@ -67,6 +69,10 @@ export function OrderColumns({
       />
       <CartPanel
         visitId={visitId}
+        items={items}
+        canClaim={canClaim}
+        disconnected={disconnected}
+        onClaim={onClaimVoid}
         state={state}
         dispatch={dispatch}
         onSent={(count) => {

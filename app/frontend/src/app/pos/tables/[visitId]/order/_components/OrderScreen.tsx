@@ -44,7 +44,12 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
   const canClaim = can("menu:toggle_availability");
   const refetchItems = useCallback(() => menu.items.refetch().then((result) => result.data), [menu.items]);
   const claim = useStockClaim({ items, disconnected: menu.disconnected, refetchItems, dispatch });
+  const stockVoidCount = state.lines.filter((line) => line.unavailable === "out_of_stock").length;
   useMenuSync(items, state.lines, dispatch);
+
+  useEffect(() => {
+    if (stockVoidCount > 0) void menu.items.refetch();
+  }, [stockVoidCount, menu.items]);
 
   useEffect(() => {
     const visitState = visit.data?.state;
@@ -106,6 +111,7 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
         onRetry={menu.refetch}
         onPick={pick}
         onClaimTile={(item) => claim.open(item, "tile")}
+        onClaimVoid={(item) => claim.open(item, "void")}
         state={state}
         dispatch={dispatch}
         onLeave={leave}
@@ -114,6 +120,7 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
         sheet={sheet}
         names={state.names}
         leaving={leaving}
+        canClaim={canClaim}
         disconnected={menu.disconnected}
         claim={claim}
         onCloseSheet={() => setSheetItemId(null)}
@@ -122,6 +129,7 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
           dispatch({ type: "add", line });
           setSheetItemId(null);
         }}
+        onClaimSheet={(item) => claim.open(item, "sheet")}
         onStay={() => setLeaving(false)}
         onDiscard={leave}
       />

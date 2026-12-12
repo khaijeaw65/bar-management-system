@@ -1,43 +1,17 @@
 "use client";
 
-import { Button, FieldError, Label, Modal, Radio, RadioGroup, TextArea, TextField } from "@heroui/react";
+import { Button, FieldError, Label, Modal, TextArea, TextField } from "@heroui/react";
 import type { MenuItem } from "@bar/contracts";
-import { useId, useReducer } from "react";
+import { useReducer } from "react";
 import { formatTHB } from "@/lib/utils/format";
 import { scaleMoney } from "@/lib/utils/money";
 import type { NewLine } from "@/lib/order/cart";
 import { lineFrom, selectionReady, tilePrice } from "@/lib/order/catalog";
 import { createItemDraft, itemDraftReducer } from "@/lib/order/item-draft";
+import { ItemVariantPicker } from "./ItemVariantPicker";
 import { ModifierGroup } from "./ModifierGroup";
 import { NameChips } from "./NameChips";
 import { QtyStepper } from "./QtyStepper";
-
-function VariantPicker({
-  item,
-  variantId,
-  onChange,
-}: Readonly<{
-  item: MenuItem;
-  variantId: string;
-  onChange: (variantId: string) => void;
-}>) {
-  const labelId = useId();
-  return (
-    <RadioGroup aria-labelledby={labelId} value={variantId} onChange={onChange}>
-      <Label id={labelId}>ตัวเลือก</Label>
-      {item.variants.map((entry) => (
-        <Radio key={entry.id} value={entry.id} aria-label={`${entry.name} ${formatTHB(entry.price)}`} isDisabled={!entry.isAvailable}>
-          <Radio.Content aria-label={`${entry.name} ${formatTHB(entry.price)}`}>
-            <Radio.Control>
-              <Radio.Indicator />
-            </Radio.Control>
-            <Label>{entry.name} {formatTHB(entry.price)}</Label>
-          </Radio.Content>
-        </Radio>
-      ))}
-    </RadioGroup>
-  );
-}
 
 function NoteField({ notes, onChange }: Readonly<{ notes: string; onChange: (value: string) => void }>) {
   return (
@@ -77,23 +51,34 @@ function SheetFooter({
   );
 }
 
-export function ItemSheet({
-  item,
-  names,
-  onClose,
-  onRemember,
-  onAdd,
-}: Readonly<{
+interface ItemSheetProps {
   item: MenuItem;
   names: readonly string[];
+  canClaim?: boolean;
+  disconnected?: boolean;
   onClose: () => void;
   onRemember: (name: string) => void;
   onAdd: (line: NewLine) => void;
-}>) {
+  onClaim?: (item: MenuItem) => void;
+}
+
+export function ItemSheet({
+  item,
+  names,
+  canClaim = false,
+  disconnected = false,
+  onClose,
+  onRemember,
+  onAdd,
+  onClaim,
+}: Readonly<ItemSheetProps>) {
   const [draft, dispatch] = useReducer(itemDraftReducer, item, createItemDraft);
   const variant = item.variants.find((entry) => entry.id === draft.variantId) ?? item.variants[0];
-  const ready = variant ? selectionReady(variant, draft.optionIds) && draft.notes.length <= 500 : false;
-  const preview = variant ? scaleMoney(lineFrom(item, variant, draft.optionIds, draft.who, draft.notes, draft.quantity).unitPrice, draft.quantity) : item.basePrice;
+  const variantBlocked = (variant?.blockedBy?.length ?? 0) > 0;
+  const ready = variant ? !variantBlocked && selectionReady(variant, draft.optionIds) && draft.notes.length <= 500 : false;
+  const preview = variant
+    ? scaleMoney(lineFrom(item, variant, draft.optionIds, draft.who, draft.notes, draft.quantity).unitPrice, draft.quantity)
+    : item.basePrice;
 
   function addName(): void {
     const name = draft.name.trim();
@@ -110,14 +95,21 @@ export function ItemSheet({
   return (
     <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
       <Modal.Container size="lg">
-        <Modal.Dialog>
+        <Modal.Dialog aria-label={item.name}>
           <Modal.Header>
             <Modal.Heading>{item.name}</Modal.Heading>
           </Modal.Header>
           <Modal.Body className="flex flex-col gap-4">
             <p className="text-small text-text-muted">{tilePrice(item)}</p>
             {item.variants.length > 0 ? (
-              <VariantPicker item={item} variantId={draft.variantId} onChange={(variantId) => dispatch({ type: "variant", variantId })} />
+              <ItemVariantPicker
+                item={item}
+                variantId={draft.variantId}
+                canClaim={canClaim}
+                disconnected={disconnected}
+                onChange={(variantId) => dispatch({ type: "variant", variantId })}
+                onClaim={onClaim}
+              />
             ) : null}
             {variant?.modifierGroups.map((group) => (
               <ModifierGroup key={group.id} group={group} optionIds={draft.optionIds} onChange={(optionIds) => dispatch({ type: "options", optionIds })} />

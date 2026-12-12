@@ -13,11 +13,13 @@ interface OrderOverlaysProps {
   sheet: MenuItem | null;
   names: readonly string[];
   leaving: boolean;
+  canClaim: boolean;
   disconnected: boolean;
   claim: StockClaimState;
   onCloseSheet: () => void;
   onRemember: (name: string) => void;
   onAdd: (line: NewLine) => void;
+  onClaimSheet: (item: MenuItem) => void;
   onStay: () => void;
   onDiscard: () => void;
 }
@@ -26,11 +28,13 @@ export function OrderOverlays({
   sheet,
   names,
   leaving,
+  canClaim,
   disconnected,
   claim,
   onCloseSheet,
   onRemember,
   onAdd,
+  onClaimSheet,
   onStay,
   onDiscard,
 }: Readonly<OrderOverlaysProps>) {
@@ -41,9 +45,12 @@ export function OrderOverlays({
           key={sheet.id}
           item={sheet}
           names={names}
+          canClaim={canClaim}
+          disconnected={disconnected}
           onClose={onCloseSheet}
           onRemember={onRemember}
           onAdd={onAdd}
+          onClaim={onClaimSheet}
         />
       ) : null}
       {leaving ? <LeaveDialog onStay={onStay} onDiscard={onDiscard} /> : null}

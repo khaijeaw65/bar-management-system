@@ -1,15 +1,20 @@
 "use client";
 
-import { Alert, Button } from "@heroui/react";
-import { formatTHB } from "@/lib/utils/format";
+import { Alert } from "@heroui/react";
+import type { MenuItem } from "@bar/contracts";
+import { distinctBlockers } from "@/lib/stock/claim";
 import { orderedLines, previewOf, type CartAction, type CartState } from "@/lib/order/cart";
+import { CartFooter } from "./CartFooter";
 import { CartLineRow } from "./CartLine";
 import { usePlaceOrder } from "../_hooks/usePlaceOrder";
 
-function alertCopy(state: CartState): { title: string; body: string } | null {
+function alertCopy(state: CartState, canClaim: boolean): { title: string; body: string } | null {
   const blocked = state.lines.filter((line) => line.unavailable).length;
   if (state.notice === "network" && blocked > 0) {
     return { title: "ส่งออเดอร์ไม่สำเร็จ", body: "มีรายการหมดระหว่างรอ — ส่งตะกร้านี้ซ้ำไม่ได้ ทิ้งตะกร้าแล้วสั่งใหม่" };
+  }
+  if (blocked > 0 && canClaim && state.lines.some((line) => line.unavailable === "out_of_stock")) {
+    return { title: `มีรายการที่หมดแล้ว ${blocked} รายการ`, body: "ลบออก หรือกด ยังมีของ ถ้ามีของที่ชั้นจริง" };
   }
   if (blocked > 0) return { title: `มีรายการที่สั่งไม่ได้ ${blocked} รายการ`, body: "ลบออกก่อนจึงจะส่งได้" };
   if (state.closed) return { title: "โต๊ะนี้ถูกปิดแล้ว", body: "ออเดอร์ไม่ถูกส่ง — กลับไปที่โต๊ะแล้วเลือกใหม่" };
@@ -21,69 +26,30 @@ function alertCopy(state: CartState): { title: string; body: string } | null {
   return null;
 }
 
-function CartFooter({
-  total,
-  pending,
-  sendDisabled,
-  blocked,
-  notice,
-  onSend,
-  onLeave,
-}: Readonly<{
-  total: string;
-  pending: boolean;
-  sendDisabled: boolean;
-  blocked: boolean;
-  notice: CartState["notice"];
-  onSend: () => void;
-  onLeave: () => void;
-}>) {
-  return (
-    <footer className="flex flex-col gap-3 px-5 py-4 shadow-(--shadow-sheet)">
-      <p className="flex items-baseline justify-between">
-        <span className="text-text-muted">รวม</span>
-        <span className="text-pos-total text-text-accent tabular-nums">{formatTHB(total)}</span>
-      </p>
-      {notice === "reused" ? (
-        <Button size="lg" fullWidth onPress={onLeave}>
-          กลับไปที่โต๊ะ
-        </Button>
-      ) : null}
-      {notice === "network" && !blocked ? (
-        <Button size="lg" fullWidth isPending={pending} onPress={onSend}>
-          ส่งอีกครั้ง
-        </Button>
-      ) : null}
-      {notice === "network" ? (
-        <Button size="lg" fullWidth variant="secondary" onPress={onLeave}>
-          ทิ้งตะกร้า
-        </Button>
-      ) : null}
-      {notice === null ? (
-        <Button size="lg" fullWidth isPending={pending} isDisabled={sendDisabled} onPress={onSend}>
-          ส่งออเดอร์
-        </Button>
-      ) : null}
-    </footer>
-  );
-}
-
 export function CartPanel({
   visitId,
+  items = [],
+  canClaim = false,
+  disconnected = false,
   state,
   dispatch,
   onSent,
   onLeave,
+  onClaim,
 }: Readonly<{
   visitId: string;
+  items?: readonly MenuItem[];
+  canClaim?: boolean;
+  disconnected?: boolean;
   state: CartState;
   dispatch: (action: CartAction) => void;
   onSent: (count: number) => void;
   onLeave: () => void;
+  onClaim?: (item: MenuItem) => void;
 }>) {
   const place = usePlaceOrder(visitId, state, dispatch, onSent);
   const preview = previewOf(state.lines);
-  const alert = alertCopy(state);
+  const alert = alertCopy(state, canClaim);
   const blocked = state.lines.some((line) => line.unavailable);
   const locked = state.pending || state.closed || state.notice !== null;
   const lines = orderedLines(state.lines);
@@ -105,15 +71,23 @@ export function CartPanel({
         ) : null}
         {lines.length === 0 ? <p className="py-6 text-text-muted">ยังไม่มีรายการ — แตะเมนูเพื่อเพิ่ม</p> : null}
         <ul>
-          {lines.map((line) => (
-            <CartLineRow
-              key={line.id}
-              line={line}
-              locked={locked}
-              onQty={(quantity) => dispatch({ type: "qty", id: line.id, quantity })}
-              onRemove={() => dispatch({ type: "remove", id: line.id })}
-            />
-          ))}
+          {lines.map((line) => {
+            const menuItem = items.find((entry) => entry.id === line.itemId);
+            const blockers = menuItem ? distinctBlockers(menuItem) : [];
+            return (
+              <CartLineRow
+                key={line.id}
+                line={line}
+                locked={locked}
+                blockers={blockers}
+                canClaim={canClaim}
+                disconnected={disconnected}
+                onQty={(quantity) => dispatch({ type: "qty", id: line.id, quantity })}
+                onRemove={() => dispatch({ type: "remove", id: line.id })}
+                onClaim={menuItem && onClaim ? () => onClaim(menuItem) : undefined}
+              />
+            );
+          })}
         </ul>
       </div>
       <CartFooter
