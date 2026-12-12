@@ -117,7 +117,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
  * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
  * Stays mounted: HeroUI only slides a sheet in when isOpen flips false → true.
  * One snap point: gorhom lays content out at the tallest detent, so a lower one hides the sticky footer.
- * Scroll view and inputs come from ui/sheet-inputs (DR-050 Amendment 1): gorhom lifts the sheet above the keyboard,
+ * Scroll view and inputs come from ui/sheet-inputs (DR-061 Amendment 1): gorhom lifts the sheet above the keyboard,
  * and keyboardBlurBehavior restore brings it back to the 92% snap when the keyboard closes.
  */
 export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {

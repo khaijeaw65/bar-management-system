@@ -1,4 +1,6 @@
-# DR-054 — The gear over the sheets is Expo's developer tools button, not app code
+# DR-062 — The gear over the sheets is Expo's developer tools button, not app code
+
+> Renumbered from DR-054 — the number is taken on main (audit #R9-1, Field O17).
 
 | | |
 |---|---|

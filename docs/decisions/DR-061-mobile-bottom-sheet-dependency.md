@@ -1,4 +1,6 @@
-# DR-050 — Staff app sheets: add the bottom-sheet library HeroUI Native needs, or build sheets on the built-in Modal
+# DR-061 — Staff app sheets: add the bottom-sheet library HeroUI Native needs, or build sheets on the built-in Modal
+
+> Renumbered from DR-050 — the number is taken on main (audit #R9-1, Field O17).
 
 | | |
 |---|---|

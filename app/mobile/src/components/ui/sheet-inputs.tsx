@@ -5,7 +5,7 @@ import { cn } from 'heroui-native';
 import { withUniwind } from 'uniwind';
 
 /**
- * The only file that imports @gorhom/bottom-sheet directly (DR-050 Amendment 1).
+ * The only file that imports @gorhom/bottom-sheet directly (DR-061 Amendment 1).
  * gorhom lifts its sheet above the keyboard only for its own text input, and keeps
  * the focused input in view only inside its own scroll view; HeroUI's Input inside
  * a sheet stayed under the keyboard.

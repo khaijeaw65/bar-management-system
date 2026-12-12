@@ -128,7 +128,7 @@ CD-14 rev 5 (approved 2026-10-10) — FAB, seat sheet, menu, item sheet, cart sh
   - **B5** One cart per visit, kept in memory while the app runs (CD-14 R6 / requirements R7) — built once here instead of route state now and a rewrite in 075. Source: Field, in session, 2026-12-09.
   - **B6** Fix round 4 scope (audit notes, Field, in session, 2026-12-12) — fix in this brief, no rework later:
     - O1 `CartBar` background = an opaque surface token already in `global.css` (`--surface-bar` itself unchanged); bar text never shows rows through it.
-    - O2 `SeatSheet` body scrolls: add `SheetScrollView` to `src/components/ui/sheet-inputs.tsx` (DR-050 Amendment 1 allows `BottomSheetScrollView` there only); every seat, counters included, reachable at 360×780.
+    - O2 `SeatSheet` body scrolls: add `SheetScrollView` to `src/components/ui/sheet-inputs.tsx` (DR-061 Amendment 1 allows `BottomSheetScrollView` there only); every seat, counters included, reachable at 360×780.
     - O3 `AuthGate`: signed out on any route except the login route → redirect to login (not only `(tabs)`); covers `/order/[visitId]` and BRIEF-060's `ticket/[ticketId]`. New test in `src/__tests__/` (non-locked file).
     - O5 (a) the global gear button never draws over an open sheet — Builder's choice: z-order or hidden while a sheet is open; (b) the add Toast never covers the header back button — Builder's choice: offset below the header, or bottom above the cart bar; (c) "เพิ่มลงตะกร้า · ฿{price}" on one line at 360 px — copy unchanged, layout only.
     - O7 synthetic Thai bold: replace `font-bold` / `font-semibold` on the Regular family with the real-weight font tokens in `(tabs)/more.tsx`, `(tabs)/orders.tsx`, `auth/LoginView.tsx`, `order/OrderCard.tsx`.
@@ -214,4 +214,5 @@ Whole-brief checks:
 | 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
 | 5 | 2026-12-12 | B6 fix round 4 scope from the audit notes (O1, O2, O3, O5, O7, O8), Field in session. Ready kept. |
 | 5 | 2026-12-12 | DR-060 (was DR-056) Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |
+| 5 | 2026-12-12 | DR-050 → DR-061, DR-054 → DR-062 (numbers taken on main, audit #R9-1). |
 | 5 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
