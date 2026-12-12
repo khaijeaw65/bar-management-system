@@ -69,10 +69,10 @@ export function depositText(row: Reservation): string {
   return `มัดจำ ฿${shortBaht(row.depositAmount)} ${DEPOSIT_WORD[row.depositStatus]}`;
 }
 
-export type ChipTone = "accent" | "success" | "warning" | "default" | "danger";
+export type ChipTone = "info" | "success" | "warning";
 
 export function statusChip(row: Reservation): { label: string; tone: ChipTone } {
   if (row.status === "arrived") return { label: "มาแล้ว", tone: "success" };
   if (row.status === "requested") return { label: row.scope === "whole_bar" ? "รอเจ้าของติดต่อกลับ" : "รอยืนยัน", tone: "warning" };
-  return { label: "จองแล้ว", tone: "accent" };
+  return { label: "จองแล้ว", tone: "info" };
 }

@@ -36,7 +36,7 @@ describe("rows (P-3)", () => {
     expect(depositText(guest("คุณซี"))).toBe("มัดจำ ฿200 รอสลิป");
     expect(depositText(guest("คุณจี"))).toBe("ไม่เก็บมัดจำ");
     expect(shortBaht("1250.50")).toBe("1,250.50");
-    expect(statusChip(guest("คุณเอ"))).toEqual({ label: "จองแล้ว", tone: "accent" });
+    expect(statusChip(guest("คุณเอ"))).toEqual({ label: "จองแล้ว", tone: "info" });
     expect(statusChip(guest("คุณอี"))).toEqual({ label: "มาแล้ว", tone: "success" });
     expect(statusChip(guest("คุณดี"))).toEqual({ label: "รอยืนยัน", tone: "warning" });
     expect(statusChip(guest("คุณเอช"))).toEqual({ label: "รอเจ้าของติดต่อกลับ", tone: "warning" });

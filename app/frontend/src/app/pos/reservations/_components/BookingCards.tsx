@@ -1,0 +1,28 @@
+import { warningAccent } from "@/components/reservations/WarningBadge";
+import { warningOf } from "@/lib/reservations/warning";
+import { cn } from "@/lib/utils/cn";
+import { releaseText, timeText } from "../_lib/rows";
+import type { BookingRowsProps } from "./BookingsTable";
+import { GuestCell } from "./GuestCell";
+import { StatusCell } from "./StatusCell";
+
+// pos390 ·1–2: one card per booking, the same action group under it.
+export function BookingCards({ rows, now, withDate, actions }: Readonly<Omit<BookingRowsProps, "wide">>) {
+  return (
+    <ul aria-label="รายการจอง" className="flex flex-col gap-2">
+      {rows.map((row) => (
+        <li key={row.id} className={cn("flex flex-col gap-2 rounded-card bg-surface-card p-3", warningAccent(warningOf(row, now)))}>
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex flex-col">
+              <span className="font-semibold tabular-nums">{timeText(row, withDate)}</span>
+              <span className="text-small text-text-muted">{releaseText(row)}</span>
+            </div>
+            <StatusCell row={row} warning={warningOf(row, now)} />
+          </div>
+          <GuestCell row={row} withDeposit />
+          {actions(row)}
+        </li>
+      ))}
+    </ul>
+  );
+}
