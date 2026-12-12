@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Clock } from '../../../common/clock.js';
+import { DomainException } from '../../../common/domain-exception.js';
 import { PermissionResolver } from '../../iam/application/permission-resolver.service.js';
 import { PinThrottleService } from '../../iam/application/pin-throttle.service.js';
 import { StaffPinService } from '../../iam/application/staff-pin.service.js';
@@ -14,9 +15,11 @@ function fakeOf<T extends object>(prototype: T, members: Partial<T> = {}): T {
   return Object.assign(Object.create(prototype), members);
 }
 
-function build(match: { id: string } | null, codes: string[]) {
+function build(match: { id: string } | null, codes: string[], locked = false) {
   const throttle = fakeOf(PinThrottleService.prototype, {
-    assertNotLocked: vi.fn().mockResolvedValue(undefined),
+    assertNotLocked: locked
+      ? vi.fn().mockRejectedValue(new DomainException('PIN_LOCKED', 'PIN ถูกล็อค กรุณารอ 5 นาที', 429))
+      : vi.fn().mockResolvedValue(undefined),
     recordFailure: vi.fn().mockResolvedValue(undefined),
     reset: vi.fn().mockResolvedValue(undefined),
   });
@@ -27,7 +30,7 @@ function build(match: { id: string } | null, codes: string[]) {
     effectiveFor: vi.fn().mockResolvedValue(new Set(codes)),
   });
   const clock = fakeOf(Clock.prototype, { now: () => NOW });
-  return { throttle, service: new FinancePinService(throttle, staffPin, resolver, clock) };
+  return { throttle, staffPin, service: new FinancePinService(throttle, staffPin, resolver, clock) };
 }
 
 describe('FinancePinService', () => {
@@ -48,6 +51,13 @@ describe('FinancePinService', () => {
     const { throttle, service } = build({ id: OWNER }, ['orders:void']);
     await expect(service.approve(CALLER, '5678')).rejects.toMatchObject({ code: 'PIN_INVALID', status: 422 });
     expect(throttle.recordFailure).toHaveBeenCalledWith(CALLER);
+    expect(throttle.reset).not.toHaveBeenCalled();
+  });
+
+  it('answers 429 PIN_LOCKED to a locked-out caller without looking the PIN up', async () => {
+    const { staffPin, throttle, service } = build({ id: OWNER }, ['finance:manage'], true);
+    await expect(service.approve(CALLER, '1234')).rejects.toMatchObject({ code: 'PIN_LOCKED', status: 429 });
+    expect(staffPin.findActiveStaffByPin).not.toHaveBeenCalled();
     expect(throttle.reset).not.toHaveBeenCalled();
   });
 });

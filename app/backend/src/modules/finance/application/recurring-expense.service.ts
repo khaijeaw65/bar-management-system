@@ -24,19 +24,23 @@ export class RecurringExpenseService {
     return templates.map((template) => recurringExpenseResponse(template, today));
   }
 
-  @Transactional()
   public async create(input: CreateRecurringExpense): Promise<RecurringExpense> {
     const today = await this.financeTodayService.today();
     this.verifyNotPastMonth(input.firstMonth, today);
-    await this.expenseCategoryService.requireUsable(input.categoryId);
-    const id = await this.recurringExpenseRepository.insert(this.toWrite(input));
-    return await this.getResponse(id, today);
+    return await this.insertTemplate(input, today);
   }
 
   /** Stops the template at the end of today's business month (PS3: counts through this month, then stops). */
   public async end(id: string): Promise<RecurringExpense> {
     const today = await this.financeTodayService.today();
     return await this.endTemplate(id, today);
+  }
+
+  @Transactional()
+  private async insertTemplate(input: CreateRecurringExpense, today: string): Promise<RecurringExpense> {
+    await this.expenseCategoryService.requireUsable(input.categoryId);
+    const id = await this.recurringExpenseRepository.insert(this.toWrite(input));
+    return await this.getResponse(id, today);
   }
 
   @Transactional()

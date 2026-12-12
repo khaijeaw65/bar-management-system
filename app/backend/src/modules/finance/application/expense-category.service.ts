@@ -53,9 +53,12 @@ export class ExpenseCategoryService {
     }
   }
 
-  /** A category an expense or a template may be written against: live, active and not the system one. */
+  /**
+   * A category an expense or a template may be written against: live, active and not the system one.
+   * Locked, so a concurrent deactivate or delete waits for the caller's write (call inside its transaction).
+   */
   public async requireUsable(id: string): Promise<IExpenseCategory> {
-    const category = await this.categoryRepository.findLiveById(id);
+    const category = await this.categoryRepository.lockLiveById(id);
     return this.verifyUsable(category);
   }
 
