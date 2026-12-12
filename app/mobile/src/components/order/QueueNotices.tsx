@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { Alert } from 'heroui-native';
 import { QUEUE_COPY } from '../../lib/tickets/copy';
+import { ConnectionBanner } from '../ui/ConnectionBanner';
 
 export interface QueueNoticesProps {
   disconnected: boolean;
@@ -12,14 +13,7 @@ export function QueueNotices({ disconnected, readOnly }: Readonly<QueueNoticesPr
   if (!disconnected && !readOnly) return null;
   return (
     <View className="px-4 pb-3 gap-2">
-      {disconnected && (
-        <Alert testID="queue-disconnected" status="warning" className="w-full">
-          <Alert.Content>
-            <Alert.Title className="text-sm font-sans">{QUEUE_COPY.disconnectedTitle}</Alert.Title>
-            <Alert.Description className="text-xs font-sans">{QUEUE_COPY.disconnectedBody}</Alert.Description>
-          </Alert.Content>
-        </Alert>
-      )}
+      {disconnected && <ConnectionBanner testID="queue-disconnected" body={QUEUE_COPY.disconnectedBody} />}
       {readOnly && (
         <Alert testID="queue-read-only" status="default" className="w-full">
           <Alert.Content>

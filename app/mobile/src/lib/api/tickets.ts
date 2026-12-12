@@ -1,6 +1,7 @@
 import { TicketListSchema, TicketSchema, type Ticket, type TicketList } from '@bar/contracts';
 import { apiClient } from './client';
 import { fetchMockTickets, transitionMockTicket } from '../../mocks/tickets';
+import { fetchMockVisitTickets } from '../../mocks/tables';
 
 export type TicketTransition = 'accept' | 'ready' | 'send';
 
@@ -16,6 +17,17 @@ export async function getTicketQueue(): Promise<TicketList> {
     return fetchMockTickets();
   }
   const data = await apiClient.get('/tickets', { params: { status: QUEUE_STATUSES } });
+  return TicketListSchema.parse(data);
+}
+
+/** A visit's tickets for the table summary: still waiting plus already served (tables·3). */
+export const VISIT_STATUSES = 'pending,accepted,ready,issue,sent';
+
+export async function getVisitTickets(visitId: string): Promise<TicketList> {
+  if (mocksEnabled()) {
+    return fetchMockVisitTickets(visitId);
+  }
+  const data = await apiClient.get('/tickets', { params: { visitId, status: VISIT_STATUSES } });
   return TicketListSchema.parse(data);
 }
 
