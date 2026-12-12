@@ -44,7 +44,7 @@ async function checkWrites(page: Page): Promise<WriteEntry[]> {
   return all.filter((entry) => entry.method === "POST" && /\/api\/inventory\/overrides\/[^/]+\/check$/.test(new URL(entry.url).pathname));
 }
 
-const tabs = (page: Page) => page.getByRole("tablist", { name: "สต็อก" });
+const tabs = (page: Page) => page.getByRole("tablist", { name: "สต็อก", exact: true });
 const subTabs = (page: Page) => page.getByRole("tablist", { name: "นับสต็อก / ของหาย" });
 const overrides = (page: Page) => page.getByRole("table", { name: "ยังมีของ" });
 const overrideRow = (page: Page, name: string) =>
