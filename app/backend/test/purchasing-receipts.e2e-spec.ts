@@ -93,7 +93,7 @@ describe('Purchasing receipts API (e2e, BRIEF-098 AC 1-11, 13)', () => {
       `INSERT INTO inventory_item
          (name, category, unit, container_name, container_size, quantity_on_hand, average_cost, auto_86_enabled, purchase_unit, units_per_purchase)
        VALUES
-         ('Jim Beam', 'A', 'ml', 'ขวด', 700, 700, 1.0000, true, 'ลัง', 12),
+         ('Jim Beam', 'A', 'ml', 'ขวด', 700, 700, 1.0000, true, 'ลัง', 8400),
          ('Lime', 'B', 'piece', NULL, NULL, 0, NULL, false, 'ถุง', 1000),
          ('Tonic', 'A', 'piece', 'ขวด', 1, 0, NULL, true, NULL, NULL),
          ('Soda', 'C', 'piece', NULL, NULL, 0, NULL, false, NULL, NULL)
@@ -460,7 +460,7 @@ describe('Purchasing receipts API (e2e, BRIEF-098 AC 1-11, 13)', () => {
     );
     const [giantItem]: Array<{ id: string }> = await dataSource.query(
       `INSERT INTO inventory_item (name, category, unit, container_name, container_size, auto_86_enabled, purchase_unit, units_per_purchase)
-       VALUES ('Giant', 'A', 'ml', 'ถัง', 1000, false, 'ตู้', 999999) RETURNING id`,
+       VALUES ('Giant', 'A', 'ml', 'ถัง', 1000, false, 'ตู้', 999999000) RETURNING id`,
     );
     assert(archivedSup && archivedItem && dustItem && giantItem, 'validation fixtures inserted');
 

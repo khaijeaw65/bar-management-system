@@ -1,4 +1,4 @@
-import { multiplyMoneyHalfUp, multiplyTrimmed, sumMoney, trimDecimal } from './decimal-text.js';
+import { divideTrimmed, multiplyMoneyHalfUp, multiplyTrimmed, sumMoney, trimDecimal } from './decimal-text.js';
 
 describe('decimal-text', () => {
   it('trims trailing fractional zeros without grouping separators', () => {
@@ -14,6 +14,15 @@ describe('decimal-text', () => {
     expect(multiplyTrimmed('1.500', '12.000')).toBe('18');
     expect(multiplyTrimmed('0.1', '0.2')).toBe('0.02');
     expect(multiplyTrimmed('1000.000', '12.000')).toBe('12000');
+  });
+
+  it('divides exactly, half-up to 3 decimals, trailing zeros trimmed (BRIEF-110 P-2)', () => {
+    expect(divideTrimmed('8400', '700.000')).toBe('12');
+    expect(divideTrimmed('16800', '700.000')).toBe('24');
+    expect(divideTrimmed('1000', '750.000')).toBe('1.333');
+    expect(divideTrimmed('2', '3')).toBe('0.667');
+    expect(divideTrimmed('0.0005', '1')).toBe('0.001');
+    expect(divideTrimmed('4200.5', '700.000')).toBe('6.001');
   });
 
   it('multiplies qty and unitCost with half-up rounding to 2 decimals', () => {

@@ -3,8 +3,9 @@ import { cn } from "@/lib/utils/cn";
 import { FormField } from "../FormField";
 import { ToneBadge } from "../ToneBadge";
 import { baseWord, unitLabel } from "../../_lib/labels";
-import { priceDelta, trimQty } from "../../_lib/money";
+import { priceDelta } from "../../_lib/money";
 import { receiveFlag, totalOf, type LineErrors, type ReceiveLine } from "../../_lib/receipt-form";
+import { containersPerPurchase } from "../../_lib/units";
 
 interface ReceiveLineCardProps {
   line: ReceiveLine;
@@ -25,7 +26,8 @@ export function ReceiveLineCard({ line, errors, disabled, onChange }: Readonly<R
   const flag = flagOf(line);
   const delta = priceDelta(line.price, line.expected);
   const total = totalOf(line);
-  const per = line.purchaseUnit && line.unitsPerPurchase ? `${line.purchaseUnit} = ${trimQty(line.unitsPerPurchase)} ${baseWord(line)}` : null;
+  const perCount = line.purchaseUnit ? containersPerPurchase(line) : null;
+  const per = perCount ? `${line.purchaseUnit} = ${perCount} ${baseWord(line)}` : null;
 
   return (
     <li className={cn("grid grid-cols-2 gap-3 border-b border-line-hairline px-3.5 py-3 md:grid-cols-5 md:items-start", flag?.short && "bg-warning-bg")}>

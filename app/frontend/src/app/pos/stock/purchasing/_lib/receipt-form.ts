@@ -7,6 +7,7 @@ export interface ItemInfo {
   name: string;
   unit: InventoryUnit;
   containerName: string | null;
+  containerSize: string | null;
   purchaseUnit: string | null;
   unitsPerPurchase: string | null;
 }
@@ -56,6 +57,7 @@ export function receiveDraft(po: PurchaseOrder, creditDays: number | null, today
       name: line.itemName,
       unit: line.unit,
       containerName: line.containerName,
+      containerSize: line.containerSize,
       purchaseUnit: line.purchaseUnit,
       unitsPerPurchase: line.unitsPerPurchase,
       ordered: trimQty(line.qtyPurchaseUnits),

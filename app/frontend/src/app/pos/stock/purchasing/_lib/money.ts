@@ -1,4 +1,5 @@
 import { divRoundHalfUp, fromScaled, pow10, toFixedScaled, toScaled } from "@/lib/stock/decimal";
+import { basePerPurchase } from "./units";
 
 // P-7: money and quantity maths on scaled BigInts — the contract allows 9-digit quantities and 10-digit prices, past
 // 2^53, so no float ever touches them. Quantities at scale 3, money at scale 2, average cost at scale 4.
@@ -29,15 +30,14 @@ export function sumMoney(values: readonly string[]): string {
   return toFixedScaled(values.reduce((total, value) => total + (toScaled(value, 2) ?? ZERO), ZERO), 2);
 }
 
-/** P-5 prefill: averageCost (scale 4) × (unitsPerPurchase ?? 1) × (containerSize ?? 1), half-up to 2 dp. */
+/** P-5 prefill: averageCost (scale 4) × base units per purchase unit (DR-054 A, BRIEF-110 P-4), half-up to 2 dp. */
 export function prefillPrice(item: { averageCost?: string | null; unitsPerPurchase: string | null; containerSize: string | null }): string {
   if (item.averageCost === null || item.averageCost === undefined) return "";
   const cost = toScaled(item.averageCost, 4);
-  const per = toScaled(item.unitsPerPurchase ?? "1", 3);
-  const size = toScaled(item.containerSize ?? "1", 3);
-  if (cost === null || per === null || size === null) return "";
-  // scale 4 × 3 × 3 = 10 → down to 2
-  return toFixedScaled(divRoundHalfUp(cost * per * size, pow10(8)), 2);
+  const per = toScaled(basePerPurchase(item), 3);
+  if (cost === null || per === null) return "";
+  // scale 4 × 3 = 7 → down to 2
+  return toFixedScaled(divRoundHalfUp(cost * per, pow10(5)), 2);
 }
 
 /** qty × factor (both scale 3) as a trimmed quantity: "= 12 ขวด". */

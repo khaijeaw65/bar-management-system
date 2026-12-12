@@ -94,7 +94,7 @@ All in `Screen.dc.html` `renderVals()` (groups, PL, PE, MSG send text, RCV / CAS
 
 ## Behaviour decisions
 
-- Order / receive in purchase units, stock in base units: `qty_base = qty_purchase × units_per_purchase × (container_size, or 1 with no container)` (design X3). Average cost per base unit, shown per container; `new = (q_old × avg_old + q_in × c_in) / (q_old + q_in)` when `q_old > 0`, else the incoming cost (X4).
+- Order / receive in purchase units, stock in base units: `qty_base = qty_purchase × units_per_purchase` (base units per purchase unit, as stored; no purchase unit → `× container_size, or 1`; shown in containers as `units_per_purchase ÷ container_size`) (design X3). Average cost per base unit, shown per container; `new = (q_old × avg_old + q_in × c_in) / (q_old + q_in)` when `q_old > 0`, else the incoming cost (X4).
 - Shortfall closes the PO with a note — no backorder (R3). Over-receive is allowed and flagged `over_ordered` (drawn in receive·3, PG2).
 - Receive lifts a stock-driven 86 for items back above 0 and **never** touches a manual 86 or a "ยังมีของ" claim (stock L2 / L4, purchasing X1).
 - Payment: every receipt has a method (โอน / PromptPay · เงินสด) and paid / unpaid. Due date default = receive date + supplier `credit_days`; a supplier with 0 days starts at จ่ายแล้ว; cash buy starts at จ่ายแล้ว · เงินสด. No link to the cash drawer or shift (D4).
