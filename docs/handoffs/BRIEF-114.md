@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Antigravity) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-114-stock-claim-on-order-entry` (worktree `.worktrees/BRIEF-114`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `<pending S>` · **CI run:** `<pending S>`
+**Work commit:** `6f23db4` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -108,3 +108,9 @@ Throwaway DB `bar_proof_114` migrated (`migration:run`, 25 migrations) and seede
   - `app/frontend/src/app/pos/tables/[visitId]/order/_components/OrderOverlays.tsx` — extracted from `OrderScreen.tsx` to keep `OrderScreen.tsx` under FE-30/FE-31.
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/stock/design.md` (P2 *Override*, P3 DR-056 bullet, *Slices* ⑨ `built — BRIEF-114`), `docs/decisions/DR-056-stock-claim-per-ingredient.md`, `docs/api/openapi.json` (regenerated for P-2 description). No new env keys or migrations.
+
+### Fix round 1 — 6f23db4
+- **Implementer:** kj (Antigravity) · **Prior S:** `2452b10` (CI green: https://github.com/khaijeaw65/bar-management-system/actions/runs/48952554640)
+- #1 [R1 · CORE-04] ✓ Repro: `grep -rn "publishItems" app/backend/src/ app/backend/test/` showed zero production callers (only `stock-events.publisher.ts:41` and `stock-events.publisher.spec.ts:207`). Removed `StockEventsPublisher.publishItems` and its spec case (`6f23db4`, `fix(BRIEF-114): address audit #1`). After fix: grep across `app/backend/src`, `app/backend/test`, `app/frontend/src`, `app/mobile/src`, `app/packages/contracts/src` returned `0 matches`; backend lint/typecheck/openapi:check exit 0; backend unit 130 files / 707 passed; affected e2e (`stock-claim-per-ingredient`, `stock-override`) 2 files / 10 passed; CI green on `6f23db4` (https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597).
+- **Found, not fixed (outside the FIX list):** none.
+- **Gates re-run:** backend `lint` / `typecheck` / `openapi:check` (`fix1-be-static`, exit 0) · backend unit targeted (`fix1-be-unit-targeted`, 2 files / 8 passed, exit 0) · backend unit full (`fix1-be-unit`, 130 files / 707 passed, exit 0) · backend e2e affected (`fix1-be-e2e`, `stock-claim-per-ingredient.e2e-spec.ts` + `stock-override.e2e-spec.ts`, 2 files / 10 passed, exit 0) · pre-push turbo affected (`typecheck` + `test`, 5/5, exit 0) · CI on `6f23db4` (green · https://github.com/khaijeaw65/bar-management-system/actions/runs/48955459597) · **Run proof:** unchanged (dead unused method removal only; no screen, public signature, or write path changed).
