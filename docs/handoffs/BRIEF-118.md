@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-118-stock-qa-pass` (worktree `.worktrees/BRIEF-118`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `927583a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48970456764 (green)
 
 ## Gates
 | Gate | Command | Exit | Result |
