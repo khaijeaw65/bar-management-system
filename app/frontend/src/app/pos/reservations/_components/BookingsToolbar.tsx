@@ -1,7 +1,7 @@
 import type { Reservation } from "@bar/contracts";
 import { Button } from "@heroui/react";
 import type { BookingRange } from "@/lib/reservations/range";
-import { FILTERS, filterCounts, type BookingFilter } from "../_lib/rows";
+import { FILTERS, filterCounts, type BookingFilter } from "@/lib/reservations/rows";
 
 const RANGES: ReadonlyArray<{ value: BookingRange; label: string }> = [
   { value: "today", label: "วันนี้" },

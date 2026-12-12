@@ -3,10 +3,10 @@ import type { ReactNode } from "react";
 import { warningAccent } from "@/components/reservations/WarningBadge";
 import { warningOf } from "@/lib/reservations/warning";
 import { cn } from "@/lib/utils/cn";
-import { releaseText, timeText } from "../_lib/rows";
-import { DepositBadge } from "./DepositBadge";
-import { GuestCell } from "./GuestCell";
-import { StatusCell } from "./StatusCell";
+import { releaseText, timeText } from "@/lib/reservations/rows";
+import { DepositBadge } from "@/components/reservations/DepositBadge";
+import { GuestCell } from "@/components/reservations/GuestCell";
+import { StatusCell } from "@/components/reservations/StatusCell";
 
 const head = "border-b border-line px-3 py-2 text-left text-label text-text-muted";
 const cell = "border-b border-line-hairline px-3 py-2 align-middle";

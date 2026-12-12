@@ -5,7 +5,7 @@ import { Skeleton } from "@heroui/react";
 import type { ReactNode } from "react";
 import { LoadError } from "@/components/ui/LoadError";
 import { PHONE_QUERY, useMedia } from "@/hooks/useMedia";
-import { visibleRows, type BookingFilter } from "../_lib/rows";
+import { visibleRows, type BookingFilter } from "@/lib/reservations/rows";
 import { BookingCards } from "./BookingCards";
 import { BookingsEmpty } from "./BookingsEmpty";
 import { BookingsTable } from "./BookingsTable";

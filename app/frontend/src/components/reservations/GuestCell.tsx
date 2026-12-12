@@ -1,5 +1,5 @@
 import type { Reservation } from "@bar/contracts";
-import { depositText, whereText } from "../_lib/rows";
+import { depositText, whereText } from "@/lib/reservations/rows";
 import { BookingBadge } from "./BookingBadge";
 
 // P-3: "คุณบี · 6 คน" + จากเว็บ / เหมาร้าน, then where; below 1100 px (and on cards) the deposit joins that line.

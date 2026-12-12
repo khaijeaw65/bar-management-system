@@ -1,10 +1,10 @@
 import { warningAccent } from "@/components/reservations/WarningBadge";
 import { warningOf } from "@/lib/reservations/warning";
 import { cn } from "@/lib/utils/cn";
-import { releaseText, timeText } from "../_lib/rows";
+import { releaseText, timeText } from "@/lib/reservations/rows";
 import type { BookingRowsProps } from "./BookingsTable";
-import { GuestCell } from "./GuestCell";
-import { StatusCell } from "./StatusCell";
+import { GuestCell } from "@/components/reservations/GuestCell";
+import { StatusCell } from "@/components/reservations/StatusCell";
 
 // pos390 ·1–2: one card per booking, the same action group under it.
 export function BookingCards({ rows, now, withDate, actions }: Readonly<Omit<BookingRowsProps, "wide">>) {

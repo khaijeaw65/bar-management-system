@@ -1,5 +1,5 @@
 import type { Reservation } from "@bar/contracts";
-import { depositText } from "../_lib/rows";
+import { depositText } from "@/lib/reservations/rows";
 import { BookingBadge, type BadgeTone } from "./BookingBadge";
 
 function toneOf(row: Reservation): BadgeTone {

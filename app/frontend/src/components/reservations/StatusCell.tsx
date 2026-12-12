@@ -1,7 +1,7 @@
 import type { Reservation } from "@bar/contracts";
 import { WarningBadge } from "@/components/reservations/WarningBadge";
 import type { Warning } from "@/lib/reservations/warning";
-import { statusChip } from "../_lib/rows";
+import { statusChip } from "@/lib/reservations/rows";
 import { BookingBadge } from "./BookingBadge";
 
 export function StatusCell({ row, warning }: Readonly<{ row: Reservation; warning: Warning | null }>) {
