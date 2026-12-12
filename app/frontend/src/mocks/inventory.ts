@@ -218,6 +218,8 @@ export type StockControl =
   | { kind: "failOpenOnce"; value: "network" | OpenRefusal }
   | { kind: "undoFailOnce"; status: 409 | 403 }
   | { kind: "sinceOpen"; item: string; value: StockListItem["sinceOpen"] }
+  // BRIEF-126 P-6: set on-hand stock; the status follows on read, as the list derives it.
+  | { kind: "quantity"; item: string; value: string }
   // BRIEF-106 P-9
   | { kind: "lossMode"; mode: "delay" | "empty" | "error" | null }
   | { kind: "failExplainOnce"; value: "network" }
@@ -399,6 +401,9 @@ export const stockMockControls = {
     if (value.kind === "failOpenOnce") controls.failOpenOnce = value.value;
     if (value.kind === "undoFailOnce") controls.undoFailOnce = value.status;
     if (value.kind === "sinceOpen") sinceOpen = { ...sinceOpen, [value.item]: value.value };
+    if (value.kind === "quantity") {
+      items = itemState().map((item) => (item.id === value.item ? { ...item, quantityOnHand: value.value } : item));
+    }
     if (value.kind === "lossMode") controls.lossMode = value.mode;
     if (value.kind === "failExplainOnce") controls.failExplainOnce = value.value;
     if (value.kind === "failAdjustOnce") controls.failAdjustOnce = value.value;
