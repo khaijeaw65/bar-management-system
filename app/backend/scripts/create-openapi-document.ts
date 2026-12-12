@@ -44,12 +44,14 @@ import { StockAdjustmentService } from '../dist/modules/inventory/application/st
 import { StockHistoryQuery } from '../dist/modules/inventory/application/stock-history.query.js';
 import { StockCountService } from '../dist/modules/inventory/application/stock-count.service.js';
 import { StockLossReport } from '../dist/modules/inventory/application/stock-loss.query.js';
+import { StockOverrideReviewService } from '../dist/modules/inventory/application/stock-override-review.service.js';
 import { ContainerOpensController } from '../dist/modules/inventory/infrastructure/http/container-opens.controller.js';
 import { RecipesController } from '../dist/modules/inventory/infrastructure/http/recipes.controller.js';
 import { StockAdjustmentsController } from '../dist/modules/inventory/infrastructure/http/stock-adjustments.controller.js';
 import { StockLossController } from '../dist/modules/inventory/infrastructure/http/stock-loss.controller.js';
 import { StockTransactionsController } from '../dist/modules/inventory/infrastructure/http/stock-transactions.controller.js';
 import { StockCountsController } from '../dist/modules/inventory/infrastructure/http/stock-counts.controller.js';
+import { StockOverrideReviewController } from '../dist/modules/inventory/infrastructure/http/stock-override-review.controller.js';
 import { StockItemsController } from '../dist/modules/inventory/infrastructure/http/stock-items.controller.js';
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
 import { ReceiptAdminService } from '../dist/modules/purchasing/application/receipt-admin.service.js';
@@ -59,6 +61,7 @@ import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastruct
 import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
+import { EventReportService } from '../dist/modules/events/application/event-report.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
 import { PublicRateLimit } from '../dist/modules/events/application/public-rate-limit.js';
@@ -131,6 +134,7 @@ const documentedControllers = [
   StockAdjustmentsController,
   StockTransactionsController,
   StockCountsController,
+  StockOverrideReviewController,
   SuppliersController,
   PurchaseOrdersController,
   ReceiptsController,
@@ -187,11 +191,13 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: StockAdjustmentService, useValue: {} },
       { provide: StockHistoryQuery, useValue: {} },
       { provide: StockCountService, useValue: {} },
+      { provide: StockOverrideReviewService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
       { provide: ReceiptService, useValue: {} },
       { provide: ReceiptAdminService, useValue: {} },
       { provide: EventService, useValue: {} },
+      { provide: EventReportService, useValue: {} },
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },

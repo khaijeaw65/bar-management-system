@@ -4,6 +4,7 @@ import {
   CreateReceiptSchema,
   CreateSupplierSchema,
   MarkReceiptPaidSchema,
+  PurchaseOrderLineSchema,
   PurchaseOrderListQuerySchema,
   ReceiptListQuerySchema,
   ReceiptListSchema,
@@ -107,6 +108,27 @@ describe('PurchaseOrder schemas', () => {
   ])('rejects %s', (_label, payload) => {
     expect(CreatePurchaseOrderSchema.safeParse(payload).success).toBe(false);
     expect(UpdatePurchaseOrderSchema.safeParse(payload).success).toBe(false);
+  });
+
+  it('PO line carries containerSize (BRIEF-110 P-3): a 3-dp quantity or null', () => {
+    const line = {
+      id: SUPPLIER_ID,
+      inventoryItemId: ITEM_A,
+      itemName: 'Gin',
+      unit: 'ml',
+      containerName: 'ขวด',
+      containerSize: '700.000',
+      purchaseUnit: 'ลัง',
+      unitsPerPurchase: '8400.000',
+      qtyPurchaseUnits: '1.000',
+      expectedUnitCost: '8400.00',
+      lineTotal: '8400.00',
+    };
+    expect(PurchaseOrderLineSchema.parse(line).containerSize).toBe('700.000');
+    expect(PurchaseOrderLineSchema.parse({ ...line, containerName: null, containerSize: null }).containerSize).toBeNull();
+    expect(PurchaseOrderLineSchema.safeParse({ ...line, containerSize: '700' }).success).toBe(false);
+    const withoutSize = Object.fromEntries(Object.entries(line).filter(([key]) => key !== 'containerSize'));
+    expect(PurchaseOrderLineSchema.safeParse(withoutSize).success).toBe(false);
   });
 
   it('defaults list limit to 50 and coerces string limits', () => {

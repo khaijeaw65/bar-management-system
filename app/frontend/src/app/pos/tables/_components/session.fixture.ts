@@ -70,6 +70,7 @@ export function visitDetail(extra: Partial<VisitDetail> = {}): VisitDetail {
     orders: [],
     bill: { total: "0.00", paid: "0.00", remaining: "0.00", locked: false },
     payments: [],
+    deposit: null,
     ...extra,
   };
 }

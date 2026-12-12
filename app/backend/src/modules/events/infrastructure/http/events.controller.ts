@@ -1,14 +1,16 @@
 import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBody, ApiHeader, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import {
   EventListQuerySchema,
   EventListSchema,
+  EventReportSchema,
   EventSchema,
   EventStatusSchema,
   EventWriteSchema,
   UuidSchema,
   type Event,
   type EventList,
+  type EventReport,
   type EventWrite,
 } from '@bar/contracts';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
@@ -18,6 +20,7 @@ import { IdempotencyService } from '../../../../common/idempotency/idempotency.s
 import { requestHash } from '../../../../common/idempotency/request-hash.js';
 import { ApiEnvelopedCreated, ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
+import { EventReportService } from '../../application/event-report.service.js';
 import { EventService } from '../../application/event.service.js';
 
 const SCOPE = 'event';
@@ -33,6 +36,7 @@ export class EventsController {
   public constructor(
     private readonly eventService: EventService,
     private readonly idempotencyService: IdempotencyService,
+    private readonly eventReportService: EventReportService,
   ) {}
 
   @Get()
@@ -96,6 +100,21 @@ export class EventsController {
   @ApiEnvelopedOk(EventSchema)
   public async publish(@Param('id') id: string): Promise<Event> {
     return await this.eventService.publish(requireUuid(id, NOT_FOUND));
+  }
+
+  @Get(':id/report')
+  @RequirePermissions('event:manage')
+  @ApiOperation({
+    summary: 'Event night report: takings against the last 4 normal same weekdays, minus the performer fee',
+    description:
+      `${staffAccess('event:manage')} Any kind. Draft / cancelled / published but not started → ` +
+      "409 EVENT_REPORT_UNAVAILABLE with data.reason. A running event reports with final false.",
+  })
+  @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
+  @ApiEnvelopedOk(EventReportSchema)
+  @ApiResponse({ status: 409, description: 'EVENT_REPORT_UNAVAILABLE', schema: { $ref: '#/components/schemas/ApiError' } })
+  public async report(@Param('id') id: string): Promise<EventReport> {
+    return await this.eventReportService.report(requireUuid(id, NOT_FOUND));
   }
 
   private async createNew(parsed: EventWrite, key: string | null, hash: string): Promise<Event> {

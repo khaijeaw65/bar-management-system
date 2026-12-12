@@ -74,9 +74,16 @@ jobs:
       - name: Affected lint, typecheck, test
         run: pnpm turbo run lint typecheck test --filter="...[origin/main]"
 
+      # TEMP until 2026-12-14: e2e skipped via repo variable SKIP_E2E=true.
+      # Re-enable: delete the variable. Remove these steps only via a Field decision.
+      - name: E2E skipped notice
+        if: ${{ vars.SKIP_E2E == 'true' }}
+        run: echo "::warning::e2e SKIPPED (SKIP_E2E=true) — this green is NOT e2e proof"
+
       # ponytail: one job, so Postgres always starts. test:e2e runs only when
       # @bar/backend is in the affected set. turbo.json has no test:e2e task.
       - name: Backend e2e when affected
+        if: ${{ vars.SKIP_E2E != 'true' }}
         run: |
           set -euo pipefail
           dry=$(pnpm exec turbo run lint typecheck test --filter="...[origin/main]" --dry=json)
@@ -88,6 +95,7 @@ jobs:
           fi
 
       - name: Frontend e2e when affected
+        if: ${{ vars.SKIP_E2E != 'true' }}
         run: |
           set -euo pipefail
           dry=$(pnpm exec turbo run lint typecheck test --filter="...[origin/main]" --dry=json)

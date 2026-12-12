@@ -58,7 +58,11 @@
               "EVENT_CATEGORY_NAME_TAKEN",
               "VENUE_PHOTO_LIMIT",
               "BOT_CHECK_FAILED",
-              "RECEIPT_CANCEL_BLOCKED"
+              "RECEIPT_CANCEL_BLOCKED",
+              "DEPOSIT_ALREADY_APPLIED",
+              "DEPOSIT_NEEDS_CASHIER",
+              "BILL_CHANGED",
+              "EVENT_REPORT_UNAVAILABLE"
             ],
             "type": "string"
           },
@@ -5176,6 +5180,233 @@
         ]
       }
     },
+    "/api/events/{id}/report": {
+      "get": {
+        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Any kind. Draft / cancelled / published but not started → 409 EVENT_REPORT_UNAVAILABLE with data.reason. A running event reports with final false.",
+        "operationId": "EventsController_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "baseline": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "average": {
+                              "nullable": true,
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "weeks": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "date": {
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                    "type": "string"
+                                  },
+                                  "revenue": {
+                                    "nullable": true,
+                                    "pattern": "^\\d+\\.\\d{2}$",
+                                    "type": "string"
+                                  },
+                                  "skipped": {
+                                    "enum": [
+                                      "event",
+                                      "before_first_sale"
+                                    ],
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "revenue",
+                                  "skipped"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "weeksUsed": {
+                              "maximum": 4,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "average",
+                            "weeksUsed",
+                            "weeks"
+                          ],
+                          "type": "object"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "eventId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "final": {
+                          "type": "boolean"
+                        },
+                        "netAfterPerformer": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "openBills": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "performerFee": {
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "revenue": {
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "vsBaseline": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "vsBaselinePercent": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "eventId",
+                        "startsAt",
+                        "endsAt",
+                        "revenue",
+                        "performerFee",
+                        "baseline",
+                        "vsBaseline",
+                        "vsBaselinePercent",
+                        "netAfterPerformer",
+                        "openBills",
+                        "final"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "EVENT_REPORT_UNAVAILABLE\n\nState conflict"
+          }
+        },
+        "summary": "Event night report: takings against the last 4 normal same weekdays, minus the performer fee",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/health": {
       "get": {
         "description": "Public. No auth cookie or bearer token required.",
@@ -8479,6 +8710,293 @@
       }
     },
     "/api/inventory/overrides": {
+      "get": {
+        "description": "Permission: inventory:manage. Access token from the access_token cookie, or Authorization: Bearer. Newest first (created_at desc, id desc), the newest 200, no cursor. unmetValue = unmetQty × average cost (2 dp, no cost = 0.00); resolvedAt = the resolving open or count time.",
+        "operationId": "StockOverrideReviewController_list",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "open",
+                "met",
+                "unmet"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "items": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "checkNote": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "checkedAt": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "checkedBy": {
+                                "additionalProperties": false,
+                                "nullable": true,
+                                "properties": {
+                                  "displayName": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "staffId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "staffId",
+                                  "displayName"
+                                ],
+                                "type": "object"
+                              },
+                              "claimedQty": {
+                                "nullable": true,
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
+                              "clearedAt": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "containerName": {
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "id": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "inventoryItemId": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "itemName": {
+                                "type": "string"
+                              },
+                              "menuItemId": {
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                "type": "string"
+                              },
+                              "resolvedAt": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "resolvedByType": {
+                                "enum": [
+                                  "container_open",
+                                  "count"
+                                ],
+                                "nullable": true,
+                                "type": "string"
+                              },
+                              "staff": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "displayName": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "staffId": {
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "staffId",
+                                  "displayName"
+                                ],
+                                "type": "object"
+                              },
+                              "status": {
+                                "enum": [
+                                  "open",
+                                  "met",
+                                  "unmet"
+                                ],
+                                "type": "string"
+                              },
+                              "systemQty": {
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
+                              "unit": {
+                                "enum": [
+                                  "ml",
+                                  "piece",
+                                  "portion"
+                                ],
+                                "type": "string"
+                              },
+                              "unmetQty": {
+                                "nullable": true,
+                                "pattern": "^-?\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
+                              "unmetValue": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{2}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "inventoryItemId",
+                              "itemName",
+                              "unit",
+                              "containerName",
+                              "containerSize",
+                              "menuItemId",
+                              "staff",
+                              "createdAt",
+                              "systemQty",
+                              "claimedQty",
+                              "status",
+                              "unmetQty",
+                              "unmetValue",
+                              "resolvedByType",
+                              "resolvedAt",
+                              "clearedAt",
+                              "checkedBy",
+                              "checkedAt",
+                              "checkNote"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "items"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "List \"ยังมีของ\" claims for review",
+        "tags": [
+          "inventory"
+        ]
+      },
       "post": {
         "description": "Permission: menu:toggle_availability. Access token from the access_token cookie, or Authorization: Bearer. Creates one open stock_override per auto-86-tracked ingredient at ≤ 0 for this menu item. Optional claimedQty (base units > 0) is accepted only when exactly one ingredient blocks the item (otherwise 400 VALIDATION_ERROR). Unknown menuItemId → 404 NOT_FOUND. Repeats and non-blocked items return 200.",
         "operationId": "StockOverridesController_create",
@@ -8652,6 +9170,297 @@
           }
         },
         "summary": "Override derived out-of-stock (\"ยังมีของ\") for a menu item",
+        "tags": [
+          "inventory"
+        ]
+      }
+    },
+    "/api/inventory/overrides/{id}/check": {
+      "post": {
+        "description": "Permission: inventory:manage. Access token from the access_token cookie, or Authorization: Bearer. Stamps the caller, now and the note (trimmed, ≤ 500, blank = none). Already checked → 200 with the stored row unchanged · unknown or non-uuid id → 404 NOT_FOUND.",
+        "operationId": "StockOverrideReviewController_check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "note": {
+                    "maxLength": 500,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "checkNote": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "checkedAt": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "checkedBy": {
+                          "additionalProperties": false,
+                          "nullable": true,
+                          "properties": {
+                            "displayName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "staffId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "staffId",
+                            "displayName"
+                          ],
+                          "type": "object"
+                        },
+                        "claimedQty": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{3}$",
+                          "type": "string"
+                        },
+                        "clearedAt": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "containerName": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "containerSize": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{3}$",
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "id": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "inventoryItemId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "itemName": {
+                          "type": "string"
+                        },
+                        "menuItemId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "resolvedAt": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "resolvedByType": {
+                          "enum": [
+                            "container_open",
+                            "count"
+                          ],
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "staff": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "displayName": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "staffId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "staffId",
+                            "displayName"
+                          ],
+                          "type": "object"
+                        },
+                        "status": {
+                          "enum": [
+                            "open",
+                            "met",
+                            "unmet"
+                          ],
+                          "type": "string"
+                        },
+                        "systemQty": {
+                          "pattern": "^-?\\d+\\.\\d{3}$",
+                          "type": "string"
+                        },
+                        "unit": {
+                          "enum": [
+                            "ml",
+                            "piece",
+                            "portion"
+                          ],
+                          "type": "string"
+                        },
+                        "unmetQty": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{3}$",
+                          "type": "string"
+                        },
+                        "unmetValue": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "inventoryItemId",
+                        "itemName",
+                        "unit",
+                        "containerName",
+                        "containerSize",
+                        "menuItemId",
+                        "staff",
+                        "createdAt",
+                        "systemQty",
+                        "claimedQty",
+                        "status",
+                        "unmetQty",
+                        "unmetValue",
+                        "resolvedByType",
+                        "resolvedAt",
+                        "clearedAt",
+                        "checkedBy",
+                        "checkedAt",
+                        "checkNote"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Mark a \"ยังมีของ\" claim as checked",
         "tags": [
           "inventory"
         ]
@@ -19676,6 +20485,11 @@
                                       "nullable": true,
                                       "type": "string"
                                     },
+                                    "containerSize": {
+                                      "nullable": true,
+                                      "pattern": "^\\d+\\.\\d{3}$",
+                                      "type": "string"
+                                    },
                                     "expectedUnitCost": {
                                       "nullable": true,
                                       "pattern": "^\\d+\\.\\d{2}$",
@@ -19727,6 +20541,7 @@
                                     "itemName",
                                     "unit",
                                     "containerName",
+                                    "containerSize",
                                     "purchaseUnit",
                                     "unitsPerPurchase",
                                     "qtyPurchaseUnits",
@@ -19986,6 +20801,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -20037,6 +20857,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -20293,6 +21114,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -20344,6 +21170,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -20541,6 +21368,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -20592,6 +21424,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -20795,6 +21628,11 @@
                                     "nullable": true,
                                     "type": "string"
                                   },
+                                  "containerSize": {
+                                    "nullable": true,
+                                    "pattern": "^\\d+\\.\\d{3}$",
+                                    "type": "string"
+                                  },
                                   "expectedUnitCost": {
                                     "nullable": true,
                                     "pattern": "^\\d+\\.\\d{2}$",
@@ -20846,6 +21684,7 @@
                                   "itemName",
                                   "unit",
                                   "containerName",
+                                  "containerSize",
                                   "purchaseUnit",
                                   "unitsPerPurchase",
                                   "qtyPurchaseUnits",
@@ -21050,6 +21889,11 @@
                                 "nullable": true,
                                 "type": "string"
                               },
+                              "containerSize": {
+                                "nullable": true,
+                                "pattern": "^\\d+\\.\\d{3}$",
+                                "type": "string"
+                              },
                               "expectedUnitCost": {
                                 "nullable": true,
                                 "pattern": "^\\d+\\.\\d{2}$",
@@ -21101,6 +21945,7 @@
                               "itemName",
                               "unit",
                               "containerName",
+                              "containerSize",
                               "purchaseUnit",
                               "unitsPerPurchase",
                               "qtyPurchaseUnits",
@@ -39018,6 +39863,158 @@
         ]
       }
     },
+    "/api/venue-profile/photos/order": {
+      "put": {
+        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Send every active photo id in the new order; each gets sort order = its index. A list that is not exactly the active gallery (missing, unknown, removed or repeated id) → 400 VALIDATION_ERROR, nothing saved.",
+        "operationId": "VenueProfileController_reorderPhotos",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "items": {
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                      "type": "string"
+                    },
+                    "maxItems": 8,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "ids"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "sortOrder": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "url": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "url",
+                          "sortOrder"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Save the gallery order (DR-055)",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/venue-profile/photos/{id}": {
       "delete": {
         "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Soft delete; the stored object stays. Unknown or removed id → 404.",
@@ -40035,6 +41032,34 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                           "type": "string"
                         },
+                        "deposit": {
+                          "additionalProperties": false,
+                          "nullable": true,
+                          "properties": {
+                            "amount": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "reservationPaymentId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "status": {
+                              "enum": [
+                                "paid",
+                                "applied"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reservationPaymentId",
+                            "amount",
+                            "status"
+                          ],
+                          "type": "object"
+                        },
                         "guestLabel": {
                           "nullable": true,
                           "type": "string"
@@ -40773,7 +41798,8 @@
                         "openedVia",
                         "orders",
                         "bill",
-                        "payments"
+                        "payments",
+                        "deposit"
                       ],
                       "type": "object"
                     },
@@ -41703,7 +42729,7 @@
     },
     "/api/visits/{visitId}/payments": {
       "post": {
-        "description": "Permission: payments:create. Access token from the access_token cookie, or Authorization: Bearer.",
+        "description": "Permission: payments:create. Access token from the access_token cookie, or Authorization: Bearer. A paid booking deposit is taken off the bill (BRIEF-109): deposit ≥ bill → one completed part (+ `refund` required when larger, its `amount` must equal the change else 409 BILL_CHANGED); deposit < bill → a held deposit part + the rest. Errors: DEPOSIT_ALREADY_APPLIED, PAYMENT_IN_FLIGHT, NOTHING_TO_PAY.",
         "operationId": "PaymentsController_create",
         "parameters": [
           {
@@ -41734,6 +42760,38 @@
                     "enum": [
                       "merge"
                     ],
+                    "type": "string"
+                  },
+                  "refund": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "pattern": "^\\d+\\.\\d{2}$",
+                        "type": "string"
+                      },
+                      "method": {
+                        "enum": [
+                          "transfer",
+                          "cash"
+                        ],
+                        "type": "string"
+                      },
+                      "note": {
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "note",
+                      "amount"
+                    ],
+                    "type": "object"
+                  },
+                  "reservationPaymentId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   }
                 },

@@ -447,7 +447,12 @@ export async function fetchMockTickets(): Promise<TicketList> {
   return { items: currentMockState().items.filter((t) => t.status !== 'sent') };
 }
 
-type MockTransition = 'accept' | 'ready' | 'send';
+/** Every mock ticket of one seat, served ones included — the table summary reads this. */
+export function mockTicketsForSeat(seatId: string): Ticket[] {
+  return currentMockState().items.filter((t) => t.seat.id === seatId);
+}
+
+type MockTransition ='accept' | 'ready' | 'send';
 
 /** Mirrors the server rule (ticket-transition.ts) so mock mode behaves like the API. */
 function nextMockStatus(ticket: Ticket, action: MockTransition): Ticket['status'] | null {

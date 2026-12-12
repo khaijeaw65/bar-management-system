@@ -1,13 +1,17 @@
 "use client";
 
-import { IMAGE_MAX_BYTES, ImageContentTypeSchema } from "@bar/contracts";
+import { IMAGE_MAX_BYTES, ImageContentTypeSchema, type ImageContentType, type ImageUploadUrl } from "@bar/contracts";
 import { useEffect, useRef, useState } from "react";
-import { createImageUploadUrl, uploadToS3 } from "@/lib/api/menu";
+import { uploadToS3 } from "@/lib/api/menu";
 
 export type UploadState = { status: "idle" } | { status: "uploading"; progress: number } | { status: "error" };
 
 // Pick → presign → POST to S3 (BRIEF-041). The draft only changes when the upload finishes, so a cancel or failure keeps the previous photo.
-export function usePhotoUpload(onDone: (photo: { key: string; preview: string }) => void) {
+// BRIEF-107 P-10: the presign endpoint is a parameter — menu photos and receipt photos share the rest.
+export function usePhotoUpload(
+  presign: (contentType: ImageContentType) => Promise<ImageUploadUrl>,
+  onDone: (photo: { key: string; preview: string }) => void,
+) {
   const [state, setState] = useState<UploadState>({ status: "idle" });
   const abort = useRef<AbortController | null>(null);
   const preview = useRef<string | null>(null);
@@ -31,7 +35,7 @@ export function usePhotoUpload(onDone: (photo: { key: string; preview: string })
     abort.current = controller;
     setState({ status: "uploading", progress: 0 });
     try {
-      const target = await createImageUploadUrl(type.data);
+      const target = await presign(type.data);
       await uploadToS3(target, file, {
         signal: controller.signal,
         onProgress: (progress) => setState({ status: "uploading", progress }),

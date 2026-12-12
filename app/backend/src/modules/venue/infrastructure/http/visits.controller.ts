@@ -82,6 +82,7 @@ export class VisitsController {
       orders: await this.orders.forVisit(visitId),
       bill: snapshot.bill,
       payments: await this.payments.attemptsFor(visitId),
+      deposit: snapshot.deposit,
     };
   }
 

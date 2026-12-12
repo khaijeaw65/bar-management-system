@@ -42,6 +42,9 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | `Approved-by: Field (session)` | this commit | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
 | `Approved-by: Field (session)` | this commit | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
 | `Approved-by: Field (session)` | this commit | DR-056 → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
+| `Approved-by: Metee (session)` | merge commit | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
+| `Approved-by: Metee (session)` | merge commit | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
+| `Approved-by: Field (e2e-change)` | merge commit | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
 
 ## Pre-handoff review
 self-review (`/review`, same session as the builder) · CORE-01–07 + mobile.md limits · 0 Must · 1 Suggest open (add-button label wraps, see Disclosures) · 2026-12-12. The repo has subagents available; an independent check of the diff is still due at audit.

@@ -18,7 +18,6 @@ export const QUEUE_COPY = {
   takenBody: 'ไม่ต้องทำซ้ำ — ข้ามไปออเดอร์ถัดไปได้เลย',
   saveFailedTitle: 'บันทึกไม่สำเร็จ',
   saveFailedBody: 'สถานะยังไม่เปลี่ยน ตรวจการเชื่อมต่อแล้วกดอีกครั้ง',
-  disconnectedTitle: 'การเชื่อมต่อขาด',
   disconnectedBody: 'ข้อมูลอาจไม่อัปเดต กำลังเชื่อมต่อใหม่',
 } as const;
 

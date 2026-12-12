@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
 import type { Route } from "next";
 import type { LossRowView } from "../_lib/loss-copy";
-import { LossBadge } from "./LossBadge";
+import { StockBadge } from "../../_components/StockBadge";
 
 const cell = "border-b border-line-hairline px-3 py-3 align-top";
 
@@ -36,7 +36,7 @@ export function LossTableRow({ row, href }: Readonly<{ row: LossRowView; href: R
         <div className="flex flex-wrap gap-1">
           {row.badges.length === 0 ? <span className="text-small text-text-muted">—</span> : null}
           {row.badges.map((badge) => (
-            <LossBadge key={badge.label} tone={badge.tone} label={badge.label} />
+            <StockBadge key={badge.label} tone={badge.tone} label={badge.label} />
           ))}
         </div>
       </td>

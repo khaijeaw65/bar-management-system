@@ -12,10 +12,16 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/menu\/?$/, needs: ["menu:read"] },
   // DR-048 A1: bar staff read the list and open containers; adding, editing and every deeper stock page stay manager-only.
   { pattern: /^\/pos\/stock\/?$/, needs: ["inventory:manage", "inventory:open_container"] },
+  // BRIEF-107 P-1: before the deeper-stock rule (first match wins) — purchasing is its own permission.
+  { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
+  // BRIEF-111 P-1: events and, later, bookings (W4 changes this rule).
+  { pattern: /^\/pos\/reservations(\/|$)/, needs: ["event:manage"] },
   // Tables administration (BRIEF-069, CD-13)
   { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: ["tables:manage"] },
+  // BRIEF-112 P-1: the public venue page belongs to event:manage, before the general settings rule.
+  { pattern: /^\/pos\/settings\/website(\/|$)/, needs: ["event:manage"] },
   // Before the general settings rule (first match wins): staff:manage alone reaches these (BRIEF-057, DR-029).
   { pattern: /^\/pos\/settings\/(staff|groups|policies)(\/|$)/, needs: ["staff:manage"] },
   // DR-029 (Field 2026-10-31): the settings page is back-office; พนักงาน holds venue:read but must not see it.

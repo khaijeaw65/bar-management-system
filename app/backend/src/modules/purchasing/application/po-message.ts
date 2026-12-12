@@ -1,10 +1,11 @@
 import type { InventoryUnit } from '@bar/contracts';
-import { multiplyTrimmed, trimDecimal } from './decimal-text.js';
+import { divideTrimmed, multiplyTrimmed, trimDecimal } from './decimal-text.js';
 
 export interface IPoMessageLineInput {
   itemName: string;
   unit: InventoryUnit;
   containerName: string | null;
+  containerSize: string | null;
   purchaseUnit: string | null;
   unitsPerPurchase: string | null;
   qtyPurchaseUnits: string;
@@ -36,10 +37,16 @@ function formatLine(line: IPoMessageLineInput): string {
   const qty = trimDecimal(line.qtyPurchaseUnits);
   const unitLabel = line.containerName ?? UNIT_LABELS[line.unit];
   if (line.purchaseUnit !== null && line.unitsPerPurchase !== null) {
-    const total = multiplyTrimmed(line.qtyPurchaseUnits, line.unitsPerPurchase);
-    return `• ${line.itemName} — ${qty} ${line.purchaseUnit} (${total} ${unitLabel})`;
+    return `• ${line.itemName} — ${qty} ${line.purchaseUnit} (${purchaseContents(line, line.unitsPerPurchase)})`;
   }
   return `• ${line.itemName} — ${qty} ${unitLabel}`;
+}
+
+/** DR-054 A: units_per_purchase is base units; shown in containers (÷ container_size) when the item has one. */
+function purchaseContents(line: IPoMessageLineInput, unitsPerPurchase: string): string {
+  const baseUnits = multiplyTrimmed(line.qtyPurchaseUnits, unitsPerPurchase);
+  if (line.containerName === null || line.containerSize === null) return `${baseUnits} ${UNIT_LABELS[line.unit]}`;
+  return `${divideTrimmed(baseUnits, line.containerSize)} ${line.containerName}`;
 }
 
 export function buildPoMessage(input: IPoMessageInput): string {

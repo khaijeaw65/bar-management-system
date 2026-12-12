@@ -1,5 +1,15 @@
 import {
   ContainerOpenResultSchema,
+  InventoryTransactionListSchema,
+  StockCountCurrentSchema,
+  StockCountResultSchema,
+  StockCountVarianceSchema,
+  StockCountDraftSchema,
+  StockOverrideRowListSchema,
+  StockOverrideRowSchema,
+  type CheckStockOverride,
+  type InventoryTransactionQuery,
+  type PutStockCount,
   InventoryItemListSchema,
   InventoryItemSchema,
   LossExplanationSchema,
@@ -13,7 +23,7 @@ import {
   type StockLossQuery,
   type UpdateInventoryItem,
 } from "@bar/contracts";
-import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 // Active items ordered by name, at most 500 (no cursor). The list filters on the client (BRIEF-099 P-4).
 // BRIEF-102 P-2: averageCost is absent for callers without inventory:manage; every item carries sinceOpen.
@@ -69,4 +79,42 @@ export function explainLoss(openId: string, body: CreateLossExplanation, idempot
 /** BRIEF-094 P-8: the body's clientKey makes a repeat of one form one row. */
 export function adjustStock(id: string, body: CreateStockAdjustment) {
   return apiPost(`/inventory/items/${id}/adjustments`, body, StockAdjustmentResultSchema);
+}
+
+/** BRIEF-108 P-1: every claim, newest first, at most 200 (no cursor). */
+export function getStockOverrides() {
+  return apiGet("/inventory/overrides", StockOverrideRowListSchema);
+}
+
+/** BRIEF-108 P-2: idempotent — an already checked row comes back unchanged. A blank note is sent as {}. */
+export function checkStockOverride(id: string, body: CheckStockOverride) {
+  return apiPost(`/inventory/overrides/${id}/check`, body, StockOverrideRowSchema);
+}
+
+/** BRIEF-096 P-2: the draft (blind), the submitted variance, or null. */
+export function getCurrentCount() {
+  return apiGet("/inventory/counts/current", StockCountCurrentSchema);
+}
+
+/** BRIEF-096 P-1: replaces the draft's whole line set. */
+export function putCurrentCount(body: PutStockCount) {
+  return apiPut("/inventory/counts/current", body, StockCountDraftSchema);
+}
+
+export function submitCurrentCount() {
+  return apiPost("/inventory/counts/current/submit", undefined, StockCountVarianceSchema);
+}
+
+export function confirmCount(id: string) {
+  return apiPost(`/inventory/counts/${id}/confirm`, undefined, StockCountResultSchema);
+}
+
+/** BRIEF-094 P-9: 50 a page, newest first; pass nextCursor back as cursor. */
+export function getStockTransactions(query: InventoryTransactionQuery) {
+  const params = new URLSearchParams();
+  if (query.itemId) params.set("itemId", query.itemId);
+  if (query.type) params.set("type", query.type);
+  if (query.cursor) params.set("cursor", query.cursor);
+  const text = params.toString();
+  return apiGet(`/inventory/transactions${text ? `?${text}` : ""}`, InventoryTransactionListSchema);
 }

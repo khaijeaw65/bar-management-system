@@ -1,0 +1,192 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-10-10T15:30:00Z"
+ },
+ "title": "CD-06 Customer QR Order",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 1100,
+   "title": "CD-06/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 4152,
+   "h": 1100,
+   "title": "CD-06/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1220,
+   "w": 2048,
+   "h": 1100,
+   "title": "CD-06/journey-2"
+  },
+  "Welcome.dc.html": {
+   "x": 0,
+   "y": 2920,
+   "w": 2160,
+   "h": 1020,
+   "title": "CD-06/welcome"
+  },
+  "Screen.dc.html": {
+   "x": 2240,
+   "y": 2920,
+   "w": 390,
+   "h": 844,
+   "title": "Customer screen (shared · all states)"
+  },
+  "Menu.dc.html": {
+   "x": 0,
+   "y": 4060,
+   "w": 5170,
+   "h": 1020,
+   "title": "CD-06/menu"
+  },
+  "Item.dc.html": {
+   "x": 0,
+   "y": 5200,
+   "w": 3480,
+   "h": 1020,
+   "title": "CD-06/item (sheet)"
+  },
+  "Cart.dc.html": {
+   "x": 0,
+   "y": 6340,
+   "w": 3880,
+   "h": 1020,
+   "title": "CD-06/cart"
+  },
+  "Tab.dc.html": {
+   "x": 0,
+   "y": 7480,
+   "w": 3020,
+   "h": 1020,
+   "title": "CD-06/tab"
+  },
+  "Call.dc.html": {
+   "x": 0,
+   "y": 8620,
+   "w": 1760,
+   "h": 1020,
+   "title": "CD-06/call-staff"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 10060,
+   "w": 1800,
+   "h": 760,
+   "title": "CD-06/flow"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Welcome.dc.html",
+  "Screen.dc.html",
+  "Menu.dc.html",
+  "Item.dc.html",
+  "Cart.dc.html",
+  "Tab.dc.html",
+  "Call.dc.html",
+  "Flow.dc.html"
+ ],
+ "notes": {
+  "cd06title": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-06 · Journeys — ลูกค้าสแกน QR แล้วสั่งเอง",
+   "kind": "title1",
+   "maxW": 5992
+  },
+  "statesTitle": {
+   "x": 0,
+   "y": 2620,
+   "text": "States — ทุกสถานะของแต่ละหน้าจอ (ไม่ใช่ลำดับ) · ขวาบน = หน้าจอที่ใช้ร่วม",
+   "kind": "title1",
+   "maxW": 4740
+  },
+  "flowTitle": {
+   "x": 0,
+   "y": 9760,
+   "text": "Flow map — ภาพรวมทั้งฟีเจอร์",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1220,
+   "w": 360,
+   "fill": "green",
+   "text": "R1 · Field รับแล้ว 11 ต.ค.\nPain point ฝั่งลูกค้า = ลงพื้นที่จริง: ต้นเหตุเดียวกับ CD-14 R8 (สั่งปากเปล่า) — ในบาร์เล็กเกิดเฉพาะช่วงคนแน่น / ร้านเต็ม ลูกค้ารอนานกว่าจะได้สั่ง"
+  },
+  "r2": {
+   "x": 3560,
+   "y": 5200,
+   "w": 360,
+   "fill": "green",
+   "text": "R2 · Field รับแล้ว 17 ต.ค. (ตามที่วาด)\nแตะ + = sheet ขึ้นจากล่างเสมอ (ไม่มีเพิ่มทันที) · มีในตะกร้าแล้ว sheet เริ่มที่จำนวนเดิม \"อัปเดตตะกร้า\" ลดถึง 0 = \"ลบออกจากตะกร้า\" · มีตัวเลือก = sheet เต็มจอ เพิ่มเป็นรายการใหม่ · +1 แตะต่อเมนู (5 แตะ) ตรงกับ CD-14"
+  },
+  "r3": {
+   "x": 4000,
+   "y": 6340,
+   "w": 360,
+   "fill": "orange",
+   "text": "R3 · พักไว้ — คุยแยก (Field 11 ต.ค.)\nเปลี่ยนชื่อเล่น: วาดไว้ที่ตะกร้า \"สั่งในชื่อ ต้น · เปลี่ยนชื่อ\" (brief ให้อยู่หัวหน้าออเดอร์ของโต๊ะ) · ข้ามชื่อ → \"สั่งโดย ลูกค้า\" · ผูกกับ R4 (session)"
+  },
+  "r4": {
+   "x": 3100,
+   "y": 7480,
+   "w": 360,
+   "fill": "orange",
+   "text": "R4 · พักไว้ — คุยแยก (Field 11 ต.ค.)\nตัวกรอง \"ของฉัน\" ห้ามจับคู่ด้วยชื่อ → ต้องมีตัวระบุเครื่อง (visit-session token บน order_record) · กระทบวิธีจัดการ session ลูกค้า — ตัดสินร่วมกับ R3"
+  },
+  "r5": {
+   "x": 4232,
+   "y": 0,
+   "w": 360,
+   "fill": "orange",
+   "text": "R5 · พักไว้ — หลัง R3 / R4\nAPI contract (customer-QR brief) เขียนหลังตัดสิน R3, R4: menu imageUrl + available_now · running tab ต่อใบ · call-staff + throttle 60 วิ · WS /customer"
+  },
+  "r6": {
+   "x": 3560,
+   "y": 5900,
+   "w": 360,
+   "fill": "green",
+   "text": "R6 · Field รับแล้ว 11 ต.ค.\nรูปบน canvas เป็นภาพประกอบแทนรูปจริง · รูปจริง = menu_item.image_key (อัปโหลดใน CD-12) · ไม่มีรูป = ไอคอนหมวดบน surface-raised 4:3"
+  },
+  "r7": {
+   "x": 5290,
+   "y": 4060,
+   "w": 360,
+   "fill": "green",
+   "text": "R7 · DR-014 #10 · ตรวจแล้ว rev 2\nแท็บ โปรโมชั่น แสดงราคาโปรตามจริง ไม่มีราคาเดิมขีดฆ่า — ตรงอยู่แล้ว (ขีดฆ่าเฉพาะบรรทัดโปรหมดเวลาในตะกร้า ซึ่งเป็นรายการที่ส่งไม่ได้ ไม่ใช่ราคาเดิม)"
+  },
+  "rg2": {
+   "x": 5730,
+   "y": 4060,
+   "w": 360,
+   "fill": "orange",
+   "text": "R-G2 · รอ Field (stock ⑨)\nลูกค้าเห็น หมดชั่วคราว เมื่อเมนูหมดเพราะสต็อก (out_of_stock) · ปิดเอง (sold_out) คงเป็น หมด · ไม่มีปุ่มสำหรับลูกค้า · ตัวเลือกที่หมดบางตัว: ลูกค้าไม่เห็นล่วงหน้า รู้ตอนส่ง (cart·9) · stock/ui.md › G2 R13"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-10-10T15:30:00Z"
+  }
+ ]
+}

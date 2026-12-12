@@ -20,5 +20,6 @@ export function useMyPermissions() {
   }, [refetch]);
 
   const canUpdateStatus = query.data?.permissions.includes('orders:update_status') === true;
-  return { ...query, canUpdateStatus };
+  const canReadTables = query.data?.permissions.includes('tables:read') === true;
+  return { ...query, canUpdateStatus, canReadTables };
 }

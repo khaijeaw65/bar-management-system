@@ -104,6 +104,7 @@ export const PurchaseOrderLineSchema = z.object({
   itemName: z.string(),
   unit: InventoryUnitSchema,
   containerName: z.string().nullable(),
+  containerSize: ScaledQuantitySchema.nullable(),
   purchaseUnit: z.string().nullable(),
   unitsPerPurchase: ScaledQuantitySchema.nullable(),
   qtyPurchaseUnits: ScaledQuantitySchema,

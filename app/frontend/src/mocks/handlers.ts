@@ -5,11 +5,14 @@ import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
 import { createInventoryHandlers, stockMockControls } from "./inventory";
 import { createMenuHandlers, currentMenuItems } from "./menu";
+import { eventsHandlers, eventsMockControls } from "./events";
+import { purchasingHandlers, purchasingMockControls } from "./purchasing";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
 import { resetStaffMock, staffHandlers } from "./staff";
 import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
+import { resetVenueProfile, venueProfileHandlers, venueProfileMockControls } from "./venue-profile";
 
 export const staffMe = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -261,6 +264,12 @@ function moveTicket(id: string, from: Ticket["status"][], patch: Partial<Ticket>
 export const posMockControls = {
   // BRIEF-099 P-13: stock mock switches and the write log.
   stock: stockMockControls,
+  // BRIEF-107 P-14: purchasing switches; writes() is the same shared log.
+  purchasing: purchasingMockControls,
+  // BRIEF-111 §6: events switches; writes() is the same shared log.
+  events: eventsMockControls,
+  // BRIEF-112 §6: venue page switches; writes() is the same shared log.
+  venueProfile: venueProfileMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -322,6 +331,7 @@ export function resetFloor(): void {
   nextOrderNumber = 1;
   venueSettings = { ...initialVenue };
   paymentSettings = { ...initialPaymentSettings };
+  resetVenueProfile();
   seedInitialOrders();
 }
 
@@ -564,6 +574,7 @@ function detailFor(row: TableSummary): VisitDetail | null {
     orders: ordersByVisit.get(visit.id) ?? [],
     bill: billFor(visit),
     payments: attemptsFor(visit.id),
+    deposit: null,
   };
 }
 
@@ -683,6 +694,9 @@ export const handlers = [
   }),
   ...reportHandlers,
   ...createInventoryHandlers(currentMenuItems),
+  ...purchasingHandlers,
+  ...eventsHandlers,
+  ...venueProfileHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(venueSettings)),
   http.patch("*/api/venue/settings", async ({ request }) => patchVenue(await request.json())),

@@ -297,6 +297,7 @@ export class PurchaseOrderService {
       itemName: item.name,
       unit: item.unit,
       containerName: item.containerName,
+      containerSize: item.containerSize,
       purchaseUnit: item.purchaseUnit,
       unitsPerPurchase: item.unitsPerPurchase,
       qtyPurchaseUnits: line.qtyPurchaseUnits,

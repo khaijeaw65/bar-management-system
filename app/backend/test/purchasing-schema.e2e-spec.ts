@@ -75,7 +75,7 @@ describe('Purchasing schema migration (e2e, BRIEF-091 AC 1-2)', () => {
   it('AC 1: down removes all purchasing objects and keeps existing inventory_item rows; up restores them with NULL default_supplier_id', async () => {
     const inserted: Array<{ id: string }> = await dataSource.query(
       `INSERT INTO inventory_item (name, category, unit, container_name, container_size, auto_86_enabled, purchase_unit, units_per_purchase)
-       VALUES ('Jim Beam', 'A', 'ml', 'ขวด', 700, true, 'ลัง', 12)
+       VALUES ('Jim Beam', 'A', 'ml', 'ขวด', 700, true, 'ลัง', 8400)
        RETURNING id`,
     );
     const itemId = inserted[0]?.id;

@@ -12,8 +12,10 @@ export class PaymentGuard {
   public async assertNoPaymentInFlight(visitId: string): Promise<void> {
     const pending = await this.payments.findPendingByVisit(visitId);
     if (!pending) return;
+    // The whole attempt: a held deposit part rides beside the QR part (BRIEF-109 P-2).
+    const parts = await this.payments.listAttempt(pending.attemptId);
     throw new DomainException('PAYMENT_IN_FLIGHT', 'มีการชำระเงินที่ยังไม่จบ', 409, {
-      details: toAttempt([toPayment(pending)]),
+      details: toAttempt(parts.map((part) => toPayment(part))),
     });
   }
 

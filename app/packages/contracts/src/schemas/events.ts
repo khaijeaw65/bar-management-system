@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema, MoneySchema, UuidSchema } from './common.js';
+import { SignedMoneySchema } from './stock.js';
 
 // Events + reservations E① (BRIEF-093 P-5…P-8, P-11). Money is a 2-decimal string on the way out.
 
@@ -168,6 +169,13 @@ export type AddVenuePhoto = z.infer<typeof AddVenuePhotoSchema>;
 export const RemovedVenuePhotoSchema = z.object({ id: UuidSchema });
 export type RemovedVenuePhoto = z.infer<typeof RemovedVenuePhotoSchema>;
 
+/** `PUT /venue-profile/photos/order` (DR-055) — every active photo id, in the new order. */
+export const ReorderVenuePhotosSchema = z.strictObject({ ids: z.array(UuidSchema).max(8, 'ใส่รูปได้ไม่เกิน 8 รูป') });
+export type ReorderVenuePhotos = z.infer<typeof ReorderVenuePhotosSchema>;
+
+export const VenuePhotoListSchema = z.array(VenuePhotoSchema);
+export type VenuePhotoList = z.infer<typeof VenuePhotoListSchema>;
+
 /* ---------- Public reads (P-7, P-8) — no keys, no staff-only settings, no audit fields ---------- */
 
 export const PublicVenueSchema = z.object({
@@ -219,3 +227,36 @@ export type WholeBarAvailability = z.infer<typeof WholeBarAvailabilitySchema>;
 /** `RESERVATION_NOT_OPEN` error data (design PS — both reasons now; E④ uses `not_pending`). */
 export const ReservationNotOpenDataSchema = z.object({ reason: z.enum(['beyond_horizon', 'not_pending']) });
 export type ReservationNotOpenData = z.infer<typeof ReservationNotOpenDataSchema>;
+
+/* ---------- Event night report E⑧ (BRIEF-109 P-7) ---------- */
+
+export const EventReportWeekSchema = z.object({
+  /** Bangkok calendar date of the moved start. */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  revenue: MoneySchema.nullable(),
+  skipped: z.enum(['event', 'before_first_sale']).nullable(),
+});
+export type EventReportWeek = z.infer<typeof EventReportWeekSchema>;
+
+export const EventReportSchema = z.object({
+  eventId: UuidSchema,
+  startsAt: IsoDateTimeSchema,
+  endsAt: IsoDateTimeSchema,
+  revenue: MoneySchema,
+  performerFee: MoneySchema,
+  baseline: z.object({
+    average: MoneySchema.nullable(),
+    weeksUsed: z.number().int().min(0).max(4),
+    weeks: z.array(EventReportWeekSchema),
+  }),
+  vsBaseline: SignedMoneySchema.nullable(),
+  vsBaselinePercent: z.string().regex(/^-?\d+\.\d$/).nullable(),
+  netAfterPerformer: SignedMoneySchema.nullable(),
+  openBills: z.number().int().nonnegative(),
+  final: z.boolean(),
+});
+export type EventReport = z.infer<typeof EventReportSchema>;
+
+/** `EVENT_REPORT_UNAVAILABLE` error data. */
+export const EventReportUnavailableDataSchema = z.object({ reason: z.enum(['draft', 'cancelled', 'not_started']) });
+export type EventReportUnavailableData = z.infer<typeof EventReportUnavailableDataSchema>;

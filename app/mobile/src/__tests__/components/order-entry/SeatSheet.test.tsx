@@ -48,9 +48,13 @@ describe('SeatSheet (AC-2)', () => {
     expect(tileIds()).toEqual([
       'seat-tile-C1',
       'seat-tile-C2',
+      'seat-tile-C3',
+      'seat-tile-C5',
+      'seat-tile-T1',
+      'seat-tile-T2',
       'seat-tile-T3',
+      'seat-tile-T4',
       'seat-tile-T5',
-      'seat-tile-T6',
     ]);
   });
 
@@ -64,8 +68,8 @@ describe('SeatSheet (AC-2)', () => {
 
   it('free tile shows "ให้ POS เปิด" and does nothing on tap', async () => {
     await renderSheet();
-    const free = await screen.findByTestId('seat-tile-C1');
-    expect(seat('C1').currentVisit).toBeNull();
+    const free = await screen.findByTestId('seat-tile-C3');
+    expect(seat('C3').currentVisit).toBeNull();
     expect(within(free).getByText('ให้ POS เปิด')).toBeTruthy();
     expect(
       screen.getByText('บัญชีนี้สั่งได้เฉพาะโต๊ะที่เปิดแล้ว — โต๊ะว่างให้ POS หรือผู้จัดการเปิด'),

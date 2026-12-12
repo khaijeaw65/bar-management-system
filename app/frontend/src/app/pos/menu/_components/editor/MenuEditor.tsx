@@ -3,6 +3,7 @@
 import type { FormEvent } from "react";
 import type { StockListItem, MenuCategory, MenuItem, MenuItemRecipes, ModifierGroupAdmin } from "@bar/contracts";
 import { LeaveDialog } from "@/components/ui/LeaveDialog";
+import { createImageUploadUrl } from "@/lib/api/menu";
 import { useLeaveGuard } from "@/hooks/useLeaveGuard";
 import { useMenuDraft } from "../../_hooks/useMenuDraft";
 import { usePhotoUpload } from "../../_hooks/usePhotoUpload";
@@ -37,7 +38,7 @@ export function MenuEditor({
     extraErrors: stockItems ? recipeErrors(state.draft, recipes.draft) : {},
     onSaved: recipeSave.start,
   });
-  const upload = usePhotoUpload((photo) => state.patch({ photo: { kind: "new", ...photo } }));
+  const upload = usePhotoUpload(createImageUploadUrl, (photo) => state.patch({ photo: { kind: "new", ...photo } }));
   const recipeDirty = isRecipeDirty(state.draft, recipes.base, recipes.draft);
   const guard = useLeaveGuard(state.dirty || recipeDirty || recipeSave.unfinished);
   const title = item ? "แก้ไขเมนู" : "เพิ่มเมนูใหม่";

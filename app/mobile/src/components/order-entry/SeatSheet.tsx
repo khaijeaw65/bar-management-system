@@ -1,10 +1,10 @@
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { UseQueryResult } from '@tanstack/react-query';
 import { Alert, BottomSheet, Button, Skeleton } from 'heroui-native';
 import type { TableList, TableSummary } from '@bar/contracts';
-import { getTables } from '../../lib/api/tables';
-import { SeatTile } from '../table/SeatTile';
+import { useTables } from '../../hooks/useTables';
+import { SeatPickTile } from './SeatPickTile';
 import { SheetScrollView } from '../ui/sheet-inputs';
 
 export interface SeatSheetProps {
@@ -44,7 +44,7 @@ function SeatSection({ title, seats, onPick }: Readonly<SeatSectionProps>) {
         <View key={row.map((seat) => seat?.id ?? 'pad').join()} className="flex-row gap-2">
           {row.map((seat, index) =>
             seat ? (
-              <SeatTile
+              <SeatPickTile
                 key={seat.id}
                 label={seat.label}
                 visitId={seat.currentVisit?.id ?? null}
@@ -105,7 +105,8 @@ function SeatBody({ tables, onPick }: Readonly<SeatBodyProps>) {
 export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
   const router = useRouter();
   // Queried here, outside the portal: HeroUI renders sheet content above QueryClientProvider.
-  const tables = useQuery({ queryKey: ['tables'], queryFn: getTables, enabled: isOpen });
+  // Same cache as the tables tab (BRIEF-062), so its realtime refetch keeps the seat list fresh.
+  const tables = useTables(isOpen);
   const pick = (visitId: string, label: string) => {
     onClose();
     router.push(`/order/${visitId}?seat=${encodeURIComponent(label)}`);

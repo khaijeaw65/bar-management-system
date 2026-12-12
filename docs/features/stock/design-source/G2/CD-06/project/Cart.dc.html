@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-06 ตะกร้า</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/8d9605710cbf0935649fa04801cfffca"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--text-accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 3880px; height: 1020px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center">STATES · ไม่ใช่ลำดับ</span>
+    <h1 style="margin: 0; font: var(--text-heading)">CD-06/cart</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">ตะกร้าอยู่ในเครื่องนี้จนกด สั่งเลย · ส่งซ้ำใช้ Idempotency-Key เดิม · ของหมด / โปรหมดเวลา = 409 ใช้แบบเดียวกับ POS · ออเดอร์แรกของโต๊ะว่าง = เปิดโต๊ะ (FRD §3)</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <sc-for list="{{phones}}" as="p" hint-placeholder-count="9">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="font: var(--text-label); color: var(--text-faint); max-width: {{p.w}}px">{{p.label}}</div>
+        <dc-import name="Screen" theme="{{theme}}" screen="{{p.screen}}" state="{{p.state}}" w="{{p.w}}" h="{{p.h}}" hint-size="390px,844px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":3880,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ph = (label, screen, state, o) => ({ label, screen, state, w: 390, h: 844, ...(o || {}) });
+    return { theme: this.props.theme ?? 'dark', phones: [
+      ph('1 · ปกติ — 4 ชิ้น ฿600.00', 'cart', 'normal'),
+      ph('2 · กำลังส่ง — ล็อก', 'cart', 'sending'),
+      ph('3 · หมดแล้ว (409 sold_out)', 'cart', 'sold'),
+      ph('4 · โปรหมดเวลา (409 out_of_window)', 'cart', 'promo'),
+      ph('5 · ส่งไม่สำเร็จ (เครือข่าย)', 'cart', 'neterr'),
+      ph('6 · โต๊ะปิดแล้ว (409)', 'cart', 'closed'),
+      ph('7 · ตะกร้าว่าง', 'cart', 'empty'),
+      ph('8 · 360×780', 'cart', 'normal', { w: 360, h: 780 }),
+      ph('9 · G2 — หมดชั่วคราว (409 out_of_stock)', 'cart', 'stockSold')
+    ] };
+  }
+}
+</script>
+</body>
+</html>
