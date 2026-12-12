@@ -1,8 +1,9 @@
 "use client";
 
-import { Button, Chip, Label, Radio, RadioGroup } from "@heroui/react";
+import { Button, Chip } from "@heroui/react";
 import type { MenuItem } from "@bar/contracts";
 import { useId } from "react";
+import { cn } from "@/lib/utils/cn";
 import { formatTHB } from "@/lib/utils/format";
 
 interface ItemVariantPickerProps {
@@ -23,31 +24,44 @@ export function ItemVariantPicker({
   onClaim,
 }: Readonly<ItemVariantPickerProps>) {
   const labelId = useId();
+  const groupName = useId();
   const hasStockBlocked =
     item.availableNow && item.variants.some((entry) => entry.isAvailable && (entry.blockedBy?.length ?? 0) > 0);
 
   return (
     <div className="flex flex-col gap-2" data-item-sheet-variants="">
-      <RadioGroup aria-labelledby={labelId} value={variantId} onChange={onChange}>
-        <Label id={labelId}>ตัวเลือก</Label>
+      <span id={labelId} className="text-label text-text-muted">
+        ตัวเลือก
+      </span>
+      <div role="radiogroup" aria-labelledby={labelId} className="flex flex-col gap-2">
         {item.variants.map((entry) => {
           const stockBlocked = item.availableNow && (entry.blockedBy?.length ?? 0) > 0;
           const isDisabled = !entry.isAvailable || stockBlocked;
+          const checked = variantId === entry.id;
           const showClaim = canClaim && stockBlocked && onClaim !== undefined;
           return (
-            <div key={entry.id} className="flex items-center justify-between gap-2">
-              <Radio value={entry.id} aria-label={`${entry.name} ${formatTHB(entry.price)}`} isDisabled={isDisabled}>
-                <Radio.Content aria-label={`${entry.name} ${formatTHB(entry.price)}`}>
-                  <Radio.Control>
-                    <Radio.Indicator />
-                  </Radio.Control>
-                  <Label>
-                    {entry.name} {formatTHB(entry.price)}
-                  </Label>
-                </Radio.Content>
-              </Radio>
+            <div
+              key={entry.id}
+              className={cn(
+                "flex min-h-13 items-center justify-between gap-2 rounded-btn border px-3.5 py-2",
+                checked ? "border-line-accent bg-accent-soft" : "border-line bg-surface-raised",
+              )}
+            >
+              <label className={cn("flex min-w-0 flex-1 items-center gap-2.5", isDisabled ? "cursor-not-allowed opacity-55" : "cursor-pointer")}>
+                <input
+                  type="radio"
+                  name={groupName}
+                  value={entry.id}
+                  checked={checked}
+                  disabled={isDisabled}
+                  onChange={() => onChange(entry.id)}
+                  className="size-4 shrink-0 accent-accent"
+                />
+                <span className="min-w-0 flex-1 truncate text-body">{entry.name}</span>
+                {stockBlocked ? null : <span className="text-body text-text-muted tabular-nums">{formatTHB(entry.price)}</span>}
+              </label>
               {stockBlocked ? (
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   <Chip size="sm" color="danger" variant="soft">
                     หมด
                   </Chip>
@@ -67,7 +81,7 @@ export function ItemVariantPicker({
             </div>
           );
         })}
-      </RadioGroup>
+      </div>
       {hasStockBlocked && canClaim ? (
         <p className="text-small text-text-faint">ยังมีของ เปิดขายทั้งเมนู (ทุกตัวเลือกที่หมดเพราะสต็อก)</p>
       ) : null}
