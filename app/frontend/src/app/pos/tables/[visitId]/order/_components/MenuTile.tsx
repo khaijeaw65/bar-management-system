@@ -6,6 +6,32 @@ import { cn } from "@/lib/utils/cn";
 import { tilePrice } from "@/lib/order/catalog";
 import { unavailableLabel } from "../catalog";
 
+function TileContent({
+  name,
+  status,
+  price,
+  showClaim,
+}: Readonly<{ name: string; status: string | null; price: string; showClaim: boolean }>) {
+  if (showClaim) {
+    return (
+      <span className="flex w-full items-start justify-between gap-1.5">
+        <span className="min-w-0 flex-1 truncate text-label">{name}</span>
+        <Chip size="sm" color="danger" variant="soft">
+          หมด
+        </Chip>
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className="line-clamp-2 text-label">{name}</span>
+      <span className={cn("text-small tabular-nums", status ? "text-text-faint" : "text-text-accent")}>
+        {status ?? price}
+      </span>
+    </>
+  );
+}
+
 interface MenuTileProps {
   item: MenuItem;
   count: number;
@@ -46,21 +72,7 @@ export function MenuTile({
           count > 0 && !status && "border-line-accent",
         )}
       >
-        {showClaim ? (
-          <span className="flex w-full items-start justify-between gap-1.5">
-            <span className="min-w-0 flex-1 truncate text-label">{item.name}</span>
-            <Chip size="sm" color="danger" variant="soft">
-              หมด
-            </Chip>
-          </span>
-        ) : (
-          <>
-            <span className="line-clamp-2 text-label">{item.name}</span>
-            <span className={cn("text-small tabular-nums", status ? "text-text-faint" : "text-text-accent")}>
-              {status ?? price}
-            </span>
-          </>
-        )}
+        <TileContent name={item.name} status={status} price={price} showClaim={showClaim} />
         {count > 0 ? (
           <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-pill bg-accent text-small text-text-on-accent">
             {count}
@@ -69,14 +81,7 @@ export function MenuTile({
       </button>
       {showClaim ? (
         <div className="absolute right-2 bottom-2 left-2">
-          <Button
-            size="sm"
-            variant="secondary"
-            fullWidth
-            aria-label={`ยังมีของ — ${item.name}`}
-            isDisabled={locked || disconnected}
-            onPress={() => onClaim(item)}
-          >
+          <Button size="sm" variant="secondary" fullWidth aria-label={`ยังมีของ — ${item.name}`} isDisabled={locked || disconnected} onPress={() => onClaim(item)}>
             ยังมีของ
           </Button>
         </div>

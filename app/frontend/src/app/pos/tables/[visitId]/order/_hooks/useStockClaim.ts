@@ -47,7 +47,9 @@ export function useStockClaim({ items, disconnected, refetchItems, dispatch }: U
   const [alert, setAlert] = useState<ClaimAlertKind>(null);
 
   const liveItem = target ? (items?.find((entry) => entry.id === target.itemId) ?? target.snapshot) : null;
-  const blockers = liveItem ? distinctBlockers(liveItem) : [];
+  const liveBlockers = liveItem ? distinctBlockers(liveItem) : [];
+  // G2 R11: if a live refetch clears blockers while the modal is open, keep snapshot blockers until submit resolves (R8).
+  const blockers = target ? (liveBlockers.length > 0 ? liveBlockers : distinctBlockers(target.snapshot)) : [];
   const isMulti = alert === "second" || blockers.length > 1;
 
   const mutation = useMutation({
