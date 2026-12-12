@@ -73,7 +73,7 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
   - `POST /shifts` (open) · `GET /shifts/current` → live summary, open tabs, hand-confirmed list · `POST /shifts/current/payments/:paymentId/check` `{ note? }` · `POST /shifts/current/restock-checklist` `{ itemIds }` · `POST /shifts/current/close` · `POST /shifts/:id/review` · `GET /shifts?from&to` · `GET /shifts/:id`
   - Errors: `SHIFT_ALREADY_OPEN 409` · `NO_OPEN_SHIFT 409` · `SHIFT_NOT_CLOSED 409` (review an open shift) · `VALIDATION_ERROR 400`
 - **P3 permission:** `shift:manage` (Owner, Manager) — one code; the checklist step runs on the manager's POS screen during close. `shift:cash` dropped with the drawer.
-- **Stock port used:** `requestRestock(itemIds, staffId)` → open `restock_request` rows (owned by `stock`).
+- **Stock port used:** `requestRestock({ itemIds, note })` → open `restock_request` rows (owned by `stock`); `created_by` comes from `AuditSubscriber`, so no `staffId` (Field, in session, 2026-12-12 — BRIEF-128).
 
 ### Contract additions — CD-19 spec answers (Field, in session, 2026-12-10)
 - Shift label = open time + business date ("กะ 18:00 · 9 ธ.ค."); no name / type column (PS1).
