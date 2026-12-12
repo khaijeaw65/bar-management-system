@@ -44,6 +44,7 @@ describe('VenueSettingsSchema bookingShowBeforeMin (DR-058)', () => {
     counterQrEnabled: false,
     lossThresholdPct: '10.00',
     bookingShowBeforeMin: 60,
+    shiftCloseEnabled: false,
   };
 
   it('carries the whole minutes and refuses a reply without them', () => {

@@ -16,7 +16,7 @@ const NEW_VENUE = {
   paymentMode: 'own_promptpay' as const,
   promptpayId: null,
   promptpayIdType: null,
-  shiftCloseEnabled: false,
+  shiftCloseEnabled: true,
 };
 
 export const VENUE_SEATS: SeedSeat[] = [

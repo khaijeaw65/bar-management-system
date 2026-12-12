@@ -32,6 +32,7 @@ const RECORD: VenueRecord = {
   bookingShowBeforeMin: 60,
   depositPerHead: null,
   bookingHorizonMonths: 6,
+  shiftCloseEnabled: false,
   paymentMode: 'own_promptpay',
   promptpayId: null,
   promptpayIdType: null,
@@ -163,7 +164,13 @@ describe('VenueSettingsService cut-off grace', () => {
       counterQrEnabled: false,
       lossThresholdPct: '10.00',
       bookingShowBeforeMin: 45,
+      shiftCloseEnabled: false,
     });
+  });
+
+  it('carries the shift-close flag from the venue row (BRIEF-130 P-1)', async () => {
+    venues.findTheVenue.mockResolvedValue({ ...RECORD, shiftCloseEnabled: true });
+    expect((await service().get()).shiftCloseEnabled).toBe(true);
   });
 
   it('reads the booking settings from the venue row', async () => {

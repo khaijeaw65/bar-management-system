@@ -439,6 +439,7 @@ const initialVenue = {
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
   bookingShowBeforeMin: 60,
+  shiftCloseEnabled: false,
 };
 let venueSettings = { ...initialVenue };
 

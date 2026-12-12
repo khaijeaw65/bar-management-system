@@ -51,6 +51,7 @@ export class VenueSettingsService {
       counterQrEnabled: venue.counterQrEnabled,
       lossThresholdPct: venue.lossThresholdPct,
       bookingShowBeforeMin: venue.bookingShowBeforeMin,
+      shiftCloseEnabled: venue.shiftCloseEnabled,
     };
   }
 
