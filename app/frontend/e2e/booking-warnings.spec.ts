@@ -139,11 +139,11 @@ test.describe("AC 15 — counter drawer", () => {
 
     const late = sheet.getByRole("button", { name: "ขยายเวลา" }).first();
     await late.click();
-    await page.getByRole("menu", { name: "ขยายเวลา" }).getByRole("menuitem", { name: /\+15 นาที\s*ถึง 20:00/ }).click();
-    await expect(page.getByRole("alertdialog", { name: "ขยายเวลาแล้ว · ปล่อย 20:00", exact: true })).toBeVisible();
+    await page.getByRole("menu", { name: "ขยายเวลา" }).getByRole("menuitem", { name: /\+30 นาที\s*ถึง 20:15/ }).click();
+    await expect(page.getByRole("alertdialog", { name: "ขยายเวลาแล้ว · ปล่อย 20:15", exact: true })).toBeVisible();
     await expect(drawer(page, 1)).toBeVisible();
     await expect(counter(page, 1)).toBeVisible();
-    await expect(row(page, "คุณเอฟ")).toContainText("ปล่อย 20:00");
+    await expect(row(page, "คุณเอฟ")).toContainText("ปล่อย 20:15");
   });
 });
 
