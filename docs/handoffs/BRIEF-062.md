@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5 — executor per DR-030) · **Brief revision** 1 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-062-mobile-tables-call` (worktree `.worktrees/BRIEF-062`) |
-| **Status** | **BLOCKED** — device run done on the real API (screenshots, recording, `audit_log` row); still not run: the phone showing "{name} รับเรียก … แล้ว" after another staff acknowledges (emulator taken over by another session), and a real `transfer` call (venue has no PromptPay set) — see *Run proof* |
+| **Status** | **BLOCKED** — device run done on the real API (screenshots, recording, `audit_log` row); still not run: a real `transfer` call on screen for AC-5 (dev venue has no PromptPay set) — see *Run proof* |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -83,9 +83,9 @@ pass · 2026-12-11 — brief Rev 1 Ready (Field 2026-10-31). Depends on: BRIEF-0
 - Guest calls are rate-limited per guest session (2nd call from T3 inside the window → 429 `RATE_LIMITED`), so each run used a fresh seat.
 
 - **POS bell** (web app from this worktree, `cd app/frontend && NEXT_PUBLIC_API_URL=http://localhost:3012/api npx next dev -p 3010`, signed in with the built-in dev button "Demo ผู้จัดการ"): T4 guest call at 07:04:30 → POS shows the bell Toast "T4 เรียกพนักงาน · เช็คบิล" and the T4 tile call chip (`AC8-pos-bell-on.jpg`) → acknowledged → bell and chip gone (`AC8-pos-bell-cleared.jpg`). This acknowledge came from a second staff account ("Demo พนักงาน" via `POST /api/auth/demo-login {"role":"staff"}` then `POST /api/tables/:seatId/acknowledge-call`), not from the phone; the clear event is the same whoever acknowledges.
-- **Second staff:** a C3 call acknowledged by "Demo พนักงาน" through the API wrote `audit_log` `UPDATE · bill→null · Demo พนักงาน · 00:03:29Z`. The phone's "Demo พนักงาน รับเรียก C3 แล้ว" Toast was **not captured**: by then another session had switched the shared emulator to the BRIEF-074 bundle, and it was not taken back.
+- **Second staff → phone (AC-4):** emulator re-pointed at this worktree's bundle (another session had switched it to BRIEF-074's). C4 guest call at 07:11:37 → phone shows the call Toast with รับทราบ (`AC4-tables-call-before-other-ack-dark.png`) → "Demo พนักงาน" (`POST /api/auth/demo-login {"role":"staff"}`) acknowledges via `POST /api/tables/:seatId/acknowledge-call` → phone closes the call Toast and shows "Demo พนักงาน รับเรียก C4 แล้ว" (`AC4-tables-answered-by-other-dark.png`) → tile back to free after the refetch (`AC4-tables-after-other-ack-dark.png`). Recording `AC4-answered-by-other.mp4`. `audit_log`: `UPDATE · Demo พนักงาน · 2026-12-12 00:11:43Z`.
 
-**Still not run:** (a) the phone showing "{name} รับเรียก {seat} แล้ว" on screen — covered by `tables-live` "AC-4" ×3 only; (b) a real **`transfer`** call for AC-5 — `POST /api/customer/payments` → 409 `PROMPTPAY_NOT_SET` on the dev venue, and venue settings were not changed for this run.
+**Still not run:** a real **`transfer`** call for AC-5 — `POST /api/customer/payments` → 409 `PROMPTPAY_NOT_SET` on the dev venue, and venue settings were not changed for this run; covered by `tables.test.tsx` "AC-5" only.
 
 ## Sonar
 Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.properties` does not cover `app/mobile`, so — as in BRIEF-059 — a one-off override ran (`SONAR_SCANNER_JSON_PARAMS`: project `bar-management-mobile`, sources `app/mobile/src` minus `__tests__`, tests `app/mobile/src` + `app/mobile/test`, `sonar.javascript.lcov.reportPaths` = a jest lcov written outside the repo). Nothing committed was changed for it.
@@ -100,16 +100,16 @@ Local SonarQube Community Build (`http://localhost:9000`). `sonar-project.proper
 | 1 | ✅ (tests) | `tables.test.tsx` "AC-1" ×2: tab between ออเดอร์ / อื่นๆ with `tables:read`; hidden (`href: null`) and no call Toast without it | `AC1-tabs-tables-tab-dark.png` · `-light.png` (tab shown with `tables:read`; hidden case not shot — no staff without it signed in) |
 | 2 | ✅ (tests) | `tables.test.tsx` "AC-2" ×4: order T1…T5, C1…C5 by `sortOrder`, "ใช้งาน 7 · ว่าง 2", loading skeleton, "ยังไม่มีโต๊ะ", error Alert + ลองอีกครั้ง reloads | `AC2-tables-grid-dark.png` · `-light.png` (real 6 tables + 8 counters, "ใช้งาน 4 · ว่าง 10") |
 | 3 | ✅ (tests) | `tables.test.tsx` "AC-3" ×2: call skin + "เรียกเช็คบิล", persistent Toast "T2 เรียกพนักงาน"; รับทราบ pressed twice → exactly one `POST /tables/:id/acknowledge-call`, Toast hidden, tile back to normal | `AC3-tables-bill-call-dark.png` · `AC3-tables-acknowledged-dark.png` · `AC3-tables-call-light.png` |
-| 4 | ✅ (tests) | `tables-live.test.tsx` "AC-4" ×3: other staff → Toast hidden + "เอ รับเรียก T2 แล้ว"; `acknowledgedBy: null` → hidden, nothing shown; own echo → silent | n/a in tests — on device in AC-8 |
+| 4 | ✅ (tests) | `tables-live.test.tsx` "AC-4" ×3: other staff → Toast hidden + "เอ รับเรียก T2 แล้ว"; `acknowledgedBy: null` → hidden, nothing shown; own echo → silent | `AC4-tables-call-before-other-ack-dark.png` · `AC4-tables-answered-by-other-dark.png` · `AC4-tables-after-other-ack-dark.png` · `AC4-answered-by-other.mp4` |
 | 5 | ✅ (tests) | `tables.test.tsx` "AC-5": "แจ้งโอนแล้ว" on T4, no Toast / no รับทราบ for it | **not taken** — no real transfer call possible (PromptPay not set on the dev venue) |
 | 6 | ✅ (tests) | `table-summary.test.tsx` ×5: ยังไม่เสิร์ฟ with status chips, "#0039 · เสิร์ฟ HH:MM น.", served newest first, "ไม่มีออเดอร์ค้าง", sheet error + retry, no button at all in the sheet (no close / pay / void / สั่งออเดอร์), free tile does not open | `AC6-table-summary-dark.png` · `-light.png` (T1: ไม่มีออเดอร์ค้าง, #0007 / #0002 เสิร์ฟ HH:MM น.) |
 | 7 | ✅ (tests) | `tables-live.test.tsx` "AC-7" ×8: each of the six events → exactly one `GET /tables` after 300 ms; a burst → one; reconnect → one; tables·7 banner after > 3 s | n/a (no screen result) |
-| 8 | ⚠️ mostly run | real API: guest call → phone tile + Toast within ~2 s → phone รับทราบ → seat cleared → `audit_log` names Metee; POS bell on → cleared on screen; second staff acknowledge audited (*Run proof*). **Not captured:** the other-staff name Toast on the phone | `AC3-*`, `AC8-pos-bell-on.jpg`, `AC8-pos-bell-cleared.jpg`, `AC8-call-acknowledge.mp4` |
+| 8 | ✅ (run) | real API: guest call → phone tile + Toast within ~2 s → phone รับทราบ → seat cleared → `audit_log` names Metee; POS bell on → cleared on screen; second staff acknowledges → phone shows "Demo พนักงาน รับเรียก C4 แล้ว" (*Run proof*) | `AC3-*`, `AC4-*`, `AC8-pos-bell-on.jpg`, `AC8-pos-bell-cleared.jpg`, `AC8-call-acknowledge.mp4` |
 | 9 | ✅ | gates above · `tables.test.tsx` "AC-9" (mock call → รับทราบ → tile clears in mock mode) | — |
 
 ## Disclosures
 - **Spec vs reality gaps:** ticket rows in the summary do not open the M4 detail (BRIEF-060 not merged — *Questions* 1).
-- **Compromises:** none in code. Status BLOCKED until the phone-side AC-4 name Toast is captured (needs the emulator back) and, if wanted, AC-5 on screen (needs a PromptPay ID on the dev venue).
+- **Compromises:** none in code. Status BLOCKED only on AC-5's screenshot: a real transfer call needs a PromptPay ID on the shared dev venue, which was not changed. Owner: set one (or accept the test-only evidence).
 - **Callers affected:** `OrderCard` (chip extracted) and `QueueNotices` (banner extracted) — queue suites re-run green; `useStaffRealtime` / `socket.ts` gained a handler — `socket.test.ts`, `orders-live.test.tsx` green.
 - **Files outside the code map:** the brief has no code map; every file is under `app/mobile/src`. `mocks/permissions.ts` now includes `tables:read` (staff have it), so mock mode shows the tab.
 - **Out-of-scope defects found:** none logged. Observed: a fresh worktree's first `expo lint` caches `import/no-unresolved` until `.expo/cache/eslint` is deleted (DEFECT-016 family).
