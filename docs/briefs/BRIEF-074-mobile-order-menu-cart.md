@@ -62,7 +62,7 @@ A waiter at T3 taps "+ ออเดอร์", picks T3, finds the drink, picks 
 | `src/app/(tabs)/orders.tsx` | edit — mount `<OrderFab />` only (import + one line), so the 059 merge conflict stays one line (B4) |
 | `src/components/order-entry/OrderFab.tsx` | FAB + opens the seat sheet; tested standalone (AC1) |
 | `src/app/order/[visitId].tsx` | — |
-| `src/components/table/SeatTile.tsx` | BRIEF-062 reuses it |
+| `src/components/order-entry/SeatPickTile.tsx` | seat sheet only; `components/table/SeatTile.tsx` belongs to BRIEF-062 |
 | `src/components/order-entry/{SeatSheet,MenuList,ItemSheet,OptionGroup,CartSheet}.tsx` | — |
 | `src/lib/api/{menu,tables}.ts` | — |
 | `src/lib/order/cart-store.tsx` | `CartProvider` + `useVisitCart(visitId)` — reducer state keyed by `visitId` (B5) |
@@ -212,3 +212,4 @@ Whole-brief checks:
 | 4 | 2026-12-09 | **Ready** — Field, in session ("ready นะ"), 2026-12-09. |
 | 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
 | 5 | 2026-12-12 | B6 fix round 4 scope from the audit notes (O1, O2, O3, O5, O7, O8), Field in session. Ready kept. |
+| 5 | 2026-12-12 | DR-056 Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |

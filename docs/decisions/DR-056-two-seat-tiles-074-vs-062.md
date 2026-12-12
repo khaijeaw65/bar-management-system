@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved — A |
 | **Raised by** | methee (Claude Code, Opus 5.5) · 2026-12-12 |
 | **Brief / Feature** | `BRIEF-074` (code map row `src/components/table/SeatTile.tsx` — "BRIEF-062 reuses it") · `BRIEF-062` (merged, PR #179) |
 | **Category** | Brief deviation |
@@ -71,6 +71,12 @@ sheet only); `components/table/SeatTile.tsx` belongs to BRIEF-062's tables grid.
 ---
 
 ## Decision — Field only
-**Decision:**
-**Why:**
-**Date:**
+**Decision:** Approved: A — keep BRIEF-062's `components/table/SeatTile.tsx` untouched; move
+BRIEF-074's compact tile to `components/order-entry/SeatPickTile.tsx` (same code, renamed),
+used by `SeatSheet` only.
+**Why:** a file move inside BRIEF-074's own code; 062's merged, audited tile and the CD-14 seat
+sheet stay as approved. The two tiles differ in size, props and content, so one shared tile
+would mostly add a variant switch. No locked BRIEF-074 test references SeatTile (lock 71896ba).
+If a locked test fails after the main merge (e.g. tables fixture shape), stop and ask —
+test edits need `Approved-by: Field (e2e-change)`.
+**Date:** 2026-12-12 — Field, in session.
