@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { View, Text } from 'react-native';
 import { Button, Spinner } from 'heroui-native';
+import { router } from 'expo-router';
 import type { Ticket } from '@bar/contracts';
 import { useTicketAction } from '../../hooks/useTicketAction';
 import { useIssueActions } from '../../hooks/useIssueActions';
@@ -27,7 +28,10 @@ function Note({ text }: Readonly<{ text: string }>) {
   return <Text className="text-sm text-text-muted font-sans text-center">{text}</Text>;
 }
 
-/** M3 status step + "รายงานปัญหา" (danger flex 1 + primary flex 1.4, CD-08 §7). */
+/**
+ * M3 status step + "รายงานปัญหา" (danger flex 1 + primary flex 1.4, CD-08 §7). "เสิร์ฟแล้ว" here
+ * goes back to the queue; the served Toast is useTicketAction's (H4).
+ */
 function WorkingButtons({ ticket, kitchenOn, onReport }: Readonly<Omit<DetailFooterProps, 'canAct' | 'readOnly'>>) {
   const { mutate, isPending } = useTicketAction(ticket.id);
   const action = kitchenOn === null ? null : nextAction(ticket, kitchenOn);
@@ -37,7 +41,7 @@ function WorkingButtons({ ticket, kitchenOn, onReport }: Readonly<Omit<DetailFoo
         <Button.Label className="font-semibold font-sans">{ISSUE_COPY.report}</Button.Label>
       </Button>
       {action ? (
-        <Button testID="detail-action" variant="primary" isDisabled={isPending} className={`flex-[1.4] ${BTN}`} onPress={() => mutate(action)}>
+        <Button testID="detail-action" variant="primary" isDisabled={isPending} className={`flex-[1.4] ${BTN}`} onPress={() => mutate(action, { onSuccess: () => action === 'send' && router.back() })}>
           {isPending ? <Spinner size="sm" /> : null}
           <Button.Label className="font-semibold font-sans">{ACTION_LABEL[action]}</Button.Label>
         </Button>
