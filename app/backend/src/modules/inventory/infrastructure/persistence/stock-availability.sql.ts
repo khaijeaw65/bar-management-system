@@ -21,21 +21,19 @@ export const FIND_BLOCKED_INGREDIENTS_SQL = `
       SELECT 1
       FROM stock_override so
       WHERE so.inventory_item_id = i.id
-        AND so.menu_item_id = p.menu_item_id
         AND so.cleared_at IS NULL
     )
   ORDER BY p.variant_id ASC, i.id ASC
 `;
 
-/** Plain SELECT run after lockItems() inside the order transaction (BRIEF-090 P-5). */
+/** Plain SELECT run after lockItems() inside the order transaction (BRIEF-090 P-5; per ingredient per DR-056). */
 export const FIND_OPEN_OVERRIDES_FOR_PAIRS_SQL = `
   SELECT DISTINCT
-    so.inventory_item_id AS "inventoryItemId",
-    so.menu_item_id AS "menuItemId"
+    p.inventory_item_id AS "inventoryItemId",
+    p.menu_item_id AS "menuItemId"
   FROM unnest($1::uuid[], $2::uuid[]) AS p(inventory_item_id, menu_item_id)
   JOIN stock_override so
     ON so.inventory_item_id = p.inventory_item_id
-   AND so.menu_item_id = p.menu_item_id
   WHERE so.cleared_at IS NULL
 `;
 

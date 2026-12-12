@@ -31,7 +31,7 @@ interface RailItem {
     | "/pos/orders"
     | "/pos/payment"
     | "/pos/reports"
-    | "/pos/reservations/events"
+    | "/pos/reservations"
     | "/pos/settings"
     | "/pos/stock"
     | "/pos/tables";
@@ -41,8 +41,8 @@ const items: RailItem[] = [
   { key: "tables", label: "โต๊ะ", icon: Grid2x2, href: "/pos/tables" },
   { key: "orders", label: "ออเดอร์", icon: ReceiptText, href: "/pos/orders" },
   { key: "pay", label: "ชำระเงิน", icon: Banknote, href: "/pos/payment" },
-  // BRIEF-111 P-1: lands on อีเวนต์ until the bookings list exists (W4); not a start page.
-  { key: "bookings", label: "การจอง", icon: CalendarDays, href: "/pos/reservations/events" },
+  // BRIEF-116 P-1: lands on the bookings list (either reservation:write or event:manage shows it); not a start page.
+  { key: "bookings", label: "การจอง", icon: CalendarDays, href: "/pos/reservations" },
   { key: "menu", label: "เมนู", icon: BookOpen, href: "/pos/menu" },
   // BRIEF-099 P-3: between เมนู and แขก, the board's rail icon; not a start page.
   { key: "stock", label: "สต็อก", icon: Package, href: "/pos/stock" },

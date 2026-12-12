@@ -187,7 +187,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async () => undefined,
     resolveOpenOverrides: async () => undefined,

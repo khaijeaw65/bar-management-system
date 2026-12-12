@@ -13,7 +13,7 @@ import type { PaymentRepository } from '../domain/ports/payment.repository.port.
 import type { IVisitDeposit } from '../domain/ports/visit-deposit.port.js';
 import type { ISlipLedger, SpentSlip } from '../domain/ports/slip-ledger.port.js';
 import type { SlipVerifier, SlipVerifyResult } from '../domain/ports/slip-verifier.port.js';
-import type { PaymentRecord, TodayPaymentRecord } from '../domain/payment.types.js';
+import type { IPaidPaymentRecord, PaymentRecord, TodayPaymentRecord } from '../domain/payment.types.js';
 import { BillService } from './bill.service.js';
 import { DepositCheckout } from './deposit-checkout.js';
 import { PaymentService } from './payment.service.js';
@@ -549,6 +549,10 @@ class MemoryPayments implements PaymentRepository {
 
   public async findToday(): Promise<TodayPaymentRecord[]> {
     return this.todayRows;
+  }
+
+  public async findPaidBetween(): Promise<IPaidPaymentRecord[]> {
+    throw new Error('unused');
   }
 }
 

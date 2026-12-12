@@ -153,6 +153,19 @@ describe('VenueSettingsService cut-off grace', () => {
     expect(auditLog.record).not.toHaveBeenCalled();
   });
 
+  it('returns the booking show-before minutes on the POS settings (DR-058)', async () => {
+    venues.findTheVenue.mockResolvedValue({ ...RECORD, bookingShowBeforeMin: 45 });
+    expect(await service().get()).toEqual({
+      name: 'The Loft Bar',
+      slug: 'the-loft',
+      kitchenDisplayEnabled: false,
+      businessDayCutoff: '06:00',
+      counterQrEnabled: false,
+      lossThresholdPct: '10.00',
+      bookingShowBeforeMin: 45,
+    });
+  });
+
   it('reads the booking settings from the venue row', async () => {
     expect(await service().bookingSettings()).toEqual({ depositPerHead: null, bookingShowBeforeMin: 60, bookingHorizonMonths: 6 });
   });

@@ -63,7 +63,7 @@ API status: **planned** — contract approved in `design.md` P2 (Field, 2026-12-
 |---|---|---|---|---|
 | open shift | `POST /shifts` (planned P2) — body not in P2 (PS5) | → close page (J1·1) | `SHIFT_ALREADY_OPEN 409` → open·4 (who opened, when; "ไปที่กะที่เปิดอยู่") · network → Toast error, dialog stays | second open → 409 (partial unique index, I-1) |
 | load current shift | `GET /shifts/current` (planned P2) → live summary, open tabs, hand-confirmed list | close·1 | `NO_OPEN_SHIFT 409` → open·1 · network → close·5 | n/a |
-| tick a hand-confirmed transfer | `POST /shifts/current/payments/:paymentId/check` `{ note? }` (planned P2) | row ✓ + who / time | `NO_OPEN_SHIFT 409` → close·12 · network → close·6 (row reverts, Toast error) | repeat tick = same row (PK `shift_id, payment_id`) |
+| tick a hand-confirmed transfer | `POST /shifts/current/payments/:paymentId/check` `{ note? }` (planned P2) | row ✓ + who / time | `NO_OPEN_SHIFT 409` → close·12 · network → close·6 (row reverts, Toast error) | repeat tick = the live tick is kept (DR-059) |
 | untick | **not in P2** — see PS3 | — | — | — |
 | load low-stock list / search to add | `GET /inventory/items?status=low` · `?q=` (stock P2, existing) | checklist rows | network → card error line, rest of page works | n/a |
 | send checklist | `POST /shifts/current/restock-checklist` `{ itemIds }` (planned P2) → stock port `requestRestock` | Toast "ส่ง n รายการไปหน้า ต้องสั่งแล้ว" | `NO_OPEN_SHIFT 409` → close·12 · network → Toast error, ticks kept | repeat of an item = PS4 |
@@ -88,7 +88,7 @@ All in `Screen.dc.html` `renderVals()`. Key copy:
 
 ## Behaviour decisions
 
-- A payment belongs to the shift whose window holds its `completed_at` (S4) — the page shows the live window "18:00 → ตอนนี้"; a payment that completes after close appears in the next shift.
+- A payment belongs to the shift whose window holds its `paid_at` (S4; window starts at the previous shift's close — design S4) — the page shows the live window "18:00 → ตอนนี้"; a payment that completes after close appears in the next shift.
 - Totals shown on the close page are live; the closed summary is the snapshot (I-2) — after close no number changes and nobody can tick the unchecked rows (`check` exists only on `/shifts/current`).
 - Open tabs and unticked transfers never block the close (R4, design *Decisions*); they are only counted in the confirm dialog.
 - Cash is a total only — no counted / expected / difference anywhere (requirements *Not handled*).

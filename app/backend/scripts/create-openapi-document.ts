@@ -56,9 +56,11 @@ import { StockItemsController } from '../dist/modules/inventory/infrastructure/h
 import { PurchaseOrderService } from '../dist/modules/purchasing/application/purchase-order.service.js';
 import { ReceiptAdminService } from '../dist/modules/purchasing/application/receipt-admin.service.js';
 import { ReceiptService } from '../dist/modules/purchasing/application/receipt.service.js';
+import { ReorderService } from '../dist/modules/purchasing/application/reorder.service.js';
 import { SupplierService } from '../dist/modules/purchasing/application/supplier.service.js';
 import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastructure/http/purchase-orders.controller.js';
 import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
+import { ReorderController } from '../dist/modules/purchasing/infrastructure/http/reorder.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
 import { EventReportService } from '../dist/modules/events/application/event-report.service.js';
@@ -96,6 +98,10 @@ import { PaymentService } from '../dist/modules/payment/application/payment.serv
 import { PaymentsController } from '../dist/modules/payment/infrastructure/http/payments.controller.js';
 import { ReportsService } from '../dist/modules/reports/application/reports.service.js';
 import { ReportsController } from '../dist/modules/reports/infrastructure/http/reports.controller.js';
+import { ShiftCheckService } from '../dist/modules/shift/application/shift-check.service.js';
+import { ShiftReadService } from '../dist/modules/shift/application/shift-read.service.js';
+import { ShiftService } from '../dist/modules/shift/application/shift.service.js';
+import { ShiftsController } from '../dist/modules/shift/infrastructure/http/shifts.controller.js';
 import { TableAdminService } from '../dist/modules/venue/application/table-admin.service.js';
 import { TableSeatService } from '../dist/modules/venue/application/table-seat.service.js';
 import { VenueSettingsService } from '../dist/modules/venue/application/venue-settings.service.js';
@@ -138,6 +144,7 @@ const documentedControllers = [
   SuppliersController,
   PurchaseOrdersController,
   ReceiptsController,
+  ReorderController,
   EventsController,
   EventCategoriesController,
   VenueProfileController,
@@ -153,6 +160,7 @@ const documentedControllers = [
   StockOverridesController,
   PaymentsController,
   ReportsController,
+  ShiftsController,
   NotificationsController,
   CustomerScanController,
   CustomerSessionController,
@@ -194,6 +202,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: StockOverrideReviewService, useValue: {} },
       { provide: SupplierService, useValue: {} },
       { provide: PurchaseOrderService, useValue: {} },
+      { provide: ReorderService, useValue: {} },
       { provide: ReceiptService, useValue: {} },
       { provide: ReceiptAdminService, useValue: {} },
       { provide: EventService, useValue: {} },
@@ -218,6 +227,9 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: BillService, useValue: {} },
       { provide: PaymentService, useValue: {} },
       { provide: ReportsService, useValue: {} },
+      { provide: ShiftService, useValue: {} },
+      { provide: ShiftCheckService, useValue: {} },
+      { provide: ShiftReadService, useValue: {} },
       { provide: GuestSessionService, useValue: {} },
       { provide: CustomerTabGateway, useValue: {} },
       { provide: CustomerMenuService, useValue: {} },

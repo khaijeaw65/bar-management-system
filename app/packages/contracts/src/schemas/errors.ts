@@ -59,6 +59,9 @@ export const ErrorCodeSchema = z.enum([
   'DEPOSIT_NEEDS_CASHIER',
   'BILL_CHANGED',
   'EVENT_REPORT_UNAVAILABLE',
+  'SHIFT_ALREADY_OPEN',
+  'NO_OPEN_SHIFT',
+  'SHIFT_NOT_CLOSED',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

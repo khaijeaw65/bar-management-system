@@ -6,7 +6,11 @@ import { IPoItemReader } from '../domain/ports/po-item.reader.port.js';
 import { IPurchaseOrderQuery } from '../domain/ports/purchase-order.query.port.js';
 import { IPurchaseOrderRepository } from '../domain/ports/purchase-order.repository.port.js';
 import { ISupplierRepository } from '../domain/ports/supplier.repository.port.js';
-import { InvalidPoCursorError } from '../domain/purchase-order.errors.js';
+import {
+  InvalidPoCursorError,
+  ITEM_NOT_ACTIVE_MESSAGE,
+  SUPPLIER_NOT_ACTIVE_MESSAGE,
+} from '../domain/purchase-order.errors.js';
 import type {
   IPoItemInfo,
   IPoMessageContext,
@@ -179,7 +183,7 @@ export class PurchaseOrderService {
   private async requireActiveSupplier(supplierId: string): Promise<ISupplier> {
     const supplier = await this.supplierRepository.findById(supplierId);
     if (!supplier || !supplier.isActive) {
-      throw new DomainException('VALIDATION_ERROR', 'ผู้ขายไม่พบหรือปิดใช้งานแล้ว', 400);
+      throw new DomainException('VALIDATION_ERROR', SUPPLIER_NOT_ACTIVE_MESSAGE, 400);
     }
     return supplier;
   }
@@ -199,7 +203,7 @@ export class PurchaseOrderService {
     for (const id of ids) {
       const item = byId.get(id);
       if (!item || !item.isActive) {
-        throw new DomainException('VALIDATION_ERROR', 'สินค้าไม่พบหรือปิดใช้งานแล้ว', 400);
+        throw new DomainException('VALIDATION_ERROR', ITEM_NOT_ACTIVE_MESSAGE, 400);
       }
     }
     return byId;

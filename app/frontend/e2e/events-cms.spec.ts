@@ -90,7 +90,9 @@ async function openListWith(page: Page, controls: EventsControl[]) {
   await expectEventsMock(page);
   for (const value of controls) await control(page, value);
   await rail(page).getByRole("link", { name: "การจอง" }).click();
-  await expect(page).toHaveURL(/\/pos\/reservations\/events$/);
+  await expect(page).toHaveURL(/\/pos\/reservations$/);
+  await page.getByRole("tablist", { name: "การจอง" }).getByRole("tab", { name: "อีเวนต์" }).click();
+  await expect(page).toHaveURL(/\/events$/);
 }
 
 async function expectRows(page: Page, titles: string[]) {
@@ -169,24 +171,26 @@ test.describe("AC 1 — nav and permission", () => {
     const hrefs = await rail(page).getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")));
     expect(hrefs.slice(hrefs.indexOf("/pos/payment"), hrefs.indexOf("/pos/menu") + 1)).toEqual([
       "/pos/payment",
-      "/pos/reservations/events",
+      "/pos/reservations",
       "/pos/menu",
     ]);
 
     await booking.click();
-    await expect(page).toHaveURL(/\/pos\/reservations\/events$/);
-    await expect(page.getByRole("heading", { level: 1, name: "อีเวนต์" })).toBeVisible();
+    await expect(page).toHaveURL(/\/pos\/reservations$/);
     const tabs = page.getByRole("tablist", { name: "การจอง" }).getByRole("tab");
-    await expect(tabs).toHaveCount(1);
-    await expect(tabs).toHaveText("อีเวนต์");
-    await expect(tabs).toHaveAttribute("aria-selected", "true");
+    await expect(tabs).toHaveCount(2);
+    await expect(tabs).toHaveText(["การจอง", "อีเวนต์"]);
+    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
+    await tabs.nth(1).click();
+    await expect(page.getByRole("heading", { level: 1, name: "อีเวนต์" })).toBeVisible();
+    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
     await expect(booking).toHaveAttribute("aria-current", "page");
   });
 
-  test("/pos/reservations redirects to /events", async ({ page }) => {
+  test("/pos/reservations opens bookings", async ({ page }) => {
     await visit(page, "/pos/reservations");
-    await expect(page).toHaveURL(/\/pos\/reservations\/events$/);
-    await expect(table(page)).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^การจอง/ })).toBeVisible();
+    await expect(page).toHaveURL(/\/pos\/reservations$/);
   });
 
   test("staff: no rail item, denied screen, no events request", async ({ page }) => {
@@ -197,7 +201,8 @@ test.describe("AC 1 — nav and permission", () => {
     });
     await visit(page, "/pos/tables");
     await expect(rail(page).getByRole("link", { name: "โต๊ะ" })).toBeVisible();
-    await expect(rail(page).getByRole("link", { name: "การจอง" })).toHaveCount(0);
+    await expect(rail(page).getByRole("link", { name: "การจอง" })).toBeVisible();
+    await expect(rail(page).getByRole("link", { name: "การจอง" })).toHaveAttribute("href", "/pos/reservations");
     await visit(page, "/pos/reservations/events");
     await expect(page.getByText("บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้")).toBeVisible();
     expect(calls).toEqual([]);

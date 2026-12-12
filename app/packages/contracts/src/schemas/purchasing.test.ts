@@ -2,7 +2,9 @@ import { ErrorCodeSchema } from './errors.js';
 import {
   CreatePurchaseOrderSchema,
   CreateReceiptSchema,
+  CreateReorderPosSchema,
   CreateSupplierSchema,
+  DefaultSupplierResultSchema,
   MarkReceiptPaidSchema,
   PurchaseOrderLineSchema,
   PurchaseOrderListQuerySchema,
@@ -10,6 +12,10 @@ import {
   ReceiptListSchema,
   ReceiptPaymentMethodSchema,
   ReceiptSchema,
+  ReorderItemSchema,
+  ReorderListSchema,
+  ReorderPosResultSchema,
+  SetDefaultSupplierSchema,
   UpdatePurchaseOrderSchema,
   UpdateSupplierSchema,
 } from './purchasing.js';
@@ -350,5 +356,69 @@ describe('Receipt admin schemas (BRIEF-104 P-6, P-7, P-11)', () => {
     );
     expect(MarkReceiptPaidSchema.safeParse({ paidAt: '2026-12-01' }).success).toBe(false);
     expect(ErrorCodeSchema.parse('RECEIPT_CANCEL_BLOCKED')).toBe('RECEIPT_CANCEL_BLOCKED');
+  });
+});
+
+describe('Reorder schemas (BRIEF-113 P-1)', () => {
+  it('validates ReorderItemSchema (including negative quantityOnHand) and ReorderListSchema', () => {
+    const item = ReorderItemSchema.parse({
+      inventoryItemId: ITEM_A,
+      name: 'Jim Beam',
+      category: 'A',
+      unit: 'ml',
+      containerName: 'ขวด',
+      containerSize: '700.000',
+      purchaseUnit: 'ลัง',
+      unitsPerPurchase: '8400.000',
+      quantityOnHand: '-120.000',
+      lowStockThreshold: '1400.000',
+      averageCost: '1.0000',
+      defaultSupplierId: SUPPLIER_ID,
+      reason: 'request',
+      request: {
+        requestedAt: '2026-12-12T10:00:00.000Z',
+        requestedByName: 'ต้น',
+        note: 'เหลือขวดเดียว',
+      },
+      suggestedQty: '1.000',
+    });
+    expect(item.quantityOnHand).toBe('-120.000');
+    expect(ReorderListSchema.parse({ items: [item] }).items).toHaveLength(1);
+    expect(ReorderItemSchema.safeParse({ ...item, suggestedQty: '-1.000' }).success).toBe(false);
+  });
+
+  it('validates CreateReorderPosSchema, ReorderPosResultSchema, and default supplier schemas', () => {
+    const body = CreateReorderPosSchema.parse({
+      lines: [{ inventoryItemId: ITEM_A, qtyPurchaseUnits: '1', expectedUnitCost: '8400.00' }],
+    });
+    expect(body.lines).toHaveLength(1);
+
+    expect(CreateReorderPosSchema.safeParse({ lines: [] }).success).toBe(false);
+    expect(
+      CreateReorderPosSchema.safeParse({
+        lines: [
+          { inventoryItemId: ITEM_A, qtyPurchaseUnits: '1', expectedUnitCost: null },
+          { inventoryItemId: ITEM_A, qtyPurchaseUnits: '2', expectedUnitCost: null },
+        ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      ReorderPosResultSchema.parse({
+        orders: [],
+        unassigned: [ITEM_A],
+        alreadyOrdered: [ITEM_B],
+      }),
+    ).toEqual({
+      orders: [],
+      unassigned: [ITEM_A],
+      alreadyOrdered: [ITEM_B],
+    });
+
+    expect(SetDefaultSupplierSchema.parse({ supplierId: SUPPLIER_ID })).toEqual({ supplierId: SUPPLIER_ID });
+    expect(SetDefaultSupplierSchema.safeParse({ supplierId: 'not-a-uuid' }).success).toBe(false);
+    expect(
+      DefaultSupplierResultSchema.parse({ inventoryItemId: ITEM_A, defaultSupplierId: SUPPLIER_ID }),
+    ).toEqual({ inventoryItemId: ITEM_A, defaultSupplierId: SUPPLIER_ID });
   });
 });

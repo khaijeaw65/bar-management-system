@@ -20,7 +20,10 @@ export type ItemDraftAction =
   | { type: "naming"; open: boolean };
 
 export function createItemDraft(item: OrderableItem): ItemDraft {
-  const variant = item.variants.find((entry) => entry.isAvailable) ?? item.variants[0];
+  const variant =
+    item.variants.find((entry) => entry.isAvailable && !(entry.blockedBy && entry.blockedBy.length > 0)) ??
+    item.variants.find((entry) => entry.isAvailable) ??
+    item.variants[0];
   return {
     variantId: variant?.id ?? "",
     optionIds: [],

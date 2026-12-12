@@ -3,10 +3,11 @@ import { UpdateVenuePaymentSettingsSchema, UpdateVenueSettingsSchema } from "@ba
 import { http, HttpResponse } from "msw";
 import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
 import { customerHandlers } from "./customer";
-import { createInventoryHandlers, stockMockControls } from "./inventory";
-import { createMenuHandlers, currentMenuItems } from "./menu";
+import { blockMenuByJameson, createInventoryHandlers, isMenuStockFreed, stockMockControls } from "./inventory";
+import { createMenuHandlers, currentMenuItems, setMenuItems } from "./menu";
 import { eventsHandlers, eventsMockControls } from "./events";
 import { purchasingHandlers, purchasingMockControls } from "./purchasing";
+import { reservationsHandlers, reservationsMockControls, resetReservations } from "./reservations";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
 import { resetStaffMock, staffHandlers } from "./staff";
@@ -270,6 +271,8 @@ export const posMockControls = {
   events: eventsMockControls,
   // BRIEF-112 §6: venue page switches; writes() is the same shared log.
   venueProfile: venueProfileMockControls,
+  // BRIEF-116 §6: bookings switches (kept in sessionStorage); writes() is the same shared log.
+  reservations: reservationsMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -320,6 +323,7 @@ seedInitialOrders();
 
 export function resetFloor(): void {
   resetMockRole();
+  resetReservations();
   resetStaffMock();
   seats = buildSeats();
   ordersByVisit.clear();
@@ -434,6 +438,7 @@ const initialVenue = {
   businessDayCutoff: "06:00",
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
+  bookingShowBeforeMin: 60,
 };
 let venueSettings = { ...initialVenue };
 
@@ -665,6 +670,8 @@ export const handlers = [
   http.get("*/api/auth/me", () => json(staffMe)),
   http.post("*/api/auth/refresh", () => json({ ok: true })),
   http.post("*/api/auth/logout", () => json({ ok: true })),
+  // Before the floor's own GET /tables: the bookings seat layout answers there when a spec turns it on.
+  ...reservationsHandlers,
   http.get("*/api/tables", () => json({ items: seats })),
   http.post("*/api/visits", async ({ request }) => {
     const body = (await request.json()) as { tableSeatId?: string; guestLabel?: string | null };
@@ -693,7 +700,7 @@ export const handlers = [
     return json({ visit, attached: false }, 201);
   }),
   ...reportHandlers,
-  ...createInventoryHandlers(currentMenuItems),
+  ...createInventoryHandlers(currentMenuItems, setMenuItems),
   ...purchasingHandlers,
   ...eventsHandlers,
   ...venueProfileHandlers,
@@ -751,6 +758,25 @@ export const handlers = [
     if (items.some((item) => item.notes === "หมดทดสอบ")) {
       return json(
         { details: items.map((item) => ({ variantId: item.variantId, reason: "sold_out" as const })) },
+        409,
+        "ITEM_UNAVAILABLE",
+        "สินค้าหมด",
+      );
+    }
+    // BRIEF-114 P-10: lines with note "หมดสต็อกทดสอบ" 409 out_of_stock until their item is rescued via override.
+    const liveMenu = currentMenuItems();
+    const stockStale = items.filter((entry) => {
+      if (entry.notes !== "หมดสต็อกทดสอบ") return false;
+      const menu = liveMenu.find((candidate) => candidate.variants.some((variant) => variant.id === entry.variantId));
+      return menu ? !isMenuStockFreed(menu.id) : true;
+    });
+    if (stockStale.length > 0) {
+      for (const entry of stockStale) {
+        const menu = liveMenu.find((candidate) => candidate.variants.some((variant) => variant.id === entry.variantId));
+        if (menu) blockMenuByJameson(menu.id);
+      }
+      return json(
+        { details: stockStale.map((entry) => ({ variantId: entry.variantId, reason: "out_of_stock" as const })) },
         409,
         "ITEM_UNAVAILABLE",
         "สินค้าหมด",

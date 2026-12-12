@@ -5,6 +5,7 @@ import {
   archiveInventoryItem,
   checkStockOverride,
   confirmCount,
+  createStockOverride,
   getCurrentCount,
   getStockOverrides,
   getStockTransactions,
@@ -17,7 +18,7 @@ import {
   openContainer,
   undoContainerOpen,
 } from "@/lib/api/inventory";
-import { getMenuItemRecipes, replaceVariantRecipe } from "@/lib/api/menu";
+import { getMenuItemRecipes, getMenuItems, replaceVariantRecipe } from "@/lib/api/menu";
 import { ApiError } from "@/lib/api/errors";
 import { mockWrites, stockIds, stockMockControls, stockSeed } from "./inventory";
 import { posMockControls } from "./handlers";
@@ -39,6 +40,12 @@ describe("stock mocks (BRIEF-099 P-13)", () => {
       ["ปีกไก่", "ok"],
       ["มะนาว", null],
     ]);
+  });
+
+  it("sets on-hand stock through the quantity control and derives the status (BRIEF-126 P-6)", async () => {
+    stockMockControls.control({ kind: "quantity", item: stockIds.jameson, value: "-20.000" });
+    const jameson = (await getInventoryItems()).find((item) => item.id === stockIds.jameson);
+    expect(jameson).toMatchObject({ quantityOnHand: "-20.000", status: "out" });
   });
 
   it("reads a menu item's recipes with item details, archived lines flagged", async () => {
@@ -194,5 +201,27 @@ describe("override review, count and history mocks (BRIEF-108 P-10)", () => {
     expect(second.nextCursor).toBeNull();
     expect((await getStockTransactions({ type: "adjustment" })).items).toHaveLength(1);
     expect((await getStockTransactions({ itemId: stockIds.jameson })).items).toHaveLength(2);
+  });
+
+  it("BRIEF-114 P-10: stockMode blocks Singha, createStockOverride frees it and logs the write, failures are one-shot", async () => {
+    stockMockControls.control({ kind: "stockMode", mode: "single" });
+    const blocked = (await getMenuItems()).items.find((entry) => entry.id === SINGHA);
+    expect(blocked).toMatchObject({ availableNow: false, unavailableReason: "out_of_stock" });
+    expect(blocked?.variants[0]?.blockedBy?.[0]?.inventoryItemId).toBe(stockIds.jameson);
+
+    stockMockControls.control({ kind: "overrideFail", fail: "badQty" });
+    await expect(createStockOverride({ menuItemId: SINGHA, claimedQty: "700" })).rejects.toMatchObject({
+      status: 400,
+      message: "จำนวนไม่ถูกต้อง",
+    } satisfies Partial<ApiError>);
+
+    const created = await createStockOverride({ menuItemId: SINGHA, claimedQty: "700" });
+    expect(created.menuItemId).toBe(SINGHA);
+    expect(created.overrides).toHaveLength(1);
+    expect(created.overrides[0]).toMatchObject({ inventoryItemId: stockIds.jameson, claimedQty: "700.000" });
+
+    const freed = (await getMenuItems()).items.find((entry) => entry.id === SINGHA);
+    expect(freed).toMatchObject({ availableNow: true, unavailableReason: null });
+    expect(freed?.variants[0]?.blockedBy).toBeUndefined();
   });
 });
