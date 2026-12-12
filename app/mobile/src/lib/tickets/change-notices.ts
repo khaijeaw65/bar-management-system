@@ -1,4 +1,4 @@
-import type { Ticket, TicketList } from '@bar/contracts';
+import type { MenuAvailabilityChangedPayload, Ticket, TicketList } from '@bar/contracts';
 import { orderTag } from './copy';
 
 export interface ChangeNotice {
@@ -38,4 +38,18 @@ export function changeNotices(before: TicketList | undefined, after: TicketList)
     const notice = prior ? posFixedNotice(prior, ticket) : null;
     return notice ? [notice] : [];
   });
+}
+
+/**
+ * H3 / DR-014 #3 (CD-08 §6): one warning per auto-voided ticket of a sold-out event —
+ * "{name} หมด — ยกเลิกอัตโนมัติ {n} รายการ" / "#{n} · แจ้งลูกค้าโต๊ะ {seat}". The payload has no
+ * station, so it is left out. Back in stock → nothing.
+ */
+export function soldOutNotices(payload: MenuAvailabilityChangedPayload): ChangeNotice[] {
+  if (payload.isAvailable) return [];
+  return payload.autoVoided.map((t) => ({
+    variant: 'warning',
+    label: `${payload.name} หมด — ยกเลิกอัตโนมัติ ${t.itemCount} รายการ`,
+    description: `${orderTag(t.orderNumber)} · แจ้งลูกค้าโต๊ะ ${t.seatLabel}`,
+  }));
 }

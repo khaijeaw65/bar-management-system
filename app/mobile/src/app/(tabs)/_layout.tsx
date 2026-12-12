@@ -3,7 +3,6 @@ import { Tabs } from 'expo-router';
 import { ClipboardList, LayoutGrid, Menu } from 'lucide-react-native';
 import { useCSSVariable } from 'uniwind';
 import { useStaffRealtime } from '../../hooks/useStaffRealtime';
-import { useChangeNotices } from '../../hooks/useChangeNotices';
 import { useMyPermissions } from '../../hooks/useMyPermissions';
 import { useStaffCallToasts } from '../../hooks/useStaffCallToasts';
 import { clearUnseenOrders, useNewOrders } from '../../lib/realtime/new-orders';
@@ -28,7 +27,6 @@ export default function TabsLayout() {
   const activeTint = asColor(useCSSVariable('--accent'));
   const inactiveTint = asColor(useCSSVariable('--text-muted'));
   useStaffRealtime();
-  useChangeNotices();
   const { canReadTables } = useMyPermissions();
   useStaffCallToasts(canReadTables);
   const { unseen } = useNewOrders();

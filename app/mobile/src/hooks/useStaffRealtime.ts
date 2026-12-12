@@ -1,8 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useToast } from 'heroui-native';
-import { OrderCreatedPayloadSchema, TABLE_STAFF_CALL_CLEARED } from '@bar/contracts';
+import {
+  MenuAvailabilityChangedPayloadSchema,
+  OrderCreatedPayloadSchema,
+  TABLE_STAFF_CALL_CLEARED,
+  type TicketList,
+} from '@bar/contracts';
 import {
   connectStaffSocket,
   disconnectStaffSocket,
@@ -12,10 +17,34 @@ import {
 import { markNewOrder, resetNewOrders } from '../lib/realtime/new-orders';
 import { resetAckedHere } from '../lib/tables/acked-here';
 import { activeLineCount, newOrderToast } from '../lib/tickets/copy';
+import { changeNotices, soldOutNotices, type ChangeNotice } from '../lib/tickets/change-notices';
 import { QUEUE_KEY } from './useTicketQueue';
 import { useTablesRefetch } from './useTablesRefetch';
 import { VISIT_TICKETS_PREFIX } from './useTables';
 import { useCallCleared } from './useCallCleared';
+
+const isQueueKey = (key: readonly unknown[]) => key.length === QUEUE_KEY.length && key.every((k, i) => k === QUEUE_KEY[i]);
+
+/**
+ * R12 call site (brief §2): every successful queue update — event refetch, pull-to-refresh, retry,
+ * or the phone's own `setQueryData` — moves the baseline; the first is baseline only. The phone's own
+ * writes never notify: substituting an escalated ticket here must not read as "POS แก้ … แล้ว".
+ */
+function usePosFixedNotices(queryClient: QueryClient, show: (notice: ChangeNotice) => void): void {
+  useEffect(() => {
+    let baseline = queryClient.getQueryData<TicketList>(QUEUE_KEY);
+    return queryClient.getQueryCache().subscribe((event) => {
+      if (event.type !== 'updated' || event.action.type !== 'success') return;
+      if (!isQueueKey(event.query.queryKey)) return;
+      const next = queryClient.getQueryData<TicketList>(QUEUE_KEY);
+      if (!next) return;
+      const before = baseline;
+      baseline = next;
+      if (event.action.manual) return;
+      changeNotices(before, next).forEach(show);
+    });
+  }, [queryClient, show]);
+}
 
 export function realtimeEnabled(): boolean {
   return process.env.EXPO_PUBLIC_USE_MOCKS !== '1';
@@ -32,6 +61,9 @@ export function useStaffRealtime(): void {
   useEffect(() => {
     showRef.current = toast.show;
   }, [toast.show]);
+
+  const showNotice = useCallback((notice: ChangeNotice) => showRef.current(notice), []);
+  usePosFixedNotices(queryClient, showNotice);
 
   const refetchTables = useTablesRefetch();
   const onCallCleared = useCallCleared();
@@ -65,8 +97,11 @@ export function useStaffRealtime(): void {
         if (event === TABLE_STAFF_CALL_CLEARED) onCallCleared(payload);
         refetchTables();
       },
-      onMenuAvailabilityChanged: () => {
+      onMenuAvailabilityChanged: (payload) => {
+        // A sold-out auto-cancels waiting lines (DR-014 #3): refetch, then name them from the payload (H3).
         void refetchQueue();
+        const event = MenuAvailabilityChangedPayloadSchema.safeParse(payload);
+        if (event.success) soldOutNotices(event.data).forEach(showNotice);
       },
       onReconnect: () => {
         // The echo of an acknowledge made while offline may have been missed.
@@ -87,5 +122,5 @@ export function useStaffRealtime(): void {
       resetNewOrders();
       resetAckedHere();
     };
-  }, [queryClient, refetchTables, onCallCleared]);
+  }, [queryClient, refetchTables, onCallCleared, showNotice]);
 }
