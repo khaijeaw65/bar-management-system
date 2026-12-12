@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Implemented — fix round 9 (audit round 9 #R9-1): DR-050 → **DR-061**, DR-054 → **DR-062** (`fbc7cd37`); awaiting compact re-audit of `3ae99169..S` |
+| **Status** | Audit PASS — round 10 (Cowork) at `46df5629`, 0 open `Must fix`; `main` `ad746fd5` unchanged at ship, DR-060 / 061 / 062 free on every branch |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `b802ec14` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48990587640 (pull_request, success)
+**Work commit:** `46df5629` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48996197011 (pull_request, success)
 
 ## Gates
 Branch with the `jest.setup.js` mock committed (`cc8c971`), after merging `origin/main`:
@@ -230,7 +230,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
   - After `pnpm build` in `app/packages/contracts`: `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. No source change was needed.
 - Found, not fixed: R5-2 `Suggest` (query key in *Builder's choices*), O18, O19, unchanged.
 
-### Fix round 9 — audit round 9 · S below
+### Fix round 9 — audit round 9 · S `46df5629`
 - `#R9-1 [P1] ✓` Reproduced: `origin/main` `ad746fd5` holds `DR-050-receipt-payment-method-schema-name.md` (BRIEF-098) and `DR-054-units-per-purchase-base-units.md` (BRIEF-110). The branch also carried this brief's `DR-050-mobile-bottom-sheet-dependency.md` and `DR-054-dev-client-tools-button-over-sheets.md`, so two numbers were each used twice.
   - Fix `fbc7cd37` (`Approved-by: Field (session)`, Field O17):
     - DR-050 → **DR-061** and DR-054 → **DR-062**. Both numbers are free on `origin/main`, on every remote branch and in every local checkout; the only `DR-06x` on any ref is this brief's DR-060.

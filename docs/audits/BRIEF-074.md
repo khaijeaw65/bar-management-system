@@ -286,3 +286,45 @@ Still open, not blocking: R5-2 `Suggest` (handoff line 62, query key `["tables",
 ```
 ship BRIEF-074
 ```
+
+## Re-audit — 2026-12-12 · 3ae99169 · round 9 (pre-merge check)
+Auditor: Cowork (separate tool — a planning session that wrote brief text and owner decisions, never code or fixes on this branch)
+Scope: merge readiness of H `3ae99169` — `b802ec14..3ae99169` touches only the audit report and handoff; `origin/main` still `ad746fd5`; DR numbers this brief adds vs `main` and all 17 open branches. Code that passed rounds 1–8 is not re-opened.
+
+**Recommendation: CHANGES REQUIRED** — 1 `Must fix`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| S..H content | pass | audit report + handoff only |
+| CI on S | pass (as reported) | run 48990587640 |
+| DR-060 free | pass | not on `main` or any open branch |
+| DR-050, DR-054 free | **fail → #R9-1** | `main` holds DR-050 (receipt, BRIEF-098) and DR-054 (units, BRIEF-110); this branch adds DR-050 (bottom sheet) and DR-054 (dev-client tools button) |
+
+| # | Row | Reference | Must fix / Suggest | `path:line` | Current → Updated |
+|---|---|---|---|---|---|
+| R9-1 | P1 / D2 | Field O17 (DR numbers must not collide) · #R7-1 | Must fix | `docs/decisions/DR-050-mobile-bottom-sheet-dependency.md` · `docs/decisions/DR-054-dev-client-tools-button-over-sheets.md` · `components/ui/sheet-inputs.tsx:8` · `components/order-entry/ItemSheet.tsx:120` · brief §9 B6 · handoff | two DR numbers shared with `main` → renumber to free numbers, update every reference in this brief's files |
+
+### FIX — round 9
+- #R9-1 [P1] Renumber this brief's DR-050 and DR-054 to free numbers, as in #R7-1.
+
+## Re-audit — 2026-12-12 · 46df5629 · round 10 (compact, #R9-1)
+Auditor: Cowork (separate tool)
+Scope: the fixed finding #R9-1 + `3ae99169..46df5629` — fix `fbc7cd37` (`Approved-by: Field (session)`), handoff `46df5629`. Remote refs confirmed with `git ls-remote` (branch `46df5629`, `main` `ad746fd5`).
+
+**Recommendation: PASS** — 0 open `Must fix`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| #R9-1 | fixed | `fbc7cd37`: `R097` `DR-050-mobile-bottom-sheet-dependency` → `DR-061-…`, `R095` `DR-054-dev-client-tools-button-over-sheets` → `DR-062-…`; each gets a new title number + one renumber note, Status and Decision sections unchanged. Comments `ui/sheet-inputs.tsx:8` and `order-entry/ItemSheet.tsx:120` → "DR-061 Amendment 1"; brief §9 B6 O2 → DR-061; changelog row 217 added. *Owner approvals* row for `fbc7cd37` present |
+| Numbers free | pass | DR files this branch adds against `main`: only DR-060, DR-061, DR-062. None of `DR-06x` / `DR-07x` exists on `main` or any other remote branch |
+| Stale references | pass | in the brief's own files (brief, its 3 DRs, app code, `jest.setup.js`) `DR-050` / `DR-054` remain only as history: changelog row 217, the two renumber notes, and DR-061's Date line ("…took the next free number, DR-050"). `main`'s DR-057 still names this brief's old numbers (`DR-057:11`) — `main`'s file, disclosed as found-not-fixed |
+| `check-decisions.sh` | pass | DR-060 / 061 / 062 are new files against `main`; each path's history carries a `(session)` trailer (`3591b354`, `fbc7cd37`) |
+| Locked files · code | pass | net `git diff 71896ba 46df5629` unchanged since round 5 (2 approved `SeatSheet.test.tsx` assertions + `jest.setup.js` line); code changes in range are 2 comment lines. Gates as reported (lint 0 · typecheck 0 · jest 33 / 170 · export:check 0); CI on S reported success (run 48996197011 — G2) |
+
+Still open, not blocking: R5-2 `Suggest` (handoff line 62 query key), O18, O19 (LINE sign-in on a device), O16 to check on the demo run-through. Before the ship merge, if `main` moved: re-check that DR-060…062 are still free.
+
+### Next
+▶️ **Next → Claude Code (methee's executor)** · model Opus · effort medium:
+```
+ship BRIEF-074
+```
