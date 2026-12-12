@@ -89,6 +89,7 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
     label: 'การจอง',
     actions: [{ code: 'reservation:write', label: 'รับจองและยืนยันคำขอ' }],
   },
+  { resource: 'shift', label: 'กะ', actions: [{ code: 'shift:manage', label: 'จัดการกะ' }] },
 ];
 
 export const PermissionCatalogSchema = z.array(
