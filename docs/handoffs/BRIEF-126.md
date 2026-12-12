@@ -4,7 +4,9 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 2 · **Date** 2026-12-12 |
 | **Branch** | `fix/BRIEF-126-stock-list` (worktree `.worktrees/BRIEF-126`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
+
+**Work commit:** `f3923459022b32ce1dfe0413797ca8174018c3d2` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48977271562 (green; e2e skipped in CI)
 
 ## Gates
 | Gate | Command | Exit | Result |
