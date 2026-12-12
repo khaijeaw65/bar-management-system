@@ -1,0 +1,294 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-10-10T02:35:00Z"
+ },
+ "title": "CD-04 POS Order Entry",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 1100,
+   "title": "CD-04/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 8440,
+   "h": 1100,
+   "title": "CD-04/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1220,
+   "w": 7024,
+   "h": 1100,
+   "title": "CD-04/journey-2"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 2920,
+   "w": 2424,
+   "h": 980,
+   "title": "CD-04/order (1280 · 1024×768)"
+  },
+  "PosFrame.dc.html": {
+   "x": 2544,
+   "y": 2920,
+   "w": 1280,
+   "h": 800,
+   "title": "POS frame (shared)"
+  },
+  "Order.dc.html": {
+   "x": 3944,
+   "y": 2920,
+   "w": 1192,
+   "h": 744,
+   "title": "Order screen (shared)"
+  },
+  "Grid.dc.html": {
+   "x": 5256,
+   "y": 2920,
+   "w": 1192,
+   "h": 744,
+   "title": "Grid content (shared · CD-02)"
+  },
+  "Panel.dc.html": {
+   "x": 6568,
+   "y": 2920,
+   "w": 400,
+   "h": 744,
+   "title": "Table drawer (shared · CD-02 + sent)"
+  },
+  "ItemSheet.dc.html": {
+   "x": 0,
+   "y": 4020,
+   "w": 4000,
+   "h": 980,
+   "title": "CD-04/item-sheet"
+  },
+  "MenuStates.dc.html": {
+   "x": 0,
+   "y": 5120,
+   "w": 6640,
+   "h": 980,
+   "title": "CD-04/order-states · menu"
+  },
+  "CartStates.dc.html": {
+   "x": 0,
+   "y": 6220,
+   "w": 6640,
+   "h": 980,
+   "title": "CD-04/order-states · cart"
+  },
+  "Send.dc.html": {
+   "x": 0,
+   "y": 7320,
+   "w": 5320,
+   "h": 980,
+   "title": "CD-04/send"
+  },
+  "Conflicts.dc.html": {
+   "x": 0,
+   "y": 8420,
+   "w": 6640,
+   "h": 980,
+   "title": "CD-04/send · conflicts"
+  },
+  "Charge.dc.html": {
+   "x": 0,
+   "y": 9520,
+   "w": 4000,
+   "h": 980,
+   "title": "CD-04/charge"
+  },
+  "Leave.dc.html": {
+   "x": 0,
+   "y": 10620,
+   "w": 1360,
+   "h": 980,
+   "title": "CD-04/leave-confirm"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 12020,
+   "w": 1800,
+   "h": 760,
+   "title": "CD-04/flow"
+  },
+  "JourneyG2.dc.html": {
+   "x": 0,
+   "y": 13300,
+   "w": 5608,
+   "h": 1100,
+   "title": "CD-04/journey-g2"
+  },
+  "G2Menu.dc.html": {
+   "x": 0,
+   "y": 14520,
+   "w": 7960,
+   "h": 980,
+   "title": "CD-04/g2 · menu"
+  },
+  "StockSheet.dc.html": {
+   "x": 8080,
+   "y": 14520,
+   "w": 420,
+   "h": 480,
+   "title": "ยังมีของ modal 420 (shared · G2)"
+  },
+  "G2Sheet.dc.html": {
+   "x": 0,
+   "y": 15620,
+   "w": 6640,
+   "h": 980,
+   "title": "CD-04/g2 · ยังมีของ"
+  },
+  "G2Errors.dc.html": {
+   "x": 0,
+   "y": 16720,
+   "w": 7960,
+   "h": 980,
+   "title": "CD-04/g2 · ยังมีของ · errors"
+  },
+  "G2Void.dc.html": {
+   "x": 0,
+   "y": 17820,
+   "w": 4000,
+   "h": 980,
+   "title": "CD-04/g2 · void line"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Main.dc.html",
+  "PosFrame.dc.html",
+  "Order.dc.html",
+  "Grid.dc.html",
+  "Panel.dc.html",
+  "ItemSheet.dc.html",
+  "MenuStates.dc.html",
+  "CartStates.dc.html",
+  "Send.dc.html",
+  "Conflicts.dc.html",
+  "Charge.dc.html",
+  "Leave.dc.html",
+  "Flow.dc.html",
+  "JourneyG2.dc.html",
+  "G2Menu.dc.html",
+  "StockSheet.dc.html",
+  "G2Sheet.dc.html",
+  "G2Errors.dc.html",
+  "G2Void.dc.html"
+ ],
+ "notes": {
+  "cd04title": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-04 · Journeys — POS: สั่งออเดอร์แทนลูกค้า",
+   "kind": "title1",
+   "maxW": 10280
+  },
+  "statesTitle": {
+   "x": 0,
+   "y": 2620,
+   "text": "States — ทุกสถานะของแต่ละหน้าจอ (ไม่ใช่ลำดับ) · แถวบนขวา = ชิ้นส่วนที่ใช้ร่วม",
+   "kind": "title1",
+   "maxW": 7048
+  },
+  "flowTitle": {
+   "x": 0,
+   "y": 11720,
+   "text": "Flow map — ภาพรวมทั้งฟีเจอร์",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "r1": {
+   "x": -1840,
+   "y": 1220,
+   "w": 360,
+   "fill": "orange",
+   "text": "R1 · รอ Field\nPain point ของ POS สั่งแทนลูกค้า: ต้นเหตุ (กระดาษ / ปากเปล่า) มาจากการลงพื้นที่ (CD-14 R8) แต่ส่วนเฉพาะ \"ลูกค้าสั่งกับแคชเชียร์โดยตรง แคชเชียร์จดไว้ก่อนแล้วลืม / คิดเงินขาด\" ยังเป็นสมมติฐาน — ยืนยันหรือแก้ให้ตรงที่เห็นจริง"
+  },
+  "r2": {
+   "x": 6720,
+   "y": 6220,
+   "w": 360,
+   "fill": "green",
+   "text": "R2 · Field รับแล้ว 10 ต.ค.\nPOS คงเพิ่มทันที (เมนู 1 ตัวเลือก ไม่มีกลุ่มบังคับ = แตะเดียว + Toast เลิกทำ) ต่างจาก CD-14 ที่ตัดออก — แคชเชียร์มีจอใหญ่ เห็นตะกร้าตลอด"
+  },
+  "r3": {
+   "x": 4080,
+   "y": 9520,
+   "w": 360,
+   "fill": "green",
+   "text": "R3 · Field รับแล้ว 10 ต.ค. (CD-14 R5)\nป้าย \"ค่าบริการ\" บนรายการในตะกร้า = Badge tone neutral (เดิม info) — ไม่ใช่สถานะ ไม่ควรใช้สีสถานะ"
+  },
+  "r4": {
+   "x": 6720,
+   "y": 5120,
+   "w": 360,
+   "fill": "green",
+   "text": "R4 · ตาม DR-010 (Field อนุมัติ 10 ต.ค.)\nหมวด โปรโมชั่น: ไทล์มีเวลา \"โปร · ถึง 21:00\" · นอกเวลา = เทา แตะไม่ได้ แสดง \"เริ่ม 22:00 (ศ.–ส.)\" · เซิร์ฟเวอร์ตัดสินเวลา · หมดเวลาในตะกร้า = 409 out_of_window ใช้แบบของหมด (conflicts·7, J2)"
+  },
+  "r5": {
+   "x": 5400,
+   "y": 7320,
+   "w": 360,
+   "fill": "green",
+   "text": "R5 · ตาม DR-012 (Field อนุมัติ 10 ต.ค.)\nส่ง 1 ครั้ง (placement เดียว) → เซิร์ฟเวอร์แยกใบ บาร์ / ครัว ตาม kitchen_tag · แผงโต๊ะแสดงใบใหม่บนสุดทั้ง 2 ใบ (send·3, J1) · ค่าบริการได้ใบของตัวเอง สถานะเสิร์ฟแล้วทันที · ตะกร้าไม่ต้องแสดงสถานี"
+  },
+  "r6": {
+   "x": 7048,
+   "y": 2920,
+   "w": 360,
+   "fill": "orange",
+   "text": "R6 · รอ Field\nทางเข้าจากโต๊ะที่มีออเดอร์แล้ว: rev 1 มีปุ่ม \"สั่งแทนลูกค้า\" ในแถวข้อมูลหัวแผงโต๊ะ แต่ canvas CD-02 มีแค่ในสถานะยังไม่มีออเดอร์ → เพิ่มปุ่ม secondary sm ในแถว เปิด / แขก (ซ่อนเมื่อไม่มี orders:create) · รับแล้วแก้ CD-02 panel ตาม"
+  },
+  "r7": {
+   "x": 6720,
+   "y": 8420,
+   "w": 360,
+   "fill": "orange",
+   "text": "R7 · รอ Field\nสถานะใหม่: 1024×768 + ชื่อยาว (order·2) · การเชื่อมต่อขาด (menu·5 ยังสั่งได้ ตรวจตอนส่ง) · 403 สิทธิ์ถูกถอน (conflicts·8 ตะกร้ายังอยู่) · popover + ชื่อใหม่ (cart·8, ปิด P1 ของ rev 1) · ไม่มี orders:create → ปุ่ม สั่งแทนลูกค้า ซ่อน (กฎ)"
+  },
+  "r8": {
+   "x": 8520,
+   "y": 0,
+   "w": 360,
+   "fill": "orange",
+   "text": "R8 · รอ Field — ต้องมี API\n1) รูปแบบ modifier group ต่อ variant (BRIEF-012) 2) เมนูส่ง available_now + ช่วงเวลา (DR-010 ข้อ 12) 3) ใบ ค่าบริการ สร้างเป็น sent (DR-012) 4) เลขออเดอร์ต่อ placement — พักไว้ (parked)"
+  },
+  "g2title": {
+   "x": 0,
+   "y": 13020,
+   "text": "G2 · ยังมีของ บนหน้าสั่งออเดอร์ — retrofit 12 ธ.ค. (stock ⑨)",
+   "kind": "title1",
+   "maxW": 8500
+  },
+  "rg2": {
+   "x": 5728,
+   "y": 13300,
+   "w": 360,
+   "fill": "orange",
+   "text": "R-G2 · รอ Field\nอนุมัติ G2 ร่วมกับหน้าต่าง CD-28 (out·3–·10, edge·1, ·6–·7) ในรอบเดียว (Q-G2-2) · 390 ใช้ของ CD-28 ไม่วาดซ้ำ · 1024 = modal 420 บน canvas นี้ · พฤติกรรม: stock/ui.md › G2"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-10-10T02:35:00Z"
+  }
+ ]
+}

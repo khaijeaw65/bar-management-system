@@ -164,6 +164,135 @@ All in `Screen.dc.html` `renderVals()` (lossRows, JAM / JIM detail, OR open rows
 - **Standard questions:** period chips single-select ("ต้องดู" = filter, count shows rows); history search trimmed, substring, case-insensitive, Escape clears query only · min sizes 1024 / 390 · names truncate in tables · icon-only buttons have `aria-label` · status never colour only (every Badge has a word).
 - User-mindset: bar = 1 tap, no dialog (undo instead) ✓ · every error says how to fix ✓ · blind count stated on screen ✓.
 
+## G2 — ยังมีของ on order entry (**approved** — Field, in session, 2026-12-12: "approve g2")
+
+> Stage 3 behaviour for design gap **G2** (decided 2026-12-11: drawn in the CD G2 sweep together with CD-28). Surfaces: **CD-04** POS order entry (web — built in ⑨) · **CD-06** guest QR (web — copy only, built in ⑨) · **CD-14** staff app new order (Expo — drawn so CD-28 can reuse it; not built in ⑨). **The 390 sheet = CD-28 `out · 390` ·3–·8, ·10 and `edge` ·1, ·6–·7 — reused, not redrawn** (Step 0 check). G2 draws the entry points on CD-04 / CD-14, the POS 1024 modal, the new states below, and the guest copy. ⑨ builds CD-04 + CD-06 only.
+
+- **Goal:** put an item the system 86'd for stock back on sale from the screen where the order is being taken — 2 taps, without leaving the order.
+- **User + context:** ต้น (bartender, Staff group — has `menu:toggle_availability`) · Friday 23:00 · POS at the counter (1024) or phone at the table (390) · a guest is waiting for a โอลด์แฟชั่น that shows **หมด** because the system counts Bulleit = 0, while a new bottle stands on the back shelf (delivery not received yet).
+- **Entry → exit:** (E-a) menu tile **หมด** → **[ยังมีของ]** → sheet → **[เปิดขายต่อ]** → Toast, tile back on sale, ต้น taps the tile as usual (no auto-add) · (E-b) item sheet: one variant **หมด** (others on sale) → **ยังมีของ** on that row → sheet stacked over the item sheet → success returns to the item sheet with the variant selectable · (E-c) cart void line after `409 ITEM_UNAVAILABLE` reason `out_of_stock` → **ยังมีของ** on the line → same sheet → success un-voids the line (Q-G2-1, Field 2026-12-12). Exit = the same order screen; cart contents unchanged (only void flags clear).
+- **Task cost:** 2 taps (ยังมีของ → เปิดขายต่อ); qty optional.
+- **Out of scope:** manual 86 / un-86 (`sold_out`, existing toggle) · override check / history (CD-17) · any guest action · staff-app build (CD-28 brief) · offline queueing (cut).
+
+### G2 — Rules (from the built code unless marked Q-)
+
+1. **Tile button:** only when `item.unavailableReason = out_of_stock` — every manually available variant has `blockedBy` (menu-catalog `allActiveVariantsBlocked`). Server priority `sold_out` > `out_of_window` > `out_of_stock`: a manual 86 or an out-of-window promo keeps its existing state, **no button** (manual wins).
+2. **Variant row button (E-b):** only when the item's `availableNow` is true **and** that variant has `blockedBy`. (`blockedBy` is also sent while the item is out of window, so it is not enough on its own.) The override is per **menu item** — it lifts every blocked variant of that item.
+3. **Blockers** = distinct `blockedBy[].inventoryItemId` across the item's variants. **Exactly 1** → qty field. **2+** → names listed, **no qty field** (server: claimedQty with 2+ → 400).
+4. **Qty unit and format:** `containerSize` set → field in containers, label `containerName` (fallback `unit` when `containerName` is null), stepper step 1 + typing · `containerSize` null → field in the base `unit` (ml / g / ชิ้น), **typing only, no stepper**. Qty optional, > 0, up to 2 decimals typed, no upper cap (as CD-28). Sent as a **decimal string in base units**: n × containerSize, rounded half-up to 3 dp (server precision = thousandths). CD-28 J2's `claimedQty: 700` (number) is superseded by this — string `"700"`.
+5. **Sheet line "ระบบนับ {ingredient} = 0 {container|unit}"** — always "= 0", never a minus (stock can be negative; `blockedBy` carries no qty). Note under the button: with a container "ขายได้จนกว่าจะรับของหรือนับสต็อก · ระบบตรวจตอนเปิด{container}ใหม่"; without a container "ขายได้จนกว่าจะรับของหรือนับสต็อก · ระบบตรวจตอนนับสต็อก" (no open event exists to settle it).
+6. **Permission:** button exists only with `menu:toggle_availability`; without it the tile / row / void line is plain (today's state). Revoked mid-session → `403` → error inside the sheet / modal (D2 copy) — separate state from "no button".
+7. **Pending:** primary spinner, sheet locked. A repeat call is harmless — the server inserts only for blockers with no open claim and returns `200`.
+8. **Success `200`:** close the sheet and **refetch the menu first**, then: item `availableNow` = true and `overrides` non-empty → success Toast · `availableNow` = true and `overrides` empty → info Toast "ขายได้แล้ว" (CD-28 Q6) · `availableNow` = false (a manual 86 or window end landed meanwhile — the server also returns empty here) → no success Toast; the tile shows its current state (หมด / หมดเวลาโปร) and an info Toast "{menu} ถูกปิดขายแล้ว". Other items blocked only by the same ingredient come back with the refetch.
+9. **Another device overrode first:** `200` with that device's claim; the qty typed here is not stored (one open claim per ingredient). Shown as normal success.
+10. **`400 VALIDATION_ERROR`** → refetch, then: now 2+ blockers → sheet re-renders in 2+ mode without the field + inline Alert "มีวัตถุดิบหมดเพิ่ม — เปิดขายต่อได้โดยไม่ระบุจำนวน" (**new state, drawn at 390 and 1024**) · still 1 blocker → field error (CD-28 out·9). `404 NOT_FOUND` → close, Toast "ไม่พบเมนูนี้แล้ว", refetch. Network → Toast error, sheet stays, qty kept.
+11. **Live state while the sheet is open:** `menu.availability_changed` refreshes the menu behind the sheet; the sheet stays open; the server decides on submit (R8 handles the outcome).
+12. **Void lines (E-c, Q-G2-1):** ยังมีของ shows on any void line with reason `out_of_stock` — from a send `409` (`details[] = {variantId, reason}`) **or** voided live by `menu.availability_changed` — for staff with the permission. After success → refetch → **every** void line whose variant is now available is un-voided (one override can free several lines). Send is enabled only when no void line remains. Resend: errors release the order key (`orders.controller` cancel on error), so the surface's existing key rule applies unchanged.
+13. **Guest (CD-06):** item `unavailableReason = out_of_stock` → card label **หมดชั่วคราว** (manual `sold_out` keeps **หมด**), card not tappable, no button. **Partial:** the guest variant contract has no stock reason (`customer-menu` maps `isAvailable` = manual flag only), so a stock-blocked variant looks orderable; the guest learns at send → cart void line "หมดชั่วคราว — ลบออกเพื่อสั่งต่อ". Showing it earlier needs a contract change — not in G2.
+14. **Containers:** 390 = bottom sheet (CD-28 as drawn) · 1024 POS = **centred modal 420 wide** (CD-04 charge-modal pattern), same field order; from E-b it stacks over the 680 item sheet.
+15. **Accessibility:** ยังมีของ is its own focusable button at full opacity, outside the inert tile (`aria-disabled` stays on the tile; on CD-14 the row stays non-tappable, only the button presses) · aria-label "ยังมีของ — {menu}" · focus moves into the sheet / modal on open and returns to the trigger on close · Toasts announced (polite) · touch target ≥ 44 px.
+
+### G2 — Screen × State matrix
+
+| State | CD-04 POS (1024) | CD-14 staff app (390) | CD-06 guest (390) |
+|---|---|---|---|
+| tile หมด (`out_of_stock`) + ยังมีของ | draw | draw | — |
+| manual `sold_out` vs `out_of_stock` side by side (manual wins, no button) | draw | draw | draw (หมด vs หมดชั่วคราว) |
+| partial — variant row หมด + ยังมีของ in the item sheet | draw | draw | rule only (R13 — looks normal) |
+| sheet default, 1 blocker, qty empty | draw (modal 420) | reuse CD-28 out·3 | — |
+| qty typed in containers (1 ขวด = 700 ml) | draw | reuse out·3 / ·5 keyboard | — |
+| qty in base unit, no container (typing only) | draw | draw | — |
+| 2+ blockers, no qty field | draw | reuse out·4 | — |
+| pending | draw | reuse out·6 | — |
+| success Toast · tile back on sale | draw | reuse out·7 + tile | — |
+| already back on sale (info) | Toast only | reuse out·10 | — |
+| closed meanwhile (manual 86 / window) — R8 | Toast only | Toast only | — |
+| network failure, qty kept | draw | reuse out·8 | — |
+| field validation (qty ≤ 0 / not a number) | draw | reuse out·9 | — |
+| 2nd blocker appeared (400 → 2+ mode + Alert) | draw | **draw** | — |
+| no permission → no button (plain tile) | draw | draw | — |
+| 403 mid-session (D2 copy in sheet / modal) | draw | reuse edge·6 | — |
+| disconnected (button disabled) | shared CD-04 menu·5 | reuse edge·7 | — |
+| void line `out_of_stock` + ยังมีของ → line(s) un-voided | draw | draw | draw (cart copy, no button) |
+| long Thai names | shared | reuse edge·1 | shared |
+| item placed while another device overrode | rule only (R11 / R12) | rule only | — |
+
+### G2 — Action table
+
+| Action | API (status) | Permission | Success → UI | Failure reason → UI | Recovery | Idempotency |
+|---|---|---|---|---|---|---|
+| staff menu read | staff menu `GET` (built, BRIEF-090 / DR-048 A3) — `availableNow`, `unavailableReason`, `variants[].blockedBy` | `menu:read` | tiles + reasons | network → existing menu error state | retry | n/a |
+| guest menu | `GET /public/menu` (built) — `unavailableReason`, no `blockedBy` | session | card หมดชั่วคราว | existing | existing | n/a |
+| ยังมีของ | `POST /inventory/overrides {menuItemId, claimedQty?: decimal string}` (**built**, BRIEF-090) → `200 {menuItemId, overrides[]}` | `menu:toggle_availability` | R8 | `400` → R10 · `404` → R10 · `403` → R6 · network → R10 | tap again | server: one open claim per ingredient; repeats `200` |
+| send order | `POST /visits/:visitId/orders` · `POST /public/visits/:id/orders` (built) | `orders:create` / session | existing | `409 ITEM_UNAVAILABLE` `details[{variantId, reason: out_of_stock}]` → void line (R12) | remove line · or ยังมีของ on the line (staff) | existing per-surface key rule; errors release the key |
+
+### G2 — Strings (draft; final copy in the canvases)
+
+- Tile / row / void-line action: **ยังมีของ** · aria "ยังมีของ — {menu}".
+- Sheet: title "ยังมีของ — {menu}" · "ระบบนับ {ingredient} = 0 {container|unit}" · 2+: "ระบบนับ {a}, {b} = 0" · field "เหลือประมาณ (ไม่ใส่ก็ได้)" + suffix {container|unit} · button "เปิดขายต่อ" · note per R5.
+- Success "เปิดขาย {menu} แล้ว — ระบบจะตรวจตอนเปิดของใหม่หรือนับสต็อกครั้งถัดไป" · info "{menu} ขายได้แล้ว" · info "{menu} ถูกปิดขายแล้ว".
+- Errors: network "เปิดขายไม่สำเร็จ — กดอีกครั้ง" · 2nd blocker "มีวัตถุดิบหมดเพิ่ม — เปิดขายต่อได้โดยไม่ระบุจำนวน" · 404 "ไม่พบเมนูนี้แล้ว" · 403 D2 "ต้องใช้สิทธิ์ เปิด/ปิดขายเมนู".
+- Void line (staff): "หมด (สต็อก) — ลบออก หรือ ยังมีของ" · guest: "หมดชั่วคราว — ลบออกเพื่อสั่งต่อ" · guest card: **หมดชั่วคราว**.
+
+### G2 — Boards (rev 1 — **approved**, Field, in session, 2026-12-12: "approve g2")
+
+**CD-04** https://claude.ai/artifact/8xBUgRiM4ZmQoNvinbVSsz · version `1797058539-d3a2` (= `1797058034-228d` content; the newer version is the editor's type upgrade only — every own file byte-identical) (retrofit over `1791644084-60d7`; existing boards untouched, shared `Order` gains states `menu=stock|stockNoPerm|stockOffline`, `cart=stockVoid|stockFixed`)
+
+| Board | Type | States |
+|---|---|---|
+| `CD-04/journey-g2` | JOURNEY | E1 tap ยังมีของ on โอลด์แฟชั่น → modal · E2 tap + → 1 ขวด (≈ 700 ml) · E3 เปิดขายต่อ → `POST /inventory/overrides {menuItemId, claimedQty: "700"}` → 200 → refetch → Toast, tile on sale, cart unchanged |
+| `CD-04/g2 · menu` | STATES | 1 stock tile + ยังมีของ vs manual หมด · 2 no permission · 3 disconnected (button disabled) · 4 partial variant row (จินโทนิค / เฮนดริกส์) · 5 success · 6 already back on sale (info) |
+| `CD-04/g2 · ยังมีของ` | STATES | 1 default · 2 qty 1 ขวด · 3 base unit, no container (ml, typing only) · 4 2+ blockers · 5 pending |
+| `CD-04/g2 · ยังมีของ · errors` | STATES | 1 network (qty kept) · 2 field validation · 3 400 → 2nd blocker Alert · 4 403 (D2) · 5 disconnected in modal · 6 closed meanwhile (R8) |
+| `CD-04/g2 · void line` | STATES | 1 409 `out_of_stock` → ลบออก / ยังมีของ · 2 modal from the line · 3 un-voided, send enabled |
+| `ยังมีของ modal 420` | component | `StockSheet` — state prop drives every modal frame |
+
+**CD-06** https://claude.ai/artifact/6f5CBjGzpN4zYFotFQauGi · version `1797058141-394e` (copy retrofit over `1792214141-3a19`): `CD-06/menu` ·12 หมดชั่วคราว vs หมด · `CD-06/cart` ·9 409 `out_of_stock` "หมดชั่วคราว — ลบออกเพื่อสั่งต่อ".
+
+**CD-14** https://claude.ai/artifact/VXJCDCG4BLQrXvXMaBFPTW (public — edit OK'd by Field in session 2026-12-12) · version `1797058444-bd89` (new board only, over `1792668117-7af7`; note the approved snapshot is `1791626200-39b3`): `CD-14/g2 · ยังมีของ` ·1 stock row + ยังมีของ vs manual · ·2 no permission · ·3 disconnected · ·4 sheet = CD-28 reference card · ·5 success · ·6 partial variant row · ·7 cart 409 `out_of_stock` + ยังมีของ / ลบออก · ·8 un-voided, send enabled. **390 sheet** = CD-28 `out · 390` ·3–·10, `edge` ·1, ·6–·7 (Q-G2-2).
+
+Render check (2026-12-12): boards rendered and read frame by frame; the Lucide icon upload and menu photos do not load in the check, so icon-only buttons (×, −, +) and photos are blank there only.
+
+### G2 — Design source snapshot
+
+Taken **2026-12-12** into `docs/features/stock/design-source/G2/` — byte copies read through the artifact service at the approved versions (CD-04 `1797058539-d3a2`, CD-06 `1797058141-394e`, CD-14 `1797058444-bd89`); every file's SHA-256 equals the hash the service reports. Only the G2 boards and their dependencies are copied (existing boards are covered by each CD's own snapshot). Paths relative to `design-source/G2/`.
+
+| File | Bytes | SHA-256 | What |
+|---|---|---|---|
+| `CD-04/project/canvas.json` | 9255 | `1f572772479f435ae990dcb6400ae3ec368c602e7ff3b5be22ef76bed7cec787` | index (G2 section at y ≥ 13020) |
+| `CD-04/project/JourneyG2.dc.html` | 11134 | `612c004c0006441b836e877d4507f065076d83bc105a1d89b13e95bff2a57f42` | journey-g2 E1–E3 |
+| `CD-04/project/G2Menu.dc.html` | 11390 | `0a8cb560b3ec662f8ffc38f6990ee44209bd070f5bbbdd150736376316888e2c` | g2 · menu |
+| `CD-04/project/G2Sheet.dc.html` | 10142 | `249d588c1607a7a60d0a2ac1a77131a54e3687f95de77ef09017514fa7445d85` | g2 · ยังมีของ |
+| `CD-04/project/G2Errors.dc.html` | 11004 | `d294f158a8cd2efe44c0232ebaa7cac9d7a7a46d1793cd5f61509e3262669e46` | g2 · ยังมีของ · errors |
+| `CD-04/project/G2Void.dc.html` | 9747 | `a9a08470df7dcc8012b75d65b8c765554a0e50c5ba17d2e6e1dc6749291e1d6c` | g2 · void line |
+| `CD-04/project/StockSheet.dc.html` | 8276 | `8393704cf2d9e97d5ea8c72bb4edec753c924394a28cd573c4f9697fc81a0a72` | modal 420 component (exact copy in `renderVals()`) |
+| `CD-04/project/Order.dc.html` | 31078 | `e5113f35da7f632bb85e3678b17f5970d2944e99b411742dfbcd9f1c8f825466` | shared order screen (dependency; G2 states `menu=stock…`, `cart=stockVoid|stockFixed`) |
+| `CD-04/project/PosFrame.dc.html` | 4170 | `eb1f8fc72666bef5f808ac2ed439d9b11f436329618e0f8b9cc2535cc1458f98` | shared POS frame (dependency, unchanged) |
+| `CD-06/project/canvas.json` | 6643 | `10fe11c843d8084a4fb5a057623af4eaaf1cba421382020bc2723f5c4202db4e` | index |
+| `CD-06/project/Screen.dc.html` | 67370 | `a4a8b29df2910cd9bc8e21d1f67f7256440c5a0a3e24c61cb6ea8f80f4959fca` | shared screen (G2 states `menu stockOut`, `cart stockSold`) |
+| `CD-06/project/Menu.dc.html` | 3730 | `df80684703d8c0c2f93588bdeeb82137d959eaf89f5de89c8b8935cda3364a4b` | menu board (·12) |
+| `CD-06/project/Cart.dc.html` | 3293 | `427317e2db33bdc00eab7b0a6fa8383595cd3f683f80f5030c29ec85f92b74d2` | cart board (·9) |
+| `CD-14/project/canvas.json` | 5296 | `25f89b837f7f5eab6467e9c7ab5f11cf7b49fbe08024d60233a57015a79c8906` | index |
+| `CD-14/project/G2.dc.html` | 67735 | `7a9fc6c19ef371b848ad5dd5253ce44c8cc6681342103d2c2758daa139e22576` | g2 · ยังมีของ (8 phones) |
+
+**Dependency closure.** DS = `ds/theloftbardesignsystem_99bbff/` byte-identical to the CD-16 / CD-17 rows above (same 14 SHA-256) — not copied again. Lucide icon runtime blobs pinned, not copied: CD-04 `/_blob/ef7b3ddc4dbeec16b2ce27b4ccd9a770` (357757 B, `d0e2c96358addcc6c537c80de85f984dfd64d2f7de5d3c9b5457ba5d860279e8`) · CD-14 `/_blob/55621ac7d8cfe40fb69092b2ed520365` and CD-06 `/_blob/8d9605710cbf0935649fa04801cfffca` (357796 B, `3411692820cb8d47543f69496aa25fd603a358f4498046f41c508a5a3342210e`). CD-06 menu photos are SVG uploads already in use before G2 (no G2 change). **CD-28 sheet boards** (approved with G2, Q-G2-2) are not copied here — they go into `design-source/CD-28/` with CD-28's own snapshot.
+
+**Open for the CD-28 session:** Field approved the CD-28 sheet boards as listed at version `1796943722-f427`; the CD-28 canvas is now `1796964890-172d` (changed by the CD-28 session after its handoff was written). CD-28 must confirm `out · 390` ·3–·10 and `edge` ·1, ·6–·7 are unchanged since `f427`, or show the change to Field, before snapshotting.
+
+### G2 — Questions for Field
+
+**G2 decided — design approved by Field, in session, 2026-12-12 ("approve g2").** **Q-G2-1 and Q-G2-2 decided: as recommended — Field, in session, 2026-12-12** (Q-G2-2: one review approves G2 together with the CD-28 sheet boards `out · 390` ·3–·10 and `edge` ·1, ·6–·7; this is a scope decision, not design approval).
+
+| # | Question | Recommended | Alternative | Why / trade-off |
+|---|---|---|---|---|
+| Q-G2-1 | After send fails `409 out_of_stock`, offer ยังมีของ on the void line? | **(Recommended)** yes — staff with `menu:toggle_availability` only | no — remove line, go back to the tile | Decided yes |
+| Q-G2-2 | Approve the CD-28 sheet (`out · 390`) as part of G2, since G2 reuses it | **(Recommended)** approve G2 and CD-28 sheet boards together in one review | approve G2 only after CD-28 is approved on its own | One sheet, one approval; otherwise ⑨'s read-list points to an unapproved sheet |
+
+### G2 — Review notes (document review 2026-12-12, closed in rev 2)
+
+- **Accepted, no contract change:** (a) guest variant-level หมดชั่วคราว needs a per-variant reason on the guest menu — not in G2 (R13) · (b) if another device overrides the blocker the UI saw and a different ingredient runs out before submit, the typed qty attaches to the new blocker silently (server picks the single *new* blocker). Rare (needs two depletions + a race in seconds); a fix needs `inventoryItemId` in the request → DR only if Field wants it.
+- **For the CD-28 session (its text, not edited here):** CD-28 action table says "a repeat creates another claim" and "API planned" — the built endpoint returns `200` and inserts nothing on a repeat · CD-28 J2 sends `claimedQty: 700` as a number — contract is a decimal string · CD-14 handoff's 409 shape `{reason, itemIds}` is stale — built shape is `details[{variantId, reason}]`.
+
 ## Rev 3 notes — canvas wording that is now wrong
 
 Approved canvases are **not redrawn** (redraw only if Field asks). The snapshot keeps the approved bytes, so these strings are in it. Until redrawn, implementers use the wording in the "Should say" column — approving this file approves that override (the CD template says the board wins on a conflict; this table is the exception, by Field).
