@@ -788,6 +788,8 @@ CREATE TABLE expense_category (
   sort_order  SMALLINT NOT NULL DEFAULT 0,
   is_active   BOOLEAN NOT NULL DEFAULT TRUE,
   is_system   BOOLEAN NOT NULL DEFAULT FALSE,     -- seeded, e.g. "วัตถุดิบไม่นับสต็อก"
+  deleted_at   TIMESTAMPTZ,                        -- soft delete (R5 / PS2)
+  deleted_by   UUID REFERENCES staff_user(id),
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by  UUID REFERENCES staff_user(id),
@@ -802,6 +804,8 @@ CREATE TABLE expense (
   note         TEXT,
   source       VARCHAR(10) NOT NULL DEFAULT 'manual' CHECK (source IN ('manual', 'event', 'payroll')),
   source_id    UUID,                               -- event.id / pay_run.id
+  deleted_at   TIMESTAMPTZ,                        -- soft delete (R5 / PS2)
+  deleted_by   UUID REFERENCES staff_user(id),
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   created_by   UUID REFERENCES staff_user(id),
