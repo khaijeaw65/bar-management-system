@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -139,7 +139,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Found, not fixed: none.
 - Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`; with default workers 2 suites timed out once while the host load average was ~10, both pass alone) · export:check 0.
 
-### Fix round 3 — <new S> (merge before ship)
+### Fix round 3 — 9aa68974 (merge before ship)
 - Implementer: methee (Claude Code, Opus 5.5)
 - Round-2 re-audit PASS on `c9d79e6`; at ship, `origin/main` had moved 143 commits and shared one file with the branch (`docs/lessons.md`) → merged as fix commit `d6a9b6af` (`ship` §1). Conflict: both sides added L-004 → this brief's lesson renumbered **L-005** (main's L-004 is BRIEF-104). No `app/mobile` file changed on main; contracts changed (rebuilt).
 - Gates re-run after the merge: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`) · export:check 0.
