@@ -67,7 +67,7 @@ test("ผู้จัดการ: reports open, and the settings payment sectio
 test("owner keeps everything", async ({ page }) => {
   await page.goto("/pos/settings");
   await expect(page.getByRole("button", { name: "เปลี่ยนบัญชี" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "เมนูหลัก" }).getByRole("link")).toHaveCount(7);
+  await expect(page.getByRole("navigation", { name: "เมนูหลัก" }).getByRole("link")).toHaveCount(8);
 });
 
 test("a 403 with missing codes toasts and the button disappears after the refetch", async ({ page }) => {
