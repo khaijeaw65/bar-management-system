@@ -134,7 +134,7 @@ All copy and data live in `Screen.dc.html` `renderVals()` (S items, E0 editor st
 
 ## CD-17 — Action table
 
-API status: **planned** — contract approved in `design.md` P2 (Field, 2026-11-22; C3 added the explain / override / count / history endpoints). Nothing exists yet.
+API status: **built** — BRIEF-090 (override create), BRIEF-094 (open, loss, explain, adjust, history), BRIEF-096 (count), BRIEF-108 (override list / check); contract in `design.md` P2.
 
 | Action | API (status) | Permission | Success → UI | Failure reason → UI | Recovery | Idempotency |
 |---|---|---|---|---|---|---|
@@ -160,7 +160,7 @@ All in `Screen.dc.html` `renderVals()` (lossRows, JAM / JIM detail, OR open rows
 - Undo window 5 s (Toast action); after that, R4.
 - **Stock-driven 86 is derived, not stored (design P3 / L4):** lifts on any path that brings stock above 0 and never lifts a manual 86; manual `sold_out` wins when both apply; waiting orders are never touched (I-1). Order placement answers `ITEM_UNAVAILABLE` reason `out_of_stock` (G2).
 - Count: system qty frozen at submit; rows left blank are skipped; confirm writes only rows with a difference; one open draft per venue.
-- **Override (design L2 / L3):** a claim resolves only at the next เปิดของใหม่ of that item (ตรงแล้ว when that container's missing % ≤ threshold, else ไม่ตรง with unmet qty = min(claimed, missing)) or at the next count (unmet = max(0, system + claimed − counted), capped at claimed) — **never at receive**. The item stays orderable until stock is back above 0 (receive, count or adjust); no re-86 per order meanwhile. Unmet qty adds to หายรวม. ตรวจแล้ว is the owner's acknowledgement only.
+- **Override (design L2 / L3):** a claim resolves only at the next เปิดของใหม่ of that item (ตรงแล้ว when that container's missing % ≤ threshold, else ไม่ตรง with unmet qty = min(claimed, missing)) or at the next count (unmet = min(claimed, max(0, system at count − system at claim + claimed − counted)) — BRIEF-096 P-5) — **never at receive**. The item stays orderable until stock is back above 0 (receive, count or adjust); no re-86 per order meanwhile. Unmet qty adds to หายรวม. ตรวจแล้ว is the owner's acknowledgement only.
 - **Standard questions:** period chips single-select ("ต้องดู" = filter, count shows rows); history search trimmed, substring, case-insensitive, Escape clears query only · min sizes 1024 / 390 · names truncate in tables · icon-only buttons have `aria-label` · status never colour only (every Badge has a word).
 - User-mindset: bar = 1 tap, no dialog (undo instead) ✓ · every error says how to fix ✓ · blind count stated on screen ✓.
 
