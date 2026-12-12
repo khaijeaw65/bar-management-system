@@ -564,6 +564,7 @@ function detailFor(row: TableSummary): VisitDetail | null {
     orders: ordersByVisit.get(visit.id) ?? [],
     bill: billFor(visit),
     payments: attemptsFor(visit.id),
+    deposit: null,
   };
 }
 

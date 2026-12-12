@@ -58,7 +58,11 @@
               "EVENT_CATEGORY_NAME_TAKEN",
               "VENUE_PHOTO_LIMIT",
               "BOT_CHECK_FAILED",
-              "RECEIPT_CANCEL_BLOCKED"
+              "RECEIPT_CANCEL_BLOCKED",
+              "DEPOSIT_ALREADY_APPLIED",
+              "DEPOSIT_NEEDS_CASHIER",
+              "BILL_CHANGED",
+              "EVENT_REPORT_UNAVAILABLE"
             ],
             "type": "string"
           },
@@ -5171,6 +5175,233 @@
           }
         },
         "summary": "Publish a draft event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/events/{id}/report": {
+      "get": {
+        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Any kind. Draft / cancelled / published but not started → 409 EVENT_REPORT_UNAVAILABLE with data.reason. A running event reports with final false.",
+        "operationId": "EventsController_report",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "baseline": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "average": {
+                              "nullable": true,
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "weeks": {
+                              "items": {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "date": {
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+                                    "type": "string"
+                                  },
+                                  "revenue": {
+                                    "nullable": true,
+                                    "pattern": "^\\d+\\.\\d{2}$",
+                                    "type": "string"
+                                  },
+                                  "skipped": {
+                                    "enum": [
+                                      "event",
+                                      "before_first_sale"
+                                    ],
+                                    "nullable": true,
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "date",
+                                  "revenue",
+                                  "skipped"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "weeksUsed": {
+                              "maximum": 4,
+                              "minimum": 0,
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "average",
+                            "weeksUsed",
+                            "weeks"
+                          ],
+                          "type": "object"
+                        },
+                        "endsAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "eventId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "final": {
+                          "type": "boolean"
+                        },
+                        "netAfterPerformer": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "openBills": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "performerFee": {
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "revenue": {
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "startsAt": {
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
+                        "vsBaseline": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "vsBaselinePercent": {
+                          "nullable": true,
+                          "pattern": "^-?\\d+\\.\\d$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "eventId",
+                        "startsAt",
+                        "endsAt",
+                        "revenue",
+                        "performerFee",
+                        "baseline",
+                        "vsBaseline",
+                        "vsBaselinePercent",
+                        "netAfterPerformer",
+                        "openBills",
+                        "final"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "EVENT_REPORT_UNAVAILABLE\n\nState conflict"
+          }
+        },
+        "summary": "Event night report: takings against the last 4 normal same weekdays, minus the performer fee",
         "tags": [
           "events"
         ]
@@ -40035,6 +40266,34 @@
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                           "type": "string"
                         },
+                        "deposit": {
+                          "additionalProperties": false,
+                          "nullable": true,
+                          "properties": {
+                            "amount": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "reservationPaymentId": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "status": {
+                              "enum": [
+                                "paid",
+                                "applied"
+                              ],
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "reservationPaymentId",
+                            "amount",
+                            "status"
+                          ],
+                          "type": "object"
+                        },
                         "guestLabel": {
                           "nullable": true,
                           "type": "string"
@@ -40773,7 +41032,8 @@
                         "openedVia",
                         "orders",
                         "bill",
-                        "payments"
+                        "payments",
+                        "deposit"
                       ],
                       "type": "object"
                     },
@@ -41703,7 +41963,7 @@
     },
     "/api/visits/{visitId}/payments": {
       "post": {
-        "description": "Permission: payments:create. Access token from the access_token cookie, or Authorization: Bearer.",
+        "description": "Permission: payments:create. Access token from the access_token cookie, or Authorization: Bearer. A paid booking deposit is taken off the bill (BRIEF-109): deposit ≥ bill → one completed part (+ `refund` required when larger, its `amount` must equal the change else 409 BILL_CHANGED); deposit < bill → a held deposit part + the rest. Errors: DEPOSIT_ALREADY_APPLIED, PAYMENT_IN_FLIGHT, NOTHING_TO_PAY.",
         "operationId": "PaymentsController_create",
         "parameters": [
           {
@@ -41734,6 +41994,38 @@
                     "enum": [
                       "merge"
                     ],
+                    "type": "string"
+                  },
+                  "refund": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "amount": {
+                        "pattern": "^\\d+\\.\\d{2}$",
+                        "type": "string"
+                      },
+                      "method": {
+                        "enum": [
+                          "transfer",
+                          "cash"
+                        ],
+                        "type": "string"
+                      },
+                      "note": {
+                        "maxLength": 500,
+                        "minLength": 1,
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "note",
+                      "amount"
+                    ],
+                    "type": "object"
+                  },
+                  "reservationPaymentId": {
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
                     "type": "string"
                   }
                 },

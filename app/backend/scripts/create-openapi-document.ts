@@ -59,6 +59,7 @@ import { PurchaseOrdersController } from '../dist/modules/purchasing/infrastruct
 import { ReceiptsController } from '../dist/modules/purchasing/infrastructure/http/receipts.controller.js';
 import { SuppliersController } from '../dist/modules/purchasing/infrastructure/http/suppliers.controller.js';
 import { EventCategoryService } from '../dist/modules/events/application/event-category.service.js';
+import { EventReportService } from '../dist/modules/events/application/event-report.service.js';
 import { EventService } from '../dist/modules/events/application/event.service.js';
 import { PublicEventsService } from '../dist/modules/events/application/public-events.service.js';
 import { PublicRateLimit } from '../dist/modules/events/application/public-rate-limit.js';
@@ -192,6 +193,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: ReceiptService, useValue: {} },
       { provide: ReceiptAdminService, useValue: {} },
       { provide: EventService, useValue: {} },
+      { provide: EventReportService, useValue: {} },
       { provide: EventCategoryService, useValue: {} },
       { provide: VenueProfileService, useValue: {} },
       { provide: PublicEventsService, useValue: {} },

@@ -12,6 +12,7 @@ import { PaymentModule } from '../payment/payment.module.js';
 import { VenueModule } from '../venue/venue.module.js';
 import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
+import { EventReportService } from './application/event-report.service.js';
 import { EventService } from './application/event.service.js';
 import { PhonePurgeService } from './application/phone-purge.service.js';
 import { PublicEventsService } from './application/public-events.service.js';
@@ -26,6 +27,7 @@ import { ReservationService } from './application/reservation.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
 import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
+import { IEventReportQueries } from './domain/ports/event-report.queries.port.js';
 import { IEventRepository } from './domain/ports/event.repository.port.js';
 import { IPromptPayQr } from './domain/ports/promptpay-qr.port.js';
 import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js';
@@ -49,6 +51,7 @@ import { PromptPayQrAdapter } from './infrastructure/payment/promptpay-qr.adapte
 import { EventCategoryTypeormRepository } from './infrastructure/persistence/event-category.typeorm-repository.js';
 import { EventTypeormRepository } from './infrastructure/persistence/event.typeorm-repository.js';
 import { eventsEntities } from './infrastructure/persistence/events.entities.js';
+import { EventReportTypeormQueries } from './infrastructure/persistence/event-report.typeorm-queries.js';
 import { PublicEventsQuery } from './infrastructure/persistence/public-events.query.js';
 import { ReservationPaymentTypeormRepository } from './infrastructure/persistence/reservation-payment.typeorm-repository.js';
 import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
@@ -87,6 +90,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     { provide: IEventRepository, useClass: EventTypeormRepository },
     { provide: IVenueProfileRepository, useClass: VenueProfileTypeormRepository },
     { provide: IPublicEventsReader, useClass: PublicEventsQuery },
+    { provide: IEventReportQueries, useClass: EventReportTypeormQueries },
     { provide: IReservationNightLock, useClass: ReservationNightLockTypeorm },
     { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IReservationPaymentRepository, useClass: ReservationPaymentTypeormRepository },
@@ -100,6 +104,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     EventPhotoService,
     EventCategoryService,
     EventService,
+    EventReportService,
     VenueProfileService,
     PublicEventsService,
     PublicRateLimit,

@@ -7,7 +7,6 @@ import {
   PAYMENT_STATUS_CHANGED,
   type Payment,
   type PaymentAttempt,
-  type PaymentMethod,
   type TodayPaymentsResponse,
 } from '@bar/contracts';
 import { AuditLogService } from '../../../common/audit/audit-log.service.js';
@@ -25,13 +24,23 @@ import { VisitService } from '../../venue/application/visit.service.js';
 import { PaymentRepository } from '../domain/ports/payment.repository.port.js';
 import { ISlipLedger } from '../domain/ports/slip-ledger.port.js';
 import { SlipVerifier, type SlipVerifyResult } from '../domain/ports/slip-verifier.port.js';
-import type { NewPayment, PaymentRecord } from '../domain/payment.types.js';
+import type { IVisitDepositRecord, NewPayment, PaymentRecord } from '../domain/payment.types.js';
 import { BillService } from './bill.service.js';
-import type { BillSnapshot, CreatePaymentInput, MarkPaidInput, PaymentExpiryJob, VerifySlipInput } from './payment.types.js';
+import { DepositCheckout } from './deposit-checkout.js';
+import type { IAttemptSlot } from './deposit-checkout.types.js';
+import type {
+  BillSnapshot,
+  CreatePaymentInput,
+  ISettledPayment,
+  MarkPaidInput,
+  PaymentExpiryJob,
+  VerifySlipInput,
+} from './payment.types.js';
 import { PAYMENT_EXPIRY_QUEUE } from './payment.types.js';
-import { promptPayPayload } from './promptpay-payload.js';
+import { draftPart, rejectMode } from './payment-draft.js';
 import {
   completedRecord,
+  rejectSlipMismatch,
   groupAttempts,
   providerRejection,
   statusChanged,
@@ -65,13 +74,14 @@ export class PaymentService {
     private readonly slips: SlipVerifier,
     private readonly audit: AuditLogService,
     private readonly slipLedger: ISlipLedger,
+    private readonly depositCheckout: DepositCheckout,
   ) {}
 
+  /** Every part of the attempt comes back; a booking deposit adds a part (BRIEF-109 P-2). */
   public async create(input: CreatePaymentInput): Promise<PaymentAttempt> {
-    const created = await this.insertAttempt(input);
-    await this.scheduleExpiry(created);
-    await this.emitChanged(created);
-    return toAttempt([created]);
+    const parts = await this.insertAttempt(input);
+    await this.afterCreate(parts);
+    return toAttempt(parts);
   }
 
   public async getById(id: string): Promise<Payment> {
@@ -102,17 +112,17 @@ export class PaymentService {
 
   /** `staff_cancel` from the POS; the guest route passes `guest_cancel` so reports can tell them apart. */
   public async cancel(id: string, reason: 'staff_cancel' | 'guest_cancel' = 'staff_cancel'): Promise<Payment> {
-    const payment = await this.cancelPending(id, reason);
-    await this.removeExpiry(payment.id);
-    await this.emitChanged(payment);
-    return payment;
+    const settled = await this.cancelPending(id, reason);
+    await this.removeExpiry(settled.payment.id);
+    await this.emitSettled(settled);
+    return settled.payment;
   }
 
   public async markPaid(input: MarkPaidInput): Promise<Payment> {
-    const payment = await this.completePending(input);
-    await this.removeExpiry(payment.id);
-    await this.emitChanged(payment);
-    return payment;
+    const settled = await this.completePending(input);
+    await this.removeExpiry(settled.payment.id);
+    await this.emitSettled(settled);
+    return settled.payment;
   }
 
   public async verifySlip(input: VerifySlipInput): Promise<Payment> {
@@ -121,6 +131,8 @@ export class PaymentService {
     if (current.method !== 'promptpay' || current.status !== 'pending') {
       throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
     }
+    // P-3 step 1: a held deposit part is refused before EasySlip is called.
+    this.depositCheckout.rejectHeldPart(current);
     const result = await this.slips.verify(input.slip, { expectedAmount: current.amount });
     if (result.kind !== 'verified') {
       const rejected = providerRejection(result);
@@ -128,10 +140,10 @@ export class PaymentService {
       throw rejected;
     }
     try {
-      const payment = await this.completeFromSlip(current.id, result);
-      await this.removeExpiry(payment.id);
-      await this.emitChanged(payment);
-      return payment;
+      const settled = await this.completeFromSlip(current.id, result);
+      await this.removeExpiry(settled.payment.id);
+      await this.emitSettled(settled);
+      return settled.payment;
     } catch (error) {
       if (!(error instanceof DomainException) || !REJECTION_CODES.has(error.code)) throw error;
       await this.recordRejection(current.id, error.code, { transRef: result.transRef, amount: result.amount });
@@ -140,58 +152,75 @@ export class PaymentService {
   }
 
   public async expire(paymentId: string): Promise<void> {
-    const payment = await this.expirePending(paymentId);
-    if (!payment) return;
-    await this.emitChanged(payment);
+    const settled = await this.expirePending(paymentId);
+    if (!settled) return;
+    await this.emitSettled(settled);
   }
 
   @Transactional()
-  private async insertAttempt(input: CreatePaymentInput): Promise<Payment> {
+  private async insertAttempt(input: CreatePaymentInput): Promise<Payment[]> {
     await this.visits.lockLive(input.visitId);
     await this.rejectPending(input.visitId);
     const snapshot = await this.bills.forVisit(input.visitId);
     this.rejectEmpty(snapshot);
+    const deposit = await this.depositCheckout.lockForCheckout(input);
+    const saved = deposit
+      ? await this.insertWithDeposit(input, snapshot, deposit)
+      : [await this.insertPlain(input, snapshot)];
+    return saved.map((record) => toPayment(record));
+  }
+
+  private async insertPlain(input: CreatePaymentInput, snapshot: BillSnapshot): Promise<PaymentRecord> {
     const account = await this.venues.lockedPaymentAccount();
-    this.rejectMode(account, input.method);
-    const saved = await this.payments.insert(this.draft(input, snapshot, account), snapshot.uncoveredOrderIds);
-    return toPayment(saved);
+    rejectMode(account, input.method);
+    const slot = { attemptId: randomUUID(), partNo: 1, partCount: 1, amount: snapshot.bill.remaining };
+    return await this.payments.insert(this.draft(input, slot, account), snapshot.uncoveredOrderIds);
+  }
+
+  /** Deposit ≥ bill: no QR, so no PromptPay / mode check (P-2). Deposit < bill: part 2 as a normal part. */
+  private async insertWithDeposit(
+    request: CreatePaymentInput,
+    snapshot: BillSnapshot,
+    deposit: IVisitDepositRecord,
+  ): Promise<PaymentRecord[]> {
+    const input = { request, snapshot, deposit };
+    if (this.depositCheckout.coversBill(input)) return await this.depositCheckout.payWhole(input);
+    const account = await this.venues.lockedPaymentAccount();
+    rejectMode(account, request.method);
+    const rest = this.draft(request, this.depositCheckout.restSlot(input), account);
+    return await this.depositCheckout.payHeld({ ...input, rest });
   }
 
   @Transactional()
-  private async cancelPending(id: string, reason: 'staff_cancel' | 'guest_cancel'): Promise<Payment> {
-    const locked = await this.requirePending(id);
+  private async cancelPending(id: string, reason: 'staff_cancel' | 'guest_cancel'): Promise<ISettledPayment> {
+    const pair = await this.depositCheckout.lockPair(id);
+    const locked = this.requirePending(pair.target);
     locked.status = 'cancelled';
     locked.statusReason = reason;
-    return toPayment(await this.payments.save(locked));
+    const saved = await this.payments.save(locked);
+    return this.settled(saved, await this.depositCheckout.releaseHeld(pair, reason));
   }
 
   @Transactional()
-  private async completePending(input: MarkPaidInput): Promise<Payment> {
-    const locked = await this.requirePending(input.paymentId);
-    return toPayment(await this.payments.save(completedRecord(locked, input, this.clock.now())));
+  private async completePending(input: MarkPaidInput): Promise<ISettledPayment> {
+    const pair = await this.depositCheckout.lockPair(input.paymentId);
+    const locked = this.requirePending(pair.target);
+    const saved = await this.payments.save(completedRecord(locked, input, this.clock.now()));
+    return this.settled(saved, await this.depositCheckout.completeHeld(pair));
   }
 
   @Transactional()
   private async completeFromSlip(
     paymentId: string,
     result: Extract<SlipVerifyResult, { kind: 'verified' }>,
-  ): Promise<Payment> {
-    const locked = await this.requirePending(paymentId);
-    if (locked.method !== 'promptpay') {
-      throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
-    }
-    if (result.receiverMatch === 'not_matched') {
-      throw new DomainException('SLIP_WRONG_RECEIVER', 'โอนเข้าบัญชีอื่น', 422);
-    }
-    if (result.receiverMatch === 'unknown') {
-      throw new DomainException('SLIP_RECEIVER_UNCLEAR', 'ตรวจบัญชีรับไม่ชัด — ยืนยันด้วยตนเอง', 422);
-    }
-    if (toSatang(result.amount) < toSatang(locked.amount)) {
-      throw new DomainException('SLIP_AMOUNT_SHORT', 'ยอดในสลิปน้อยกว่าบิล', 422);
-    }
-    // DR-041 lock order: bill row (requirePending) → used_slip → bill save; a spent slip aborts this transaction.
+  ): Promise<ISettledPayment> {
+    const pair = await this.depositCheckout.lockPair(paymentId);
+    const locked = this.requirePending(pair.target);
+    rejectSlipMismatch(locked, result);
+    // DR-041 + P-3 lock order: attempt parts → deposit row (lockPair) → used_slip → saves; a spent slip aborts.
     await this.slipLedger.spend({ transRef: result.transRef, ownerType: 'payment', ownerId: locked.id });
-    return toPayment(await this.payments.save(verifiedRecord(locked, result, this.clock.now())));
+    const saved = await this.payments.save(verifiedRecord(locked, result, this.clock.now()));
+    return this.settled(saved, await this.depositCheckout.completeHeld(pair));
   }
 
   @Transactional()
@@ -213,29 +242,36 @@ export class PaymentService {
     });
   }
 
+  /** Only the QR part has an expiry job; a held deposit part never expires on its own. */
   @Transactional()
-  private async expirePending(paymentId: string): Promise<Payment | null> {
-    const locked = await this.payments.lockById(paymentId);
-    if (locked?.status !== 'pending' || !this.isDue(locked)) return null;
+  private async expirePending(paymentId: string): Promise<ISettledPayment | null> {
+    const current = await this.payments.findById(paymentId);
+    if (!current || current.reservationPaymentId !== null) return null;
+    const pair = await this.depositCheckout.lockPair(paymentId);
+    const locked = pair.target;
+    if (locked.status !== 'pending' || !this.isDue(locked)) return null;
     locked.status = 'cancelled';
     locked.statusReason = 'expired';
-    return toPayment(await this.payments.save(locked));
+    const saved = await this.payments.save(locked);
+    return this.settled(saved, await this.depositCheckout.releaseHeld(pair, 'expired'));
   }
 
-  private async requirePending(id: string): Promise<PaymentRecord> {
-    const locked = await this.payments.lockById(id);
-    if (!locked) throw new DomainException('NOT_FOUND', 'ไม่พบการชำระเงิน', 404);
-    if (locked.status !== 'pending') {
-      throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
-    }
-    return locked;
+  private requirePending(locked: PaymentRecord): PaymentRecord {
+    if (locked.status === 'pending') return locked;
+    throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
   }
 
+  private settled(payment: PaymentRecord, held: PaymentRecord | null): ISettledPayment {
+    return { payment: toPayment(payment), held: held ? toPayment(held) : null };
+  }
+
+  /** `details` is the whole pending attempt — both parts when a deposit is held (P-2). */
   private async rejectPending(visitId: string): Promise<void> {
     const pending = await this.payments.findPendingByVisit(visitId);
     if (!pending) return;
+    const parts = await this.payments.listAttempt(pending.attemptId);
     throw new DomainException('PAYMENT_IN_FLIGHT', 'มีการชำระเงินที่ยังไม่จบ', 409, {
-      details: toAttempt([toPayment(pending)]),
+      details: toAttempt(parts.map((part) => toPayment(part))),
     });
   }
 
@@ -244,49 +280,8 @@ export class PaymentService {
     throw new DomainException('NOTHING_TO_PAY', 'ไม่มียอดที่ต้องชำระ', 409);
   }
 
-  private rejectMode(account: VenuePaymentAccount, method: PaymentMethod): void {
-    if (account.paymentMode === 'gateway') {
-      throw new DomainException('PAYMENT_MODE_UNAVAILABLE', 'โหมดการชำระเงินนี้ยังไม่พร้อม', 409);
-    }
-    if (method === 'promptpay' && !this.hasPromptPay(account)) {
-      throw new DomainException('PROMPTPAY_NOT_SET', 'ยังไม่ได้ตั้งพร้อมเพย์', 409);
-    }
-  }
-
-  private draft(input: CreatePaymentInput, snapshot: BillSnapshot, account: VenuePaymentAccount): NewPayment {
-    const promptpay = input.method === 'promptpay';
-    const now = this.clock.now();
-    return {
-      visitId: input.visitId,
-      attemptId: randomUUID(),
-      partNo: 1,
-      partCount: 1,
-      amount: snapshot.bill.remaining,
-      method: input.method,
-      status: promptpay ? 'pending' : 'completed',
-      confirmedVia: promptpay ? null : 'cash',
-      statusReason: null,
-      statusNote: null,
-      qrPayload: promptpay ? this.qr(account, snapshot.bill.remaining) : null,
-      expiresAt: promptpay ? this.expiresAt(now) : null,
-      paidAt: promptpay ? null : now,
-      guestSessionId: input.guestSessionId ?? null,
-    };
-  }
-
-  private qr(account: VenuePaymentAccount, amount: string): string {
-    if (!account.promptpayId || !account.promptpayIdType) {
-      throw new DomainException('PROMPTPAY_NOT_SET', 'ยังไม่ได้ตั้งพร้อมเพย์', 409);
-    }
-    return promptPayPayload(account.promptpayId, account.promptpayIdType, amount);
-  }
-
-  private expiresAt(now: Date): Date {
-    return new Date(now.getTime() + this.ttl.qrTtlSeconds * 1000);
-  }
-
-  private hasPromptPay(account: VenuePaymentAccount): boolean {
-    return account.promptpayId !== null && account.promptpayIdType !== null;
+  private draft(input: CreatePaymentInput, slot: IAttemptSlot, account: VenuePaymentAccount): NewPayment {
+    return draftPart(input, slot, { now: this.clock.now(), ttlSeconds: this.ttl.qrTtlSeconds, account });
   }
 
   private isDue(payment: PaymentRecord): boolean {
@@ -311,6 +306,16 @@ export class PaymentService {
     } catch {
       this.logger.error(`expiry remove failed ${paymentId}`);
     }
+  }
+
+  private async afterCreate(parts: readonly Payment[]): Promise<void> {
+    for (const part of parts) await this.scheduleExpiry(part);
+    for (const part of parts) await this.emitChanged(part);
+  }
+
+  private async emitSettled(settled: ISettledPayment): Promise<void> {
+    await this.emitChanged(settled.payment);
+    if (settled.held) await this.emitChanged(settled.held);
   }
 
   /** Staff event, the phones' `tab.changed` ping, and the "แจ้งโอนแล้ว" bell clears once the payment leaves pending. */

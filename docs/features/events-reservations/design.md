@@ -117,7 +117,8 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | File | Owns |
 |---|---|
 | `providers/database/migrations/1764100000000-EventsCore.ts` | P1 schema (all §13 tables, `payment_refund`, `payment.reservation_payment_id`, the 3 `venue` booking columns), P4 permission seed — E① |
-| `modules/events/application/event.service.ts` | events create / PATCH / publish + PS4 whole-bar check (E①); report (E4 baseline, E⑧) |
+| `modules/events/application/event.service.ts` | events create / PATCH / publish + PS4 whole-bar check (E①) |
+| `modules/events/application/event-report.service.ts` · `event-report-math.ts` · `domain/ports/event-report.queries.port.ts` · `infrastructure/persistence/event-report.typeorm-queries.ts` · `events.controller.ts` (`GET /events/:id/report`) | event night report: revenue in the window, 8-week look-back for 4 normal same weekdays, performer fee, open bills (E4, PS8) — E⑧ (BRIEF-109 P-7) |
 | `modules/events/application/event-category.service.ts` | event categories (R19) — E① |
 | `modules/events/application/venue-profile.service.ts` | venue profile, gallery ≤ 8, upload URL (R18, R21) — E① |
 | `modules/events/application/event-photo.service.ts` | `tmp/` → `venue/cover` · `venue/gallery` · `events/<id>` copy and cleanup (DR-020) — E① |
@@ -140,7 +141,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/domain/ports/turnstile-verifier.port.ts` · `infrastructure/turnstile/cloudflare-turnstile.verifier.ts` · `providers/config/turnstile/` | Cloudflare siteverify, 3 s timeout, fail closed (DR-040) — E③ |
 | `modules/events/application/booking-horizon.ts` | horizon month math shared by the availability read and requests (BRIEF-101 P-4) |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` · `phone-purge.scheduler.ts` · `application/phone-purge.service.ts` | daily phone purge (I-3): job scheduler `reservation-phone-purge` 04:00 Bangkok, batches of 500, `save()` — E③ (BRIEF-101 P-7) |
-| `modules/payment/application/bill.service.ts` · checkout | apply deposit part (DR-039) |
+| `modules/payment/application/deposit-checkout.ts` · `payment.service.ts` · `payment-guard.ts` · `bill.service.ts` · `domain/ports/visit-deposit.port.ts` · `infrastructure/persistence/visit-deposit.typeorm-adapter.ts` | checkout applies the deposit: deposit ≥ bill → one completed part + `payment_refund`; deposit < bill → held deposit part paired with the rest (cancel / expire / mark-paid / slip move both); `deposit` on the visit detail; payments-owned port, raw SQL on `reservation_payment` (no `forwardRef`) — E⑦ (BRIEF-109 P-2–P-5, DR-039, DR-053) |
 | `app/frontend/src/app/(public)/events/**` | public page + request form |
 | `app/frontend/src/app/pos/reservations/**` | bookings, requests, POS timers |
 
@@ -188,8 +189,8 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | E④ | **Built — BRIEF-103 (audit pending).** Confirm / decline: seat requests (deposit pre-fill → pending `reservation_payment`), whole bar (owner sets fee + deposit, PS6 `overlapping[]`), `RESERVATION_NOT_OPEN not_pending` | concurrency/tx (I-1) | R5 R13 R14 · Flow 5, 7 · PS6 · flow steps 3–4 | E② E③ |
 | E⑤ | Slip ledger (DR-041): `used_slip` + back-fill from `payment.slip_trans_ref`, `PaymentService.verifySlip()` inserts in its transaction, INV-06 row — payments module; ticketing depends on it | migration on existing rows + money — **accepted oversize** (Field, in session, 2026-12-11: a split leaves new bill slips outside the ledger) | DR-041 Option A + *Locks* · payments design I-2 + "Planned (DR-041)" · INV-06 | — |
 | E⑥ | **Built — BRIEF-105 (audit pending).** Deposit + fee: QR / slip / record / refund / forfeit for both kinds, cancel + no-show (R6, R15, PS1) | money | R6 R15 R17 · Flow 5, 7, 11 · P2 deposit / fee rows · Rules (slip once) · DR-039 | E④ E⑤ |
-| E⑦ | Checkout applies the deposit (DR-039): completed part, remainder refund (PS2), `DEPOSIT_ALREADY_APPLIED` | money (I-2) | R10 R15 · Flow 10 · P3 · PS2 · I-2 · DR-039 | E⑥ |
-| E⑧ | Event report: last 4 same weekdays baseline, performer fee (PS8) | none | R2 · Flow 12 · Decision E4 · PS8 | E① |
+| E⑦ | **Built — BRIEF-109 (audit pending).** Checkout applies the deposit (DR-039, DR-053 held part): completed part, remainder refund (PS2), `DEPOSIT_ALREADY_APPLIED`, `DEPOSIT_NEEDS_CASHIER`, `BILL_CHANGED` | money (I-2) | R10 R15 · Flow 10 · P3 · PS2 · I-2 · DR-039 | E⑥ |
+| E⑧ | **Built — BRIEF-109 (audit pending).** Event report: last 4 same weekdays baseline, performer fee (PS8) | none | R2 · Flow 12 · Decision E4 · PS8 | E① |
 
 **Web**
 

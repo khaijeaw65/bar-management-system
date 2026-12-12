@@ -1,5 +1,6 @@
 import type {
   ErrorCode,
+  EventReportUnavailableData,
   IamLockoutData,
   MenuItem,
   MissingPermissions,
@@ -24,7 +25,8 @@ export type ErrorData =
   | IamLockoutData
   | PolicyInUseData
   | ReservationNotOpenData
-  | ReservationConflictData;
+  | ReservationConflictData
+  | EventReportUnavailableData;
 
 export interface ErrorEnvelope {
   status: number;

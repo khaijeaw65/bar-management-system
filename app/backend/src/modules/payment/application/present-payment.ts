@@ -85,6 +85,25 @@ export function verifiedRecord(
   };
 }
 
+/** Moved out of PaymentService unchanged (BRIEF-109, NEST-70): the locked bill against a verified slip. */
+export function rejectSlipMismatch(
+  locked: PaymentRecord,
+  result: Extract<SlipVerifyResult, { kind: 'verified' }>,
+): void {
+  if (locked.method !== 'promptpay') {
+    throw new DomainException('INVALID_STATE_TRANSITION', 'สถานะการชำระเงินไม่ถูกต้อง', 409);
+  }
+  if (result.receiverMatch === 'not_matched') {
+    throw new DomainException('SLIP_WRONG_RECEIVER', 'โอนเข้าบัญชีอื่น', 422);
+  }
+  if (result.receiverMatch === 'unknown') {
+    throw new DomainException('SLIP_RECEIVER_UNCLEAR', 'ตรวจบัญชีรับไม่ชัด — ยืนยันด้วยตนเอง', 422);
+  }
+  if (toSatang(result.amount) < toSatang(locked.amount)) {
+    throw new DomainException('SLIP_AMOUNT_SHORT', 'ยอดในสลิปน้อยกว่าบิล', 422);
+  }
+}
+
 export function completedRecord(locked: PaymentRecord, input: MarkPaidInput, paidAt: Date): PaymentRecord {
   const manual = input.via === 'manual';
   return {
