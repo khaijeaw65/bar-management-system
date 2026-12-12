@@ -4,10 +4,11 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5 — executor per DR-030) · **Brief revision** 1 · **Date** 2026-12-11 |
 | **Branch** | `feat/BRIEF-062-mobile-tables-call` (worktree `.worktrees/BRIEF-062`) |
-| **Status** | **Implemented** — code, tests, gates, Sonar, and the device run on the real API for every screen AC and AC-8 (see *Run proof*) |
+| **Status** | **Audit PASS** — `docs/audits/BRIEF-062.md` round 2 + addenda, Audited S `c43f25f`, zero open Must fix |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `c43f25f` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48933716416
 
 
 ## Gates
