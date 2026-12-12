@@ -27,9 +27,9 @@ describe("purchasing money maths (P-7)", () => {
     expect(moneyInput("1.234")).toBeNull();
   });
 
-  it("P-5 prefill = averageCost × (unitsPerPurchase ?? 1) × (containerSize ?? 1)", () => {
+  it("P-5 prefill = averageCost × base units per purchase unit (DR-054 A: unitsPerPurchase ?? containerSize ?? 1)", () => {
     expect(prefillPrice({ averageCost: "1.5000", unitsPerPurchase: null, containerSize: "700.000" })).toBe("1050.00");
-    expect(prefillPrice({ averageCost: "1.0000", unitsPerPurchase: "12.000", containerSize: "700.000" })).toBe("8400.00");
+    expect(prefillPrice({ averageCost: "1.0000", unitsPerPurchase: "8400.000", containerSize: "700.000" })).toBe("8400.00");
     expect(prefillPrice({ averageCost: "0.1235", unitsPerPurchase: null, containerSize: null })).toBe("0.12");
     expect(prefillPrice({ averageCost: null, unitsPerPurchase: null, containerSize: null })).toBe("");
   });

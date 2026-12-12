@@ -88,7 +88,7 @@ const supplierSeed = (): Supplier[] => [
   supplier(4, "แม็คโคร สาขาลาดพร้าว", null, null, 0),
 ];
 
-const CASE = { purchaseUnit: "ลัง", unitsPerPurchase: "12.000", containerName: "ขวด", unit: "ml" } as const;
+const CASE = { purchaseUnit: "ลัง", unitsPerPurchase: "8400.000", containerName: "ขวด", containerSize: "700.000", unit: "ml" } as const;
 
 function poLine(itemId: string, qty: string, price: string | null, unit: Partial<PurchaseOrderLine> = {}): PurchaseOrderLine {
   const name = stockMockControls.items().find((item) => item.id === itemId)?.name ?? itemId;
@@ -124,7 +124,7 @@ function order(n: number, no: string, supplierId: string, status: PurchaseOrderS
 
 const orderSeed = (): PurchaseOrder[] => [
   order(15, "PO-0013", purchasingIds.changthong, "draft", 0, [
-    poLine(stockIds.syrup, "2", "100.00", { purchaseUnit: null, unitsPerPurchase: null, containerName: null }),
+    poLine(stockIds.syrup, "2", "100.00", { purchaseUnit: null, unitsPerPurchase: null, containerName: null, containerSize: null }),
   ]),
   order(14, "PO-0012", purchasingIds.charoenphol, "draft", 0, [poLine(stockIds.jameson, "1", "9360.00")]),
   order(13, "PO-0011", purchasingIds.charoenphol, "sent", 2, [poLine(stockIds.jameson, "1", "9360.00"), poLine(stockIds.gin, "2", "8400.00")]),
@@ -302,6 +302,7 @@ function linesFrom(input: CreatePurchaseOrder["lines"]): PurchaseOrderLine[] {
       itemName: item?.name ?? line.inventoryItemId,
       unit: item?.unit ?? "ml",
       containerName: item?.containerName ?? null,
+      containerSize: item?.containerSize ?? null,
       purchaseUnit: item?.purchaseUnit ?? null,
       unitsPerPurchase: item?.unitsPerPurchase ?? null,
     });

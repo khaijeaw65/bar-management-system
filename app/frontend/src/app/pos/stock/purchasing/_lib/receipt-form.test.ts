@@ -15,8 +15,8 @@ const po: PurchaseOrder = {
   createdAt: "2026-12-10T03:00:00.000Z",
   updatedAt: "2026-12-10T03:00:00.000Z",
   lines: [
-    { id: "l1", inventoryItemId: "i1", itemName: "Jameson", unit: "ml", containerName: "ขวด", purchaseUnit: "ลัง", unitsPerPurchase: "12.000", qtyPurchaseUnits: "1.000", expectedUnitCost: "9360.00", lineTotal: "9360.00" },
-    { id: "l2", inventoryItemId: "i2", itemName: "Gin", unit: "ml", containerName: "ขวด", purchaseUnit: "ลัง", unitsPerPurchase: "12.000", qtyPurchaseUnits: "2.000", expectedUnitCost: "8400.00", lineTotal: "16800.00" },
+    { id: "l1", inventoryItemId: "i1", itemName: "Jameson", unit: "ml", containerName: "ขวด", containerSize: "700.000", purchaseUnit: "ลัง", unitsPerPurchase: "8400.000", qtyPurchaseUnits: "1.000", expectedUnitCost: "9360.00", lineTotal: "9360.00" },
+    { id: "l2", inventoryItemId: "i2", itemName: "Gin", unit: "ml", containerName: "ขวด", containerSize: "700.000", purchaseUnit: "ลัง", unitsPerPurchase: "8400.000", qtyPurchaseUnits: "2.000", expectedUnitCost: "8400.00", lineTotal: "16800.00" },
   ],
 };
 
@@ -65,7 +65,7 @@ describe("receive form (P-8)", () => {
 });
 
 describe("cash-buy form (P-8)", () => {
-  const wings = { inventoryItemId: "w", name: "ปีกไก่", unit: "piece" as const, containerName: null, purchaseUnit: null, unitsPerPurchase: null };
+  const wings = { inventoryItemId: "w", name: "ปีกไก่", unit: "piece" as const, containerName: null, containerSize: null, purchaseUnit: null, unitsPerPurchase: null };
 
   it("stock and expense lines, paid in cash", () => {
     const draft = cashDraft("k1");
