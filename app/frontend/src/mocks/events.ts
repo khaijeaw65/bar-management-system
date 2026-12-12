@@ -4,6 +4,8 @@ import {
   UpdateEventCategorySchema,
   type Event,
   type EventCategory,
+  type EventReport,
+  type EventReportWeek,
   type EventWrite,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
@@ -80,6 +82,99 @@ export function eventSeed(): Event[] {
   });
 }
 
+// ---------- night reports (BRIEF-115 §6, as event-report.service.ts answers them) ----------
+
+const REPORT_DELAY_MS = 1500;
+const DAY_MS = 86_400_000;
+const BANGKOK_MS = 7 * 3600_000;
+
+const sales = (date: string, revenue: string): EventReportWeek => ({ date, revenue, skipped: null });
+const skipped = (date: string, reason: "event" | "before_first_sale"): EventReportWeek => ({ date, revenue: null, skipped: reason });
+
+type Figures = Omit<EventReport, "eventId" | "startsAt" | "endsAt">;
+
+/** By seed row number; weeks newest first, as the API sends them. */
+const FIGURES: Record<number, Figures> = {
+  1: {
+    revenue: "9200.00",
+    performerFee: "2500.00",
+    baseline: {
+      average: "8000.00",
+      weeksUsed: 4,
+      weeks: [sales("2026-12-03", "8100.00"), sales("2026-11-26", "7900.00"), sales("2026-11-19", "8200.00"), sales("2026-11-12", "7800.00")],
+    },
+    vsBaseline: "1200.00",
+    vsBaselinePercent: "15.0",
+    netAfterPerformer: "-1300.00",
+    openBills: 2,
+    final: false,
+  },
+  6: {
+    revenue: "38400.00",
+    performerFee: "3000.00",
+    baseline: {
+      average: "29100.00",
+      weeksUsed: 4,
+      weeks: [
+        sales("2026-11-27", "27000.00"),
+        skipped("2026-11-20", "event"),
+        sales("2026-11-13", "31400.00"),
+        sales("2026-11-06", "30200.00"),
+        sales("2026-10-30", "27800.00"),
+      ],
+    },
+    vsBaseline: "9300.00",
+    vsBaselinePercent: "32.0",
+    netAfterPerformer: "6300.00",
+    openBills: 0,
+    final: true,
+  },
+  7: {
+    revenue: "18000.00",
+    performerFee: "0.00",
+    baseline: {
+      average: "20550.00",
+      weeksUsed: 2,
+      weeks: [
+        sales("2026-11-22", "20100.00"),
+        sales("2026-11-15", "21000.00"),
+        ...["2026-11-08", "2026-11-01", "2026-10-25", "2026-10-18", "2026-10-11", "2026-10-04"].map((date) => skipped(date, "before_first_sale")),
+      ],
+    },
+    vsBaseline: "-2550.00",
+    vsBaselinePercent: "-12.4",
+    netAfterPerformer: "-2550.00",
+    openBills: 0,
+    final: true,
+  },
+};
+
+/** No usable week: all 8 candidates fall before the first sale. */
+function noBaseline(startsAt: string, figures: Figures | undefined): Figures {
+  const weekBefore = (weeks: number) => new Date(Date.parse(startsAt) + BANGKOK_MS - weeks * 7 * DAY_MS).toISOString().slice(0, 10);
+  return {
+    revenue: figures?.revenue ?? "0.00",
+    performerFee: figures?.performerFee ?? "0.00",
+    baseline: { average: null, weeksUsed: 0, weeks: Array.from({ length: 8 }, (_, index) => skipped(weekBefore(index + 1), "before_first_sale")) },
+    vsBaseline: null,
+    vsBaselinePercent: null,
+    netAfterPerformer: null,
+    openBills: 0,
+    final: true,
+  };
+}
+
+const figuresOf = (id: string) => Object.entries(FIGURES).find(([n]) => eventId(Number(n)) === id)?.[1];
+const reportOf = (event: Event, figures: Figures): EventReport => ({ eventId: event.id, startsAt: event.startsAt, endsAt: event.endsAt, ...figures });
+
+/** Every report the fixtures can answer, for the contract test. */
+export function reportSeed(): EventReport[] {
+  return eventSeed().flatMap((event) => {
+    const figures = figuresOf(event.id);
+    return figures ? [reportOf(event, figures), reportOf(event, noBaseline(event.startsAt, figures))] : [];
+  });
+}
+
 // ---------- state (rebuilt by resetEvents) ----------
 
 let events: Event[] | null = null;
@@ -91,12 +186,14 @@ const categoryState = () => (categories ??= categorySeed());
 
 export type EventsControl =
   | { kind: "listMode"; mode: "delay" | "error" | "empty" | "noDrafts" | null }
+  | { kind: "reportMode"; mode: "noBaseline" | "error" | "delay" | null }
   | { kind: "refusePublish" }
   | { kind: "refuseUpdate" }
   | { kind: "uploadFail" };
 
 const defaults = () => ({
   listMode: null as "delay" | "error" | "empty" | "noDrafts" | null,
+  reportMode: null as "noBaseline" | "error" | "delay" | null,
   refusePublish: false,
   refuseUpdate: false,
   uploadFail: false,
@@ -114,6 +211,7 @@ export function resetEvents(): void {
 export const eventsMockControls = {
   control(value: EventsControl) {
     if (value.kind === "listMode") controls.listMode = value.mode;
+    else if (value.kind === "reportMode") controls.reportMode = value.mode;
     else controls[value.kind] = true;
   },
   writes: () => mockWrites(),
@@ -218,6 +316,19 @@ function clashes(name: string, selfId: string | null): boolean {
   return categoryState().some((entry) => entry.id !== selfId && entry.isActive && entry.name.trim().toLowerCase() === wanted);
 }
 
+const unavailable = (reason: "draft" | "cancelled" | "not_started") =>
+  json({ reason }, 409, "EVENT_REPORT_UNAVAILABLE", "ยังดูรายงานอีเวนต์นี้ไม่ได้");
+
+function report(id: string) {
+  const found = eventState().find((entry) => entry.id === id);
+  if (!found) return notFound();
+  if (found.status !== "published") return unavailable(found.status);
+  if (Date.parse(found.startsAt) > Date.now()) return unavailable("not_started");
+  const figures = figuresOf(id);
+  const answer = controls.reportMode === "noBaseline" || !figures ? noBaseline(found.startsAt, figures) : figures;
+  return json(reportOf(found, answer));
+}
+
 // ---------- handlers ----------
 
 export const eventsHandlers = [
@@ -230,6 +341,11 @@ export const eventsHandlers = [
       .filter((entry) => mode !== "noDrafts" || entry.status !== "draft")
       .sort((left, right) => Date.parse(right.startsAt) - Date.parse(left.startsAt));
     return json(rows.map(view));
+  }),
+  http.get("*/api/events/:id/report", async ({ params }) => {
+    if (controls.reportMode === "delay") await delay(REPORT_DELAY_MS);
+    if (controls.reportMode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
+    return report(String(params.id));
   }),
   http.post("*/api/events", async ({ request }) => {
     const body = await request.json();
