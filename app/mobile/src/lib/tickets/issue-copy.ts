@@ -41,14 +41,17 @@ const ADJUSTMENT_REASON_LABEL: Record<AdjustmentReason, string> = {
   other: 'อื่นๆ',
 };
 
-/** "ยกเลิกโดย POS 20:41 · ลูกค้าเปลี่ยนใจ" or "ยกเลิก · ของหมด (อัตโนมัติ)" (CD-08 §6, DR-014 #3). */
+/**
+ * "ยกเลิกโดย POS 20:41 น. · ลูกค้าเปลี่ยนใจ" or "ยกเลิก 1× ไฮเนเก้น · ของหมด (อัตโนมัติ)" (CD-08 §6,
+ * DR-014 #3). A POS reason that is null or not in the void dialog's list gets no " · " suffix.
+ */
 export function cancellationLine(line: OrderLine): string | null {
   const c = line.cancellation;
   if (!c) return null;
-  if (c.system) return 'ยกเลิก · ของหมด (อัตโนมัติ)';
+  if (c.system) return `ยกเลิก ${line.quantity}× ${line.name} · ของหมด (อัตโนมัติ)`;
+  const at = `ยกเลิกโดย POS ${formatClock(c.at)} น.`;
   const parsed = AdjustmentReasonSchema.safeParse(c.reason);
-  const reason = parsed.success ? ADJUSTMENT_REASON_LABEL[parsed.data] : c.reason;
-  return [`ยกเลิกโดย POS ${formatClock(c.at)}`, reason].filter(Boolean).join(' · ');
+  return parsed.success ? `${at} · ${ADJUSTMENT_REASON_LABEL[parsed.data]}` : at;
 }
 
 /** "ยำหมูยอ · ของหมด" — the reported line (when one was picked) and the reason. */
