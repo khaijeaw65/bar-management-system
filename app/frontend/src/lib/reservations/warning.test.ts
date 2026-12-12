@@ -1,7 +1,7 @@
 import type { Reservation } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
 import { reservationSeed } from "@/mocks/reservations";
-import { changedRows, seatLabels, warnedRows, warningMap, warningOf } from "./warning";
+import { changedRows, seatLabels, warnedRows, warningMap, warningOf, warningTitle } from "./warning";
 
 const at = (local: string) => Date.parse(`2026-12-10T${local}:00+07:00`);
 const seed = reservationSeed();
@@ -53,7 +53,10 @@ describe("ordering and changes (P-7, P-8)", () => {
     expect(changedRows(rows, previous, at("20:25")).map((row) => row.guestName)).toEqual(["คุณซี", "คุณแอล", "คุณเอ็ม"]);
   });
 
-  it("seat labels as the API gives them", () => {
+  it("seat labels as the API gives them; Toast titles", () => {
     expect(seatLabels(guest("คุณบี"))).toBe("T2 + T3");
+    expect(warningTitle(guest("คุณเอฟ"), "late")).toBe("เลยเวลาปล่อย · T7 คุณเอฟ");
+    expect(warningTitle(guest("คุณซี"), "soon")).toBe("อีก 5 นาที · C3 + C4 คุณซี");
+    expect(warningTitle(guest("คุณเจ"), "soon")).toBe("อีก 5 นาที · เหมาร้าน คุณเจ");
   });
 });

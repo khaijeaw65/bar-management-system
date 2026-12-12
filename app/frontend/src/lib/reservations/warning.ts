@@ -40,6 +40,12 @@ export function seatLabels(row: Reservation): string {
 
 export const WARNING_LABEL: Record<Warning, string> = { soon: "อีก 5 นาที", late: "เลยเวลาปล่อย" };
 
+/** P-8 Toast title: "เลยเวลาปล่อย · T7 คุณเอฟ" — a whole bar says เหมาร้าน in place of seats. */
+export function warningTitle(row: Reservation, warning: Warning): string {
+  const where = row.scope === "whole_bar" ? "เหมาร้าน" : seatLabels(row);
+  return `${WARNING_LABEL[warning]} · ${where} ${row.guestName}`;
+}
+
 export type WarningMap = ReadonlyMap<string, Warning>;
 
 export function warningMap(rows: readonly Reservation[], now: number): Map<string, Warning> {
