@@ -75,6 +75,15 @@ describe("venue draft (BRIEF-112 P-3, P-7, P-10)", () => {
     });
   });
 
+  it("refuses blank or non-numeric booking numbers instead of saving 0", () => {
+    const result = validate({ ...draftOf(PROFILE), bookingShowBeforeMin: " ", bookingHorizonMonths: "abc" });
+    expect(result).toEqual({
+      ok: false,
+      count: 2,
+      errors: { bookingShowBeforeMin: "กรุณากรอกตัวเลข", bookingHorizonMonths: "กรุณากรอกตัวเลข" },
+    });
+  });
+
   it("returns the parsed body when valid", () => {
     const result = validate({ ...draftOf(PROFILE), depositPerHead: "100.00" });
     expect(result.ok && result.body.depositPerHead).toBe("100.00");

@@ -70,6 +70,9 @@ export function draftOf(profile: VenueProfile): VenueDraft {
 }
 
 const textOrNull = (value: string): string | null => (value.trim() === "" ? null : value.trim());
+// A blank number is not 0: NaN fails the schema, so บันทึก asks for a value instead of saving one nobody typed.
+const numberOf = (value: string): number => (value.trim() === "" ? Number.NaN : Number(value.trim()));
+const NOT_A_NUMBER = "กรุณากรอกตัวเลข";
 
 function socialsOf(draft: VenueDraft): VenueProfileWrite["socials"] {
   const instagram = textOrNull(draft.instagram);
@@ -95,8 +98,8 @@ export function toBody(draft: VenueDraft) {
     gettingHereNote: textOrNull(draft.gettingHereNote),
     privacyNotice: textOrNull(draft.privacyNotice),
     depositPerHead: textOrNull(draft.depositPerHead),
-    bookingShowBeforeMin: Number(draft.bookingShowBeforeMin.trim()),
-    bookingHorizonMonths: Number(draft.bookingHorizonMonths.trim()),
+    bookingShowBeforeMin: numberOf(draft.bookingShowBeforeMin),
+    bookingHorizonMonths: numberOf(draft.bookingHorizonMonths),
   };
 }
 
@@ -130,7 +133,7 @@ export function validate(draft: VenueDraft): ValidatedDraft {
     if (top === undefined) continue;
     failing.add(top);
     const key = top === "socials" && (inner === "instagram" || inner === "facebook") ? inner : ERROR_KEY[top];
-    if (key && !errors[key]) errors[key] = issue.message;
+    if (key && !errors[key]) errors[key] = issue.code === "invalid_type" ? NOT_A_NUMBER : issue.message;
   }
   return { ok: false, errors, count: failing.size };
 }

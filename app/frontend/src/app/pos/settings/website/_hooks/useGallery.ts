@@ -3,7 +3,7 @@
 import type { VenuePhoto, VenueProfile } from "@bar/contracts";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { usePhotoUpload } from "@/app/pos/menu/_hooks/usePhotoUpload";
 import { ApiError } from "@/lib/api/errors";
 import { addVenuePhoto, presignVenueImage, removeVenuePhoto, reorderVenuePhotos } from "@/lib/api/venue-profile";
@@ -36,9 +36,13 @@ export function useGallery(photos: VenuePhoto[]) {
       refetch();
     },
   });
+  // Quick moves overlap: only the newest move's answer may replace the tiles, so an older one cannot snap them back.
+  const latestMove = useRef(0);
   const reorder = useMutation({
-    mutationFn: reorderVenuePhotos,
-    onSuccess: (saved) => setPhotos(() => saved),
+    mutationFn: (move: { ids: string[]; serial: number }) => reorderVenuePhotos(move.ids),
+    onSuccess: (saved, move) => {
+      if (move.serial === latestMove.current) setPhotos(() => saved);
+    },
     onError: (error) => {
       const isStale = error instanceof ApiError && error.status === 400;
       toast.danger(isStale ? "ลำดับรูปเปลี่ยนจากที่อื่น — โหลดใหม่แล้ว" : "บันทึกลำดับรูปไม่สำเร็จ — โหลดใหม่แล้ว");
@@ -58,7 +62,8 @@ export function useGallery(photos: VenuePhoto[]) {
     /** Moves the tile at once, then saves the whole order (DR-055). */
     move: (ids: string[]) => {
       setPhotos((current) => ids.flatMap((id) => current.filter((photo) => photo.id === id)));
-      reorder.mutate(ids);
+      latestMove.current += 1;
+      reorder.mutate({ ids, serial: latestMove.current });
     },
     full: photos.length >= GALLERY_LIMIT,
   };
