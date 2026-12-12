@@ -43082,6 +43082,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "shiftCloseEnabled": {
+                          "type": "boolean"
+                        },
                         "slug": {
                           "type": "string"
                         }
@@ -43093,7 +43096,8 @@
                         "businessDayCutoff",
                         "counterQrEnabled",
                         "lossThresholdPct",
-                        "bookingShowBeforeMin"
+                        "bookingShowBeforeMin",
+                        "shiftCloseEnabled"
                       ],
                       "type": "object"
                     },
@@ -45222,6 +45226,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "shiftCloseEnabled": {
+                          "type": "boolean"
+                        },
                         "slug": {
                           "type": "string"
                         }
@@ -45233,7 +45240,8 @@
                         "businessDayCutoff",
                         "counterQrEnabled",
                         "lossThresholdPct",
-                        "bookingShowBeforeMin"
+                        "bookingShowBeforeMin",
+                        "shiftCloseEnabled"
                       ],
                       "type": "object"
                     },
