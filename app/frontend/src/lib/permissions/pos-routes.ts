@@ -16,6 +16,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
+  // BRIEF-111 P-1: events and, later, bookings (W4 changes this rule).
+  { pattern: /^\/pos\/reservations(\/|$)/, needs: ["event:manage"] },
   // Tables administration (BRIEF-069, CD-13)
   { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: ["tables:manage"] },
   // Before the general settings rule (first match wins): staff:manage alone reaches these (BRIEF-057, DR-029).

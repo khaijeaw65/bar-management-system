@@ -17,6 +17,7 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/stock/purchasing/orders/new")).toEqual(["purchasing:manage"]);
   expect(permissionsForPath("/pos/stock/purchasingx")).toEqual(["inventory:manage"]);
   expect(permissionsForPath("/pos/reports")).toEqual(["reports:read"]);
+  expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
   expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);
   expect(permissionsForPath("/pos/settings/staff")).toEqual(["staff:manage"]);
