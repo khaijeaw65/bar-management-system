@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj — build steps 0–5 in an earlier session on 2026-12-12 (commits `17bd613` … `3e43bd5`; tool not recorded in the branch) · step 6 (gates re-run, run proof, pre-handoff review, handoff): kj (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-113-purchasing-reorder` (worktree `.worktrees/BRIEF-113`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `3cee3c6` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48968447375 (green; an earlier S `35fee23` was red on a 15 s timeout in `PoliciesScreen.test.tsx`, outside the diff, run 48966714684 — superseded by the merge of `origin/main`)
 
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree root, re-run in this session at `3e43bd5` (= `origin/main` merged) and, for the backend after the review fix `321c4f0` (backend files only), at `321c4f0`; logs in `.field-kit/logs/g-*.log`. Backend e2e ran on its own DB `bar_test_brief113` and a throwaway Redis (`redis-brief-113`, port 6391). While `SKIP_E2E` is on in CI, these local e2e exits are the e2e evidence (brief §5).
