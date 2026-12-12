@@ -23,7 +23,21 @@ All through `scripts/field-kit/run.sh` from the worktree root, re-run in this se
 
 Earlier red backend e2e runs in this session, all outside the diff and all environmental: (1) shared Redis while the run-proof API's BullMQ workers were up → 3 queue specs (`payment` expiry, `push-delivery` AC-3/5) (`g-backend-e2e.log`, first run); (2) `iam-guard` AC-5 once, green alone together with `purchasing-reorder` (`iam-guard-solo.log`); (3) a starved run at load 15–20 (924 s, 30 s hook timeouts, "Connection terminated") (`g-backend-e2e-2.log`); one run stopped by the owner as too slow. The run-proof servers were stopped and `bar_proof_113` dropped (owner OK) before the final runs. The first frontend e2e attempt could not start while the run-proof `next dev` held `app/frontend`.
 
-`--no-verify` not used.
+**After merging `origin/main` (BRIEF-114, BRIEF-115; only shared file `docs/api/openapi.json`, clean) — merge `5ef1d92`:**
+
+| Gate | Exit | Result |
+|---|---|---|
+| OpenAPI check | 0 | no diff (`m-openapi.log`) |
+| Contracts lint + typecheck + unit | 0 | 22 / 287 passed (`m-contracts.log`) |
+| Backend lint + typecheck + unit | 0 | 134 / 728 passed (`m-backend.log`) |
+| Frontend lint + typecheck + unit | 0 | 114 / 558 passed (`m-frontend.log`) |
+| Mobile typecheck | 0 | (`m-mobile.log`) |
+| Backend e2e (same env as above) | 1 → 0 | full run 591 / 592: `demo-login` "logs in as demo owner" 404 at load avg 54–69 (`m-backend-e2e.log`); that spec alone 9 / 9 (`demo-solo.log`) |
+| Frontend e2e | 1 → 0 | full run 278 passed, 7 failed in specs outside the diff (events-report, order-entry-stock, settings-staff, stock-count-sheet, stock-overrides, stock-items, venue-page) at load avg 54–69 (`m-frontend-e2e.log`); those 7 files + both purchasing specs re-run: 124 / 124 (`m-frontend-e2e-retry.log`) |
+
+No clean full-suite e2e run exists at the merge commit, because the host load spiked. Full suites were green at `321c4f0`, above.
+
+`--no-verify` not used. The first pre-push hook run of S failed under load; the plain retry passed.
 
 ## Acceptance lock
 Lock commit `17bd613` (pushed right after Step 0) · CI run on it: https://github.com/khaijeaw65/bar-management-system/actions/runs/48951454943 (green; CI skips e2e). Red output, assertions not import errors (`.field-kit/logs/step0-be-red.log`, `step0-fe-red.log`):
