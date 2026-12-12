@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-116-pos-bookings` (worktree `.worktrees/BRIEF-116`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `bff78f6` (fix round 2; earlier S `004f7be`, `a8abdf5`) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48978979319 (green)
 
 
 ## Gates
