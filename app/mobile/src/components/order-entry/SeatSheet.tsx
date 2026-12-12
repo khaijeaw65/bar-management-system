@@ -5,6 +5,7 @@ import { Alert, BottomSheet, Button, Skeleton } from 'heroui-native';
 import type { TableList, TableSummary } from '@bar/contracts';
 import { getTables } from '../../lib/api/tables';
 import { SeatTile } from '../table/SeatTile';
+import { SheetScrollView } from '../ui/sheet-inputs';
 
 export interface SeatSheetProps {
   isOpen: boolean;
@@ -116,10 +117,11 @@ export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
         <BottomSheet.Content backgroundClassName="rounded-t-xl bg-surface-overlay">
           {/* Body only while open: the portal keeps a closed sheet mounted off-screen. */}
           {isOpen && (
-            <View className="px-4 pb-8 gap-4">
+            // Scrolls: a bar with more seats than fit must still reach every tile (B6 O2).
+            <SheetScrollView contentContainerClassName="px-4 pb-8 gap-4">
               <BottomSheet.Title className="text-lg font-sans-bold text-text-body">สั่งให้โต๊ะไหน?</BottomSheet.Title>
               <SeatBody tables={tables} onPick={pick} />
-            </View>
+            </SheetScrollView>
           )}
         </BottomSheet.Content>
       </BottomSheet.Portal>

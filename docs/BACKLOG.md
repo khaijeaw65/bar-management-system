@@ -26,6 +26,7 @@
 - BRIEF-018 (void/comp + PIN, after IAM): DR-016 draft text in commit `0406c18` (was `e9e8c88` before the 20 Oct rebase) · add AC: void after a completed payment (`paid > total`, BRIEF-013 S5)
 - Printed bill with PromptPay QR (ใบแจ้งยอด, field visit — Field 21 Oct): print = create payment (lock); decide expiry for printed bills + re-print after new orders; QR from `qrPayload` (ESC/POS) → own CD + brief after 8 Nov
 - ~~Before AWS: web + API under one domain~~ ✓ 2026-12-10 — `pos.` / `api.loftbar-pos.com` on Route 53, `lax` host-only cookies work (BRIEF-080); still no `proxy.ts` gate (BRIEF-028 Q1) · Before a real-bar pilot: slip scan on the bar's actual tablet / phone browser over HTTPS (BRIEF-025 device check — Field 29 Oct)
+- heroui-native upgrade check (BRIEF-074 B6 O8, Field 2026-12-12): `app/mobile/src/components/ui/sheet-inputs.tsx` `SheetTextInput` copies class names from heroui-native 1.0.10 `Input` (`lib/module/components/input/input.styles.js`) — re-check them on any heroui-native upgrade.
 
 ## Queue
 1. BRIEF-065 (Metee) → BRIEF-074–077 (Metee, `features/staff-order-entry`) · AWS (DR-033) → stock + purchasing (30 Nov — `features/stock`, `features/purchasing`: design.md next) · later: BRIEF-023 split (Deferred, DR-019) · ~~BRIEF-026 gateway~~ (DR-047) · staff-app slip verify (DR-027, Metee, after BRIEF-010)

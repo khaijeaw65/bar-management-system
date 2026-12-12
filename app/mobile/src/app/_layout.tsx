@@ -33,7 +33,8 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <HeroUINativeProvider>
+      {/* Toasts start below the screen header so they never cover its back button (BRIEF-074 B6 O5b). */}
+      <HeroUINativeProvider config={{ toast: { insets: { top: 56 } } }}>
         <StatusBar style="auto" />
         <QueryClientProvider client={queryClient}>
           <CartProvider>
