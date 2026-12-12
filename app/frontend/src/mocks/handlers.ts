@@ -7,6 +7,7 @@ import { createInventoryHandlers, stockMockControls } from "./inventory";
 import { createMenuHandlers, currentMenuItems } from "./menu";
 import { eventsHandlers, eventsMockControls } from "./events";
 import { purchasingHandlers, purchasingMockControls } from "./purchasing";
+import { reservationsHandlers, reservationsMockControls, resetReservations } from "./reservations";
 import { mockRoleCan, permissionHandlers, resetMockRole, setMockRole, type MockRole } from "./permissions";
 import { reportHandlers } from "./reports";
 import { resetStaffMock, staffHandlers } from "./staff";
@@ -270,6 +271,8 @@ export const posMockControls = {
   events: eventsMockControls,
   // BRIEF-112 §6: venue page switches; writes() is the same shared log.
   venueProfile: venueProfileMockControls,
+  // BRIEF-116 §6: bookings switches (kept in sessionStorage); writes() is the same shared log.
+  reservations: reservationsMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -320,6 +323,7 @@ seedInitialOrders();
 
 export function resetFloor(): void {
   resetMockRole();
+  resetReservations();
   resetStaffMock();
   seats = buildSeats();
   ordersByVisit.clear();
@@ -666,6 +670,8 @@ export const handlers = [
   http.get("*/api/auth/me", () => json(staffMe)),
   http.post("*/api/auth/refresh", () => json({ ok: true })),
   http.post("*/api/auth/logout", () => json({ ok: true })),
+  // Before the floor's own GET /tables: the bookings seat layout answers there when a spec turns it on.
+  ...reservationsHandlers,
   http.get("*/api/tables", () => json({ items: seats })),
   http.post("*/api/visits", async ({ request }) => {
     const body = (await request.json()) as { tableSeatId?: string; guestLabel?: string | null };
