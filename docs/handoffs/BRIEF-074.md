@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Audit PASS — round 8 (Cowork) at `b802ec14`, 0 open `Must fix`; `main` `ad746fd5` unchanged at ship, DR-060 still free |
+| **Status** | Implemented — fix round 9 (audit round 9 #R9-1): DR-050 → **DR-061**, DR-054 → **DR-062** (`fbc7cd37`); awaiting compact re-audit of `3ae99169..S` |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -31,20 +31,21 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd (file + change) | Date |
 |---|---|---|---|
-| `Approved-by: Field (session)` | `6fd8be9` | DR-048 renumbered to **DR-050** (048 and 049 already on main); Decision A recorded: `@gorhom/bottom-sheet` exact 5.2.14, with a run-proof condition (sheets open, snap, drag-dismiss on a device) | 2026-12-11 |
+| `Approved-by: Field (session)` | `6fd8be9` | DR-048 renumbered to **DR-050** (now DR-061) (048 and 049 already on main); Decision A recorded: `@gorhom/bottom-sheet` exact 5.2.14, with a run-proof condition (sheets open, snap, drag-dismiss on a device) | 2026-12-11 |
 | `Approved-by: Field (session)` | `5174312` | Seed commit: one brief Changelog row (seeded from main 00ccdd8), no scope / AC change | 2026-12-12 |
 | `Approved-by: Field (e2e-change)` | `cc8c971` | `app/mobile/jest.setup.js`: one added line `jest.mock('@gorhom/bottom-sheet', () => require('@gorhom/bottom-sheet/mock'));`; no other line, no locked test or assertion changed (diff shown first) | 2026-12-12 |
 | — | — | Run proof on the emulator instead of a physical phone: Field, in session ("Run proof บน emu จากนั้น hand กลับมาหลังทำเสร็จ"), screenshot `.field-kit/proof/BRIEF-074/field-approval-runproof-emu.png` | 2026-12-11 |
 | — (handoff record) | — | Acceptance lock red on import errors (`71896ba`): Field, in session, 2026-12-12 — new modules cannot exist in a test-only lock commit, so import-error red is accepted for this brief. | 2026-12-12 |
-| `Approved-by: Field (session)` | `dbf03fe` | DR-050 Amendment 1: gorhom `BottomSheetTextInput` / `BottomSheetScrollView` may be imported directly only in `src/components/ui/sheet-inputs.tsx`; fix the item-sheet keyboard in 074 (audit #1) | 2026-12-12 |
+| `Approved-by: Field (session)` | `dbf03fe` | DR-050 (now DR-061) Amendment 1: gorhom `BottomSheetTextInput` / `BottomSheetScrollView` may be imported directly only in `src/components/ui/sheet-inputs.tsx`; fix the item-sheet keyboard in 074 (audit #1) | 2026-12-12 |
 | `Approved-by: Field (session)` | `66502b54` | Brief Rev 5: B6 fix round 4 scope (O1, O2, O3, O5, O7, O8) | 2026-12-12 |
-| `Approved-by: Field (session)` | `66502b54` | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
+| `Approved-by: Field (session)` | `66502b54` | O4 / O10 confirmed: DR-050 (now DR-061) Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
 | `Approved-by: Field (session)` | `66502b54` | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
-| `Approved-by: Field (session)` | `7581df5f` | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
+| `Approved-by: Field (session)` | `7581df5f` | DR-054 (now DR-062) → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
 | `Approved-by: Field (session)` | `b2af803e` | DR-056 (now **DR-060**) → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
 | `Approved-by: Field (session)` | `a7266fe4` | Brief Decisions row (in-design deviations on this brief → Metee, DR-057), Open-questions section title, changelog row 5; no scope / AC change (commit by KJ) | 2026-12-12 |
 | `Approved-by: Field (session)` | `d03a0ec4` (+ rename in `44b862df`) | DR-056 renumbered to **DR-059** (`main` took DR-056 for BRIEF-114, DR-058 is on BRIEF-116): `git mv` of the DR file + a renumber note, brief changelog row 216 "DR-059 (was DR-056)", `SeatPickTile.tsx:12` comment. Field, LINE: "เปลี่ยนเลข DR ได้เลยไม่ให้ชน" | 2026-12-12 |
 | `Approved-by: Field (session)` | `3591b354` | Audit #R7-1: DR-059 → **DR-060** (`main` took DR-059 for BRIEF-117), same 3 places: DR file name + title + note, brief changelog row 216, `SeatPickTile.tsx:12` comment. Same Field OK: "เปลี่ยนเลข DR ได้เลยไม่ให้ชน" | 2026-12-12 |
+| `Approved-by: Field (session)` | `fbc7cd37` | Field O17: renumber so DR numbers do not collide (#R9-1). DR-050 → DR-061, DR-054 → DR-062: `git mv` + title + one renumber note each (Status / Decision untouched), comments `ui/sheet-inputs.tsx:8` and `order-entry/ItemSheet.tsx:120`, brief §9 B6 + changelog row | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
 | `Approved-by: Metee (session)` | `2ffb962e` | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
 | `Approved-by: Field (e2e-change)` | `2ffb962e` | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
@@ -66,7 +67,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 | Private split | `lib/order/{item-draft,cart,menu-list,money}.ts`, `cart-store.tsx` | code-map folders |
 | Unavailable label | `out_of_window` → "ยังไม่เปิดขาย"; every other reason → "หมด" | same split as web POS `catalog.ts` |
 | Back icon | react-native-svg chevron | lucide is ESM-mocked per test file; the locked menu test does not mock it |
-| Sheet scrolling and inputs | `SheetScrollView` / `SheetTextInput` from `src/components/ui/sheet-inputs.tsx` (item sheet); seat / cart sheets keep RNGH `ScrollView` (no inputs) | DR-050 Amendment 1 allows gorhom's two components only through that wrapper |
+| Sheet scrolling and inputs | `SheetScrollView` / `SheetTextInput` from `src/components/ui/sheet-inputs.tsx` (item sheet); seat / cart sheets keep RNGH `ScrollView` (no inputs) | DR-061 Amendment 1 allows gorhom's two components only through that wrapper |
 | Data into sheets | passed as props | the HeroUI portal renders above the Query / Cart providers |
 | FAB mount | in all 3 queue states (loading / error / list) | 059 had already merged, so the B4 one-line concern no longer applied |
 
@@ -82,7 +83,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 ## Run proof
 - **Stack:** Android emulator `Medium_Phone_API_36.1` (Field OK'd the emulator), raised to 3 GB RAM / 2 cores because 2 GB froze System UI · Expo dev client against Metro on :8082 with `EXPO_PUBLIC_USE_MOCKS=0` · real backend from this worktree on :3111 (dev DB, migrations `MlInsightCore` + `EventsCore` applied, `/api/health` 200) · signed-in staff.
 - **Exercised:** queue → FAB → seat sheet (real seats) → T1 → menu, chip filter, search, no-result state → ช้างดราฟต์ ×2 added (Toast, row badge, cart bar ฿240.00) → โอลด์แฟชั่น: required-ice error, ดับเบิล + ก้อนใหญ่ + เชอร์รี่ + new name "Ploy" = ฿380.00 → cart sheet: stepper ช้างดราฟต์ 2→3 (total ฿740.00), ✕ removes the line (฿380.00) → left the visit and came back: cart kept → light theme repeat.
-- **DR-050 condition (sheets on device):**
+- **DR-061 condition (sheets on device):**
   - Open: seat, item and cart sheets all open (`DR050-seat-sheet-open-dark.png`, `DR050-item-sheet-open-dark.png`, `AC7-cart-sheet-dark.png`).
   - Snap: a partial drag springs back on all three (`DR050-seat-sheet-mid-drag-dark.png` → `DR050-seat-sheet-snapped-back-dark.png`, `DR050-item-sheet-mid-drag-dark.png` → `DR050-item-sheet-snapped-back-dark.png`, `DR050-cart-sheet-mid-drag-dark.png` → `DR050-cart-sheet-snapped-back-dark.png`).
   - Drag-dismiss: all three close on a full drag down (`DR050-seat-sheet-drag-dismissed-dark.png`, `DR050-item-sheet-drag-dismissed-dark.png`, `DR050-cart-sheet-drag-dismissed-dark.png`).
@@ -109,18 +110,18 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 
 ## Disclosures
 - **Spec vs reality gaps:**
-  - DR-050 said "no direct gorhom import", but HeroUI's own Input handlers could not keep inputs low in the item sheet above the keyboard (two attempts, audit #1). Field amended DR-050 (Amendment 1, `dbf03fe`): gorhom's `BottomSheetScrollView` / `BottomSheetTextInput` only through `src/components/ui/sheet-inputs.tsx`. Fixed in fix round 2 (see there).
+  - DR-061 said "no direct gorhom import", but HeroUI's own Input handlers could not keep inputs low in the item sheet above the keyboard (two attempts, audit #1). Field amended DR-061 (Amendment 1, `dbf03fe`): gorhom's `BottomSheetScrollView` / `BottomSheetTextInput` only through `src/components/ui/sheet-inputs.tsx`. Fixed in fix round 2 (see there).
 - **Compromises:**
   - The cart and item sheets have a single 92% snap point. CD-14 draws the cart at top 56; the item sheet's lower detent hid its footer.
   - "Snap" was proven as a partial drag that springs back.
   - The add-button label "เพิ่มลงตะกร้า · ฿380.00" wraps to 2 lines (Suggest).
 - **Callers affected:** `orders-live.test.tsx`, `orders.test.tsx`, `orders-actions.test.tsx` (BRIEF-059, not locked by this brief) now mock `useRouter` in their existing expo-router mock, because the FAB is mounted in the queue.
 - **Files outside the code map:**
-  - `src/components/ui/sheet-inputs.tsx`: the one wrapper allowed to import gorhom directly (DR-050 Amendment 1); `SheetScrollView` + `SheetTextInput` for the item sheet (audit #1).
+  - `src/components/ui/sheet-inputs.tsx`: the one wrapper allowed to import gorhom directly (DR-061 Amendment 1); `SheetScrollView` + `SheetTextInput` for the item sheet (audit #1).
   - `src/hooks/useOrderMenu.ts`: React Query hooks for the menu route (`["menu","categories"]`, `["menu","items"]`); mobile.md puts query hooks in `hooks/`.
   - `src/hooks/useOrderEntry.ts`: wires the item sheet's add to the cart store and the "เพิ่ม … แล้ว" Toast (CD-14 J1 E4), so the route file stays under 100 lines.
-  - `app/mobile/package.json`, `pnpm-lock.yaml`: `@gorhom/bottom-sheet` exact 5.2.14 (DR-050, `02d456a`).
-  - `app/mobile/jest.setup.js`: one-line gorhom mock (DR-050 Locks, `Approved-by: Field (e2e-change)`, `cc8c971`).
+  - `app/mobile/package.json`, `pnpm-lock.yaml`: `@gorhom/bottom-sheet` exact 5.2.14 (DR-061, `02d456a`).
+  - `app/mobile/jest.setup.js`: one-line gorhom mock (DR-061 Locks, `Approved-by: Field (e2e-change)`, `cc8c971`).
   - `src/hooks/useKeyboardVisible.ts`: hides the cart bar while the keyboard is open (§5).
   - `src/global.css` `--font-sans-semibold` / `--font-sans-bold` tokens and `src/components/table/SeatTile.tsx` weight classes: fix the Thai label clipping.
 - **Out-of-scope defects found:** other briefs' files still use `font-bold font-sans` (e.g. OrderCard) and may clip the same way on Android. Not changed, not logged yet.
@@ -134,14 +135,14 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - `#6 [D2] ✓` snap-back stills were hash-identical to other files → screen recordings of the item and cart sheet snap plus new mid-drag / after-release stills (Run proof).
 - `#7 [P3] ✓` 5 files missing → listed under *Files outside the code map* with reasons.
 - `#8 [R1] ✓` lines up to 299 chars / ItemForm over 40 JSX lines → prettier (single quotes, width 120) on this brief's new files; `ItemFooter`, `NameChip`, `NewNameInput` extracted; widest JSX return now 39 lines; remaining > 120-byte lines are Thai string literals (≤ 120 characters) — `3ca8ade`.
-- Not in this round (waiting on Field): `#1 [U1]` keyboard / DR-050 import lock, `#2 [T2]` import-error red output — both done in fix round 2.
+- Not in this round (waiting on Field): `#1 [U1]` keyboard / DR-061 import lock, `#2 [T2]` import-error red output — both done in fix round 2.
 - Found, not fixed: none.
 - Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed · export:check 0.
 - Run proof: mock run above re-shot the item sheet after the #8 split (`A8-mock-item-sheet-dark.png`, `AC6-item-sheet-max-toppings-mock-dark.png`). The new-name input split out of `NamePicker` was not re-shot on the device: the BRIEF-062 session force-stopped the app on the shared emulator at 07:30 to take it back, so its behaviour is pinned by a new unit test instead (`src/__tests__/components/order-entry/NamePicker.test.tsx`, not locked: adds a trimmed name and selects it; a blank name adds nothing).
 
 ### Fix round 2 — c9d79e6
 - Implementer: methee (Claude Code, Opus 5.5)
-- `#1 [U1] ✓` reproduced on the emulator first: notes field (bottom of โอลด์แฟชั่น's sheet) under the keyboard, sheet not lifted (`OPEN-keyboard-covers-notes-input-dark.png`). Fix (Field: DR-050 Amendment 1, `dbf03fe`):
+- `#1 [U1] ✓` reproduced on the emulator first: notes field (bottom of โอลด์แฟชั่น's sheet) under the keyboard, sheet not lifted (`OPEN-keyboard-covers-notes-input-dark.png`). Fix (Field: DR-061 Amendment 1, `dbf03fe`):
   - `6616b26` new `src/components/ui/sheet-inputs.tsx` (only gorhom import): `SheetScrollView` + `SheetTextInput` (gorhom's TextInput with HeroUI's Input classes); item sheet scroll + notes + new-name input use them; removed `useBottomSheetAwareHandlers` and `keyboardBehavior`.
   - `99d765a` on device the sheet still did not move with `adjustResize` (Android 15+ is edge-to-edge, the window is not resized) → dropped it so gorhom lifts the sheet; the form scrolls to its end when the keyboard opens (both inputs are the last fields); `keyboardBlurBehavior="restore"` returns the sheet to the 92% snap when the keyboard closes.
   - Proof (emulator, mock mode, T3 โอลด์แฟชั่น scrolled to the bottom): notes "less sweet" above the keyboard with the footer visible: `U1-notes-keyboard-dark.png`, `U1-notes-keyboard-light.png`; new name "Mint" above the keyboard: `U1-name-keyboard-dark.png`, `U1-name-keyboard-light.png`; sheet back at 92% after the keyboard closes: `U1-restored-keyboard-dark.png`, `U1-restored-keyboard-light.png`.
@@ -157,12 +158,12 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Found, not fixed: none.
 
 ### Fix round 4 — 22bc1ee9 (brief Rev 5 §9 B6)
-- Implementer: methee (Claude Code, Opus 5.5) · fix commits `a9dc1109`, `7df807d0` (O5b, O5c), `2d019749` (O2) · DR-054 decision `7581df5f` (KJ, `Approved-by: Field (session)`)
+- Implementer: methee (Claude Code, Opus 5.5) · fix commits `a9dc1109`, `7df807d0` (O5b, O5c), `2d019749` (O2) · DR-062 decision `7581df5f` (KJ, `Approved-by: Field (session)`)
 - Handoff repair: `899b28f7` copied Fix rounds 1–4 a second time (a bad scripted edit of this file); the copy is removed in this S — rounds 1–3 text checked identical to `fd6d3166`.
 - `O1 ✓ (device)` `CartBar` background `bg-surface-bar` → `bg-bg-app` (the opaque token `--surface-bar` is derived from: same colour, 90 % alpha); `--surface-bar` unchanged. Proof at font scale 1.8 so a row sits under the bar (ค่าเปิดขวด, price hidden): `B6-O1-cart-bar-opaque-{dark,light}.png`.
-- `O2 ✓ (device)` `SeatSheet` body in `SheetScrollView` (added to `ui/sheet-inputs.tsx`, DR-050 Amendment 1). **The `a9dc1109` version did not scroll on device**: with 9 seats (mock `tables.ts` + C4, T7, T8, T9 — local only, reverted, not committed) in landscape, T7–T9 sat below the screen edge and no swipe moved the list. Attempt 1 `enableOverDrag={false}` alone: still no scroll. Attempt 2 (HeroUI's documented scrollable recipe, same setup as `ItemSheet`): `snapPoints={['92%']}`, `enableDynamicSizing={false}`, `enableOverDrag={false}`, `contentContainerClassName="h-full"`, fix commit `2d019749` → list scrolls to T9. **Visible change for Field:** the seat sheet is now a fixed 92 % tall sheet, so with few seats (5 in the mocks) it shows empty space under the tiles where it used to fit its content (`B6-O2-seat-sheet-5-seats-{dark,light}.png`). Tapping T3 still opens สั่งออเดอร์ — T3. Proof: `B6-O2-seat-sheet-9-seats-top-{dark,light}.png`, `B6-O2-seat-sheet-9-seats-scrolled-{dark,light}.png`.
+- `O2 ✓ (device)` `SeatSheet` body in `SheetScrollView` (added to `ui/sheet-inputs.tsx`, DR-061 Amendment 1). **The `a9dc1109` version did not scroll on device**: with 9 seats (mock `tables.ts` + C4, T7, T8, T9 — local only, reverted, not committed) in landscape, T7–T9 sat below the screen edge and no swipe moved the list. Attempt 1 `enableOverDrag={false}` alone: still no scroll. Attempt 2 (HeroUI's documented scrollable recipe, same setup as `ItemSheet`): `snapPoints={['92%']}`, `enableDynamicSizing={false}`, `enableOverDrag={false}`, `contentContainerClassName="h-full"`, fix commit `2d019749` → list scrolls to T9. **Visible change for Field:** the seat sheet is now a fixed 92 % tall sheet, so with few seats (5 in the mocks) it shows empty space under the tiles where it used to fit its content (`B6-O2-seat-sheet-5-seats-{dark,light}.png`). Tapping T3 still opens สั่งออเดอร์ — T3. Proof: `B6-O2-seat-sheet-9-seats-top-{dark,light}.png`, `B6-O2-seat-sheet-9-seats-scrolled-{dark,light}.png`.
 - `O3 ✓ (test)` `AuthGate`: signed out on any route except `login` → `/login` (root index still redirects itself). New non-locked test `src/__tests__/app/auth-gate-deep-link.test.tsx`: red first on the old gate (`order/[visitId]`, `ticket/[ticketId]` not redirected), green after; `auth-gate.test.tsx` and `layout-auth-gate.test.tsx` still green. Device: signed out (app restarted), `barapp://order/<visitId>` → the order screen shows for a moment, then login: `B6-O3-signed-out-deep-link-login-{dark,light}.png`. (`/ticket/…` has no route on this branch yet; the deep link shows expo-router's "Unmatched Route" page — not a gate case.)
-- `O5(a) ✓ DR-054 Approved A` (Field, 2026-12-12: closed as not app code; proof shots with *Show tools button* off) the gear is the Expo dev client's native "tools" button (`expo-dev-menu` `MovableFloatingActionButton`, debug builds only), drawn above the whole React Native view — no app z-order or hide is possible. With the dev menu's *Tools button* off, no gear over the sheets: `B6-O5a-seat-sheet-no-gear-{dark,light}.png`, `B6-O5a-item-sheet-no-gear-{dark,light}.png`.
+- `O5(a) ✓ DR-062 Approved A` (Field, 2026-12-12: closed as not app code; proof shots with *Show tools button* off) the gear is the Expo dev client's native "tools" button (`expo-dev-menu` `MovableFloatingActionButton`, debug builds only), drawn above the whole React Native view — no app z-order or hide is possible. With the dev menu's *Tools button* off, no gear over the sheets: `B6-O5a-seat-sheet-no-gear-{dark,light}.png`, `B6-O5a-item-sheet-no-gear-{dark,light}.png`.
 - `O5(b) ✓ (device)` Builder's choice: toast top offset in `HeroUINativeProvider` config (`src/app/_layout.tsx`, file outside the code map). First try `insets.top: 56` still covered the back button on device (`OPEN-B6-O5b-toast-covers-header-dark.png`): HeroUI's custom top inset **replaces** safe area + 12, it does not add to it → `TOAST_TOP = 104` (screen `pt-12` 48 + header row 48 + 8), fix commit `7df807d0`. Applies to every toast, so queue toasts also sit lower. Proof: `B6-O5b-toast-below-header-{dark,light}.png` (back button + title visible; the toast covers the search field while shown).
 - `O5(c) ✓ (device)` copy unchanged. First try (`adjustsFontSizeToFit` + `minimumFontScale 0.8`) shrank the label to ~60 % on Android (`OPEN-B6-O5c-label-shrinks-dark.png`; `minimumFontScale` is iOS-only) → footer stepper `md` (44 dp, still ≥ 44 touch target) + label `text-sm`, still `numberOfLines={1}` + `adjustsFontSizeToFit`. Proof (โอลด์แฟชั่น ดับเบิล + 2 toppings ×2 = ฿780.00): `B6-O5c-add-one-line-{dark,light}.png`.
 - `O7 ✓ (code)` `font-bold` / `font-semibold` + `font-sans` → `font-sans-bold` / `font-sans-semibold` in `(tabs)/more.tsx`, `(tabs)/orders.tsx`, `auth/LoginView.tsx`, `order/OrderCard.tsx`. Device (360 dp width): `B6-O7-login-{dark,light}.png`, `B6-O7-orders-{dark,light}.png`, `B6-O7-more-light.png`.
@@ -228,3 +229,18 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
   - First run: typecheck 2, jest 1 failed (`getVenue … validates VenueSettings`). Cause: this worktree's `@bar/contracts` `dist` (gitignored) was built before `main` added `bookingShowBeforeMin` (DR-058) to `VenueSettingsSchema`.
   - After `pnpm build` in `app/packages/contracts`: `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. No source change was needed.
 - Found, not fixed: R5-2 `Suggest` (query key in *Builder's choices*), O18, O19, unchanged.
+
+### Fix round 9 — audit round 9 · S below
+- `#R9-1 [P1] ✓` Reproduced: `origin/main` `ad746fd5` holds `DR-050-receipt-payment-method-schema-name.md` (BRIEF-098) and `DR-054-units-per-purchase-base-units.md` (BRIEF-110). The branch also carried this brief's `DR-050-mobile-bottom-sheet-dependency.md` and `DR-054-dev-client-tools-button-over-sheets.md`, so two numbers were each used twice.
+  - Fix `fbc7cd37` (`Approved-by: Field (session)`, Field O17):
+    - DR-050 → **DR-061** and DR-054 → **DR-062**. Both numbers are free on `origin/main`, on every remote branch and in every local checkout; the only `DR-06x` on any ref is this brief's DR-060.
+    - Each DR file gets `git mv`, a new title and one renumber note; Status and the Decision section are untouched.
+    - Comments in `ui/sheet-inputs.tsx:8` and `order-entry/ItemSheet.tsx:120` point at the new numbers.
+    - Brief §9 B6 updated, plus changelog row 217.
+  - Handoff: current text now names DR-061 / DR-062; older *Owner approvals* rows keep the old number with "(now DR-0xx)".
+  - Pass: `grep -rn "DR-050\|DR-054"` over `app/` and `docs/` now finds only:
+    - `main`'s two DRs and the briefs, code and audits that mean them (BRIEF-098, -110, -113, -127);
+    - the two renumber notes, changelog row 217 and the "(now …)" annotations;
+    - DR-061's own Decision-section date line, left as is ("Do NOT touch … the Decision section").
+- Found, not fixed: `docs/decisions/DR-057-metee-decides-in-design.md:11` (`main`'s file, not this brief's) still names "DR-054 dev-client tools button", which is now DR-062. Field / the planner may update it on `main`. R5-2 `Suggest`, O18 and O19 are unchanged.
+- Gates (`app/mobile`): `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. Prettier is clean on both touched comment files. The code change is comments only.
