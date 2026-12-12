@@ -68,9 +68,11 @@ Field is the only decision authority. Agents recommend or execute an explicit de
 
 **Not triggers (just do it):** private helpers, naming, refactors inside the brief's own files, unit-test structure, WHY comments.
 
-**Approved** = exactly one of: (a) an exact item in the current Ready brief — its *Pre-decided* list, or the Contracts / Code map of its linked `design.md`, or its `ui.md` — traced to Field by a *Source* row; or (b) an `Approved` DR. Anything beyond the exact wording is a deviation → new DR. A DR never unlocks a protected file.
+**Delegated to Metee (DR-057):** in briefs where Metee is the implementer, Metee decides — and records with `Approved-by: Metee (session)` — deviations that stay inside the approved design (CD board / `ui.md`), the brief's contracts and its scope: component names, file split and layout, layout details within the approved board, test fixtures, run-proof method, dev-tooling questions. Field still decides every other trigger in the table above, any scope added or cut, any change to an approved design, and every locked-e2e change (`e2e-change`).
 
-**Procedure:** stop that path only (continue unblocked work) → `/new-dr` → note it under Blockers in the brief / handoff → start your reply with `FIELD REVIEW NEEDED: DR-### — <one line>`. Only Field writes a Decision; Cowork may record one only when Field states it explicitly in the session. Silence or "looks good" is never approval.
+**Approved** = exactly one of: (a) an exact item in the current Ready brief — its *Pre-decided* list, or the Contracts / Code map of its linked `design.md`, or its `ui.md` — traced to Field by a *Source* row; (b) an `Approved` DR; or (c) a decision Metee records under the delegation above. Anything beyond the exact wording is a deviation → new DR. A DR never unlocks a protected file.
+
+**Procedure:** stop that path only (continue unblocked work) → `/new-dr` → note it under Blockers in the brief / handoff → start your reply with `FIELD REVIEW NEEDED: DR-### — <one line>`. Only Field — or Metee, for delegated decisions — writes a Decision; Cowork may record one only when Field states it explicitly in the session. Silence or "looks good" is never approval.
 
 ## Protected paths (full rules: `docs/rules/agent-boundaries.md`)
 Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Field's OK on the exact diff in this session (`Approved-by: Field (session)` trailer):
