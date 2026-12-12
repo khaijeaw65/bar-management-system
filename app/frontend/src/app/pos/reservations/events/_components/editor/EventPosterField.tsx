@@ -44,7 +44,7 @@ export function EventPosterField({ poster, upload, onPick, onRemove }: Readonly<
           change.target.value = "";
         }}
       />
-      <div className="flex aspect-4/5 w-24 shrink-0 items-center justify-center overflow-hidden rounded-card bg-surface-input text-text-faint">
+      <div className="flex aspect-4/5 w-24 shrink-0 items-center justify-center overflow-hidden rounded-card bg-surface-raised text-text-faint">
         {poster?.url ? (
           // eslint-disable-next-line @next/next/no-img-element -- signed S3 URL or local blob, not optimisable
           <img src={poster.url} alt="โปสเตอร์" className="size-full object-cover" />
