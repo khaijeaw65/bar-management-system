@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWhen, joinRange, splitRange } from "./when";
+import { formatDay, formatWhen, joinRange, splitRange } from "./when";
 
 describe("event date and times (P-4)", () => {
   it("an end after the start stays on the same day", () => {
@@ -27,5 +27,12 @@ describe("event date and times (P-4)", () => {
   it("formats the row's day and start", () => {
     expect(formatWhen("2026-12-10T14:00:00.000Z")).toBe("พฤ. 10 ธ.ค. 21:00");
     expect(formatWhen("2026-11-29T14:00:00.000Z")).toBe("อา. 29 พ.ย. 21:00");
+  });
+});
+
+describe("formatDay (BRIEF-115 P-2)", () => {
+  it("names the Bangkok day of the instant", () => {
+    expect(formatDay("2026-12-04T14:00:00.000Z")).toBe("ศ. 4 ธ.ค.");
+    expect(formatDay("2026-12-09T18:30:00.000Z")).toBe("พฤ. 10 ธ.ค.");
   });
 });

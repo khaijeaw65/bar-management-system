@@ -4,50 +4,24 @@ import { toast } from "@heroui/react";
 import type { MenuItem } from "@bar/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getVisit } from "@/lib/api/visits";
 import type { CartLine, NewLine } from "@/lib/order/cart";
 import { lineFrom } from "@/lib/order/catalog";
+import { usePermissions } from "@/lib/permissions/usePermissions";
 import { quickVariant } from "../catalog";
 import { useCart } from "../_hooks/useCart";
 import { useMenuSync } from "../_hooks/useMenuSync";
 import { useOrderMenu } from "../_hooks/useOrderMenu";
-import { ItemSheet } from "./ItemSheet";
-import { LeaveDialog } from "./LeaveDialog";
+import { useStockClaim } from "../_hooks/useStockClaim";
 import { OrderColumns } from "./OrderColumns";
 import { OrderHeader } from "./OrderHeader";
+import { OrderOverlays } from "./OrderOverlays";
 
 function countsOf(lines: readonly CartLine[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const line of lines) counts.set(line.itemId, (counts.get(line.itemId) ?? 0) + line.quantity);
   return counts;
-}
-
-function OrderOverlays({
-  sheet,
-  names,
-  leaving,
-  onCloseSheet,
-  onRemember,
-  onAdd,
-  onStay,
-  onDiscard,
-}: Readonly<{
-  sheet: MenuItem | null;
-  names: readonly string[];
-  leaving: boolean;
-  onCloseSheet: () => void;
-  onRemember: (name: string) => void;
-  onAdd: (line: NewLine) => void;
-  onStay: () => void;
-  onDiscard: () => void;
-}>) {
-  return (
-    <>
-      {sheet ? <ItemSheet key={sheet.id} item={sheet} names={names} onClose={onCloseSheet} onRemember={onRemember} onAdd={onAdd} /> : null}
-      {leaving ? <LeaveDialog onStay={onStay} onDiscard={onDiscard} /> : null}
-    </>
-  );
 }
 
 function menuStatus(pending: boolean, failed: boolean): "loading" | "error" | "ready" {
@@ -61,10 +35,22 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
   const visit = useQuery({ queryKey: ["visits", visitId], queryFn: () => getVisit(visitId), retry: false });
   const menu = useOrderMenu();
   const { state, dispatch } = useCart();
-  const [sheet, setSheet] = useState<MenuItem | null>(null);
+  const { can } = usePermissions();
+  // BRIEF-114 P-7: keep only the item id so the item sheet re-renders live after a menu refetch.
+  const [sheetItemId, setSheetItemId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const items = menu.items.data?.items;
+  const sheet = sheetItemId ? (items?.find((entry) => entry.id === sheetItemId) ?? null) : null;
+  const canClaim = can("menu:toggle_availability");
+  const refetchMenuItems = menu.items.refetch;
+  const refetchItems = useCallback(() => refetchMenuItems().then((result) => result.data), [refetchMenuItems]);
+  const claim = useStockClaim({ items, disconnected: menu.disconnected, refetchItems, dispatch });
+  const stockVoidCount = state.lines.filter((line) => line.unavailable === "out_of_stock").length;
   useMenuSync(items, state.lines, dispatch);
+
+  useEffect(() => {
+    if (stockVoidCount > 0) void refetchMenuItems();
+  }, [stockVoidCount, refetchMenuItems]);
 
   useEffect(() => {
     const visitState = visit.data?.state;
@@ -87,24 +73,24 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
     if (state.pending || state.closed || state.notice !== null) return;
     const variant = quickVariant(item);
     if (!variant) {
-      setSheet(item);
+      setSheetItemId(item.id);
       return;
     }
     dispatch({ type: "add", line: lineFrom(item, variant, [], null, null, 1) });
     toast.success(`เพิ่ม ${item.name} แล้ว`, {
-      actionProps: {
-        children: "เลิกทำ",
-        className: "mr-8",
-        onPress: () => dispatch({ type: "undo" }),
-      },
+      actionProps: { children: "เลิกทำ", className: "mr-8", onPress: () => dispatch({ type: "undo" }) },
     });
+  }
+
+  function addFromSheet(line: NewLine): void {
+    dispatch({ type: "add", line });
+    setSheetItemId(null);
   }
 
   const status = menuStatus(
     menu.items.isPending || menu.categories.isPending,
     menu.items.isError || menu.categories.isError,
   );
-
   const held = state.pending || state.closed || state.notice !== null;
 
   return (
@@ -121,10 +107,13 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
         status={status}
         disconnected={menu.disconnected}
         locked={held}
+        canClaim={canClaim}
         onQuery={menu.setQuery}
         onCategory={menu.setCategoryId}
         onRetry={menu.refetch}
         onPick={pick}
+        onClaimTile={(item) => claim.open(item, "tile")}
+        onClaimVoid={(item) => claim.open(item, "void")}
         state={state}
         dispatch={dispatch}
         onLeave={leave}
@@ -133,12 +122,13 @@ export function OrderScreen({ visitId }: Readonly<{ visitId: string }>) {
         sheet={sheet}
         names={state.names}
         leaving={leaving}
-        onCloseSheet={() => setSheet(null)}
+        canClaim={canClaim}
+        disconnected={menu.disconnected}
+        claim={claim}
+        onCloseSheet={() => setSheetItemId(null)}
         onRemember={(name) => dispatch({ type: "rememberName", name })}
-        onAdd={(line) => {
-          dispatch({ type: "add", line });
-          setSheet(null);
-        }}
+        onAdd={addFromSheet}
+        onClaimSheet={(item) => claim.open(item, "sheet")}
         onStay={() => setLeaving(false)}
         onDiscard={leave}
       />

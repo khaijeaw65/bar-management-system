@@ -5,9 +5,11 @@ import {
   StockCountResultSchema,
   StockCountVarianceSchema,
   StockCountDraftSchema,
+  StockOverrideListSchema,
   StockOverrideRowListSchema,
   StockOverrideRowSchema,
   type CheckStockOverride,
+  type CreateStockOverrideRequest,
   type InventoryTransactionQuery,
   type PutStockCount,
   InventoryItemListSchema,
@@ -79,6 +81,11 @@ export function explainLoss(openId: string, body: CreateLossExplanation, idempot
 /** BRIEF-094 P-8: the body's clientKey makes a repeat of one form one row. */
 export function adjustStock(id: string, body: CreateStockAdjustment) {
   return apiPost(`/inventory/items/${id}/adjustments`, body, StockAdjustmentResultSchema);
+}
+
+/** BRIEF-090 / BRIEF-114: override derived out-of-stock ("ยังมีของ") per ingredient (DR-056). */
+export function createStockOverride(body: CreateStockOverrideRequest) {
+  return apiPost("/inventory/overrides", body, StockOverrideListSchema);
 }
 
 /** BRIEF-108 P-1: every claim, newest first, at most 200 (no cursor). */

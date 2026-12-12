@@ -80,13 +80,13 @@ export class StockAvailabilityService {
 
   /**
    * Joins the caller's transaction (no @Transactional here, P-10). Locks recipe items FOR UPDATE in id order,
-   * inserts one open override row per blocking ingredient without one, and returns the item's open overrides.
+   * reads uncleared claims per ingredient after the lock (DR-056 / BRIEF-114 P-1), inserts one row per
+   * depleted ingredient with none, and returns all uncleared claims for those ingredients.
    */
   public async createOverride(command: CreateOverrideCommand): Promise<CreateOverrideResult> {
     const locked = await this.lockRecipeItems(command.pairs);
-    const existing = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
-    const blocking = this.newBlockingItems(locked, existing);
-    return await this.insertAndReadOverrides(command, blocking, existing);
+    const existing = await this.findUnclearedForLocked(locked);
+    return await this.insertAndReadOverrides(command, locked, existing);
   }
 
   private buildCountSettlements(
@@ -156,11 +156,18 @@ export class StockAvailabilityService {
     return toThousandths(item.quantityOnHand) <= 0;
   }
 
+  private async findUnclearedForLocked(locked: readonly ILedgerItem[]): Promise<IStockOverrideRecord[]> {
+    const itemIds = locked.map((item) => item.id);
+    if (itemIds.length === 0) return [];
+    return await this.availabilityRepository.findUnclearedOverridesForItems(itemIds);
+  }
+
   private async insertAndReadOverrides(
     command: CreateOverrideCommand,
-    blocking: readonly ILedgerItem[],
+    locked: readonly ILedgerItem[],
     existing: readonly IStockOverrideRecord[],
   ): Promise<CreateOverrideResult> {
+    const blocking = this.newBlockingItems(locked, existing);
     if (blocking.length === 0) {
       return {
         overrides: existing.map((row) => this.toOverrideDto(row)),
@@ -179,7 +186,7 @@ export class StockAvailabilityService {
         claimedQty,
       })),
     );
-    const open = await this.availabilityRepository.findOpenOverridesForMenuItem(command.menuItemId);
+    const open = await this.findUnclearedForLocked(locked);
     return {
       overrides: open.map((row) => this.toOverrideDto(row)),
       insertedItemIds: blocking.map((item) => item.id),

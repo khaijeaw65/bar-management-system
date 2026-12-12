@@ -32,8 +32,9 @@ test("filters by category, promo, and a trimmed Thai substring", () => {
   expect(visibleItems(customerItems, byName("ยำหมูยอ").categoryId, "")).toHaveLength(3);
 });
 
-test("labels sold-out, out-of-window and live promo items", () => {
+test("labels sold-out, out-of-stock, out-of-window and live promo items", () => {
   expect(statusLabel(byName("วิสกี้ซาวร์"))).toBe("หมด");
+  expect(statusLabel({ ...byName("ช้างดราฟต์"), availableNow: false, unavailableReason: "out_of_stock" })).toBe("หมดชั่วคราว");
   expect(statusLabel(byName("ปีกไก่ทอด"))).toBe("โปร · เริ่ม 22:00");
   expect(statusLabel(byName("บัคเก็ตโปร"))).toBeNull();
   expect(windowNote(byName("บัคเก็ตโปร"))).toBe("โปร · ถึง 21:00");
