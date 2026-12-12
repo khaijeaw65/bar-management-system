@@ -1,5 +1,13 @@
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from 'react';
-import { cartReducer, cartSummary, createCart, type CartAction, type CartLine, type CartState, type NewCartLine } from './cart';
+import {
+  cartReducer,
+  cartSummary,
+  createCart,
+  type CartAction,
+  type CartLine,
+  type CartState,
+  type NewCartLine,
+} from './cart';
 
 // One cart per visit, in memory while the app runs (CD-14 R6 · requirements R7 · brief B5):
 // the provider sits at the app root so leaving the menu screen does not drop the cart.
@@ -36,11 +44,17 @@ export function useVisitCart(visitId: string): VisitCart {
   if (!store) throw new Error('useVisitCart must be used inside CartProvider');
   const { carts, dispatch } = store;
   const cart = carts[visitId] ?? createCart();
-  const add = useCallback((line: NewCartLine) => dispatch({ visitId, action: { type: 'add', line } }), [dispatch, visitId]);
+  const add = useCallback(
+    (line: NewCartLine) => dispatch({ visitId, action: { type: 'add', line } }),
+    [dispatch, visitId],
+  );
   const setQuantity = useCallback(
     (id: string, quantity: number) => dispatch({ visitId, action: { type: 'quantity', id, quantity } }),
     [dispatch, visitId],
   );
-  const remove = useCallback((id: string) => dispatch({ visitId, action: { type: 'remove', id } }), [dispatch, visitId]);
+  const remove = useCallback(
+    (id: string) => dispatch({ visitId, action: { type: 'remove', id } }),
+    [dispatch, visitId],
+  );
   return { lines: cart.lines, summary: cartSummary(cart), add, setQuantity, remove };
 }

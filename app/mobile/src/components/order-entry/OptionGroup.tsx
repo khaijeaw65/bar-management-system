@@ -59,7 +59,12 @@ export function OptionGroup({ group, draft, error, onToggle }: Readonly<OptionGr
           const selected = draft.optionIds.includes(option.id);
           const disabled = isOptionDisabled(draft, group, option);
           return (
-            <Pressable key={option.id} disabled={disabled} onPress={() => onToggle(option.id)} className={cn(rowClass(selected, error !== null), disabled && 'opacity-50')}>
+            <Pressable
+              key={option.id}
+              disabled={disabled}
+              onPress={() => onToggle(option.id)}
+              className={cn(rowClass(selected, error !== null), disabled && 'opacity-50')}
+            >
               <Checkbox isSelected={selected} isDisabled={disabled} onSelectedChange={() => onToggle(option.id)} />
               <OptionText option={option} />
             </Pressable>

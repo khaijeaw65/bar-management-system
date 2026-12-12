@@ -71,25 +71,71 @@ function simpleItem({ n, categoryId, name, sortOrder, price, variantName }: Item
     unavailableReason: null,
     windows: [],
     variants: [
-      { id: `f4000001-0000-4000-8000-00000000000${n}`, name: variantName, price, isAvailable: true, modifierGroups: [] },
+      {
+        id: `f4000001-0000-4000-8000-00000000000${n}`,
+        name: variantName,
+        price,
+        isAvailable: true,
+        modifierGroups: [],
+      },
     ],
     updatedAt: UPDATED,
   };
 }
 
-const beer = simpleItem({ n: 1, categoryId: cat.beer, name: 'ช้างดราฟต์', sortOrder: 1, price: '120.00', variantName: 'แก้ว' });
-const highball = simpleItem({ n: 2, categoryId: cat.highball, name: 'Jameson ไฮบอล', sortOrder: 1, price: '180.00', variantName: 'แก้ว' });
+const beer = simpleItem({
+  n: 1,
+  categoryId: cat.beer,
+  name: 'ช้างดราฟต์',
+  sortOrder: 1,
+  price: '120.00',
+  variantName: 'แก้ว',
+});
+const highball = simpleItem({
+  n: 2,
+  categoryId: cat.highball,
+  name: 'Jameson ไฮบอล',
+  sortOrder: 1,
+  price: '180.00',
+  variantName: 'แก้ว',
+});
 
 const oldFashioned: MenuItem = {
-  ...simpleItem({ n: 3, categoryId: cat.cocktail, name: 'โอลด์แฟชั่น', sortOrder: 1, price: '280.00', variantName: 'ปกติ' }),
+  ...simpleItem({
+    n: 3,
+    categoryId: cat.cocktail,
+    name: 'โอลด์แฟชั่น',
+    sortOrder: 1,
+    price: '280.00',
+    variantName: 'ปกติ',
+  }),
   itemType: 'recipe',
   variants: [
-    { id: 'f4000001-0000-4000-8000-000000000003', name: 'ปกติ', price: '280.00', isAvailable: true, modifierGroups: [iceGroup, toppingGroup] },
-    { id: 'f4000001-0000-4000-8000-000000000013', name: 'ดับเบิล', price: '360.00', isAvailable: true, modifierGroups: [iceGroup, toppingGroup] },
+    {
+      id: 'f4000001-0000-4000-8000-000000000003',
+      name: 'ปกติ',
+      price: '280.00',
+      isAvailable: true,
+      modifierGroups: [iceGroup, toppingGroup],
+    },
+    {
+      id: 'f4000001-0000-4000-8000-000000000013',
+      name: 'ดับเบิล',
+      price: '360.00',
+      isAvailable: true,
+      modifierGroups: [iceGroup, toppingGroup],
+    },
   ],
 };
 
-const negroniBase = simpleItem({ n: 4, categoryId: cat.cocktail, name: 'เนโกรนี', sortOrder: 2, price: '260.00', variantName: 'ปกติ' });
+const negroniBase = simpleItem({
+  n: 4,
+  categoryId: cat.cocktail,
+  name: 'เนโกรนี',
+  sortOrder: 2,
+  price: '260.00',
+  variantName: 'ปกติ',
+});
 const negroni: MenuItem = {
   ...negroniBase,
   itemType: 'recipe',
@@ -99,7 +145,14 @@ const negroni: MenuItem = {
 };
 
 const margarita: MenuItem = {
-  ...simpleItem({ n: 5, categoryId: cat.cocktail, name: 'มาร์การิต้า โปร', sortOrder: 3, price: '199.00', variantName: 'แก้ว' }),
+  ...simpleItem({
+    n: 5,
+    categoryId: cat.cocktail,
+    name: 'มาร์การิต้า โปร',
+    sortOrder: 3,
+    price: '199.00',
+    variantName: 'แก้ว',
+  }),
   itemType: 'recipe',
   isPromo: true,
   availableNow: false,
@@ -108,7 +161,14 @@ const margarita: MenuItem = {
 };
 
 const corkage: MenuItem = {
-  ...simpleItem({ n: 6, categoryId: cat.charge, name: 'ค่าเปิดขวด', sortOrder: 1, price: '300.00', variantName: 'ต่อขวด' }),
+  ...simpleItem({
+    n: 6,
+    categoryId: cat.charge,
+    name: 'ค่าเปิดขวด',
+    sortOrder: 1,
+    price: '300.00',
+    variantName: 'ต่อขวด',
+  }),
   itemType: 'charge',
   station: null,
 };

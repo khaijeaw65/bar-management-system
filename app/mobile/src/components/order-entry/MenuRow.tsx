@@ -14,9 +14,16 @@ function RowChip({ label, tone }: Readonly<{ label: string; tone: 'neutral' | 'v
   return (
     <Chip
       size="sm"
-      className={cn('rounded-full border px-2', tone === 'void' ? 'bg-status-void-bg border-status-void-border' : 'bg-status-neutral-bg border-status-neutral-border')}
+      className={cn(
+        'rounded-full border px-2',
+        tone === 'void'
+          ? 'bg-status-void-bg border-status-void-border'
+          : 'bg-status-neutral-bg border-status-neutral-border',
+      )}
     >
-      <Chip.Label className={cn('text-xs font-sans', tone === 'void' ? 'text-status-void-fg' : 'text-status-neutral-fg')}>
+      <Chip.Label
+        className={cn('text-xs font-sans', tone === 'void' ? 'text-status-void-fg' : 'text-status-neutral-fg')}
+      >
         {label}
       </Chip.Label>
     </Chip>
@@ -34,7 +41,10 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
       accessibilityRole="button"
       accessibilityState={{ disabled: !orderable }}
       onPress={() => onPress(item)}
-      className={cn('min-h-15 px-4 py-3 flex-row items-center gap-3 border-b border-line-hairline', unavailable && 'opacity-50')}
+      className={cn(
+        'min-h-15 px-4 py-3 flex-row items-center gap-3 border-b border-line-hairline',
+        unavailable && 'opacity-50',
+      )}
     >
       <View className="flex-1 gap-1">
         <Text testID="menu-row-name" numberOfLines={2} className="text-base font-sans-semibold text-text-body">
@@ -47,7 +57,10 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
         </View>
       </View>
       {inCart > 0 && (
-        <View testID={`menu-row-badge-${item.id}`} className="min-w-7 h-7 px-2 rounded-full bg-accent items-center justify-center">
+        <View
+          testID={`menu-row-badge-${item.id}`}
+          className="min-w-7 h-7 px-2 rounded-full bg-accent items-center justify-center"
+        >
           <Text className="text-sm font-sans-bold text-text-on-accent tabular-nums">{inCart}</Text>
         </View>
       )}

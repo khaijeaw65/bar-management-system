@@ -29,7 +29,12 @@ export default function OrderMenuScreen() {
     <View className="flex-1 bg-bg-app pt-12">
       <OrderHeader seatLabel={seatLabel} onBack={router.back} />
       <MenuList menu={menu} cartCounts={entry.counts} onPickItem={setPicked} />
-      <CartBar count={entry.cart.summary.count} total={entry.cart.summary.total} hidden={keyboardOpen} onOpen={() => setCartOpen(true)} />
+      <CartBar
+        count={entry.cart.summary.count}
+        total={entry.cart.summary.total}
+        hidden={keyboardOpen}
+        onOpen={() => setCartOpen(true)}
+      />
       <ItemSheet
         item={picked}
         names={entry.names}

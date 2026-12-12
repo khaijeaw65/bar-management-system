@@ -30,6 +30,25 @@ export interface ItemSheetProps {
 
 type ItemFormProps = Omit<ItemSheetProps, 'item' | 'onClose'> & { item: MenuItem };
 
+interface ItemFooterProps {
+  quantity: number;
+  total: string;
+  onQuantity: (quantity: number) => void;
+  onAdd: () => void;
+}
+
+/** Sticky footer (item-sheet·1): qty stepper + add button with the live line total. */
+function ItemFooter({ quantity, total, onQuantity, onAdd }: Readonly<ItemFooterProps>) {
+  return (
+    <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
+      <QtyStepper testID="item-qty" size="lg" value={quantity} onChange={onQuantity} />
+      <Button testID="item-add" size="lg" className="flex-1 min-h-13 bg-accent" onPress={onAdd}>
+        <Button.Label className="font-sans-bold text-text-on-accent">{`เพิ่มลงตะกร้า · ${formatMoney(total)}`}</Button.Label>
+      </Button>
+    </View>
+  );
+}
+
 /** Draft state lives here, keyed by item id, so each opened item starts from a fresh draft. */
 function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
@@ -45,19 +64,41 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
     <View testID="item-sheet" className="flex-1">
       <ScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
         <BottomSheet.Title className="text-lg font-sans-bold text-text-body">{item.name}</BottomSheet.Title>
-        <VariantPicker variants={item.variants} value={draft.variantId} onChange={(id) => setDraft(chooseVariant(draft, id))} />
+        <VariantPicker
+          variants={item.variants}
+          value={draft.variantId}
+          onChange={(id) => setDraft(chooseVariant(draft, id))}
+        />
         {selectedVariant(item, draft).modifierGroups.map((group) => (
-          <OptionGroup key={group.id} group={group} draft={draft} error={errors[group.id] ?? null} onToggle={(id) => setDraft(toggleOption(draft, group, id))} />
+          <OptionGroup
+            key={group.id}
+            group={group}
+            draft={draft}
+            error={errors[group.id] ?? null}
+            onToggle={(id) => setDraft(toggleOption(draft, group, id))}
+          />
         ))}
-        <NamePicker names={names} value={draft.orderedByName} onChange={(name) => setDraft({ ...draft, orderedByName: name })} />
-        <Input value={draft.notes} onChangeText={(notes) => setDraft({ ...draft, notes })} maxLength={500} onFocus={keyboard.onFocus} onBlur={keyboard.onBlur} placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย" className="min-h-11 font-sans" />
+        <NamePicker
+          names={names}
+          value={draft.orderedByName}
+          onChange={(name) => setDraft({ ...draft, orderedByName: name })}
+        />
+        <Input
+          value={draft.notes}
+          onChangeText={(notes) => setDraft({ ...draft, notes })}
+          maxLength={500}
+          onFocus={keyboard.onFocus}
+          onBlur={keyboard.onBlur}
+          placeholder="หมายเหตุ (ไม่บังคับ) เช่น หวานน้อย"
+          className="min-h-11 font-sans"
+        />
       </ScrollView>
-      <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
-        <QtyStepper testID="item-qty" size="lg" value={draft.quantity} onChange={(qty) => setDraft(setDraftQuantity(draft, qty))} />
-        <Button testID="item-add" size="lg" className="flex-1 min-h-13 bg-accent" onPress={add}>
-          <Button.Label className="font-sans-bold text-text-on-accent">{`เพิ่มลงตะกร้า · ${formatMoney(draftTotal(item, draft))}`}</Button.Label>
-        </Button>
-      </View>
+      <ItemFooter
+        quantity={draft.quantity}
+        total={draftTotal(item, draft)}
+        onQuantity={(qty) => setDraft(setDraftQuantity(draft, qty))}
+        onAdd={add}
+      />
     </View>
   );
 }
@@ -73,7 +114,15 @@ export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetPro
     <BottomSheet isOpen={item !== null} onOpenChange={(open) => !open && onClose()}>
       <BottomSheet.Portal>
         <BottomSheet.Overlay />
-        <BottomSheet.Content snapPoints={['92%']} keyboardBehavior="interactive" android_keyboardInputMode="adjustResize" enableDynamicSizing={false} enableOverDrag={false} contentContainerClassName="h-full" backgroundClassName="rounded-t-xl bg-surface-overlay">
+        <BottomSheet.Content
+          snapPoints={['92%']}
+          keyboardBehavior="interactive"
+          android_keyboardInputMode="adjustResize"
+          enableDynamicSizing={false}
+          enableOverDrag={false}
+          contentContainerClassName="h-full"
+          backgroundClassName="rounded-t-xl bg-surface-overlay"
+        >
           {item && <ItemForm key={item.id} item={item} names={names} onAdd={onAdd} />}
         </BottomSheet.Content>
       </BottomSheet.Portal>

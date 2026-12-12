@@ -43,7 +43,12 @@ function SeatSection({ title, seats, onPick }: Readonly<SeatSectionProps>) {
         <View key={row.map((seat) => seat?.id ?? 'pad').join()} className="flex-row gap-2">
           {row.map((seat, index) =>
             seat ? (
-              <SeatTile key={seat.id} label={seat.label} visitId={seat.currentVisit?.id ?? null} onPressSeated={onPick} />
+              <SeatTile
+                key={seat.id}
+                label={seat.label}
+                visitId={seat.currentVisit?.id ?? null}
+                onPressSeated={onPick}
+              />
             ) : (
               <View key={`pad-${index}`} className="flex-1" />
             ),

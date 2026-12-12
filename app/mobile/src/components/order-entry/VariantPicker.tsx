@@ -26,7 +26,9 @@ export function VariantPicker({ variants, value, onChange }: Readonly<VariantPic
               variant.id === value ? 'bg-accent-soft border-line-accent' : 'border-line',
             )}
           >
-            <Text className={cn('flex-1 text-base font-sans', variant.isAvailable ? 'text-text-body' : 'text-text-faint')}>
+            <Text
+              className={cn('flex-1 text-base font-sans', variant.isAvailable ? 'text-text-body' : 'text-text-faint')}
+            >
               {variant.isAvailable ? variant.name : `${variant.name} (หมด)`}
             </Text>
             <Text className="text-sm font-sans text-text-muted tabular-nums">{formatMoney(variant.price)}</Text>

@@ -33,7 +33,10 @@ function CategoryChips({ categories, selected, onSelect }: Readonly<CategoryChip
               testID={`category-chip-${chip.id ?? 'all'}`}
               accessibilityState={{ selected: active }}
               onPress={() => onSelect(chip.id)}
-              className={cn('px-4 rounded-full border min-h-11', active ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line')}
+              className={cn(
+                'px-4 rounded-full border min-h-11',
+                active ? 'bg-accent-soft border-accent' : 'bg-surface-card border-line',
+              )}
             >
               <Chip.Label className={cn('text-sm font-sans-semibold', active ? 'text-text-accent' : 'text-text-muted')}>
                 {chip.name}
@@ -65,7 +68,9 @@ export function MenuList({ menu, cartCounts, onPickItem }: Readonly<MenuListProp
         <Alert status="danger">
           <Alert.Content>
             <Alert.Title className="text-sm font-sans">โหลดเมนูไม่สำเร็จ</Alert.Title>
-            <Alert.Description className="text-xs font-sans">ตรวจการเชื่อมต่อแล้วลองอีกครั้ง ตะกร้าที่เลือกไว้ยังอยู่</Alert.Description>
+            <Alert.Description className="text-xs font-sans">
+              ตรวจการเชื่อมต่อแล้วลองอีกครั้ง ตะกร้าที่เลือกไว้ยังอยู่
+            </Alert.Description>
           </Alert.Content>
         </Alert>
         <Button variant="secondary" className="min-h-11" onPress={menu.refetch}>

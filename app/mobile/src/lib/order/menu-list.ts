@@ -9,9 +9,7 @@ export function sortedCategories(categories: readonly MenuCategory[]): MenuCateg
 export function orderedItems(categories: readonly MenuCategory[], items: readonly MenuItem[]): MenuItem[] {
   const rank = new Map(sortedCategories(categories).map((category, index) => [category.id, index]));
   const categoryRank = (item: MenuItem) => rank.get(item.categoryId) ?? Number.MAX_SAFE_INTEGER;
-  return [...items].sort(
-    (left, right) => categoryRank(left) - categoryRank(right) || left.sortOrder - right.sortOrder,
-  );
+  return [...items].sort((left, right) => categoryRank(left) - categoryRank(right) || left.sortOrder - right.sortOrder);
 }
 
 /** Client-side filter: category chip (null = ทั้งหมด) + case-insensitive substring on the name. */
