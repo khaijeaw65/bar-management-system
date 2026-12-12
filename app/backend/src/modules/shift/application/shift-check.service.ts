@@ -25,14 +25,18 @@ export class ShiftCheckService {
     try {
       return await this.tickLocked(input);
     } catch (error) {
-      // The failed insert rolled back (TX-3); a new transaction finds the live tick and keeps it.
-      if (error instanceof ShiftCheckTakenError) return await this.tickLocked(input);
-      throw error;
+      return await this.retryIfTaken(error, input);
     }
   }
 
   public async uncheck(input: IUncheckPaymentInput): Promise<HandConfirmedItem> {
     return await this.untickLocked(input);
+  }
+
+  /** The failed insert rolled back (TX-3); a new transaction finds the live tick and keeps it. */
+  private async retryIfTaken(error: unknown, input: ICheckPaymentInput): Promise<HandConfirmedItem> {
+    if (!(error instanceof ShiftCheckTakenError)) throw error;
+    return await this.tickLocked(input);
   }
 
   @Transactional()

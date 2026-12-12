@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import type { HandConfirmedItem } from '@bar/contracts';
 import { PaymentWindowQuery } from '../../payment/application/payment-window.query.js';
 import type { IPaidPaymentRecord } from '../../payment/domain/payment.types.js';
@@ -16,8 +16,6 @@ import type { IShiftMoney } from './shift.types.js';
 /** Window → money buckets and the hand-confirmed list (P-3). Reads `payment` only through the payment module. */
 @Injectable()
 export class ShiftSummaryQuery {
-  private readonly logger = new Logger(ShiftSummaryQuery.name);
-
   public constructor(
     private readonly paymentWindowQuery: PaymentWindowQuery,
     private readonly shiftRepository: IShiftRepository,
@@ -27,8 +25,12 @@ export class ShiftSummaryQuery {
   public async live(shiftId: string, window: IShiftWindow): Promise<IShiftMoney> {
     const rows = await this.paymentWindowQuery.paidBetween(window.start, window.end);
     const checks = await this.shiftRepository.liveChecks(shiftId);
-    const completed = this.classifiedCompleted(rows);
-    return { totals: totalsOf(completed, checks), handConfirmed: handConfirmedItems(manualRows(completed), checks) };
+    const completed = completedRows(rows);
+    return {
+      totals: totalsOf(completed, checks),
+      handConfirmed: handConfirmedItems(manualRows(completed), checks),
+      unclassifiedIds: unclassifiedRows(completed).map((row) => row.id),
+    };
   }
 
   /**
@@ -38,8 +40,12 @@ export class ShiftSummaryQuery {
   public async snapshot(shiftId: string, window: IShiftWindow): Promise<IShiftMoney> {
     const rows = await this.paymentWindowQuery.paidBetween(window.start, window.end);
     const checks = await this.shiftRepository.liveChecks(shiftId);
-    const completed = this.classifiedCompleted(rows);
-    return { totals: totalsOf(completed, checks), handConfirmed: handConfirmedItems(manualRows(rows), checks) };
+    const completed = completedRows(rows);
+    return {
+      totals: totalsOf(completed, checks),
+      handConfirmed: handConfirmedItems(manualRows(rows), checks),
+      unclassifiedIds: unclassifiedRows(completed).map((row) => row.id),
+    };
   }
 
   /** A closed shift: hand-confirmed payments in the window, any current status (I-2). */
@@ -53,13 +59,5 @@ export class ShiftSummaryQuery {
   public async tickTarget(window: IShiftWindow, paymentId: string): Promise<IPaidPaymentRecord | null> {
     const rows = await this.paymentWindowQuery.paidBetween(window.start, window.end);
     return manualRows(completedRows(rows)).find((row) => row.id === paymentId) ?? null;
-  }
-
-  private classifiedCompleted(rows: readonly IPaidPaymentRecord[]): IPaidPaymentRecord[] {
-    const completed = completedRows(rows);
-    for (const row of unclassifiedRows(completed)) {
-      this.logger.warn(`shift.unclassified_payment paymentId=${row.id}`);
-    }
-    return completed;
   }
 }

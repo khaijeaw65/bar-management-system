@@ -261,6 +261,16 @@ describe('shift services', () => {
       expect(log).toHaveBeenCalledWith('shift.closed shiftId=shift-1 verified=0.00 manual=1200.00 cash=420.00 manualUnchecked=1');
     });
 
+    it('warns about an unclassified payment after the close, with its id only', async () => {
+      shifts.shifts = [record({})];
+      window.rows = [manual('orphan', { confirmedVia: null })];
+      vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const closed = await shiftService.close(MANAGER);
+      expect(closed.summary.total).toBe('0.00');
+      expect(warn).toHaveBeenCalledWith('shift.unclassified_payment paymentId=orphan');
+    });
+
     it('answers 409 NO_OPEN_SHIFT and writes nothing when no shift is open', async () => {
       await expect(shiftService.close(MANAGER)).rejects.toMatchObject({ code: 'NO_OPEN_SHIFT', status: 409 });
       expect(shifts.calls).toEqual(['lockOpen']);

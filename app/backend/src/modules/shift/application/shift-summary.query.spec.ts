@@ -1,4 +1,3 @@
-import { Logger } from '@nestjs/common';
 import { PaymentRepository } from '../../payment/domain/ports/payment.repository.port.js';
 import { PaymentWindowQuery } from '../../payment/application/payment-window.query.js';
 import type { IPaidPaymentRecord } from '../../payment/domain/payment.types.js';
@@ -104,10 +103,6 @@ describe('ShiftSummaryQuery', () => {
     query = new ShiftSummaryQuery(window, shifts);
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('reads exactly [windowStart, end) once and the live ticks once', async () => {
     await query.live('s-1', WINDOW);
     expect(window.windows).toEqual([[WINDOW.start, WINDOW.end]]);
@@ -140,12 +135,11 @@ describe('ShiftSummaryQuery', () => {
     expect((await query.closedList('s-1', WINDOW)).map((item) => item.paymentId)).toEqual(['m-1', 'm-2']);
   });
 
-  it('logs a completed row with no confirmed_via at warn, with its id only', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    window.rows = [paid('orphan', { confirmedVia: null, amount: '999.00' })];
-    const money = await query.live('s-1', WINDOW);
+  it('reports a completed row with no confirmed_via as unclassified and sums it nowhere', async () => {
+    window.rows = [paid('orphan', { confirmedVia: null, amount: '999.00' }), paid('gone', { confirmedVia: null, status: 'cancelled' })];
+    const money = await query.snapshot('s-1', WINDOW);
     expect(money.totals).toMatchObject({ transferVerified: '0.00', transferManual: '0.00', cash: '0.00' });
-    expect(warn).toHaveBeenCalledWith('shift.unclassified_payment paymentId=orphan');
+    expect(money.unclassifiedIds).toEqual(['orphan']);
   });
 
   it('tick target: only a completed hand-confirmed payment of the window', async () => {

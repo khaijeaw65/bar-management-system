@@ -9,6 +9,7 @@ import type { IShiftRecord, IShiftTotals, IShiftWindow } from '../domain/shift.t
 import { summaryOf } from './shift-money.js';
 import { toShift } from './shift-presenter.js';
 import { ShiftSummaryQuery } from './shift-summary.query.js';
+import type { IShiftMoney } from './shift.types.js';
 
 /** Reads: an open shift is live (window ends now); a closed shift is its snapshot (I-2). */
 @Injectable()
@@ -26,19 +27,18 @@ export class ShiftReadService {
     const shift = await this.requireOpenShift();
     const money = await this.shiftSummaryQuery.live(shift.id, this.liveWindow(shift));
     const openTabs = await this.visitService.listLive();
-    return { shift: toShift(shift), summary: summaryOf(money.totals), handConfirmed: money.handConfirmed, openTabs: this.toOpenTabs(openTabs) };
+    return this.toCurrent(shift, money, openTabs);
   }
 
   public async detail(id: string): Promise<ShiftDetail> {
     const shift = await this.requireShift(id);
-    if (shift.totals) return await this.closedDetail(shift, shift.totals);
-    return await this.liveDetail(shift);
+    return await this.detailOf(shift);
   }
 
   public async list(query: ShiftListQuery): Promise<ShiftList> {
     const shifts = await this.shiftRepository.listByBusinessDate(query.from, query.to);
     const liveTotals = await this.openShiftTotals(shifts);
-    return { items: shifts.map((shift) => this.toListItem(shift, shift.totals ?? liveTotals)) };
+    return this.toList(shifts, liveTotals);
   }
 
   private async requireOpenShift(): Promise<IShiftRecord> {
@@ -57,8 +57,22 @@ export class ShiftReadService {
     return { start: shift.windowStart, end: this.clock.now() };
   }
 
+  private toCurrent(shift: IShiftRecord, money: IShiftMoney, openTabs: readonly ILiveVisitRecord[]): CurrentShift {
+    return {
+      shift: toShift(shift),
+      summary: summaryOf(money.totals),
+      handConfirmed: money.handConfirmed,
+      openTabs: this.toOpenTabs(openTabs),
+    };
+  }
+
   private toOpenTabs(visits: readonly ILiveVisitRecord[]): OpenTab[] {
     return visits.map((visit) => ({ visitId: visit.id, tableLabel: visit.seatLabel, openedAt: visit.openedAt.toISOString() }));
+  }
+
+  private async detailOf(shift: IShiftRecord): Promise<ShiftDetail> {
+    if (shift.totals) return await this.closedDetail(shift, shift.totals);
+    return await this.liveDetail(shift);
   }
 
   private async closedDetail(shift: IShiftRecord, totals: IShiftTotals): Promise<ShiftDetail> {
@@ -83,6 +97,10 @@ export class ShiftReadService {
     const open = shifts.find((shift) => shift.totals === null);
     if (!open) return null;
     return (await this.shiftSummaryQuery.live(open.id, this.liveWindow(open))).totals;
+  }
+
+  private toList(shifts: readonly IShiftRecord[], liveTotals: IShiftTotals | null): ShiftList {
+    return { items: shifts.map((shift) => this.toListItem(shift, shift.totals ?? liveTotals)) };
   }
 
   private toListItem(shift: IShiftRecord, totals: IShiftTotals | null): ShiftListItem {

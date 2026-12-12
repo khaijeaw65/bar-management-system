@@ -11,7 +11,7 @@ import type { IShiftRecord } from '../domain/shift.types.js';
 import { summaryOf } from './shift-money.js';
 import { toShift } from './shift-presenter.js';
 import { ShiftSummaryQuery } from './shift-summary.query.js';
-import type { IOpenShiftInput, IReviewShiftInput, IShiftMoney } from './shift.types.js';
+import type { IClosedShift, IOpenShiftInput, IReviewShiftInput, IShiftMoney } from './shift.types.js';
 
 const NO_OPEN_SHIFT = 'ไม่มีกะที่เปิดอยู่';
 const NOT_FOUND = 'ไม่พบกะ';
@@ -32,15 +32,14 @@ export class ShiftService {
     try {
       return await this.openOnce(input);
     } catch (error) {
-      if (error instanceof ShiftAlreadyOpenError) return await this.retryOrConflict(input);
-      throw error;
+      return await this.recoverOpen(error, input);
     }
   }
 
   public async close(staffId: string): Promise<ShiftDetail> {
     const closed = await this.closeLocked(staffId);
     this.logClosed(closed);
-    return closed;
+    return closed.detail;
   }
 
   public async review(input: IReviewShiftInput): Promise<Shift> {
@@ -67,6 +66,11 @@ export class ShiftService {
     return this.requireShift(await this.shiftRepository.findById(id));
   }
 
+  private async recoverOpen(error: unknown, input: IOpenShiftInput): Promise<Shift> {
+    if (!(error instanceof ShiftAlreadyOpenError)) throw error;
+    return await this.retryOrConflict(input);
+  }
+
   /** After the failed insert rolled back (TX-3): read the open shift in a new statement for `details`. */
   private async retryOrConflict(input: IOpenShiftInput): Promise<Shift> {
     const open = await this.shiftRepository.findOpen();
@@ -80,12 +84,13 @@ export class ShiftService {
   }
 
   @Transactional()
-  private async closeLocked(staffId: string): Promise<ShiftDetail> {
+  private async closeLocked(staffId: string): Promise<IClosedShift> {
     const shift = await this.lockOpenShift();
     const now = this.clock.now();
     const money = await this.shiftSummaryQuery.snapshot(shift.id, { start: shift.windowStart, end: now });
     await this.shiftRepository.close({ shiftId: shift.id, closedBy: staffId, closedAt: now, totals: money.totals });
-    return this.toClosedDetail(this.requireShift(await this.shiftRepository.findById(shift.id)), money);
+    const closed = this.requireShift(await this.shiftRepository.findById(shift.id));
+    return { detail: this.toClosedDetail(closed, money), unclassifiedIds: money.unclassifiedIds };
   }
 
   @Transactional()
@@ -134,11 +139,14 @@ export class ShiftService {
     return { shift: toShift(shift), summary: summaryOf(money.totals), handConfirmed: money.handConfirmed };
   }
 
-  /** Ids and amounts only, never notes (P-9). Written after commit. */
-  private logClosed(closed: ShiftDetail): void {
-    const { summary } = closed;
+  /** Ids and amounts only, never notes (P-9). Written after commit (P-5). */
+  private logClosed(closed: IClosedShift): void {
+    const { shift, summary } = closed.detail;
+    for (const paymentId of closed.unclassifiedIds) {
+      this.logger.warn(`shift.unclassified_payment paymentId=${paymentId}`);
+    }
     this.logger.log(
-      `shift.closed shiftId=${closed.shift.id} verified=${summary.transferVerified} manual=${summary.transferManual} cash=${summary.cash} manualUnchecked=${summary.manualUnchecked}`,
+      `shift.closed shiftId=${shift.id} verified=${summary.transferVerified} manual=${summary.transferManual} cash=${summary.cash} manualUnchecked=${summary.manualUnchecked}`,
     );
   }
 }

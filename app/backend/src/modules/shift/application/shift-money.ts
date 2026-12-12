@@ -1,4 +1,4 @@
-import type { HandConfirmedItem, PaymentCheck, ShiftSummary } from '@bar/contracts';
+import type { HandConfirmedItem, PaymentCheck, PaymentConfirmedVia, ShiftSummary } from '@bar/contracts';
 import { fromSatang, toSatang } from '../../../common/money.js';
 import type { IPaidPaymentRecord } from '../../payment/domain/payment.types.js';
 import type { IShiftCheckRecord, IShiftTotals } from '../domain/shift.types.js';
@@ -6,12 +6,16 @@ import type { IShiftCheckRecord, IShiftTotals } from '../domain/shift.types.js';
 // P-3 money rule: buckets by confirmed_via, never by method (a promptpay bill paid in cash is cash).
 type Bucket = 'transferVerified' | 'transferManual' | 'cash';
 
-const BUCKET_BY_VIA: Readonly<Record<string, Bucket>> = {
-  slip_verify: 'transferVerified',
-  webhook: 'transferVerified',
-  manual: 'transferManual',
-  cash: 'cash',
-};
+const BUCKET_BY_VIA: ReadonlyMap<PaymentConfirmedVia, Bucket> = new Map([
+  ['slip_verify', 'transferVerified'],
+  ['webhook', 'transferVerified'],
+  ['manual', 'transferManual'],
+  ['cash', 'cash'],
+]);
+
+function bucketOf(row: IPaidPaymentRecord): Bucket | undefined {
+  return row.confirmedVia === null ? undefined : BUCKET_BY_VIA.get(row.confirmedVia);
+}
 
 export function completedRows(rows: readonly IPaidPaymentRecord[]): IPaidPaymentRecord[] {
   return rows.filter((row) => row.status === 'completed');
@@ -23,13 +27,13 @@ export function manualRows(rows: readonly IPaidPaymentRecord[]): IPaidPaymentRec
 
 /** Completed rows no bucket takes: no current writer makes one, so each is logged. */
 export function unclassifiedRows(completed: readonly IPaidPaymentRecord[]): IPaidPaymentRecord[] {
-  return completed.filter((row) => row.confirmedVia === null || !(row.confirmedVia in BUCKET_BY_VIA));
+  return completed.filter((row) => bucketOf(row) === undefined);
 }
 
 export function totalsOf(completed: readonly IPaidPaymentRecord[], checks: readonly IShiftCheckRecord[]): IShiftTotals {
   const satang: Record<Bucket, number> = { transferVerified: 0, transferManual: 0, cash: 0 };
   for (const row of completed) {
-    const bucket = row.confirmedVia === null ? undefined : BUCKET_BY_VIA[row.confirmedVia];
+    const bucket = bucketOf(row);
     if (bucket) satang[bucket] += toSatang(row.amount);
   }
   const ticked = new Set(checks.map((check) => check.paymentId));

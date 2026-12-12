@@ -31,10 +31,14 @@ export const SHIFT_BY_ID = `${SHIFT_SELECT} WHERE s.id = $1`;
 
 export const SHIFT_OPEN = `${SHIFT_SELECT} WHERE s.closed_at IS NULL`;
 
+// The 92-day range is the real bound; the cap only keeps the read finite (NEST-44, NEST-53).
+export const SHIFT_LIST_LIMIT = 500;
+
 export const SHIFTS_BY_BUSINESS_DATE = `
   ${SHIFT_SELECT}
   WHERE s.business_date >= $1::date AND s.business_date <= $2::date
   ORDER BY s.opened_at DESC, s.id DESC
+  LIMIT ${SHIFT_LIST_LIMIT}
 `;
 
 export const LOCK_OPEN_SHIFT = `SELECT id FROM shift WHERE closed_at IS NULL FOR UPDATE`;
