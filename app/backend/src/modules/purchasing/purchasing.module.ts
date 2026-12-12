@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Clock } from '../../common/clock.js';
+import { IdempotencyService } from '../../common/idempotency/idempotency.service.js';
 import { StorageModule } from '../../common/storage/storage.module.js';
 import { SystemClock } from '../../common/system-clock.js';
 import { IamModule } from '../iam/iam.module.js';
@@ -47,6 +48,7 @@ import { SupplierTypeormRepository } from './infrastructure/persistence/supplier
     { provide: IReceiptQuery, useClass: ReceiptTypeormQuery },
     { provide: IReorderQuery, useClass: ReorderTypeormQuery },
     { provide: Clock, useClass: SystemClock },
+    IdempotencyService,
     PoMessageContextService,
     SupplierService,
     PurchaseOrderService,

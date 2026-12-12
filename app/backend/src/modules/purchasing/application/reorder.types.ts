@@ -1,4 +1,4 @@
-import type { InvCategory, InventoryUnit, ReorderReason } from '@bar/contracts';
+import type { InvCategory, InventoryUnit, PurchaseOrderLineInput, ReorderReason } from '@bar/contracts';
 import type { IPurchaseOrderView } from './purchase-order.types.js';
 
 export interface IReorderRequestView {
@@ -36,6 +36,18 @@ export interface IDefaultSupplierView {
 
 export interface IReorderPosResultView {
   orders: IPurchaseOrderView[];
+  unassigned: string[];
+  alreadyOrdered: string[];
+}
+
+export interface ISupplierLineGroup {
+  supplierId: string;
+  supplierName: string;
+  lines: PurchaseOrderLineInput[];
+}
+
+export interface IClassifiedReorderLines {
+  groups: ISupplierLineGroup[];
   unassigned: string[];
   alreadyOrdered: string[];
 }
