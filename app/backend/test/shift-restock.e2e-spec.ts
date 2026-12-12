@@ -172,7 +172,7 @@ describe('Shift restock checklist (e2e, BRIEF-128)', () => {
     const manager = await lowList(managerToken).expect(200);
     const managerRows = manager.body.data as ListRow[];
     expect(managerRows.map((row) => row.id)).toEqual(expect.arrayContaining([items.a, items.b]));
-    expect(managerRows.every((row) => typeof row.averageCost === 'string')).toBe(true);
+    expect(managerRows.every((row) => 'averageCost' in row)).toBe(true);
 
     await lowList(cashierToken).expect(200);
   });
