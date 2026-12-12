@@ -2,6 +2,8 @@ import { ApiErrorDataSchema } from './api-error.js';
 import {
   CheckPaymentBodySchema,
   CurrentShiftSchema,
+  RestockChecklistBodySchema,
+  RestockChecklistResultSchema,
   ShiftAlreadyOpenDataSchema,
   ShiftListQuerySchema,
 } from './shift.js';
@@ -86,4 +88,40 @@ describe('ShiftAlreadyOpenDataSchema', () => {
     expect(ShiftAlreadyOpenDataSchema.safeParse(data).success).toBe(true);
     expect(ApiErrorDataSchema.safeParse(data).success).toBe(true);
   });
+});
+
+describe('RestockChecklistBodySchema', () => {
+  const ids = (count: number): string[] =>
+    Array.from({ length: count }, (_, index) => `6f1f3a0e-6b1c-4a52-9a43-${index.toString().padStart(12, '0')}`);
+
+  it('accepts 1 and 200 distinct uuids', () => {
+    expect(RestockChecklistBodySchema.parse({ itemIds: ids(1) })).toEqual({ itemIds: ids(1) });
+    expect(RestockChecklistBodySchema.safeParse({ itemIds: ids(200) }).success).toBe(true);
+  });
+
+  it('rejects an empty list, 201 ids, a duplicate, a non-uuid and a missing list with the P-1 messages', () => {
+    const [first] = ids(1);
+    expect(RestockChecklistBodySchema.safeParse({ itemIds: [] }).error?.issues[0]?.message).toBe('เลือกอย่างน้อย 1 รายการ');
+    expect(RestockChecklistBodySchema.safeParse({ itemIds: ids(201) }).error?.issues[0]?.message).toBe(
+      'เลือกได้ไม่เกิน 200 รายการ',
+    );
+    expect(RestockChecklistBodySchema.safeParse({ itemIds: [first, first] }).error?.issues[0]?.message).toBe('มีรายการซ้ำ');
+    expect(RestockChecklistBodySchema.safeParse({ itemIds: ['not-a-uuid'] }).success).toBe(false);
+    expect(RestockChecklistBodySchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('RestockChecklistResultSchema', () => {
+  it('holds two id lists', () => {
+    const [first] = ids();
+    expect(RestockChecklistResultSchema.parse({ requested: [first], alreadyRequested: [] })).toEqual({
+      requested: [first],
+      alreadyRequested: [],
+    });
+    expect(RestockChecklistResultSchema.safeParse({ requested: ['x'], alreadyRequested: [] }).success).toBe(false);
+  });
+
+  function ids(): string[] {
+    return ['6f1f3a0e-6b1c-4a52-9a43-0c5b8d1e2f01'];
+  }
 });

@@ -125,3 +125,20 @@ export const ShiftAlreadyOpenDataSchema = z.object({
   }),
 });
 export type ShiftAlreadyOpenData = z.infer<typeof ShiftAlreadyOpenDataSchema>;
+
+/** `POST /shifts/current/restock-checklist` body (BRIEF-128 P-1): 1–200 distinct stock item ids. */
+export const RestockChecklistBodySchema = z.object({
+  itemIds: z
+    .array(UuidSchema)
+    .min(1, 'เลือกอย่างน้อย 1 รายการ')
+    .max(200, 'เลือกได้ไม่เกิน 200 รายการ')
+    .refine((ids) => new Set(ids).size === ids.length, 'มีรายการซ้ำ'),
+});
+export type RestockChecklistBody = z.infer<typeof RestockChecklistBodySchema>;
+
+/** Ids only, in the body's order: sent now vs already on the reorder list (open request). */
+export const RestockChecklistResultSchema = z.object({
+  requested: z.array(UuidSchema),
+  alreadyRequested: z.array(UuidSchema),
+});
+export type RestockChecklistResult = z.infer<typeof RestockChecklistResultSchema>;
