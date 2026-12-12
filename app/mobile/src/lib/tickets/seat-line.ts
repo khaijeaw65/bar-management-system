@@ -1,6 +1,6 @@
 import type { Ticket } from '@bar/contracts';
 
-export const STATION_LABEL: Record<NonNullable<Ticket['station']>, string> = {
+const STATION_LABEL: Record<NonNullable<Ticket['station']>, string> = {
   bar: 'บาร์',
   food: 'ครัว',
 };
