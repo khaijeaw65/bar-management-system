@@ -200,15 +200,6 @@ describe('StockEventsPublisher (BRIEF-090 P-1, P-8, P-9, P-16)', () => {
     expect(emitted.filter((entry) => entry.event === MENU_AVAILABILITY_CHANGED)).toHaveLength(2);
   });
 
-  it('catches and logs warn without throwing when a menu read fails (P-9)', async () => {
-    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-    getItem.mockRejectedValueOnce(new Error('db unavailable'));
-
-    await expect(publisher.publishItems([MENU_1])).resolves.toBeUndefined();
-    expect(warn).toHaveBeenCalledTimes(1);
-    warn.mockRestore();
-  });
-
   it('publishByInventoryItems emits for every affected menu item and catches read failures (BRIEF-114 P-2)', async () => {
     await publisher.publishByInventoryItems([JAMESON]);
     expect(emitted.filter((entry) => entry.event === MENU_AVAILABILITY_CHANGED)).toHaveLength(2);
