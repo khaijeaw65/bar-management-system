@@ -29,7 +29,10 @@ Run in the worktree at `da0e42d` on Metee's Mac. No `--no-verify`.
 none — this brief is the pre-field-kit format (no *Sections on*, no e2e / repro section); its tests are component tests (brief §5). CI `lock` has nothing to check.
 
 ## Owner approvals
-none
+| Trailer | Commit | What | Date |
+|---|---|---|---|
+| Approved-by: Field (session) | this commit | Summary-sheet ticket tap → detail (M4): owner = BRIEF-060 (BRIEF-060 Rev 3, H8); 062 rows stay not tappable (G5). Confirms 4b0937e. | 2026-12-12 |
+| Approved-by: Field (session) | this commit | Dev-DB restore: test PromptPay 0800000000 reset to null / null (see *Dev-DB restore*); run proofs restore any dev-DB setting they change. Confirms 4b0937e. | 2026-12-12 |
 
 ## Pre-handoff review
 subagent (fresh context, read-only, Claude Code) · full diff `origin/main...HEAD -- app/mobile` against CORE-01..07, `mobile.md`, brief, CD-08 · 1 Must fixed · 3 Suggest fixed · 0 open · 2026-12-11 — all in `da0e42d`, each with a test:
