@@ -35,6 +35,8 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | `Approved-by: Field (session)` | `5174312` | Seed commit: one brief Changelog row (seeded from main 00ccdd8), no scope / AC change | 2026-12-12 |
 | `Approved-by: Field (e2e-change)` | `cc8c971` | `app/mobile/jest.setup.js`: one added line `jest.mock('@gorhom/bottom-sheet', () => require('@gorhom/bottom-sheet/mock'));`; no other line, no locked test or assertion changed (diff shown first) | 2026-12-12 |
 | — | — | Run proof on the emulator instead of a physical phone: Field, in session ("Run proof บน emu จากนั้น hand กลับมาหลังทำเสร็จ"), screenshot `.field-kit/proof/BRIEF-074/field-approval-runproof-emu.png` | 2026-12-11 |
+| — (handoff record) | — | Acceptance lock red on import errors (`71896ba`): Field, in session, 2026-12-12 — new modules cannot exist in a test-only lock commit, so import-error red is accepted for this brief. | 2026-12-12 |
+| `Approved-by: Field (session)` | `dbf03fe` | DR-050 Amendment 1: gorhom `BottomSheetTextInput` / `BottomSheetScrollView` may be imported directly only in `src/components/ui/sheet-inputs.tsx`; fix the item-sheet keyboard in 074 (audit #1) | 2026-12-12 |
 
 ## Pre-handoff review
 self-review (`/review`, same session as the builder) · CORE-01–07 + mobile.md limits · 0 Must · 1 Suggest open (add-button label wraps, see Disclosures) · 2026-12-12. The repo has subagents available; an independent check of the diff is still due at audit.
@@ -53,7 +55,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 | Private split | `lib/order/{item-draft,cart,menu-list,money}.ts`, `cart-store.tsx` | code-map folders |
 | Unavailable label | `out_of_window` → "ยังไม่เปิดขาย"; every other reason → "หมด" | same split as web POS `catalog.ts` |
 | Back icon | react-native-svg chevron | lucide is ESM-mocked per test file; the locked menu test does not mock it |
-| Sheet scrolling | RNGH `ScrollView` | DR-050 forbids direct gorhom imports (see Disclosures) |
+| Sheet scrolling and inputs | `SheetScrollView` / `SheetTextInput` from `src/components/ui/sheet-inputs.tsx` (item sheet); seat / cart sheets keep RNGH `ScrollView` (no inputs) | DR-050 Amendment 1 allows gorhom's two components only through that wrapper |
 | Data into sheets | passed as props | the HeroUI portal renders above the Query / Cart providers |
 | FAB mount | in all 3 queue states (loading / error / list) | 059 had already merged, so the B4 one-line concern no longer applied |
 
@@ -96,19 +98,14 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 
 ## Disclosures
 - **Spec vs reality gaps:**
-  - DR-050 says "no direct gorhom import", but HeroUI's docs use gorhom's `BottomSheetScrollView` / `BottomSheetTextInput` for scrolling and keyboard handling. A plain RNGH ScrollView is used instead.
-  - **Open bug: the keyboard covers inputs low in the item sheet** (notes field on โอลด์แฟชั่น: `OPEN-keyboard-covers-notes-input-dark.png`, `OPEN-keyboard-covers-name-input-dark.png`).
-    - Attempt 1: HeroUI `useBottomSheetAwareHandlers` + `keyboardBehavior="interactive"`.
-    - Attempt 2: `android_keyboardInputMode="adjustResize"`.
-    - Both failed, so the 2-attempt stop applies and the attempts are kept in the code.
-    - Inputs high in the sheet stay visible (`AC6-name-input-above-keyboard-dark.png`), and typing still works when the field is hidden.
-    - The likely fix is gorhom's `BottomSheetTextInput`, which needs a Field decision on DR-050's import lock.
+  - DR-050 said "no direct gorhom import", but HeroUI's own Input handlers could not keep inputs low in the item sheet above the keyboard (two attempts, audit #1). Field amended DR-050 (Amendment 1, `dbf03fe`): gorhom's `BottomSheetScrollView` / `BottomSheetTextInput` only through `src/components/ui/sheet-inputs.tsx`. Fixed in fix round 2 (see there).
 - **Compromises:**
   - The cart and item sheets have a single 92% snap point. CD-14 draws the cart at top 56; the item sheet's lower detent hid its footer.
   - "Snap" was proven as a partial drag that springs back.
   - The add-button label "เพิ่มลงตะกร้า · ฿380.00" wraps to 2 lines (Suggest).
 - **Callers affected:** `orders-live.test.tsx`, `orders.test.tsx`, `orders-actions.test.tsx` (BRIEF-059, not locked by this brief) now mock `useRouter` in their existing expo-router mock, because the FAB is mounted in the queue.
 - **Files outside the code map:**
+  - `src/components/ui/sheet-inputs.tsx`: the one wrapper allowed to import gorhom directly (DR-050 Amendment 1); `SheetScrollView` + `SheetTextInput` for the item sheet (audit #1).
   - `src/hooks/useOrderMenu.ts`: React Query hooks for the menu route (`["menu","categories"]`, `["menu","items"]`); mobile.md puts query hooks in `hooks/`.
   - `src/hooks/useOrderEntry.ts`: wires the item sheet's add to the cart store and the "เพิ่ม … แล้ว" Toast (CD-14 J1 E4), so the route file stays under 100 lines.
   - `app/mobile/package.json`, `pnpm-lock.yaml`: `@gorhom/bottom-sheet` exact 5.2.14 (DR-050, `02d456a`).
@@ -118,7 +115,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - **Out-of-scope defects found:** other briefs' files still use `font-bold font-sans` (e.g. OrderCard) and may clip the same way on Android. Not changed, not logged yet.
 - **Living docs / env keys / migrations:** none new. Running against the dev DB needed `MlInsightCore` + `EventsCore` applied (already on main).
 
-### Fix round 1 — <new S>
+### Fix round 1 — 05b6595
 - Implementer: methee (Claude Code, Opus 5.5)
 - `#3 [A8] ✓` no mock-mode run recorded → `EXPO_PUBLIC_USE_MOCKS=1` run FAB → seat → menu → item → cart, `A8-mock-*` screenshots (AC 8 row).
 - `#4 [U2] ✓` AC6 max state, AC7 merged line from two identical adds + a note line, AC9 second seat empty → `AC6-item-sheet-max-toppings-mock-dark.png`, `AC7-merged-two-adds-bar-mock-dark.png`, `AC7-cart-merged-plus-note-line-mock-dark.png`, `AC9-second-seat-empty-mock-dark.png`, `AC9-first-seat-kept-mock-dark.png`; AC7 row text now says what was done.
@@ -126,7 +123,18 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - `#6 [D2] ✓` snap-back stills were hash-identical to other files → screen recordings of the item and cart sheet snap plus new mid-drag / after-release stills (Run proof).
 - `#7 [P3] ✓` 5 files missing → listed under *Files outside the code map* with reasons.
 - `#8 [R1] ✓` lines up to 299 chars / ItemForm over 40 JSX lines → prettier (single quotes, width 120) on this brief's new files; `ItemFooter`, `NameChip`, `NewNameInput` extracted; widest JSX return now 39 lines; remaining > 120-byte lines are Thai string literals (≤ 120 characters) — `3ca8ade`.
-- Not in this round (waiting on Field): `#1 [U1]` keyboard / DR-050 import lock, `#2 [T2]` import-error red output.
+- Not in this round (waiting on Field): `#1 [U1]` keyboard / DR-050 import lock, `#2 [T2]` import-error red output — both done in fix round 2.
 - Found, not fixed: none.
 - Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed · export:check 0.
 - Run proof: mock run above re-shot the item sheet after the #8 split (`A8-mock-item-sheet-dark.png`, `AC6-item-sheet-max-toppings-mock-dark.png`). The new-name input split out of `NamePicker` was not re-shot on the device: the BRIEF-062 session force-stopped the app on the shared emulator at 07:30 to take it back, so its behaviour is pinned by a new unit test instead (`src/__tests__/components/order-entry/NamePicker.test.tsx`, not locked: adds a trimmed name and selects it; a blank name adds nothing).
+
+### Fix round 2 — <new S>
+- Implementer: methee (Claude Code, Opus 5.5)
+- `#1 [U1] ✓` reproduced on the emulator first: notes field (bottom of โอลด์แฟชั่น's sheet) under the keyboard, sheet not lifted (`OPEN-keyboard-covers-notes-input-dark.png`). Fix (Field: DR-050 Amendment 1, `dbf03fe`):
+  - `6616b26` new `src/components/ui/sheet-inputs.tsx` (only gorhom import): `SheetScrollView` + `SheetTextInput` (gorhom's TextInput with HeroUI's Input classes); item sheet scroll + notes + new-name input use them; removed `useBottomSheetAwareHandlers` and `keyboardBehavior`.
+  - `99d765a` on device the sheet still did not move with `adjustResize` (Android 15+ is edge-to-edge, the window is not resized) → dropped it so gorhom lifts the sheet; the form scrolls to its end when the keyboard opens (both inputs are the last fields); `keyboardBlurBehavior="restore"` returns the sheet to the 92% snap when the keyboard closes.
+  - Proof (emulator, mock mode, T3 โอลด์แฟชั่น scrolled to the bottom): notes "less sweet" above the keyboard with the footer visible: `U1-notes-keyboard-dark.png`, `U1-notes-keyboard-light.png`; new name "Mint" above the keyboard: `U1-name-keyboard-dark.png`, `U1-name-keyboard-light.png`; sheet back at 92% after the keyboard closes: `U1-restored-keyboard-dark.png`, `U1-restored-keyboard-light.png`.
+  - Emulator note: Gboard had switched to its stylus toolbar (adb motion events registered as a stylus); `stylus_handwriting_enabled` set to 0 on the emulator so the normal keyboard shows.
+- `#2 [T2] ✓` Field accepted the import-error red at the lock → *Owner approvals* row (2026-12-12); kit lesson logged (`/lesson`).
+- Found, not fixed: none.
+- Gates re-run: lint 0 · typecheck 0 · test 28 suites / 129 passed (`jest --maxWorkers=2`; with default workers 2 suites timed out once while the host load average was ~10, both pass alone) · export:check 0.
