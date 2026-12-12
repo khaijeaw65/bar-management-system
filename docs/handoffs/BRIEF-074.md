@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | Implemented — fix round 8: `origin/main` `ad746fd5` merged (`436553d1`), DR renumbered to **DR-060** (`3591b354`, audit #R7-1); awaiting compact re-audit of `af9b08c9..S` |
+| **Status** | Audit PASS — round 8 (Cowork) at `b802ec14`, 0 open `Must fix`; `main` `ad746fd5` unchanged at ship, DR-060 still free |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `f602c42` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48902646907
+**Work commit:** `b802ec14` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48990587640 (pull_request, success)
 
 ## Gates
 Branch with the `jest.setup.js` mock committed (`cc8c971`), after merging `origin/main`:
@@ -220,7 +220,7 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - Disclosure: the `git mv` rename was already staged, so it went into the handoff commit `44b862df`. That commit has no trailer and its approvals row named the wrong SHA. `d03a0ec4` holds the content edits with `Approved-by: Field (session)`, and the row now names both commits. History was not rewritten.
 - Gates (`app/mobile`): `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. Prettier is clean on `SeatPickTile.tsx`.
 
-### Fix round 8 — audit round 7 · S below
+### Fix round 8 — audit round 7 · S `b802ec14`
 - `#R7-1 [P1] ✓` Reproduced: `origin/main` `ad746fd5` holds `DR-059-shift-payment-check-soft-delete.md` (BRIEF-117), the same number as this brief's DR.
   - Fix: first merged `origin/main` `ad746fd5` (`436553d1`, clean; only `docs/BACKLOG.md` auto-merged). Then renumbered to **DR-060** in `3591b354` with `Approved-by: Field (session)`. The rename is in that commit this time.
   - Proof: no `DR-06x` file exists on `origin/main`, any remote branch, the main checkout or any local worktree. `git grep DR-059` now finds only BRIEF-117's own backend references.
