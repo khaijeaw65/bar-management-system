@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `ea25c4f` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48948345722 (green)
+
 ## Gates
 | Gate | Command | Exit | Result |
 |---|---|---|---|
@@ -98,3 +100,11 @@ Screenshots in `.field-kit/proof/`: `live-1-empty.png`, `live-2-categories.png`,
 - **Out-of-scope defects found:** none logged.
 - **Living docs updated / env keys / migrations to run:** `docs/features/events-reservations/design.md` W1 row and code map row. No env keys, no migrations.
 - **Parallel brief:** BRIEF-112 also edits `pos-routes.ts` and `mocks/handlers.ts`; whichever merges second rebases.
+
+### Fix round 1 — after audit PASS, merge of `main` (BRIEF-112), fix `6fc1a93`
+Not an audit finding: `main` moved during the audit and changed files this branch also edits, so ship merged it and needs a compact re-audit of `ea25c4f..HEAD`.
+1. Merge `73f1b09`: conflicts in `mocks/handlers.ts` and `design.md` (W1 row), both sides kept ✓ typecheck, lint, unit 529.
+2. Merge clash `[P3]`: `mocks/events.ts` and `mocks/venue-profile.ts` both mock `POST /venue-profile/image-upload-url`; the events one won, so `venue-page.spec.ts` AC 11 / AC 12 upload-failure cases were red on `73f1b09` (web e2e 242 pass, 3 fail). The events mock now answers only for its failure switch ✓ web e2e 245 / 245 on `6fc1a93`.
+3. The third red on `73f1b09` (`venue-page` AC 7, heading not seen in 5 s, host load about 27) passed on the rerun with no change aimed at it ✓.
+
+Gates on `6fc1a93`: frontend lint, typecheck, unit (529), e2e (245) exit 0; contracts and backend typecheck exit 0 on `73f1b09`. Run proof not repeated: this branch changed only a mock after the audited commit, and no screen. No e2e file changed in this round.
