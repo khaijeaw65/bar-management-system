@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { BottomSheet, Button } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
@@ -14,7 +14,8 @@ import {
   toNewCartLine,
 } from '../../lib/order/item-draft';
 import { formatMoney } from '../../lib/order/money';
-import { SheetScrollView, SheetTextInput } from '../ui/sheet-inputs';
+import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
+import { SheetScrollView, SheetTextInput, type SheetScrollViewRef } from '../ui/sheet-inputs';
 import { NamePicker } from './NamePicker';
 import { OptionGroup } from './OptionGroup';
 import { QtyStepper } from './QtyStepper';
@@ -54,6 +55,12 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
   const [showErrors, setShowErrors] = useState(false);
   const errors = showErrors ? draftErrors(item, draft) : {};
+  const scrollRef = useRef<SheetScrollViewRef>(null);
+  const keyboardVisible = useKeyboardVisible();
+  // The sheet's only inputs (new name, notes) sit at the end: keep them in view above the keyboard (CD-14 §9).
+  useEffect(() => {
+    if (keyboardVisible) scrollRef.current?.scrollToEnd({ animated: true });
+  }, [keyboardVisible]);
   const add = () => {
     const line = toNewCartLine(item, draft);
     if (line) onAdd(line);
@@ -61,7 +68,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   };
   return (
     <View testID="item-sheet" className="flex-1">
-      <SheetScrollView contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
+      <SheetScrollView ref={scrollRef} contentContainerClassName="px-4 pb-4 gap-5" keyboardShouldPersistTaps="handled">
         <BottomSheet.Title className="text-lg font-sans-bold text-text-body">{item.name}</BottomSheet.Title>
         <VariantPicker
           variants={item.variants}
@@ -104,8 +111,8 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
  * CD-14 item sheet — every item opens it (no quick add, §9). Errors show only after a failed add (item-sheet·2).
  * Stays mounted: HeroUI only slides a sheet in when isOpen flips false → true.
  * One snap point: gorhom lays content out at the tallest detent, so a lower one hides the sticky footer.
- * Scroll view and notes input come from ui/sheet-inputs (DR-050 Amendment 1) so the sheet keeps them above the keyboard.
- * adjustResize matches Expo's default Android keyboard mode (softwareKeyboardLayoutMode resize), as gorhom requires.
+ * Scroll view and inputs come from ui/sheet-inputs (DR-050 Amendment 1): gorhom lifts the sheet above the keyboard,
+ * and keyboardBlurBehavior restore brings it back to the 92% snap when the keyboard closes.
  */
 export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetProps>) {
   return (
@@ -114,7 +121,7 @@ export function ItemSheet({ item, names, onAdd, onClose }: Readonly<ItemSheetPro
         <BottomSheet.Overlay />
         <BottomSheet.Content
           snapPoints={['92%']}
-          android_keyboardInputMode="adjustResize"
+          keyboardBlurBehavior="restore"
           enableDynamicSizing={false}
           enableOverDrag={false}
           contentContainerClassName="h-full"

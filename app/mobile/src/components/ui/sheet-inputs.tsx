@@ -1,4 +1,5 @@
 import { BottomSheetScrollView, BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 import type { ComponentProps } from 'react';
 import { cn } from 'heroui-native';
 import { withUniwind } from 'uniwind';
@@ -12,6 +13,7 @@ import { withUniwind } from 'uniwind';
 const StyledTextInput = withUniwind(BottomSheetTextInput);
 
 export const SheetScrollView = withUniwind(BottomSheetScrollView);
+export type SheetScrollViewRef = BottomSheetScrollViewMethods;
 
 /** Same look as HeroUI's Input (its CSS classes), backed by gorhom's sheet-aware TextInput. */
 export function SheetTextInput({ className, ...props }: Readonly<ComponentProps<typeof StyledTextInput>>) {
