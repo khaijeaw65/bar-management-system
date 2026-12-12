@@ -93,7 +93,7 @@ describe('Purchasing units per purchase = base units (e2e, BRIEF-110 AC 1, 2, 4)
 
     const list = await request(app.getHttpServer()).get('/api/purchasing/orders').set(auth());
     expect(list.status).toBe(200);
-    const orders = list.body.data as Array<{ id: string; lines: PoLineResponse[] }>;
+    const orders = (list.body.data as { items: Array<{ id: string; lines: PoLineResponse[] }> }).items;
     const ginLine = orders.find((order) => order.id === poId)?.lines.find((line) => line.inventoryItemId === ginId);
     expect(ginLine).toMatchObject({ unitsPerPurchase: '8400.000', containerSize: '700.000' });
   });
