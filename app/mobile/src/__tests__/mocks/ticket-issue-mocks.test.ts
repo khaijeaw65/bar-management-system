@@ -14,7 +14,7 @@ const byNumber = (n: number) => {
   return t;
 };
 
-describe('mock issue flow updates the mock store (BRIEF-060 AC-11)', () => {
+describe('BRIEF-060 §6 — mock issue flow mirrors the server (AC 10)', () => {
   beforeEach(() => resetMockTickets());
 
   it('flag → issue in the queue; escalate once → escalatedAt; twice → 409; substitute → accepted', async () => {
@@ -25,6 +25,7 @@ describe('mock issue flow updates the mock store (BRIEF-060 AC-11)', () => {
     const flagged = await flagMockTicketIssue(t.id, { reason: 'out_of_stock', itemId: line.id });
     expect(TicketSchema.parse(flagged).status).toBe('issue');
     expect(flagged.issue).toMatchObject({ reason: 'out_of_stock', itemId: line.id, escalatedAt: null });
+    expect(flagged.acceptedBy).toBeNull();
     expect((await fetchMockTickets()).items.find((x) => x.id === t.id)?.status).toBe('issue');
 
     const escalated = await resolveMockTicketIssue(t.id, { resolution: 'escalate' });
@@ -36,7 +37,7 @@ describe('mock issue flow updates the mock store (BRIEF-060 AC-11)', () => {
     });
 
     const resumed = await resolveMockTicketIssue(t.id, { resolution: 'substitute' });
-    expect(resumed).toMatchObject({ status: 'accepted', issue: null });
+    expect(resumed).toMatchObject({ status: 'accepted', issue: null, acceptedBy: { displayName: 'บีม' } });
   });
 
   it('rejects a flag from issue (409) and an item that is cancelled (400), like the server', async () => {
@@ -46,7 +47,11 @@ describe('mock issue flow updates the mock store (BRIEF-060 AC-11)', () => {
     if (!cancelled) throw new Error('fixture has a cancelled line');
     await expect(flagMockTicketIssue(t.id, { reason: 'out_of_stock', itemId: cancelled.id })).rejects.toMatchObject({
       status: 400,
+      message: 'รายการนี้ไม่อยู่ในใบงาน',
     });
+    await expect(
+      flagMockTicketIssue(t.id, { reason: 'out_of_stock', itemId: 'b0000001-0000-4000-8000-000000000099' }),
+    ).rejects.toMatchObject({ status: 400, message: 'รายการนี้ไม่อยู่ในใบงาน' });
   });
 
   it('resolve on a ticket that is not an issue → 409', async () => {

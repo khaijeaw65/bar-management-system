@@ -1,4 +1,4 @@
-import type { FlagIssueRequest, ResolveIssueRequest, Ticket, TicketList } from '@bar/contracts';
+import type { FlagIssueRequest, OrderLine, ResolveIssueRequest, Ticket, TicketList } from '@bar/contracts';
 import { ApiError } from '../lib/api/client';
 import { getMockVenue } from './venue';
 
@@ -545,4 +545,59 @@ export async function resolveMockTicketIssue(id: string, body: ResolveIssueReque
     throw new ApiError(409, 'INVALID_STATE_TRANSITION', 'ใบงานนี้ส่งให้ POS แล้ว');
   }
   return saveMockTicket({ ...ticket, issue: { ...ticket.issue, escalatedAt: now }, updatedAt: now });
+}
+
+/** 20:41 in Bangkok — the fixed time every BRIEF-060 variant uses (tests format it with `formatClock`). */
+export const FIXTURE_AT = '2026-12-11T13:41:00.000Z';
+
+function freshByNumber(orderNumber: number): Ticket {
+  const t = getFreshMockTickets().items.find((x) => x.orderNumber === orderNumber);
+  if (!t) throw new Error(`fixture #${orderNumber} missing`);
+  return t;
+}
+
+function cancelledAt(line: OrderLine, at: string, reason: string | null, system: boolean): OrderLine {
+  return {
+    ...line,
+    cancelledAt: at,
+    cancellation: { at, reason, by: system ? null : staffBeam, system, approvedBy: null, selfApproved: !system },
+  };
+}
+
+/**
+ * BRIEF-060 §6 variants with fixed ISO times, kept apart so `getFreshMockTickets()` keeps its 8 tickets.
+ * Built fresh on each call — tests may change them freely.
+ */
+export function getTicketDetailFixtures() {
+  const t43 = freshByNumber(43);
+  const t44 = freshByNumber(44);
+  const t48 = freshByNumber(48);
+  const [singha, heineken] = t43.items;
+  const [gin, whisky, mojito, margarita] = t44.items;
+  const [mojito48] = t48.items;
+  if (!singha || !heineken || !gin || !whisky || !mojito || !margarita || !mojito48) {
+    throw new Error('fixture lines missing');
+  }
+  const escalatedAt = '2026-12-11T13:30:00.000Z';
+  const issue48 = { reason: 'out_of_stock' as const, itemId: mojito48.id, note: null, reportedBy: staffBeam, escalatedAt };
+  const secondLine48: OrderLine = { ...gin, id: 'b0000001-0000-4000-8000-000000000016', variantId: 'c0000001-0000-4000-8000-000000000016', orderedByName: 'มิน' };
+  return {
+    /** #0044 T3: โมฮิโต้ cancelled by the POS at 20:41 (guest changed), มาการิต้า with no reason. */
+    posCancelled: {
+      ...t44,
+      items: [gin, whisky, cancelledAt(mojito, FIXTURE_AT, 'guest_changed', false), cancelledAt(margarita, FIXTURE_AT, null, false)],
+    },
+    /** #0043 C2: ไฮเนเก้น ×1 auto-cancelled as sold out. */
+    soldOut: {
+      ...t43,
+      items: [singha, cancelledAt({ ...heineken, quantity: 1, lineTotal: '130.00' }, FIXTURE_AT, 'ของหมด', true)],
+    },
+    /** #0044 served at 20:41. */
+    sent: { ...t44, status: 'sent' as const, sentAt: FIXTURE_AT },
+    /** #0048 T2 with two lines, escalated to the POS at 20:30. */
+    escalated: { ...t48, items: [mojito48, secondLine48], issue: issue48 },
+    /** The POS cancel that fixes #0048: 20:35, after the escalation. */
+    posFixAt: '2026-12-11T13:35:00.000Z',
+    escalatedAt,
+  } satisfies Record<string, Ticket | string>;
 }

@@ -55,20 +55,18 @@ describe('staff realtime socket (AC-7, AC-8)', () => {
   });
 
   it('forwards order.created and ticket.status_changed to subscribers', async () => {
-    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onMenuAvailabilityChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
+    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
     const off = subscribeStaffEvents(handlers);
     await connectStaffSocket();
     lastSocket().fire('order.created', { id: 'o1' });
     lastSocket().fire('ticket.status_changed', { ticketId: 't1' });
     expect(handlers.onOrderCreated).toHaveBeenCalledWith({ id: 'o1' });
     expect(handlers.onTicketStatusChanged).toHaveBeenCalledWith({ ticketId: 't1' });
-    lastSocket().fire('menu.availability_changed', { isAvailable: false });
-    expect(handlers.onMenuAvailabilityChanged).toHaveBeenCalledTimes(1);
     off();
   });
 
   it('forwards the four seat events to onTableEvent with their name', async () => {
-    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onMenuAvailabilityChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
+    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
     const off = subscribeStaffEvents(handlers);
     await connectStaffSocket();
     const events = ['visit.opened', 'visit.state_changed', 'table.staff_called', 'table.staff_call_cleared'];
@@ -80,7 +78,7 @@ describe('staff realtime socket (AC-7, AC-8)', () => {
   it('reports status and calls onReconnect only for a connect that follows a drop', async () => {
     const statuses: boolean[] = [];
     const offStatus = onSocketStatus((c) => statuses.push(c));
-    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onMenuAvailabilityChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
+    const handlers = { onOrderCreated: jest.fn(), onTicketStatusChanged: jest.fn(), onTableEvent: jest.fn(), onReconnect: jest.fn() };
     const off = subscribeStaffEvents(handlers);
     await connectStaffSocket();
     lastSocket().fire('connect');

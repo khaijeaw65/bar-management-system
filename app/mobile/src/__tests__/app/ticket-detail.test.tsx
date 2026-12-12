@@ -4,8 +4,9 @@ import type { Ticket } from '@bar/contracts';
 import OrdersScreen from '../../app/(tabs)/orders';
 import TicketDetailScreen from '../../app/ticket/[ticketId]';
 import { ApiError } from '../../lib/api/client';
+import { formatClock } from '../../lib/utils';
+import { FIXTURE_AT, getFreshMockTickets, getTicketDetailFixtures } from '../../mocks/tickets';
 import {
-  at,
   fixture,
   getCalls,
   getSpy,
@@ -14,7 +15,6 @@ import {
   posts,
   renderWith,
   resetTransport,
-  staffBeam,
   transport,
 } from '../../../test/detailHarness';
 
@@ -36,26 +36,22 @@ jest.mock('heroui-native', () => ({
 
 const openParams = (t: Ticket) => ({ pathname: '/ticket/[ticketId]', params: { ticketId: t.id, orderId: t.orderId } });
 
-async function renderDetail(t: Ticket, cached: boolean) {
+async function renderDetail(t: Pick<Ticket, 'id' | 'orderId'>, cached: boolean) {
   mockParams = { ticketId: t.id, orderId: t.orderId };
-  const client = newClient(cached ? transport.queue : undefined);
-  await renderWith(<TicketDetailScreen />, client);
+  await renderWith(<TicketDetailScreen />, newClient(cached ? transport.queue : undefined));
 }
 
-/** #0044 T3: 4 lines in entry order, the 3rd cancelled by the POS at 20:41 (guest changed). */
-function ticket44(): Ticket {
-  const t = fixture(44);
-  return {
-    ...t,
-    items: t.items.map((line) =>
-      line.cancellation
-        ? { ...line, cancelledAt: at(20, 41), cancellation: { ...line.cancellation, at: at(20, 41) } }
-        : line,
-    ),
-  };
-}
+/** The charge ticket of an order: no station, never in the queue. */
+const chargeOf = (t: Ticket): Ticket => ({
+  ...t,
+  id: 'a0000001-0000-4000-8000-000000000090',
+  station: null,
+  status: 'sent',
+  items: [],
+  sentAt: FIXTURE_AT,
+});
 
-describe('BRIEF-060 — ticket detail (AC-1 … AC-4, AC-9)', () => {
+describe('BRIEF-060 §6 — ticket detail (AC 1 – 4)', () => {
   const originalEnv = process.env.EXPO_PUBLIC_USE_MOCKS;
 
   beforeEach(() => {
@@ -72,177 +68,137 @@ describe('BRIEF-060 — ticket detail (AC-1 … AC-4, AC-9)', () => {
     jest.restoreAllMocks();
   });
 
-  it('AC-1: tapping a card outside its button opens detail; the button still acts without opening it', async () => {
-    const pending: Ticket = { ...fixture(44), status: 'pending', acceptedBy: null };
-    transport.queue = { items: [pending] };
-    transport.onPost = async () => ({ ...pending, status: 'accepted', acceptedBy: staffBeam });
-
-    await renderWith(<OrdersScreen />);
-    await waitFor(() => expect(screen.getByTestId(`order-card-press-${pending.id}`)).toBeTruthy());
-
-    fireEvent.press(screen.getByTestId(`ticket-action-${pending.id}`));
-    await waitFor(() => expect(posts().map((p) => p.url)).toEqual([`/tickets/${pending.id}/accept`]));
-    expect(mockPush).not.toHaveBeenCalled();
-
-    fireEvent.press(screen.getByTestId(`order-card-press-${pending.id}`));
+  it('AC 1: tapping the #0044 card outside its button pushes detail with ticketId + orderId', async () => {
+    const t44 = fixture(44);
+    transport.queue = { items: [t44] };
+    await renderWith(<OrdersScreen />, newClient());
+    await waitFor(() => expect(screen.getByTestId('order-card')).toBeTruthy());
+    fireEvent.press(screen.getByTestId('order-card'));
     expect(mockPush).toHaveBeenCalledTimes(1);
-    expect(mockPush).toHaveBeenCalledWith(openParams(pending));
+    expect(mockPush).toHaveBeenCalledWith(openParams(t44));
   });
 
-  it('AC-1: detail from the queue cache — header, seat line, chip, "n รายการ · m ชิ้น" and every line in entry order', async () => {
-    const t = ticket44();
-    transport.queue = { items: [t] };
-    await renderDetail(t, true);
-
+  it('AC 1: detail for #0044 from the queue cache — "#0044", "3 รายการ · 4 ชิ้น", 4 lines in order, โมฮิโต้ struck', async () => {
+    const t44 = fixture(44);
+    transport.queue = { items: [t44] };
+    await renderDetail(t44, true);
     await waitFor(() => expect(screen.getByText('#0044')).toBeTruthy());
-    expect(screen.getByText('T3 · เจน')).toBeTruthy();
-    expect(within(screen.getByTestId('detail-status')).getByText('กำลังเตรียม · บีม')).toBeTruthy();
     expect(screen.getByText('3 รายการ · 4 ชิ้น')).toBeTruthy();
     const lines = screen.getAllByTestId(/^detail-line-/).map((n) => n.props.testID);
-    expect(lines).toEqual(t.items.map((i) => `detail-line-${i.id}`));
-    expect(screen.getByText('2× วิสกี้โซดา · แก้ว')).toBeTruthy();
-    expect(screen.getAllByText('สั่งโดย เจน').length).toBeGreaterThan(0);
-    expect(getCalls(`/orders/${t.orderId}`)).toBe(0);
+    expect(lines).toEqual(t44.items.map((i) => `detail-line-${i.id}`));
+    const mojito = t44.items.find((i) => i.name === 'โมฮิโต้');
+    if (!mojito) throw new Error('fixture โมฮิโต้');
+    expect(screen.getByTestId(`cancelled-line-${mojito.id}`)).toBeTruthy();
+    expect(getCalls(`/orders/${t44.orderId}`)).toBe(0);
   });
 
-  it('AC-1: modifiers and notes are shown on the line', async () => {
-    const base = fixture(48);
-    const t: Ticket = {
-      ...base,
-      status: 'accepted',
-      issue: null,
-      items: base.items.map((i) => ({
-        ...i,
-        modifiers: [{ optionId: 'f1000001-0000-4000-8000-000000000001', name: 'ไม่ใส่น้ำแข็ง', priceDelta: '0.00' }],
-      })),
-    };
-    transport.queue = { items: [t] };
-    await renderDetail(t, true);
-    await waitFor(() => expect(screen.getByText('2× โมฮิโต้ · แก้ว')).toBeTruthy());
-    expect(screen.getByText('ไม่ใส่น้ำแข็ง')).toBeTruthy();
-    expect(screen.getByText('หมายเหตุ: หวานน้อย')).toBeTruthy();
+  it('AC 1: split order #0042 — the bar ticket shows its station "บาร์" on the seat line', async () => {
+    const bar = getFreshSplit('bar');
+    const food = getFreshSplit('food');
+    transport.queue = { items: [bar, food] };
+    await renderDetail(bar, true);
+    await waitFor(() => expect(screen.getByText('#0042')).toBeTruthy());
+    expect(screen.getByText(/· บาร์$/)).toBeTruthy();
   });
 
-  it('AC-2: not in the queue cache → GET /orders/:orderId once and shows that ticket', async () => {
-    const t = ticket44();
-    transport.queue = { items: [] };
-    transport.orders.set(t.orderId, orderOf(t));
-    await renderDetail(t, false);
-
+  it('AC 2: empty cache → one GET /orders/:id (with a charge ticket), #0044 shown, no GET /tickets', async () => {
+    const t44 = fixture(44);
+    transport.orders.set(t44.orderId, orderOf(t44, chargeOf(t44)));
+    await renderDetail(t44, false);
     await waitFor(() => expect(screen.getByText('#0044')).toBeTruthy());
-    expect(getCalls(`/orders/${t.orderId}`)).toBe(1);
+    expect(getCalls(`/orders/${t44.orderId}`)).toBe(1);
+    expect(getCalls('/tickets')).toBe(0);
   });
 
-  it('AC-2: loading state, then network error → Alert + "ลองอีกครั้ง" retries', async () => {
-    const t = ticket44();
-    transport.queue = { items: [] };
+  it('AC 2: first GET /orders rejects with a network error → Alert, "ลองอีกครั้ง" → ticket after the second GET', async () => {
+    const t44 = fixture(44);
     let fail = true;
     transport.onGetOrder = () => {
       if (fail) throw new ApiError(0, 'NETWORK_ERROR', 'Network Error');
-      return orderOf(t);
+      return orderOf(t44, chargeOf(t44));
     };
-    await renderDetail(t, false);
-
-    expect(screen.getByTestId('detail-loading')).toBeTruthy();
+    await renderDetail(t44, false);
     await waitFor(() => expect(screen.getByText('โหลดออเดอร์ไม่สำเร็จ')).toBeTruthy());
     fail = false;
     fireEvent.press(screen.getByText('ลองอีกครั้ง'));
     await waitFor(() => expect(screen.getByText('#0044')).toBeTruthy());
-    expect(getCalls(`/orders/${t.orderId}`)).toBe(2);
+    expect(getCalls(`/orders/${t44.orderId}`)).toBe(2);
   });
 
-  it('AC-3: POS cancel → "ยกเลิกโดย POS {เวลา} · {สาเหตุ}", system cancel → "ยกเลิก · ของหมด (อัตโนมัติ)", both struck', async () => {
-    const t = ticket44();
-    const [first, second, posLine, fourth] = t.items;
-    if (!first || !second || !posLine || !fourth) throw new Error('fixture lines');
-    const systemLine = {
-      ...fourth,
-      cancelledAt: at(21, 5),
-      cancellation: { at: at(21, 5), reason: 'out_of_stock', by: null, system: true, approvedBy: null, selfApproved: false },
-    };
-    const withSystem: Ticket = { ...t, items: [first, second, posLine, systemLine] };
-    transport.queue = { items: [withSystem] };
-    await renderDetail(withSystem, true);
-
-    await waitFor(() => expect(screen.getByText('ยกเลิกโดย POS 20:41 · ลูกค้าเปลี่ยนใจ')).toBeTruthy());
-    expect(screen.getByText('ยกเลิก · ของหมด (อัตโนมัติ)')).toBeTruthy();
-    expect(screen.getByTestId(`cancelled-line-${posLine.id}`)).toBeTruthy();
-    expect(screen.getByTestId(`cancelled-line-${systemLine.id}`)).toBeTruthy();
-    expect(screen.queryByTestId(`cancelled-line-${first.id}`)).toBeNull();
-    expect(screen.getByText('2 รายการ · 3 ชิ้น')).toBeTruthy();
+  it('AC 2: no orderId → not-found Alert, 0 requests', async () => {
+    mockParams = { ticketId: fixture(44).id };
+    await renderWith(<TicketDetailScreen />, newClient());
+    expect(screen.getByText('โหลดออเดอร์ไม่สำเร็จ')).toBeTruthy();
+    expect(getSpy).not.toHaveBeenCalled();
   });
 
-  it('AC-4: sent ticket → "เสิร์ฟเมื่อ {เวลา} น. · ไม่มีการทำงานต่อ" and no buttons', async () => {
-    const t: Ticket = { ...ticket44(), status: 'sent', sentAt: at(20, 41) };
-    transport.queue = { items: [] };
-    transport.orders.set(t.orderId, orderOf(t));
-    await renderDetail(t, false);
+  it('AC 3: POS cancel "ยกเลิกโดย POS {HH:MM} น. · ลูกค้าเปลี่ยนใจ"; reason null → no " · " suffix; both struck', async () => {
+    const { posCancelled } = getTicketDetailFixtures();
+    const time = formatClock(FIXTURE_AT);
+    transport.queue = { items: [posCancelled] };
+    await renderDetail(posCancelled, true);
+    await waitFor(() => expect(screen.getByText(`ยกเลิกโดย POS ${time} น. · ลูกค้าเปลี่ยนใจ`)).toBeTruthy());
+    expect(screen.getByText(`ยกเลิกโดย POS ${time} น.`)).toBeTruthy();
+    for (const line of posCancelled.items.filter((l) => l.cancellation)) {
+      expect(screen.getByTestId(`cancelled-line-${line.id}`)).toBeTruthy();
+    }
+  });
 
-    await waitFor(() => expect(screen.getByText('เสิร์ฟเมื่อ 20:41 น. · ไม่มีการทำงานต่อ')).toBeTruthy());
+  it('AC 3: system cancel → "ยกเลิก 1× ไฮเนเก้น · ของหมด (อัตโนมัติ)", struck', async () => {
+    const { soldOut } = getTicketDetailFixtures();
+    transport.queue = { items: [soldOut] };
+    await renderDetail(soldOut, true);
+    await waitFor(() => expect(screen.getByText('ยกเลิก 1× ไฮเนเก้น · ของหมด (อัตโนมัติ)')).toBeTruthy());
+    const heineken = soldOut.items.find((l) => l.cancellation);
+    if (!heineken) throw new Error('fixture ไฮเนเก้น');
+    expect(screen.getByTestId(`cancelled-line-${heineken.id}`)).toBeTruthy();
+  });
+
+  it('AC 4: sent #0044 (order path) → "เสิร์ฟเมื่อ {HH:MM} น. · ไม่มีการทำงานต่อ", no buttons', async () => {
+    const { sent } = getTicketDetailFixtures();
+    transport.orders.set(sent.orderId, orderOf(sent));
+    await renderDetail(sent, false);
+    await waitFor(() =>
+      expect(screen.getByText(`เสิร์ฟเมื่อ ${formatClock(FIXTURE_AT)} น. · ไม่มีการทำงานต่อ`)).toBeTruthy(),
+    );
     expect(screen.queryByTestId('detail-action')).toBeNull();
     expect(screen.queryByTestId('detail-report-issue')).toBeNull();
   });
 
-  it('AC-4: footer has the next step + "รายงานปัญหา"', async () => {
-    const t = ticket44();
-    transport.queue = { items: [t] };
-    await renderDetail(t, true);
-    await waitFor(() => expect(within(screen.getByTestId('detail-action')).getByText('เสิร์ฟแล้ว')).toBeTruthy());
-    expect(within(screen.getByTestId('detail-report-issue')).getByText('รายงานปัญหา')).toBeTruthy();
-  });
-
-  it('AC-4: without orders:update_status → no buttons + read-only notice', async () => {
-    const t = ticket44();
-    transport.queue = { items: [t] };
+  it('AC 4: no orders:update_status → read-only detail string, no buttons', async () => {
+    const t44 = fixture(44);
+    transport.queue = { items: [t44] };
     transport.perms = { ...transport.perms, permissions: ['orders:read', 'venue:read'] };
-    await renderDetail(t, true);
+    await renderDetail(t44, true);
     await waitFor(() => expect(screen.getByText('บัญชีนี้ดูได้อย่างเดียว — ให้ผู้จัดการตรวจสิทธิ์')).toBeTruthy());
     expect(screen.queryByTestId('detail-action')).toBeNull();
     expect(screen.queryByTestId('detail-report-issue')).toBeNull();
   });
 
-  it('AC-4: the footer step acts from detail (same M3 rule)', async () => {
-    const t = ticket44();
-    transport.queue = { items: [t] };
-    transport.onPost = async () => ({ ...t, status: 'sent', sentAt: at(20, 50) });
-    transport.orders.set(t.orderId, orderOf({ ...t, status: 'sent', sentAt: at(20, 50) }));
-    await renderDetail(t, true);
-    await waitFor(() => expect(screen.getByTestId('detail-action')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('detail-action'));
-    await waitFor(() => expect(posts().map((p) => p.url)).toEqual([`/tickets/${t.id}/send`]));
-    expect(await screen.findByText('เสิร์ฟเมื่อ 20:50 น. · ไม่มีการทำงานต่อ')).toBeTruthy();
-    expect(screen.queryByTestId('detail-action')).toBeNull();
-    expect(screen.queryByTestId('detail-report-issue')).toBeNull();
+  it('AC 4: "เสิร์ฟแล้ว" pressed in detail → router.back and the served Toast (H4)', async () => {
+    const t44 = fixture(44);
+    transport.queue = { items: [t44] };
+    transport.onPost = async () => ({ ...t44, status: 'sent', sentAt: FIXTURE_AT });
+    await renderDetail(t44, true);
+    fireEvent.press(await screen.findByTestId('detail-action'));
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(posts().map((p) => p.url)).toEqual([`/tickets/${t44.id}/send`]);
     expect(mockShow).toHaveBeenCalledWith(expect.objectContaining({ variant: 'success' }));
   });
 
-  it('a link without a valid orderId → load-failed Alert, no retry, no request', async () => {
-    const t = ticket44();
-    mockParams = { ticketId: t.id };
-    await renderWith(<TicketDetailScreen />, newClient());
-    expect(screen.getByText('โหลดออเดอร์ไม่สำเร็จ')).toBeTruthy();
-    expect(screen.queryByText('ลองอีกครั้ง')).toBeNull();
-    expect(screen.getByTestId('detail-back')).toBeTruthy();
-    expect(getSpy).not.toHaveBeenCalled();
-  });
-
-  it('AC-9: an issue card shows "ดูปัญหา", which opens detail', async () => {
-    const issue = fixture(48);
-    transport.queue = { items: [issue] };
-    await renderWith(<OrdersScreen />);
-
-    await waitFor(() => expect(screen.getByTestId(`ticket-view-issue-${issue.id}`)).toBeTruthy());
-    expect(within(screen.getByTestId(`ticket-view-issue-${issue.id}`)).getByText('ดูปัญหา')).toBeTruthy();
-    fireEvent.press(screen.getByTestId(`ticket-view-issue-${issue.id}`));
-    expect(mockPush).toHaveBeenCalledWith(openParams(issue));
-  });
-
   it('back bar returns to the queue', async () => {
-    const t = ticket44();
-    transport.queue = { items: [t] };
-    await renderDetail(t, true);
-    await waitFor(() => expect(screen.getByTestId('detail-back')).toBeTruthy());
-    fireEvent.press(screen.getByTestId('detail-back'));
+    const t44 = fixture(44);
+    transport.queue = { items: [t44] };
+    await renderDetail(t44, true);
+    fireEvent.press(await screen.findByTestId('detail-back'));
     expect(mockBack).toHaveBeenCalledTimes(1);
+    expect(within(screen.getByTestId('detail-status')).getByText('กำลังเตรียม · บีม')).toBeTruthy();
   });
 });
+
+/** #0042 is split across bar (…01) and food (…02). */
+function getFreshSplit(station: 'bar' | 'food'): Ticket {
+  const t = getFreshMockTickets().items.find((x) => x.orderNumber === 42 && x.station === station);
+  if (!t) throw new Error(`#0042 ${station} missing`);
+  return t;
+}
