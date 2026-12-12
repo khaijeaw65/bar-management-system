@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork |
+| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design is `docs/design/CD-14-handoff.md` rev 5 (approved 2026-10-10); no contract change (see Open question Q1) · Backlog: none — DR-009 staff app "take order (3 taps/drink) S1" |
 | **Status** | Ready · **Revision** 5 |
@@ -197,7 +198,7 @@ Whole-brief checks:
 | 7 | `ItemSheet` + `CartSheet` (bar + sheet) | component green | 6, 7 |
 | 8 | `git merge origin/main` (after 059 lands, B4) → gates → run proof on the device + screenshots | all gates green, proof recorded | all |
 
-## Open questions (for Field)
+## Open questions (Field · in-design items: Metee, DR-057)
 - ~~**Q1 — Feature folder?**~~ **Resolved 2026-11-15:** `features/staff-order-entry/` created (requirements); CD-14 stays the approved design. Take order spans 3 briefs (074–076) → workflow §2 says Feature Tier. *Cowork recommends:* skip — CD-14 handoff is already the approved spec and no contract changes; each brief stays standalone.
 - ~~**Q2 — Order in Metee's queue.**~~ **Superseded 2026-12-09:** 059 (DR plan, Sat) and 074 (Metee) run in parallel; 074 merges after 059 (§9 B4).
 - ~~**Q-lock — mobile acceptance tests.**~~ **Resolved 2026-12-09 (§9 B2):** `e2e` on; the AC-mapped component / unit tests are the acceptance set, red at Step 0, locked — for every mobile brief.
@@ -213,3 +214,4 @@ Whole-brief checks:
 | 4 | 2026-12-11 | Seeded on the brief branch from main 00ccdd8 (brief was committed to main before the worktree existed) — no scope or AC change. |
 | 5 | 2026-12-12 | B6 fix round 4 scope from the audit notes (O1, O2, O3, O5, O7, O8), Field in session. Ready kept. |
 | 5 | 2026-12-12 | DR-056 Approved A: compact seat tile renamed `SeatPickTile` in order entry (062 owns `table/SeatTile`). Ready kept. |
+| 5 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
