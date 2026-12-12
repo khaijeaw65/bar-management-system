@@ -8,7 +8,8 @@ import { BookingBadge } from "./BookingBadge";
 // P-3: "คุณบี · 6 คน" + จากเว็บ / เหมาร้าน, then where; below 1100 px (and on cards) the deposit joins that line.
 export function GuestCell({ row, withDeposit }: Readonly<{ row: Reservation; withDeposit: boolean }>) {
   const where = whereText(row);
-  const deposit = rowDepositText(row, useDepositPerHead());
+  const perHead = useDepositPerHead();
+  const deposit = rowDepositText(row, perHead);
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-1.5">

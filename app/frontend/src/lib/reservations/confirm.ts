@@ -28,8 +28,8 @@ export const bangkokDate = (iso: string) => wall(iso).slice(0, 10);
 
 // ── money (P-4) ──────────────────────────────────────────────────────────────
 
-export const MONEY_EMPTY = "ใส่จำนวนเงิน (0 ได้)";
-export const MONEY_INVALID = "จำนวนเงินต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง";
+const MONEY_EMPTY = "ใส่จำนวนเงิน (0 ได้)";
+const MONEY_INVALID = "จำนวนเงินต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง";
 
 /** "5,000" → "5000.00"; empty or anything else → the inline message. */
 export function moneyOf(text: string): { amount: string } | { error: string } {
@@ -271,7 +271,10 @@ export function wholeBarRefusal(error: unknown): Refusal {
   const shared = common(error);
   if (shared) return shared;
   if (!(error instanceof ApiError) || error.code !== "RESERVATION_CONFLICT") return serverMessage(error);
-  const { overlapping } = ReservationConflictDataSchema.parse(error.data);
+  const data = ReservationConflictDataSchema.safeParse(error.data);
+  // A conflict without the PS6 data still has to reach the dialog: show the server's own message.
+  if (!data.success) return serverMessage(error);
+  const { overlapping } = data.data;
   if (overlapping.length === 0) return { kind: "blocked", notice: TICKETED };
   if (overlapping.some((entry) => entry.seats.length === 0)) return { kind: "blocked", notice: WHOLE_BAR_TAKEN };
   return { kind: "overlaps", entries: overlapping };

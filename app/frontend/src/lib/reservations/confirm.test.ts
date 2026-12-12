@@ -175,5 +175,6 @@ describe("refusals (P-5, P-7)", () => {
     expect(wholeBarRefusal(conflict({ overlapping: [wholeBar] }))).toMatchObject({ kind: "blocked", notice: { title: "มีงานเหมาร้านที่ยืนยันแล้วในช่วงนี้" } });
     const seat = { ...wholeBar, guestName: "คุณพี", seats: ["T4"] };
     expect(wholeBarRefusal(conflict({ overlapping: [seat] }))).toEqual({ kind: "overlaps", entries: [seat] });
+    expect(wholeBarRefusal(conflict(null))).toEqual({ kind: "notice", notice: { tone: "danger", title: "ช่วงเวลานี้มีการจองหรืออีเวนต์อยู่แล้ว", body: null } });
   });
 });

@@ -12,5 +12,6 @@ function toneOf(row: Reservation): BadgeTone {
 }
 
 export function DepositBadge({ row }: Readonly<{ row: Reservation }>) {
-  return <BookingBadge tone={toneOf(row)}>{rowDepositText(row, useDepositPerHead())}</BookingBadge>;
+  const perHead = useDepositPerHead();
+  return <BookingBadge tone={toneOf(row)}>{rowDepositText(row, perHead)}</BookingBadge>;
 }
