@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `6a2cb05` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48974184052 (green after re-running the failed `checks` job: attempt 1 timed out at 15 s on `app/frontend/.../PoliciesScreen.test.tsx` AC-1, outside the diff — 909 ms locally; the earlier S `4698f97` also failed the decisions trailer check, fixed by the seed reword)
+
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree root; logs in `.field-kit/logs/`. Backend e2e on its own DB `bar_test_brief117` and a throwaway Redis (`redis117`, port 6417), run alone. CI skips e2e, so these local runs are the e2e evidence.
 
@@ -128,6 +130,7 @@ Own DB `bar_brief117`, API `dist/main.js` on `:3117` from this worktree; migrati
 - **Files outside the code map** (brief §4 / §9):
   - `app/backend/src/modules/shift/application/shift-check.service.ts`, `shift-read.service.ts`, `shift-money.ts` (+ spec), `shift-presenter.ts`, `shift.types.ts` · `infrastructure/persistence/shift-row.mapper.ts`, `shift.sql.ts` · `infrastructure/http/shifts.openapi.ts` — file split inside the code-map folders (Builder's choice row; NEST-18 / NEST-71).
   - `app/backend/src/modules/payment/application/payment-window.query.spec.ts` — the code map said "(+ spec)".
+  - `app/backend/src/modules/venue/domain/visit.types.ts` — adds `ILiveVisitRecord`, the `listLive()` return shape `{ id, seatLabel, openedAt }` (P-7); the code map names the three venue files that use it but not the types file (audit round 1, #2).
   - `app/backend/test/iam-guard.e2e-spec.ts`, `iam-staff.e2e-spec.ts`, `updated-at-trigger.e2e-spec.ts` — locked specs, `Approved-by: Field (e2e-change)` `417cba7`.
   - `docs/BACKLOG.md`, `docs/features/INVARIANTS.md` (INV-14, INV-15), `docs/features/shift-cash-close/requirements.md`, `ui.md` — the planner's uncommitted hunks carried by the seed (brief Dry Run row E).
 - **Out-of-scope defects found:** none.

@@ -7,8 +7,9 @@ import {
 } from '../../../../common/persistence/row-values.js';
 import type { IShiftCheckRecord, IShiftRecord, IShiftTotals } from '../../domain/shift.types.js';
 
+/** A non-array result is a driver fault, never "no rows": reading it as empty would freeze 0.00 totals (CORE-02). */
 export function rowsOf(result: unknown): Array<Record<string, unknown>> {
-  if (!Array.isArray(result)) return [];
+  if (!Array.isArray(result)) throw new Error('query result is not a row array');
   return result as Array<Record<string, unknown>>;
 }
 

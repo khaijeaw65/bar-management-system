@@ -176,7 +176,8 @@ export class PaymentTypeormRepository implements PaymentRepository {
 
   public async findPaidBetween(from: Date, toExclusive: Date): Promise<IPaidPaymentRecord[]> {
     const rows: unknown = await this.manager.query(PAID_BETWEEN, [from, toExclusive]);
-    if (!Array.isArray(rows)) return [];
+    // A non-array result is a driver fault, never "no payments" (CORE-02): the shift close would freeze 0.00.
+    if (!Array.isArray(rows)) throw new Error('payment window query did not return rows');
     return rows.map((row) => this.toPaidRecord(row as Record<string, unknown>));
   }
 
@@ -242,7 +243,7 @@ export class PaymentTypeormRepository implements PaymentRepository {
   private toPaidRecord(raw: Record<string, unknown>): IPaidPaymentRecord {
     return {
       id: readText(raw.id),
-      seatLabel: typeof raw.seat_label === 'string' ? raw.seat_label : '',
+      seatLabel: readText(raw.seat_label), // the SQL COALESCEs a seat-less visit to '' (P-4)
       amount: money(readText(raw.amount)),
       method: readText(raw.method) as PaymentMethod,
       status: readText(raw.status) as PaymentStatus,
