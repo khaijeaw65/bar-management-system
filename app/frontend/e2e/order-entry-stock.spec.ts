@@ -277,7 +277,7 @@ test("AC 9: partial variant block disables that radio with หมด + ยัง
   const largeRadio = sheet.getByRole("radio", { name: /ใหญ่/ });
   await expect(regularRadio).toBeChecked();
   await expect(largeRadio).toBeDisabled();
-  await expect(sheet.getByText("หมด")).toBeVisible();
+  await expect(sheet.getByText("หมด", { exact: true })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "ยังมีของ — โมฮิโต้" })).toBeEnabled();
   await page.screenshot({ path: `${PROOF}/AC9-pos-partial-variant.png` });
 
