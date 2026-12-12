@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
 | **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
-| **Status** | **BLOCKED (narrow)** — code at Rev 4, acceptance set locked, four mobile gates green, **§7 run proof passed** on the dev stack, mock-mode app run passed, 37 result screenshots + 4 recordings. Missing: screenshots of two on-screen states — AC 2 load error and the read-only footer (AC 4 / AC 9); both covered by tests only (*Not run*) |
+| **Status** | **BLOCKED (narrow)** — code at Rev 4, acceptance set locked, four mobile gates green, **§7 run proof passed** on the dev stack, mock-mode app run passed, 37 result screenshots + 4 recordings. Missing: screenshot of one on-screen state — the read-only footer (AC 4 / AC 9), covered by tests only (*Not run*) |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
@@ -20,7 +20,7 @@
 ## Blockers
 1. ~~059 not merged~~ — **resolved**: 059 merged (#158); `origin/main` merged into this branch twice (`49ae4df`, `8ec041d` with 062). Conflicts with 062 resolved by keeping both sides (one `formatClock`, one `TicketStatusChip`, both socket handlers) — Rev 4 H7 then confirmed reuse of 062's helpers.
 2. ~~§7 run proof~~ — **done** 2026-12-12 17:33–17:50 after BRIEF-074 released the shared emulator (*Run proof*).
-3. **Two screen states without a screenshot** — AC 2 load error (needs the API cut off mid-run) and the read-only footer (needs a temporary permission change on the shared dev DB). The emulator went back to BRIEF-074 first. Field: accept as test-covered, or I take them when the emulator is free.
+3. **Read-only footer without a screenshot (AC 4 / AC 9)** — on the dev DB every staff group (เจ้าของ, ผู้จัดการ, พนักงาน) holds `orders:update_status`, and the phone's account is the owner (เจ้าของ). A device shot needs a temporary policy + group without it and the owner moved out of เจ้าของ — not done (owner-account IAM change on the shared DB). Covered by `ticket-detail.test.tsx` (read-only) and `queue-card-tap.test.tsx` (without `orders:update_status`). Field to accept as test-covered.
 
 ## Gates (Rev 4 code, `e81f802`)
 | Gate | Command | Exit | Result |
@@ -106,7 +106,7 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 | AC | Proof | Result |
 |---|---|---|
 | 1 | `ticket-detail.test.tsx` (card tap push · detail #0044 · split #0042 "บาร์") · `queue-card-tap.test.tsx` (button acts, no push) | ✅ test · ✅ device `AC1-queue-card-*`, `AC1-detail-pending-*` |
-| 2 | `ticket-detail.test.tsx` — one `GET /orders/…` with a charge ticket, no `GET /tickets` · network → Alert → retry · no `orderId` → not-found, 0 requests | ✅ test · ✅ device order path (`AC4-detail-sent-*`, opened from the sheet) · load-error screenshot **not taken** |
+| 2 | `ticket-detail.test.tsx` — one `GET /orders/…` with a charge ticket, no `GET /tickets` · network → Alert → retry · no `orderId` → not-found, 0 requests | ✅ test · ✅ device: backend stopped → "โหลดออเดอร์ไม่สำเร็จ" + "ลองอีกครั้ง" (`AC2-detail-load-error-dark/light`) → backend back → retry → sent detail (`AC2-detail-retry-ok-light`) |
 | 3 | `ticket-detail.test.tsx` — POS / null-reason / system strings via `formatClock`, struck | ✅ test · ✅ device `AC3-detail-pos-cancelled-*`, `AC3-detail-system-cancelled-dark` |
 | 4 | `ticket-detail.test.tsx` — sent (order path) · read-only · "เสิร์ฟแล้ว" → `router.back` + served Toast | ✅ test · ✅ device `AC4-*` · read-only screenshot **not taken** |
 | 5 | `ticket-issue.test.tsx` — #0043 อื่นๆ "" / "   " → error, 0 POSTs · #0044 ของหมด + จินโทนิค → one POST, no `note`, chip, Alert | ✅ test · ✅ device `AC5-*` |
@@ -120,8 +120,7 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 ## Not run
 | What | Needs | Next |
 |---|---|---|
-| Screenshot AC 2 load error (dark + light) | cut the API off while detail loads from `GET /orders` | when the emulator is free, or Field accepts the test |
-| Screenshot read-only footer / "ดูปัญหา" without buttons (AC 4, AC 9) | a temporary permission change for the phone's staff on the shared dev DB (restore + log) | same |
+| Screenshot read-only footer / "ดูปัญหา" without buttons (AC 4, AC 9) | a group without `orders:update_status` — none exists on the dev DB (*Blockers* 3) | Field accepts the tests, or approves the temporary IAM change |
 | Sonar on the Rev 4 code | — (off per H2) | — |
 
 ## Dev-DB changes
@@ -129,7 +128,8 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 |---|---|---|
 | Menu item **สิงห์ดราฟต์** availability (run proof 4) | พร้อมขาย → หมด → พร้อมขาย | ✅ 17:43 (POS toast "สิงห์ดราฟต์ พร้อมขายแล้ว") |
 | Test orders on T2 (visit `f423ccbd…`): **#1** ช้าง + ไฮบอล (ไฮบอล cancelled ของหมด, served) · **#2** สิงห์ + ช้าง (สิงห์ auto-voided, served) · **#3** ช้าง + ไฮบอล (ไฮบอล cancelled ลูกค้าเปลี่ยนใจ, accepted — still on the queue) | new rows | test data, left in place (T2 total ฿1,020); close T2 on POS when done |
-| Emulator night mode (shared with BRIEF-074) | yes → no → yes | ✅ ends on yes; density / font / rotation untouched |
+| Emulator night mode (shared with BRIEF-074) | yes → no → yes (twice) | ✅ ends on yes; density / font / rotation untouched |
+| Backend :3011 (this session's own) stopped ~1 min for the AC 2 load error | up → down → up | ✅ health 200, db up |
 
 ## Found, not fixed
 1. **Real-time test flakes under load** — 059 `orders-live` AC-7 / AC-8 and 062 `tables-live` tables·7 wait > 3 s in real time; they time out now and then when the Mac is loaded (load 6–15 with the emulator), pass alone and on re-run.
