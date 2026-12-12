@@ -85,7 +85,8 @@ async function cashBuy(page: Page, controls: PurchasingControl[] = []) {
   await page.goto("/pos/stock/purchasing/receipts");
   await expect(page.getByRole("table", { name: "ใบรับของ" })).toBeVisible();
   for (const value of controls) await control(page, value);
-  await page.getByRole("button", { name: "ซื้อหน้าร้าน" }).click();
+  // exact: each cash-buy row's cancel icon is named "ยกเลิกใบรับ ซื้อหน้าร้าน {date}" (P-11).
+  await page.getByRole("button", { name: "ซื้อหน้าร้าน", exact: true }).click();
   await expect(page).toHaveURL(/\/pos\/stock\/purchasing\/receipts\/cash-buy$/);
   await expect(page.getByRole("heading", { level: 1, name: "ซื้อหน้าร้าน" })).toBeVisible();
 }

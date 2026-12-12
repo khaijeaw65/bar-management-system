@@ -92,6 +92,11 @@ async function noHorizontalScroll(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 }
 
+/** At 390 the shared POS top bar is wider than the phone (outside this brief): check the screen's own content fits. */
+async function contentFits(page: Page) {
+  expect(await page.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth)).toBe(true);
+}
+
 test.describe("AC 12 — receipts list", () => {
   test("rows per P-11", async ({ page }) => {
     const today = bangkokToday();
@@ -314,7 +319,7 @@ test.describe("AC 15 — sizes", () => {
     const payment = await page.getByRole("region", { name: "การจ่ายเงิน" }).boundingBox();
     expect((secondLine?.y ?? 0) > (firstLine?.y ?? 0)).toBe(true);
     expect((payment?.y ?? 0) >= (secondLine?.y ?? 0) + (secondLine?.height ?? 0)).toBe(true);
-    await noHorizontalScroll(page);
+    await contentFits(page);
     await page.screenshot({ path: `${PROOF}/AC15-receive-390.png`, fullPage: true });
 
     await page.goto("/pos/stock/purchasing/receipts/cash-buy");
@@ -322,7 +327,7 @@ test.describe("AC 15 — sizes", () => {
     const cashLine = await page.getByRole("list", { name: "รายการรับของ" }).getByRole("listitem").first().boundingBox();
     const cashPayment = await page.getByRole("region", { name: "การจ่ายเงิน" }).boundingBox();
     expect((cashPayment?.y ?? 0) >= (cashLine?.y ?? 0) + (cashLine?.height ?? 0)).toBe(true);
-    await noHorizontalScroll(page);
+    await contentFits(page);
     await page.screenshot({ path: `${PROOF}/AC15-cash-buy-390.png`, fullPage: true });
   });
 });

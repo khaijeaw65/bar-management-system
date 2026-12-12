@@ -88,7 +88,7 @@ async function jamesonDetail(page: Page, controls: LossControl[] = []) {
 
 test("AC 2: manager tabs, the loss list under ของหาย; staff sees ไม่มีสิทธิ์", async ({ page }) => {
   await page.goto("/pos/stock");
-  await expect(tabs(page).getByRole("tab")).toHaveText(["รายการสต็อก", "นับสต็อก / ของหาย"]);
+  await expect(tabs(page).getByRole("tab")).toHaveText(["รายการสต็อก", "นับสต็อก / ของหาย", "จัดซื้อ"]);
   await expect(tabs(page).getByRole("tab", { name: "รายการสต็อก" })).toHaveAttribute("aria-selected", "true");
 
   await tabs(page).getByRole("tab", { name: "นับสต็อก / ของหาย" }).click();
@@ -336,7 +336,7 @@ test.describe("390 × 844", () => {
 
   test("AC 10: cards, short tab labels, full-width drawer, ปรับยอด in the header", async ({ page }) => {
     await page.goto("/pos/stock");
-    await expect(tabs(page).getByRole("tab")).toHaveText(["รายการ", "นับ / ของหาย"]);
+    await expect(tabs(page).getByRole("tab")).toHaveText(["รายการ", "นับ / ของหาย", "จัดซื้อ"]);
     await tabs(page).getByRole("tab", { name: "นับ / ของหาย" }).click();
     const cards = page.getByRole("list", { name: "ของหาย" });
     await expect(cards.getByRole("listitem")).toHaveCount(4);
