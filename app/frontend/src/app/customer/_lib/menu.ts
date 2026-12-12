@@ -27,7 +27,9 @@ export function windowNote(item: CustomerMenuItem): string | null {
 
 export function statusLabel(item: CustomerMenuItem): string | null {
   if (item.availableNow) return null;
-  return item.unavailableReason === "out_of_window" ? (windowNote(item) ?? "โปร") : "หมด";
+  if (item.unavailableReason === "out_of_window") return windowNote(item) ?? "โปร";
+  if (item.unavailableReason === "out_of_stock") return "หมดชั่วคราว";
+  return "หมด";
 }
 
 // A no-option item has one line at most per note; the sheet edits that one.
