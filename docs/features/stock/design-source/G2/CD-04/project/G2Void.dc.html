@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-04 G2 รายการหมดในตะกร้า</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/ef7b3ddc4dbeec16b2ce27b4ccd9a770"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.opt{min-height:52px;box-sizing:border-box;padding:0 14px;border-radius:var(--r-btn);display:flex;align-items:center;gap:10px;font:var(--text-body-md);background:var(--surface-raised);border:1px solid var(--line);color:var(--text-body)}
+.opt.on{background:var(--accent-soft);border-color:var(--line-accent)}
+.mk{flex:0 0 auto;width:20px;height:20px;box-sizing:border-box;border:2px solid var(--line-strong, var(--line));display:inline-flex;align-items:center;justify-content:center;border-radius:999px}
+.opt.on .mk{border-color:var(--accent)}
+.opt.on .mk::after{content:"";width:10px;height:10px;border-radius:999px;background:var(--accent)}
+.px{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text-muted)}
+.grp{display:flex;flex-direction:column;gap:6px}
+.gh{display:flex;align-items:center;gap:8px;font:var(--text-label);color:var(--text-muted);margin-bottom:2px}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 4000px; height: 980px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center">STATES · ไม่ใช่ลำดับ</span>
+    <h1 style="margin: 0; font: var(--text-heading)">CD-04/g2 · void line</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">Q-G2-1 (Field 12 ธ.ค.) · ส่งแล้วได้ 409 out_of_stock หรือหมดแบบเรียลไทม์ → ปุ่ม ยังมีของ บนรายการ (มีสิทธิ์เท่านั้น) · สำเร็จ → โหลดใหม่ ทุกรายการที่ขายได้แล้วกลับมาปกติ · ส่งได้เมื่อไม่เหลือรายการหมด · คีย์เดิมใช้ได้ (error ปล่อยคีย์)</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <sc-for list="{{frames}}" as="f" hint-placeholder-count="3">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="font: var(--text-label); color: var(--text-faint)">{{f.label}}</div>
+        <div style="width: 1280px; height: 800px; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; isolation: isolate">
+          <div style="position: absolute; inset: 0"><dc-import name="PosFrame" theme="{{theme}}" w="{{w1280}}" rail="tables" hint-size="1280px,800px"></dc-import></div>
+          <div style="position: absolute; left: 88px; top: 56px; right: 0; bottom: 0"><dc-import name="Order" theme="{{theme}}" menu="{{f.menu}}" cart="{{f.cart}}" ring="{{f.ring}}" hint-size="100%,100%"></dc-import></div>
+          <sc-if value="{{f.modal}}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center">
+              <dc-import name="StockSheet" theme="{{theme}}" state="{{f.sheet}}" ring="{{f.sring}}" hint-size="420px,480px"></dc-import>
+            </div>
+          </sc-if>
+          <sc-if value="{{f.partial}}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; inset: 0; background: var(--scrim); backdrop-filter: var(--blur-overlay); display: flex; align-items: center; justify-content: center">
+              <div role="dialog" aria-label="จินโทนิค" style="width: 680px; box-sizing: border-box; border-radius: 16px; background: var(--surface-overlay); border: 1px solid var(--line); box-shadow: var(--shadow-dialog); display: flex; flex-direction: column">
+                <div style="padding: 20px 16px 0 24px; display: flex; align-items: flex-start; justify-content: space-between">
+                  <div style="display: flex; flex-direction: column; gap: 2px"><span style="font: var(--text-heading)">จินโทนิค</span><span style="font: var(--text-small); color: var(--text-muted)">ค็อกเทล · เริ่มต้น ฿220.00</span></div>
+                  <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="x" label="ปิด"></x-import>
+                </div>
+                <div style="padding: 8px 24px 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+                  <div class="grp">
+                    <div class="gh">ตัวเลือก<x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral">ต้องเลือก 1</x-import></div>
+                    <div class="opt on"><span class="mk"></span>บอมเบย์ แซฟไฟร์<span class="px">฿220.00</span></div>
+                    <div class="opt" style="opacity: 1"><span class="mk" style="opacity: .45"></span><span style="opacity: .55">เฮนดริกส์</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatusChip" kind="menu" status="soldout" size="sm"></x-import><span style="margin-left: auto"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" aria-label="ยังมีของ — จินโทนิค">ยังมีของ</x-import></span></div>
+                    <span style="font: var(--text-small); color: var(--text-faint)">ยังมีของ เปิดขายทั้งเมนู (ทุกตัวเลือกที่หมดเพราะสต็อก)</span>
+                  </div>
+                  <div class="grp">
+                    <div class="gh">หมายเหตุ<x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral">ไม่บังคับ</x-import></div>
+                    <div style="height: 96px; box-sizing: border-box; border-radius: var(--r-btn); border: 1px solid var(--line); background: var(--surface-raised)"></div>
+                  </div>
+                </div>
+                <div style="padding: 16px 24px; border-top: 1px solid var(--line-hairline); display: flex; justify-content: flex-end; gap: 8px">
+                  <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="lg">ยกเลิก</x-import>
+                  <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" icon-left="plus">เพิ่มลงตะกร้า · ฿220.00</x-import>
+                </div>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{f.toast}}" hint-placeholder-val="{{ false }}">
+            <div style="position: absolute; top: 132px; right: 376px; width: 400px">
+              <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Toast" tone="{{f.tone}}" title="{{f.tt}}" duration="{{zero}}">{{f.tb}}</x-import>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":4000,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      theme: this.props.theme ?? 'dark', zero: 0, w1280: 1280,
+      frames: [
+        {
+          "label": "1 · ส่งแล้วได้ 409 out_of_stock — ลบออก หรือ ยังมีของ",
+          "menu": "loaded",
+          "cart": "stockVoid",
+          "ring": "",
+          "modal": false,
+          "sheet": "default",
+          "sring": "",
+          "partial": false,
+          "toast": false,
+          "tone": "info",
+          "tt": "",
+          "tb": ""
+        },
+        {
+          "label": "2 · แตะ ยังมีของ บนรายการ → หน้าต่างเดียวกัน",
+          "menu": "loaded",
+          "cart": "stockVoid",
+          "ring": "",
+          "modal": true,
+          "sheet": "default",
+          "sring": "",
+          "partial": false,
+          "toast": false,
+          "tone": "info",
+          "tt": "",
+          "tb": ""
+        },
+        {
+          "label": "3 · สำเร็จ — รายการกลับมาปกติ ปุ่มส่งใช้ได้",
+          "menu": "loaded",
+          "cart": "stockFixed",
+          "ring": "",
+          "modal": false,
+          "sheet": "default",
+          "sring": "",
+          "partial": false,
+          "toast": true,
+          "tone": "success",
+          "tt": "เปิดขาย โอลด์แฟชั่น แล้ว",
+          "tb": "ระบบจะตรวจตอนเปิดของใหม่หรือนับสต็อกครั้งถัดไป"
+        }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
