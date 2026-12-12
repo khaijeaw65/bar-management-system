@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P3 rev 2 approved 2026-12-09 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Purchasing · Reorder list → PO |
 | **UI** | [ui.md](ui.md) — from CD-18 rev 1 (question — R1–R7 open) · owner: kj |
-| **Briefs** | sliced ①–⑧ — [design.md → Slices](design.md#slices-approved--field-in-session-2026-12-11) (Field, in session, 2026-12-11) · ① [BRIEF-091](../../briefs/BRIEF-091-purchasing-suppliers-po.md) Ready |
+| **Briefs** | sliced ①–⑧ — [design.md → Slices](design.md#slices-approved--field-in-session-2026-12-11) (Field, in session, 2026-12-11) · ① [BRIEF-091](../../briefs/BRIEF-091-purchasing-suppliers-po.md) built · ② [BRIEF-098](../../briefs/BRIEF-098-purchasing-receive.md) built · ③ [BRIEF-104](../../briefs/BRIEF-104-purchasing-receipts.md) built · ⑤ ⑥ ⑦ [BRIEF-107](../../briefs/BRIEF-107-purchasing-web.md) audit PASS · fix [BRIEF-110](../../briefs/BRIEF-110-purchasing-units-base.md) Ready (DEFECT-018, DR-054) |
 | **Sources** | DR-031 #2, #11 · notes Topic 3 · CD-18 |
 
 ## Why / who

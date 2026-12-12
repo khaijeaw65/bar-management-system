@@ -14,7 +14,7 @@ test("พนักงาน: no รายงาน in the rail, no coming-soon i
   await expect(rail.getByRole("link", { name: /ออเดอร์/ })).toBeVisible();
   await expect(rail.getByRole("link", { name: "รายงาน" })).toHaveCount(0);
   await expect(rail.getByRole("link", { name: "ตั้งค่า" })).toHaveCount(0);
-  await expect(rail.getByRole("link")).toHaveCount(3);
+  await expect(rail.getByRole("link")).toHaveCount(5);
   await expect(rail.getByTitle("เร็ว ๆ นี้")).toHaveCount(0);
 
   await expect(page.getByRole("rowheader", { name: "สิงห์" })).toBeVisible();
@@ -67,7 +67,7 @@ test("ผู้จัดการ: reports open, and the settings payment sectio
 test("owner keeps everything", async ({ page }) => {
   await page.goto("/pos/settings");
   await expect(page.getByRole("button", { name: "เปลี่ยนบัญชี" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "เมนูหลัก" }).getByRole("link")).toHaveCount(5);
+  await expect(page.getByRole("navigation", { name: "เมนูหลัก" }).getByRole("link")).toHaveCount(8);
 });
 
 test("a 403 with missing codes toasts and the button disappears after the refetch", async ({ page }) => {

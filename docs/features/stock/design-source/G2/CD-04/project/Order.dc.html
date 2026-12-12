@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>สั่งออเดอร์ — T3</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/ef7b3ddc4dbeec16b2ce27b4ccd9a770"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 100%; height: 100%; min-height: 744px; box-sizing: border-box; display: flex; flex-direction: column; background: var(--bg-app); color: var(--text-body); font-family: var(--font-ui); overflow: hidden; position: relative; isolation: isolate">
+  <header style="height: 64px; flex: 0 0 auto; box-sizing: border-box; padding: 0 20px 0 12px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line-hairline)">
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="ghost" size="md" icon-left="arrow-left">กลับไปที่โต๊ะ T3</x-import>
+    <span style="width: 1px; height: 24px; background: var(--line)"></span>
+    <span style="font: var(--text-title)">สั่งออเดอร์ — T3</span>
+    <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatusChip" kind="table" status="seated" size="sm"></x-import>
+    <span style="display: inline-flex; align-items: center; gap: 4px; font: var(--text-small); color: var(--text-muted)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="users" size="sm"></x-import>ต้น, บีม</span>
+  </header>
+
+  <div style="flex: 1 1 auto; min-height: 0; display: flex">
+    <section aria-label="เมนู" style="flex: 1 1 auto; min-width: 0; box-sizing: border-box; padding: 16px 20px 20px 24px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+      <div style="max-width: 360px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.SearchField" placeholder="ค้นหาเมนู" value="{{query}}" is-disabled="{{menuLoading}}"></x-import></div>
+
+      <sc-if value="{{disconnected}}" hint-placeholder-val="{{ false }}">
+        <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="warning" icon="wifi-off" title="การเชื่อมต่อขาด">สถานะเมนูอาจไม่ล่าสุด — ยังสั่งได้ ระบบตรวจของหมด / โปรหมดเวลาอีกครั้งตอนส่ง</x-import>
+      </sc-if>
+
+      <sc-if value="{{menuLoading}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; gap: 18px; height: 36px; align-items: center">
+          <sc-for list="{{tabs}}" as="k" hint-placeholder-count="6">
+            <div style="width: 64px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" width="{{w64}}" height="{{h16}}"></x-import></div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding-top: 8px">
+          <sc-for list="{{nine}}" as="k" hint-placeholder-count="9">
+            <div style="height: 96px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" width="{{full}}" height="{{h96}}" radius="{{r12}}"></x-import></div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{menuReady}}" hint-placeholder-val="{{ true }}">
+        <div role="tablist" style="display: flex; gap: 18px; height: 36px; align-items: stretch; border-bottom: 1px solid var(--line-hairline); white-space: nowrap">
+          <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+            <button type="button" role="tab" style="background: none; border: none; padding: 0 2px; cursor: pointer; font: var(--fw-semibold) 15px/1 var(--font-ui); {{t.style}}">{{t.label}}</button>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{menuError}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 12px; max-width: 480px; padding-top: 8px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" title="โหลดเมนูไม่สำเร็จ">เกิดข้อผิดพลาด</x-import>
+          <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="rotate-cw">ลองอีกครั้ง</x-import></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{noResult}}" hint-placeholder-val="{{ false }}">
+        <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding-bottom: 80px">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="search-x" size="lg" color="var(--text-faint)"></x-import>
+          <div style="font: var(--text-subhead)">ไม่พบเมนูที่ค้นหา</div>
+          <div style="font: var(--text-small); color: var(--text-faint)">ลองค้นหาด้วยคำอื่น หรือล้างตัวกรอง</div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{showTiles}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; padding-top: 8px">
+          <sc-for list="{{tiles}}" as="m" hint-placeholder-count="9">
+            <div style="position: relative; display: flex">
+            <button type="button" aria-label="{{m.name}}" aria-disabled="{{m.off}}" style="position: relative; height: 96px; box-sizing: border-box; padding: 10px 12px; border-radius: var(--r-card); background: var(--surface-card); box-shadow: var(--shadow-card), var(--highlight-top); width: 100%; display: flex; flex-direction: column; justify-content: space-between; text-align: left; cursor: pointer; font-family: var(--font-ui); color: var(--text-body); {{m.skin}}">
+              <sc-if value="{{m.stock}}" hint-placeholder-val="{{ false }}">
+                <span style="display: flex; align-items: flex-start; gap: 6px"><span style="flex: 1 1 auto; min-width: 0; font: var(--fw-semibold) 15px/1.3 var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.name}}</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatusChip" kind="menu" status="soldout" size="sm"></x-import></span>
+              </sc-if>
+              <sc-if value="{{m.normal}}" hint-placeholder-val="{{ true }}">
+              <sc-if value="{{m.win}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 4px; font: var(--fw-semibold) 12px/1.2 var(--font-ui); color: {{m.winColor}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="clock" size="sm"></x-import>{{m.win}}</span></sc-if>
+              <span style="font: var(--fw-semibold) 15px/1.3 var(--font-ui); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{m.name}}</span>
+              <span style="display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums">
+                <sc-if value="{{m.from}}" hint-placeholder-val="{{ false }}"><span style="font: var(--text-small); color: var(--text-muted)">เริ่มต้น</span></sc-if>
+                <span style="font: 700 15px/1 var(--font-ui); color: {{m.priceColor}}">{{m.price}}</span>
+                <span style="flex: 1 1 auto"></span>
+                <sc-if value="{{m.opts}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="sliders-horizontal" size="sm" color="var(--text-muted)"></x-import></sc-if>
+                <sc-if value="{{m.charge}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="user-round" size="sm" color="var(--text-muted)"></x-import></sc-if>
+                <sc-if value="{{m.out}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatusChip" kind="menu" status="soldout" size="sm"></x-import></sc-if>
+              </span>
+              </sc-if>
+              <sc-if value="{{m.tag}}" hint-placeholder-val="{{ false }}">
+                <span style="position: absolute; z-index: 3; top: -14px; left: -10px; min-width: 28px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: 700 11px/22px var(--font-ui); text-align: center">{{m.tag}}</span>
+              </sc-if>
+              <sc-if value="{{m.count}}" hint-placeholder-val="{{ false }}">
+                <span style="position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); border: 2px solid var(--bg-app); font: 700 12px/20px var(--font-ui); text-align: center; font-variant-numeric: tabular-nums">{{m.count}}</span>
+              </sc-if>
+            </button>
+            <sc-if value="{{m.stockBtn}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; left: 8px; right: 8px; bottom: 8px; border-radius: var(--r-btn); {{m.stockRing}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" block="{{yes}}" aria-label="ยังมีของ — {{m.name}}" is-disabled="{{m.stockOff}}">ยังมีของ</x-import><sc-if value="{{m.stockTag}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 3; top: -14px; right: -10px; min-width: 28px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: 700 11px/22px var(--font-ui); text-align: center">{{m.stockTag}}</span></sc-if></div>
+            </sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+    </section>
+
+    <aside aria-label="ตะกร้า" style="width: 360px; flex: 0 0 360px; display: flex; flex-direction: column; background: var(--surface-overlay); border-left: 1px solid var(--line)">
+      <div style="padding: 14px 20px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line-hairline)">
+        <div style="display: flex; align-items: center; gap: 8px"><span style="font: var(--text-heading)">ตะกร้า</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="accent">{{count}}</x-import></div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap">
+          <sc-for list="{{names}}" as="n" hint-placeholder-count="3">
+            <button type="button" aria-pressed="{{n.on}}" style="height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: var(--fw-semibold) 14px/1 var(--font-ui); display: inline-flex; align-items: center; gap: 4px; {{n.skin}}">{{n.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column">
+        <sc-if value="{{cartAlert}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 12px 20px 0; display: flex; flex-direction: column; gap: 8px">
+            <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="danger" icon="{{alertIcon}}" title="{{alertTitle}}">{{alertBody}}</x-import>
+            <sc-if value="{{closed}}" hint-placeholder-val="{{ false }}">
+              <div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" icon-left="arrow-left">กลับไปที่โต๊ะ</x-import></div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{voidLine}}" hint-placeholder-val="{{ false }}">
+          <div style="margin: 10px 20px; padding: 12px; border-radius: var(--r-card); background: var(--status-void-bg); border: 1px solid var(--status-void-border); display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span style="font: var(--fw-semibold) 15px/1.4 var(--font-ui)">{{voidName}}</span>
+              <sc-if value="{{voidSold}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.StatusChip" kind="menu" status="soldout" size="sm"></x-import></sc-if>
+              <sc-if value="{{voidStock}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral">สต็อก</x-import></sc-if>
+              <sc-if value="{{voidPromo}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral">หมดเวลาโปร</x-import></sc-if>
+              <span style="flex: 1 1 auto"></span>
+              <span style="font: var(--text-body-md); text-decoration: line-through; color: var(--text-faint); font-variant-numeric: tabular-nums">{{voidPrice}}</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+              <span style="font: var(--text-small); color: var(--status-void-fg)">{{voidMsg}}</span>
+              <div style="display: flex; gap: 8px; align-items: center">
+              <sc-if value="{{voidStock}}" hint-placeholder-val="{{ false }}"><div style="position: relative; display: inline-flex; border-radius: var(--r-btn); {{stockLineRing}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="sm" aria-label="ยังมีของ — {{voidName}}">ยังมีของ</x-import><sc-if value="{{stockLineTag}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 3; top: -14px; right: -10px; min-width: 28px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: 700 11px/22px var(--font-ui); text-align: center">{{stockLineTag}}</span></sc-if></div></sc-if>
+              <div style="position: relative; display: inline-flex; border-radius: var(--r-btn); {{rmRing}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="danger" size="sm" icon-left="trash-2">ลบออก</x-import><sc-if value="{{rmTag}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 3; top: -14px; right: -10px; min-width: 28px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: 700 11px/22px var(--font-ui); text-align: center">{{rmTag}}</span></sc-if></div>
+              </div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{cartLoading}}" hint-placeholder-val="{{ false }}">
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" variant="row"></x-import>
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" variant="row"></x-import>
+          <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Skeleton" variant="row"></x-import>
+        </sc-if>
+
+        <sc-if value="{{cartEmpty}}" hint-placeholder-val="{{ false }}">
+          <div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 0 32px 40px; color: var(--text-faint)">
+            <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="shopping-basket" size="lg"></x-import>
+            <span style="font: var(--text-body-md)">ยังไม่มีรายการ — แตะเมนูเพื่อเพิ่ม</span>
+          </div>
+        </sc-if>
+
+        <sc-for list="{{lines}}" as="l" hint-placeholder-count="3">
+          <div style="position: relative; overflow: hidden; margin: 0 20px; border-bottom: 1px solid var(--line-hairline)">
+            <sc-if value="{{l.swiped}}" hint-placeholder-val="{{ false }}">
+              <div style="position: absolute; top: 0; right: 0; bottom: 0; width: 88px; background: var(--danger-bg); color: var(--danger-fg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: var(--fw-semibold) 13px/1 var(--font-ui)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="trash-2" size="sm"></x-import>ลบ</div>
+            </sc-if>
+            <div style="position: relative; padding: 12px 0; background: var(--surface-overlay); display: flex; flex-direction: column; gap: 4px; {{l.shift}}">
+              <div style="display: flex; align-items: baseline; gap: 8px">
+                <span style="flex: 1 1 auto; min-width: 0; font: var(--fw-semibold) 15px/1.4 var(--font-ui)">{{l.name}}</span>
+                <sc-if value="{{l.charge}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral">ค่าบริการ</x-import></sc-if>
+                <span style="font: var(--text-body-strong); font-variant-numeric: tabular-nums">{{l.price}}</span>
+              </div>
+              <sc-if value="{{l.mods}}" hint-placeholder-val="{{ false }}"><span style="font: var(--text-small); color: var(--text-muted)">{{l.mods}}</span></sc-if>
+              <div style="display: flex; align-items: center; gap: 8px; margin-top: 4px">
+                <span style="flex: 1 1 auto; font: var(--text-small); color: var(--text-muted)">สั่งโดย {{l.by}}</span>
+                <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.QuantityStepper" value="{{l.qty}}" min="{{one}}" size="md" disabled="{{locked}}" aria-label="จำนวน"></x-import>
+                <x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="x" label="ลบรายการ" size="sm" is-disabled="{{locked}}"></x-import>
+              </div>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="padding: 14px 20px 16px; border-top: 1px solid var(--line); box-shadow: var(--shadow-sheet); display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font: var(--text-body-strong)">รวม</span><span style="font: 700 40px/1.1 var(--font-ui); font-variant-numeric: tabular-nums; {{totalStyle}}">{{total}}</span></div>
+        <div style="position: relative; border-radius: var(--r-btn); {{sendRing}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" block="{{yes}}" icon-left="send" is-disabled="{{sendDisabled}}" is-pending="{{sending}}">ส่งออเดอร์</x-import><sc-if value="{{sendTag}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; z-index: 3; top: -14px; right: -10px; min-width: 28px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 999px; background: var(--accent); color: var(--text-on-accent); font: 700 11px/22px var(--font-ui); text-align: center">{{sendTag}}</span></sc-if></div>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"menu":{"editor":"enum","options":["loaded","loading","error","noresult","promo","disconnected","long","stock","stockNoPerm","stockOffline"],"default":"loaded"},"cart":{"editor":"enum","options":["loaded","loading","empty","one","mixed","charge","sending","neterr","void","realtime","closed","swipe","forbidden","promoReady","promoVoid","promoFixed","long","stockVoid","stockFixed"],"default":"loaded"},"who":{"editor":"enum","options":["ต้น","บีม"],"default":"ต้น"},"ring":{"editor":"text","default":""},"$preview":{"width":1192,"height":744}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const menu = this.props.menu ?? 'loaded';
+    const cart = this.props.cart ?? 'loaded';
+    const who = this.props.who ?? 'ต้น';
+    // ring = "target:E#,target:E#" — targets are tile ids, "send" or "remove" (journey boards only)
+    const rings = {};
+    String(this.props.ring ?? '').split(',').filter(Boolean).forEach((p) => { const [k, v] = p.split(':'); rings[k] = v; });
+    const RING = 'outline: 3px solid var(--accent); outline-offset: 3px;';
+    const baht = (n) => '฿' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const ln = (id, name, qty, unit, by, mods, extra) => ({ id, name, qty, price: baht(qty * unit), sum: qty * unit, by, mods: mods || '', charge: false, swiped: false, shift: '', ...(extra || {}) });
+    const CHANG = ln('chang', 'ช้างดราฟต์', 2, 120, 'ต้น');
+    const OLD = ln('old', 'โอลด์แฟชั่น', 1, 280, 'บีม', 'ปกติ · เชอร์รี่ · น้ำแข็งก้อนใหญ่');
+    const LEO = ln('leo', 'ลีโอขวด', 1, 100, 'ต้น', 'หมายเหตุ: ไม่ใส่น้ำแข็ง');
+    const NUTS = ln('nuts', 'ถั่วทอดสมุนไพร', 1, 80, 'บีม');
+    const CORK = ln('cork', 'ค่าเปิดขวด', 1, 300, 'บีม', '', { charge: true });
+    const PROMO1 = ln('p1', 'ลีโอ 4 ขวด + ถังน้ำแข็ง', 1, 390, 'ต้น', 'โปร · ถึง 21:00');
+    const LEO4 = ln('leo', 'ลีโอขวด', 4, 100, 'ต้น');
+    const JUG = ln('jug', 'ช้างดราฟต์ เหยือกใหญ่ 1.5 ลิตร (แชร์ได้ 4–5 คน) พร้อมถังน้ำแข็ง', 1, 590, 'พิมพ์ชนก');
+    const OLDL = ln('old', 'โอลด์แฟชั่น', 1, 280, 'บีม', 'ปกติ · เชอร์รี่ · น้ำแข็งก้อนใหญ่ · หมายเหตุ: หวานน้อย ไม่ใส่เปลือกส้ม เสิร์ฟพร้อมน้ำแข็งแยกแก้ว');
+    const SWIPE = { ...LEO, swiped: true, shift: 'transform: translateX(-88px);' };
+    const LINES = {
+      loaded: [CHANG, OLD, LEO], loading: [], empty: [], one: [CHANG], mixed: [CHANG, OLD, NUTS], charge: [CHANG, OLD, LEO, CORK],
+      sending: [CHANG, OLD, LEO], neterr: [CHANG, OLD, LEO], void: [CHANG, OLD, LEO], realtime: [CHANG, OLD, LEO], closed: [CHANG, OLD, LEO],
+      swipe: [CHANG, OLD, SWIPE], forbidden: [CHANG, OLD, LEO], promoReady: [PROMO1, CHANG], promoVoid: [CHANG], promoFixed: [CHANG, LEO4], long: [JUG, OLDL], stockVoid: [CHANG], stockFixed: [CHANG, OLD]
+    };
+    const lines = LINES[cart] || LINES.loaded;
+    const counts = {}; lines.forEach((l) => { counts[l.id] = (counts[l.id] || 0) + l.qty; });
+    const pieces = lines.reduce((a, l) => a + l.qty, 0);
+    const sum = lines.reduce((a, l) => a + l.sum, 0);
+
+    const tile = (id, name, price, o) => {
+      o = o || {};
+      const c = counts[id] || 0;
+      const off = !!(o.out || o.closedWin || o.stock);
+      return { name, price: baht(price), from: !!o.from, opts: !!o.from, charge: !!o.charge, out: !!o.out, stock: !!o.stock, normal: !o.stock, stockBtn: !!(o.stock && o.perm), stockOff: !!o.offline, stockTag: rings.stock || '', stockRing: rings.stock ? RING : '', count: c ? String(c) : '', off: off ? 'true' : 'false',
+        win: o.win || '', winColor: o.closedWin ? 'var(--text-faint)' : 'var(--text-accent)',
+        priceColor: off ? 'var(--text-faint)' : 'var(--text-accent)', tag: rings[id] || '',
+        skin: (off ? 'opacity: 0.5; cursor: not-allowed; border: 1px solid var(--line);' : c ? 'border: 1px solid var(--line-accent);' : 'border: 1px solid var(--line);') + (rings[id] ? RING : '') };
+    };
+    const MENU = [
+      tile('chang', 'ช้างดราฟต์', 120), tile('singha', 'สิงห์ดราฟต์', 140), tile('leo', 'ลีโอขวด', 100),
+      tile('negroni', 'เนโกรนี', 240), tile('old', 'โอลด์แฟชั่น', 260, { from: true }), tile('highball', 'ไฮบอลมะนาวโซดา', 180),
+      tile('yum', 'ยำหมูยอ', 150, { out: true }), tile('nuts', 'ถั่วทอดสมุนไพร', 80), tile('cork', 'ค่าเปิดขวด', 300, { charge: true })
+    ];
+    const PROMO = [
+      tile('p1', 'ลีโอ 4 ขวด + ถังน้ำแข็ง', 390, { win: 'โปร · ถึง 21:00' }),
+      tile('p2', 'ไฮบอลมะนาวโซดา 2 แก้ว', 290, { win: 'โปร · ถึง 21:00' }),
+      tile('p3', 'ค็อกเทล 1 แถม 1', 240, { win: 'โปร · เริ่ม 22:00 (ศ.–ส.)', closedWin: true })
+    ];
+    const LONG = [ tile('chang', 'ช้างดราฟต์', 120), tile('jug', 'ช้างดราฟต์ เหยือกใหญ่ 1.5 ลิตร (แชร์ได้ 4–5 คน) พร้อมถังน้ำแข็ง', 590), tile('changb', 'ช้างคลาสสิก ขวดใหญ่', 110),
+      tile('old', 'โอลด์แฟชั่น', 260, { from: true }), tile('yum', 'ยำหมูยอ', 150, { out: true }), tile('cork', 'ค่าเปิดขวด', 300, { charge: true }) ];
+    const STOCKM = (perm, offline) => MENU.map((t) => t.name === 'โอลด์แฟชั่น' ? tile('old', 'โอลด์แฟชั่น', 260, { from: true, stock: true, perm, offline }) : t);
+    const tiles = menu === 'promo' ? PROMO : menu === 'long' ? LONG : menu === 'stock' ? STOCKM(true, false) : menu === 'stockNoPerm' ? STOCKM(false, false) : menu === 'stockOffline' ? STOCKM(true, true) : MENU;
+    const tabSel = menu === 'promo' ? 'โปรโมชั่น' : 'ทั้งหมด';
+    const tabs = ['ทั้งหมด', 'โปรโมชั่น', 'เบียร์สด', 'ค็อกเทล', 'ไฮบอล', 'อาหาร', 'ค่าบริการ'].map((label) => ({ label,
+      style: label === tabSel ? 'color: var(--text-body); box-shadow: inset 0 -2px 0 var(--accent);' : 'color: var(--text-muted);' }));
+
+    const stockVoid = cart === 'stockVoid';
+    const soldVoid = cart === 'void' || cart === 'realtime' || stockVoid;
+    const promoVoid = cart === 'promoVoid';
+    const voidLine = soldVoid || promoVoid;
+    const closed = cart === 'closed';
+    const neterr = cart === 'neterr';
+    const forbidden = cart === 'forbidden';
+    const locked = cart === 'sending' || closed;
+    const A = stockVoid ? ['มีรายการที่หมดแล้ว 1 รายการ', 'ลบออก หรือกด ยังมีของ ถ้ามีของที่ชั้นจริง', 'circle-alert']
+      : soldVoid ? ['มีรายการที่หมดแล้ว 1 รายการ', 'ลบออกก่อนจึงจะส่งได้', 'circle-alert']
+      : promoVoid ? ['โปรหมดเวลาแล้ว 1 รายการ', 'โปรนี้ถึง 21:00 — ลบออก หรือสั่งเมนูปกติแทน', 'clock']
+      : neterr ? ['ส่งออเดอร์ไม่สำเร็จ ลองอีกครั้ง', 'ตะกร้ายังอยู่ครบ — ส่งซ้ำจะไม่เกิดออเดอร์ซ้ำ', 'wifi-off']
+      : closed ? ['โต๊ะนี้ถูกปิดแล้ว', 'ออเดอร์ไม่ถูกส่ง — กลับไปที่โต๊ะแล้วเลือกใหม่', 'circle-alert']
+      : forbidden ? ['บัญชีนี้ไม่มีสิทธิ์ส่งออเดอร์แล้ว', 'ตะกร้ายังอยู่ — ให้ผู้จัดการตรวจสิทธิ์ หรือให้พนักงานอื่นส่งแทน', 'lock']
+      : ['', '', 'circle-alert'];
+    const empty = lines.length === 0;
+    const longNames = cart === 'long';
+    const nameChip = (label, on) => ({ label, on: on ? 'true' : 'false', skin: on ? 'background: var(--accent-soft); border: 1.5px solid var(--line-accent); color: var(--text-accent);' : 'background: var(--surface-raised); border: 1px solid var(--line); color: var(--text-body);' });
+    const names = longNames ? [ nameChip('ต้น'), nameChip('บีม'), nameChip('พิมพ์ชนก', true) ] : [ nameChip('ต้น', who === 'ต้น'), nameChip('บีม', who === 'บีม') ];
+    names.push({ label: '+ ชื่อใหม่', on: 'false', skin: 'background: transparent; border: 1px dashed var(--line); color: var(--text-muted);' });
+    return {
+      theme: this.props.theme ?? 'dark', yes: true, one: 1,
+      query: menu === 'noresult' ? 'มาร์การิต้า' : '',
+      disconnected: menu === 'disconnected' || menu === 'stockOffline',
+      menuLoading: menu === 'loading', menuReady: menu !== 'loading' && menu !== 'error', menuError: menu === 'error', noResult: menu === 'noresult', showTiles: menu !== 'loading' && menu !== 'error' && menu !== 'noresult',
+      tabs, tiles, nine: [1, 2, 3, 4, 5, 6, 7, 8, 9], w64: 64, h16: 16, h96: 96, r12: 12, full: '100%',
+      names, count: String(pieces),
+      lines, cartLoading: cart === 'loading', cartEmpty: cart === 'empty',
+      cartAlert: !!A[0], alertTitle: A[0], alertBody: A[1], alertIcon: A[2], closed, voidLine, locked,
+      voidName: promoVoid ? 'ลีโอ 4 ขวด + ถังน้ำแข็ง' : stockVoid ? 'โอลด์แฟชั่น' : 'ยำหมูยอ', voidPrice: promoVoid ? '฿390.00' : stockVoid ? '฿280.00' : '฿150.00', voidStock: stockVoid,
+      stockLineTag: rings.stockline || '', stockLineRing: rings.stockline ? RING : '',
+      voidSold: soldVoid, voidPromo: promoVoid, voidMsg: promoVoid ? 'หมดเวลาโปร — ลบออกเพื่อส่งต่อ' : stockVoid ? 'ระบบนับ Bulleit = 0' : 'หมดแล้ว — ลบออกเพื่อส่งต่อ',
+      rmTag: rings.remove || '', rmRing: rings.remove ? RING : '',
+      total: baht(sum),
+      totalStyle: empty ? 'color: var(--text-faint);' : 'color: var(--text-accent);',
+      sending: cart === 'sending', sendDisabled: empty || voidLine || closed || forbidden,
+      sendTag: rings.send || '', sendRing: rings.send ? RING : ''
+    };
+  }
+}
+</script>
+</body>
+</html>

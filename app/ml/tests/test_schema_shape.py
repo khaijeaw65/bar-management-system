@@ -11,8 +11,8 @@ from sources.calendar import load_calendar
 
 SCHEMA = Path(__file__).resolve().parents[3] / "docs" / "schema.sql"
 START, END = date(2026, 6, 4), date(2026, 6, 20)
-# parents come with slice 1 (order_record / order_ticket)
-ALLOWED_MISSING = {"order_item": {"ticket_id", "line_no"}}
+# every required column is generated since BRIEF-092 (order parent chain)
+ALLOWED_MISSING: dict[str, set[str]] = {}
 NOT_GENERATED_FKS = {
     "created_by",
     "updated_by",
@@ -20,6 +20,9 @@ NOT_GENERATED_FKS = {
     "approved_by",
     "default_supplier_id",
     "bottle_keep_id",
+    "customer_id",
+    "guest_session_id",
+    "issue_reported_by",
 }
 
 

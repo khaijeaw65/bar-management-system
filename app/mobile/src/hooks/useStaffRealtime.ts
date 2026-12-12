@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from 'heroui-native';
-import { OrderCreatedPayloadSchema } from '@bar/contracts';
+import { OrderCreatedPayloadSchema, TABLE_STAFF_CALL_CLEARED } from '@bar/contracts';
 import {
   connectStaffSocket,
   disconnectStaffSocket,
@@ -10,8 +10,12 @@ import {
   subscribeStaffEvents,
 } from '../lib/realtime/socket';
 import { markNewOrder, resetNewOrders } from '../lib/realtime/new-orders';
+import { resetAckedHere } from '../lib/tables/acked-here';
 import { activeLineCount, newOrderToast } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
+import { useTablesRefetch } from './useTablesRefetch';
+import { VISIT_TICKETS_PREFIX } from './useTables';
+import { useCallCleared } from './useCallCleared';
 
 export function realtimeEnabled(): boolean {
   return process.env.EXPO_PUBLIC_USE_MOCKS !== '1';
@@ -29,13 +33,22 @@ export function useStaffRealtime(): void {
     showRef.current = toast.show;
   }, [toast.show]);
 
+  const refetchTables = useTablesRefetch();
+  const onCallCleared = useCallCleared();
+
   useEffect(() => {
     if (!realtimeEnabled()) return undefined;
-    const refetchQueue = () => queryClient.invalidateQueries({ queryKey: QUEUE_KEY });
+    // An open table summary (['tickets','visit',id]) follows the same ticket changes as the queue.
+    const refetchQueue = () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: QUEUE_KEY }),
+        queryClient.invalidateQueries({ queryKey: VISIT_TICKETS_PREFIX }),
+      ]);
 
     const unsubscribe = subscribeStaffEvents({
       onOrderCreated: (payload) => {
         void refetchQueue();
+        refetchTables();
         const order = OrderCreatedPayloadSchema.safeParse(payload);
         if (!order.success) return;
         const [first] = order.data.tickets;
@@ -46,12 +59,20 @@ export function useStaffRealtime(): void {
       },
       onTicketStatusChanged: () => {
         void refetchQueue();
+        refetchTables();
+      },
+      onTableEvent: (event, payload) => {
+        if (event === TABLE_STAFF_CALL_CLEARED) onCallCleared(payload);
+        refetchTables();
       },
       onMenuAvailabilityChanged: () => {
         void refetchQueue();
       },
       onReconnect: () => {
+        // The echo of an acknowledge made while offline may have been missed.
+        resetAckedHere();
         void refetchQueue();
+        refetchTables();
       },
     });
     void connectStaffSocket();
@@ -64,6 +85,7 @@ export function useStaffRealtime(): void {
       appState.remove();
       disconnectStaffSocket();
       resetNewOrders();
+      resetAckedHere();
     };
-  }, [queryClient]);
+  }, [queryClient, refetchTables, onCallCleared]);
 }

@@ -36,7 +36,10 @@ export class PaymentsController {
   @RequirePermissions('payments:create')
   @ApiOperation({
     summary: 'Collect the visit bill as one merged PromptPay QR or cash payment',
-    description: staffAccess('payments:create'),
+    description:
+      `${staffAccess('payments:create')} A paid booking deposit is taken off the bill (BRIEF-109): deposit ≥ bill → ` +
+      'one completed part (+ `refund` required when larger, its `amount` must equal the change else 409 BILL_CHANGED); ' +
+      'deposit < bill → a held deposit part + the rest. Errors: DEPOSIT_ALREADY_APPLIED, PAYMENT_IN_FLIGHT, NOTHING_TO_PAY.',
   })
   @ApiParam({ name: 'visitId', schema: zodToOpenApi(UuidSchema) })
   @ApiBody({ schema: zodToOpenApi(CreatePaymentSchema) })
@@ -121,15 +124,27 @@ export class PaymentsController {
   private async createParsed(input: CreatePaymentHttp): Promise<PaymentAttempt> {
     const parsed = CreatePaymentSchema.parse(input.body);
     const key = idempotencyKey(input.header);
-    const hash = requestHash({ visitId: input.visitId, method: parsed.method, mode: parsed.mode });
+    // `requestHash` drops undefined keys, so a body without refund / deposit id hashes as before (BRIEF-109 P-2).
+    const hash = requestHash({
+      visitId: input.visitId,
+      method: parsed.method,
+      mode: parsed.mode,
+      refund: parsed.refund,
+      reservationPaymentId: parsed.reservationPaymentId,
+    });
     const gate = await this.idempotency.begin<PaymentAttempt>({ scope: 'payment', key, hash });
     if (gate.kind === 'replay') return this.created(input.response, gate.body);
-    return this.createNew({ visitId: input.visitId, method: parsed.method, key, hash, response: input.response });
+    return this.createNew({ visitId: input.visitId, body: parsed, key, hash, response: input.response });
   }
 
   private async createNew(input: NewPaymentHttp): Promise<PaymentAttempt> {
     try {
-      const attempt = await this.payments.create({ visitId: input.visitId, method: input.method });
+      const attempt = await this.payments.create({
+        visitId: input.visitId,
+        method: input.body.method,
+        refund: input.body.refund,
+        reservationPaymentId: input.body.reservationPaymentId,
+      });
       await this.idempotency.finish({ scope: 'payment', key: input.key, hash: input.hash, body: attempt });
       return this.created(input.response, attempt);
     } catch (error) {

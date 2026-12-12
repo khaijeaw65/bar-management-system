@@ -1,6 +1,6 @@
 import type { AdjustmentReason, OrderLine, Ticket, TicketIssueReason } from '@bar/contracts';
 import { AdjustmentReasonSchema } from '@bar/contracts';
-import { clockTime } from '../utils';
+import { formatClock } from '../utils';
 
 /** CD-08 §6 strings for detail and the issue flow. */
 export const ISSUE_COPY = {
@@ -48,7 +48,7 @@ export function cancellationLine(line: OrderLine): string | null {
   if (c.system) return 'ยกเลิก · ของหมด (อัตโนมัติ)';
   const parsed = AdjustmentReasonSchema.safeParse(c.reason);
   const reason = parsed.success ? ADJUSTMENT_REASON_LABEL[parsed.data] : c.reason;
-  return [`ยกเลิกโดย POS ${clockTime(c.at)}`, reason].filter(Boolean).join(' · ');
+  return [`ยกเลิกโดย POS ${formatClock(c.at)}`, reason].filter(Boolean).join(' · ');
 }
 
 /** "ยำหมูยอ · ของหมด" — the reported line (when one was picked) and the reason. */

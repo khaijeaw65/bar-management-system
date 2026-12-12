@@ -67,4 +67,8 @@ export class Payment extends BaseEntity {
 
   @Column({ type: COL.UUID, nullable: true })
   public guestSessionId!: string | null;
+
+  /** The booking deposit this part carries (BRIEF-109, DR-039 / DR-053). */
+  @Column({ type: COL.UUID, nullable: true })
+  public reservationPaymentId!: string | null;
 }

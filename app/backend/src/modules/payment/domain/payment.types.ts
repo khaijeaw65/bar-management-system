@@ -24,6 +24,8 @@ export interface PaymentRecord {
   paidAt: Date | null;
   /** NULL = staff created; set = the guest phone that created it (BRIEF-052). */
   guestSessionId: string | null;
+  /** Set on the part that carries a booking deposit (BRIEF-109). */
+  reservationPaymentId: string | null;
   createdBy: string | null;
   updatedBy: string | null;
   createdAt: Date;
@@ -44,6 +46,7 @@ export interface NewPayment {
   expiresAt: Date | null;
   paidAt: Date | null;
   guestSessionId?: string | null;
+  reservationPaymentId?: string | null;
 }
 
 export interface TodayPaymentRecord {
@@ -60,4 +63,23 @@ export interface TodayPaymentRecord {
   statusReason: PaymentStatusReason | null;
   paidAt: Date | null;
   createdAt: Date;
+}
+
+export type VisitDepositStatus = 'pending' | 'paid' | 'applied' | 'refunded' | 'forfeited';
+
+/** A `reservation_payment` row of kind `deposit`, as checkout sees it (BRIEF-109 P-4). */
+export interface IVisitDepositRecord {
+  id: string;
+  amount: string;
+  method: PaymentMethod;
+  confirmedVia: PaymentConfirmedVia | null;
+  status: VisitDepositStatus;
+}
+
+/** Change given back when the deposit is larger than the bill (`payment_refund`, append-only). */
+export interface INewPaymentRefund {
+  paymentId: string;
+  amount: string;
+  method: 'transfer' | 'cash';
+  note: string;
 }

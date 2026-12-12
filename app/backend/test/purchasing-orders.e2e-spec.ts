@@ -83,7 +83,7 @@ describe('Purchasing orders API (e2e, BRIEF-091 AC 6-14)', () => {
     const items: Array<{ id: string; name: string }> = await dataSource.query(
       `INSERT INTO inventory_item (name, category, unit, container_name, container_size, auto_86_enabled, purchase_unit, units_per_purchase)
        VALUES
-         ('Jim Beam', 'A', 'ml', 'ขวด', 700, true, 'ลัง', 12),
+         ('Jim Beam', 'A', 'ml', 'ขวด', 700, true, 'ลัง', 8400),
          ('Soda', 'C', 'piece', NULL, NULL, false, NULL, NULL)
        RETURNING id, name`,
     );
@@ -132,7 +132,7 @@ describe('Purchasing orders API (e2e, BRIEF-091 AC 6-14)', () => {
         unit: 'ml',
         containerName: 'ขวด',
         purchaseUnit: 'ลัง',
-        unitsPerPurchase: '12.000',
+        unitsPerPurchase: '8400.000',
         qtyPurchaseUnits: '2.000',
         expectedUnitCost: '8520.00',
         lineTotal: '17040.00',

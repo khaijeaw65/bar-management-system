@@ -51,3 +51,33 @@ describe('payment contracts', () => {
     expect(VerifySlipSchema.safeParse({ image: huge.toString('base64') }).success).toBe(false);
   });
 });
+describe('checkout with a deposit (BRIEF-109 P-1)', () => {
+  const depositId = '33333333-3333-4333-8333-333333333333';
+
+  it('takes an optional refund and deposit id', () => {
+    const parsed = CreatePaymentSchema.parse({
+      method: 'cash',
+      mode: 'merge',
+      refund: { method: 'transfer', note: '  ทอน  ', amount: '150.00' },
+      reservationPaymentId: depositId,
+    });
+    expect(parsed.refund).toEqual({ method: 'transfer', note: 'ทอน', amount: '150.00' });
+    expect(CreatePaymentSchema.parse({ method: 'cash', mode: 'merge' })).toEqual({ method: 'cash', mode: 'merge' });
+  });
+
+  it('refuses a blank note, an unknown method, a bad amount and a non-uuid deposit id', () => {
+    const base = { method: 'cash', mode: 'merge' };
+    const refund = { method: 'cash', note: 'ทอน', amount: '150.00' };
+    expect(CreatePaymentSchema.safeParse({ ...base, refund: { ...refund, note: '   ' } }).success).toBe(false);
+    expect(CreatePaymentSchema.safeParse({ ...base, refund: { ...refund, note: 'x'.repeat(501) } }).success).toBe(false);
+    expect(CreatePaymentSchema.safeParse({ ...base, refund: { ...refund, method: 'promptpay' } }).success).toBe(false);
+    expect(CreatePaymentSchema.safeParse({ ...base, refund: { ...refund, amount: '150' } }).success).toBe(false);
+    expect(CreatePaymentSchema.safeParse({ ...base, reservationPaymentId: 'x' }).success).toBe(false);
+  });
+
+  it('adds the deposit error codes', () => {
+    expect(ErrorCodeSchema.options).toEqual(
+      expect.arrayContaining(['DEPOSIT_ALREADY_APPLIED', 'DEPOSIT_NEEDS_CASHIER', 'BILL_CHANGED']),
+    );
+  });
+});

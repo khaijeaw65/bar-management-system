@@ -1,5 +1,5 @@
 import type { InventoryItemListQuery } from '@bar/contracts';
-import type { IOpeningTransaction, IStockItem, IStockItemFields, IStockOpening } from '../stock-item.types.js';
+import type { IOpeningTransaction, ISinceOpen, IStockItem, IStockItemFields, IStockOpening } from '../stock-item.types.js';
 
 /**
  * Stock items (BRIEF-085). Every write returns the row as re-read, so quantities carry the DB scale
@@ -15,4 +15,6 @@ export abstract class IStockItemRepository {
   public abstract isUsedInRecipe(id: string): Promise<boolean>;
   /** Active items only, ordered by name, at most 500. */
   public abstract list(query: InventoryItemListQuery): Promise<IStockItem[]>;
+  /** P-3: the open container of each listed item that has one; items without (never opened, C, no container) are absent. */
+  public abstract sinceOpenFor(itemIds: string[]): Promise<Map<string, ISinceOpen>>;
 }

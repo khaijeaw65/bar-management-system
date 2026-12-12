@@ -6,13 +6,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { usePendingRequestCount } from "@/hooks/useAccessRequests";
-import { permissionForPath } from "@/lib/permissions/pos-routes";
+import { canOpenPath } from "@/lib/permissions/pos-routes";
 import { usePermissions } from "@/lib/permissions/usePermissions";
 import { cn } from "@/lib/utils/cn";
 
 // Tabs for tables join when their routes exist; each one is shown only if the shared route map lets the person in.
 const TABS = [
   { href: "/pos/settings", label: "ร้าน" },
+  { href: "/pos/settings/website", label: "หน้าเว็บร้าน" },
   { href: "/pos/settings/tables", label: "โต๊ะและ QR" },
   { href: "/pos/settings/staff", label: "พนักงาน" },
   { href: "/pos/settings/groups", label: "กลุ่มสิทธิ์" },
@@ -35,10 +36,7 @@ export function SettingsNav() {
   const { can } = usePermissions();
   const pending = usePendingRequestCount();
   const [open, setOpen] = useState(false);
-  const shown = TABS.filter((tab) => {
-    const needs = permissionForPath(tab.href);
-    return needs === null || can(needs);
-  });
+  const shown = TABS.filter((tab) => canOpenPath(tab.href, can));
   const current = shown.find((tab) => isActive(tab.href, pathname));
   const labelOf = (tab: (typeof TABS)[number]) =>
     tab.href === "/pos/settings/staff" && pending > 0 ? `${tab.label} (${pending})` : tab.label;

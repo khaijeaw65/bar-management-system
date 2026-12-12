@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-06 เมนู</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/8d9605710cbf0935649fa04801cfffca"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:var(--text-accent)}a:hover{color:var(--accent-hover)}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="width: 5170px; height: 1020px; box-sizing: border-box; padding: 40px; background: var(--bg-sunken); color: var(--text-body); font-family: var(--font-ui); display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: baseline; gap: 16px; height: 40px">
+    <span style="font: var(--fw-bold) var(--fs-micro)/1 var(--font-ui); letter-spacing: var(--ls-caps); padding: 6px 10px; border-radius: 999px; background: var(--surface-raised); color: var(--text-muted); border: 1px solid var(--line); align-self: center">STATES · ไม่ใช่ลำดับ</span>
+    <h1 style="margin: 0; font: var(--text-heading)">CD-06/menu</h1>
+    <span style="font: var(--text-small); color: var(--text-muted)">การ์ด 2 คอลัมน์ รูป 4:3 · ไม่มีรูป = ไอคอนหมวด (Q1) · + หรือแตะการ์ด = เปิด sheet เสมอ (R2) · หมด = จาง ไม่มี + · HeroUI v3: SearchField, Tabs(Chip), Card, Button, Alert, Skeleton, Toast</span>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+    <sc-for list="{{phones}}" as="p" hint-placeholder-count="12">
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="font: var(--text-label); color: var(--text-faint); max-width: {{p.w}}px">{{p.label}}</div>
+        <dc-import name="Screen" theme="{{theme}}" screen="{{p.screen}}" state="{{p.state}}" w="{{p.w}}" h="{{p.h}}" hint-size="390px,844px"></dc-import>
+      </div>
+    </sc-for>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":5170,"height":1020}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const ph = (label, screen, state, o) => ({ label, screen, state, w: 390, h: 844, ...(o || {}) });
+    return { theme: this.props.theme ?? 'dark', phones: [
+      ph('1 · โหลดแล้ว — ตะกร้าว่าง', 'menu', 'loaded'),
+      ph('2 · กำลังโหลด', 'menu', 'loading'),
+      ph('3 · โหลดไม่สำเร็จ', 'menu', 'error'),
+      ph('4 · ค้นหาไม่พบ', 'menu', 'noresult'),
+      ph('5 · มีของในตะกร้า — แถบตะกร้า', 'menu', 'cart2'),
+      ph('6 · หมดระหว่างเลือก (menu.availability_changed)', 'menu', 'soldLive'),
+      ph('7 · หมวด โปรโมชั่น 20:30 น. (DR-010)', 'menu', 'promo'),
+      ph('8 · การเชื่อมต่อขาด', 'menu', 'disconnected'),
+      ph('9 · พิมพ์ค้นหา + ชื่อยาว (ตัด 2 บรรทัด)', 'menu', 'long'),
+      ph('10 · ข้ามชื่อเล่น — หัวไม่มีชื่อ', 'menu', 'skipped'),
+      ph('11 · 360×780', 'menu', 'cart2', { w: 360, h: 780 }),
+      ph('12 · G2 — หมดชั่วคราว (สต็อก) ต่างจาก หมด (ปิดเอง) · แตะไม่ได้ ไม่มีปุ่ม', 'menu', 'stockOut')
+    ] };
+  }
+}
+</script>
+</body>
+</html>

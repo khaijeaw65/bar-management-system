@@ -1,10 +1,13 @@
 import type {
   ErrorCode,
+  EventReportUnavailableData,
   IamLockoutData,
   MenuItem,
   MissingPermissions,
   PaymentAttempt,
   PolicyInUseData,
+  ReservationConflictData,
+  ReservationNotOpenData,
   UnavailableReason,
 } from '@bar/contracts';
 
@@ -20,7 +23,10 @@ export type ErrorData =
   | { details: MenuItem }
   | MissingPermissions
   | IamLockoutData
-  | PolicyInUseData;
+  | PolicyInUseData
+  | ReservationNotOpenData
+  | ReservationConflictData
+  | EventReportUnavailableData;
 
 export interface ErrorEnvelope {
   status: number;

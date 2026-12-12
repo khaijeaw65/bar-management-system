@@ -132,6 +132,7 @@ export class PurchaseOrdersController {
         itemName: line.itemName,
         unit: line.unit,
         containerName: line.containerName,
+        containerSize: line.containerSize,
         purchaseUnit: line.purchaseUnit,
         unitsPerPurchase: line.unitsPerPurchase,
         qtyPurchaseUnits: line.qtyPurchaseUnits,

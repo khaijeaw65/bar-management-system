@@ -1,15 +1,28 @@
 import { io, type Socket } from 'socket.io-client';
-import { MENU_AVAILABILITY_CHANGED, ORDER_CREATED, TICKET_STATUS_CHANGED } from '@bar/contracts';
+import {
+  MENU_AVAILABILITY_CHANGED,
+  ORDER_CREATED,
+  TABLE_STAFF_CALLED,
+  TABLE_STAFF_CALL_CLEARED,
+  TICKET_STATUS_CHANGED,
+  VISIT_OPENED,
+  VISIT_STATE_CHANGED,
+} from '@bar/contracts';
 import { getApiBaseUrl, refreshAccessToken } from '../api/client';
 import { readTokens } from '../auth/token-storage';
 
 type StatusListener = (connected: boolean) => void;
+
+/** Seat-level events the tables tab listens to (BRIEF-062 §2 Live). */
+export const TABLE_EVENTS = [VISIT_OPENED, VISIT_STATE_CHANGED, TABLE_STAFF_CALLED, TABLE_STAFF_CALL_CLEARED] as const;
+export type TableEventName = (typeof TABLE_EVENTS)[number];
 
 export interface StaffEventHandlers {
   onOrderCreated: (payload: unknown) => void;
   onTicketStatusChanged: (payload: unknown) => void;
   /** Sold out / back in stock — a sold-out may have auto-cancelled waiting lines (DR-014 #3). */
   onMenuAvailabilityChanged: () => void;
+  onTableEvent: (event: TableEventName, payload: unknown) => void;
   /** A connect that follows a drop — the cache may have missed events. */
   onReconnect: () => void;
 }
@@ -66,6 +79,9 @@ function wire(live: Socket): void {
     handlerSets.forEach((h) => h.onTicketStatusChanged(payload)),
   );
   live.on(MENU_AVAILABILITY_CHANGED, () => handlerSets.forEach((h) => h.onMenuAvailabilityChanged()));
+  TABLE_EVENTS.forEach((event) =>
+    live.on(event, (payload: unknown) => handlerSets.forEach((h) => h.onTableEvent(event, payload))),
+  );
 }
 
 /** Opens the one staff socket with the current access token. Call only while signed in. */

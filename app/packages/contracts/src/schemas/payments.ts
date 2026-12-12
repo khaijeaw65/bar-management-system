@@ -57,9 +57,21 @@ export const BillSchema = z.object({
 });
 export type Bill = z.infer<typeof BillSchema>;
 
+// BRIEF-109 P-1: change returned when a booking deposit is larger than the bill (written to payment_refund).
+// `amount` is the figure the cashier saw; the server refuses it with BILL_CHANGED when the bill moved.
+export const CheckoutRefundSchema = z.object({
+  method: z.enum(['transfer', 'cash'], 'วิธีคืนเงินไม่ถูกต้อง'),
+  note: z.string().trim().min(1, 'ระบุวิธีคืนเงินและหมายเหตุ').max(500, 'หมายเหตุยาวเกิน 500 ตัวอักษร'),
+  amount: MoneySchema,
+});
+export type CheckoutRefund = z.infer<typeof CheckoutRefundSchema>;
+
 export const CreatePaymentSchema = z.object({
   method: PaymentMethodSchema,
   mode: PaymentModeSchema,
+  refund: CheckoutRefundSchema.optional(),
+  /** The deposit the POS showed; a stale one → 409 DEPOSIT_ALREADY_APPLIED (BRIEF-109 P-2). */
+  reservationPaymentId: UuidSchema.optional(),
 });
 export type CreatePayment = z.infer<typeof CreatePaymentSchema>;
 

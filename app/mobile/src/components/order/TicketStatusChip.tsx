@@ -25,14 +25,15 @@ function chipLabel(ticket: Pick<Ticket, 'status' | 'acceptedBy'>): string {
 }
 
 export interface TicketStatusChipProps {
-  ticket: Pick<Ticket, 'status' | 'acceptedBy'>;
-  testID: string;
+  ticket: Pick<Ticket, 'id' | 'status' | 'acceptedBy'>;
+  /** Defaults to `ticket-status-<id>` (queue card, table summary). */
+  testID?: string;
   /** Detail uses the large chip (CD-08 detail header). */
   size?: 'sm' | 'lg';
 }
 
 /** Ticket status chip, same labels as the web (CD-00 §2). */
-export function TicketStatusChip({ ticket, testID, size = 'sm' }: Readonly<TicketStatusChipProps>) {
+export function TicketStatusChip({ ticket, testID = `ticket-status-${ticket.id}`, size = 'sm' }: Readonly<TicketStatusChipProps>) {
   const meta = STATUS_MAP[ticket.status];
   const pad = size === 'lg' ? 'px-3 py-1' : 'px-2 py-0.5';
   const text = size === 'lg' ? 'text-sm' : 'text-xs';

@@ -285,20 +285,18 @@ describe('Inventory items API (e2e, BRIEF-085 AC 3-13)', () => {
     }
   });
 
-  it('AC 13: Staff is refused on all 4 routes; an unknown id is 404', async () => {
+  it('AC 13: Staff is refused on the 3 write routes; an unknown id is 404', async () => {
     const item = await created(BULLEIT);
     const staffId = await insertStaff(dataSource, 'Staff', 'พนักงาน');
     const staffToken = (await staffSession(app, staffId)).accessToken;
     const asStaff = { Authorization: `Bearer ${staffToken}` };
     const server = app.getHttpServer();
     const refused = [
-      await request(server).get('/api/inventory/items').set(asStaff),
       await request(server).post('/api/inventory/items').set(asStaff).send({ ...BULLEIT, name: 'Staff item' }),
       await request(server).patch(`/api/inventory/items/${item.id}`).set(asStaff).send(form(item)),
       await request(server).post(`/api/inventory/items/${item.id}/archive`).set(asStaff),
     ];
     expect(refused.map((response) => [response.status, response.body.code])).toEqual([
-      [403, 'FORBIDDEN'],
       [403, 'FORBIDDEN'],
       [403, 'FORBIDDEN'],
       [403, 'FORBIDDEN'],

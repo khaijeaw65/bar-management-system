@@ -120,7 +120,7 @@ class MemoryItemReader extends IPoItemReader {
         containerName: 'ขวด',
         containerSize: '700.000',
         purchaseUnit: 'ลัง',
-        unitsPerPurchase: '12.000',
+        unitsPerPurchase: '8400.000',
         category: 'A',
         isActive: true,
       },
@@ -179,6 +179,10 @@ class MemoryPoStore extends IPurchaseOrderRepository {
 
   public async lockById(id: string): Promise<IPurchaseOrderRecord | null> {
     return this.orders.get(id) ?? null;
+  }
+
+  public async findLines(poId: string): Promise<IPurchaseOrderLineRecord[]> {
+    return [...(this.lines.get(poId) ?? [])];
   }
 
   public async replaceAndSave(id: string, input: IPurchaseOrderSaveFields): Promise<IPurchaseOrderWithLines> {

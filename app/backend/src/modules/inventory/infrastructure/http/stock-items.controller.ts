@@ -10,16 +10,20 @@ import {
   type CreateInventoryItem,
   type InventoryItem,
   type InventoryItemList,
+  type StockListItem,
 } from '@bar/contracts';
+import { CurrentUser } from '../../../../common/decorators/current-user.decorator.js';
+import type { CurrentUserPayload } from '../../../../common/decorators/current-user.types.js';
+import { RequireAnyPermission } from '../../../../common/decorators/require-any-permission.decorator.js';
 import { RequirePermissions } from '../../../../common/decorators/require-permissions.decorator.js';
-import { requireUuid, staffAccess } from '../../../../common/http/http-input.js';
+import { requireUuid, staffAccess, staffAccessAnyOf } from '../../../../common/http/http-input.js';
 import { idempotencyKey } from '../../../../common/idempotency/idempotency-key.js';
 import { IdempotencyService } from '../../../../common/idempotency/idempotency.service.js';
 import { requestHash } from '../../../../common/idempotency/request-hash.js';
 import { ApiEnvelopedCreated, ApiEnvelopedOk } from '../../../../common/openapi/api-enveloped.js';
 import { zodToOpenApi } from '../../../../common/openapi/zod-to-openapi.js';
 import { StockItemService } from '../../application/stock-item.service.js';
-import type { IStockItem } from '../../domain/stock-item.types.js';
+import type { IStockItem, IStockListItem } from '../../domain/stock-item.types.js';
 
 const SCOPE = 'inventory-item';
 const NOT_FOUND = 'ไม่พบรายการสต็อก';
@@ -33,20 +37,23 @@ export class StockItemsController {
   ) {}
 
   @Get()
-  @RequirePermissions('inventory:manage')
+  @RequireAnyPermission('inventory:manage', 'inventory:open_container')
   @ApiOperation({
-    summary: 'Active stock items with their status',
+    summary: 'Active stock items with their status and open container',
     description:
-      `${staffAccess('inventory:manage')} Ordered by name, at most 500 rows, no cursor. ` +
-      '`status=low` = low or out (category C never). `q`: case-insensitive substring on the name.',
+      `${staffAccessAnyOf(['inventory:manage', 'inventory:open_container'])} Ordered by name, at most 500 rows, no cursor. ` +
+      '`status=low` = low or out (category C never). `q`: case-insensitive substring on the name. ' +
+      '`averageCost` is present only for callers holding inventory:manage (DR-048 A1). ' +
+      '`sinceOpen`: used / size of the container open now, null when never opened, category C or no container.',
   })
   @ApiQuery({ name: 'category', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.category) })
   @ApiQuery({ name: 'status', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.status) })
   @ApiQuery({ name: 'q', required: false, schema: zodToOpenApi(InventoryItemListQuerySchema.shape.q) })
   @ApiEnvelopedOk(InventoryItemListSchema)
-  public async list(@Query() query: unknown): Promise<InventoryItemList> {
-    const items = await this.stockItemService.list(InventoryItemListQuerySchema.parse(query));
-    return items.map((item) => this.toResponse(item));
+  public async list(@Query() query: unknown, @CurrentUser() user: CurrentUserPayload): Promise<InventoryItemList> {
+    const parsed = InventoryItemListQuerySchema.parse(query);
+    const { items, showCost } = await this.stockItemService.listFor(user.sub, parsed);
+    return items.map((item) => this.toListItem(item, showCost));
   }
 
   @Post()
@@ -110,7 +117,17 @@ export class StockItemsController {
     }
   }
 
+  // P-2: only the list drops the cost — the key itself, so a client never mistakes "no cost" for a value.
+  private toListItem(item: IStockListItem, showCost: boolean): StockListItem {
+    const listed = { ...this.withoutCost(item), sinceOpen: item.sinceOpen };
+    return showCost ? { ...listed, averageCost: item.averageCost } : listed;
+  }
+
   private toResponse(item: IStockItem): InventoryItem {
+    return { ...this.withoutCost(item), averageCost: item.averageCost };
+  }
+
+  private withoutCost(item: IStockItem): Omit<InventoryItem, 'averageCost'> {
     return {
       id: item.id,
       name: item.name,
@@ -123,7 +140,6 @@ export class StockItemsController {
       auto86Enabled: item.auto86Enabled,
       purchaseUnit: item.purchaseUnit,
       unitsPerPurchase: item.unitsPerPurchase,
-      averageCost: item.averageCost,
       isActive: item.isActive,
       status: item.status,
       createdAt: item.createdAt.toISOString(),

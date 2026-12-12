@@ -13,6 +13,10 @@ TABLE_ORDER = [
     "menu_item",
     "menu_item_variant",
     "menu_variant_ingredient",
+    "table_seat",
+    "visit",
+    "order_record",
+    "order_ticket",
     "order_item",
 ]
 

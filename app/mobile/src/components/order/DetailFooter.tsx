@@ -6,7 +6,7 @@ import { useTicketAction } from '../../hooks/useTicketAction';
 import { useIssueActions } from '../../hooks/useIssueActions';
 import { ACTION_LABEL, nextAction } from '../../lib/tickets/next-action';
 import { ISSUE_COPY } from '../../lib/tickets/issue-copy';
-import { clockTime } from '../../lib/utils';
+import { formatClock } from '../../lib/utils';
 
 export interface DetailFooterProps {
   ticket: Ticket;
@@ -70,7 +70,7 @@ function IssueButtons({ ticket }: Readonly<{ ticket: Ticket }>) {
 /** Sticky footer by state (detail·1–9, issue·2–3). */
 export function DetailFooter({ ticket, canAct, readOnly, kitchenOn, onReport }: Readonly<DetailFooterProps>) {
   if (ticket.status === 'sent') {
-    const at = ticket.sentAt ? ISSUE_COPY.sentAt(clockTime(ticket.sentAt)) : null;
+    const at = ticket.sentAt ? ISSUE_COPY.sentAt(formatClock(ticket.sentAt)) : null;
     return <Bar><Note text={[at, ISSUE_COPY.noFurtherWork].filter(Boolean).join(' · ')} /></Bar>;
   }
   if (readOnly) return <Bar><Note text={ISSUE_COPY.readOnly} /></Bar>;

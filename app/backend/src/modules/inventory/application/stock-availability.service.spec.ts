@@ -10,10 +10,13 @@ import {
   IStockLedgerRepository,
   type ILedgerEntry,
   type ILedgerItem,
+  type ILedgerRow,
   type IRecipeUse,
   type IUsageRow,
 } from '../domain/ports/stock-ledger.repository.port.js';
-import type { VariantMenuPair } from '../domain/stock-availability.types.js';
+import type { OverrideResolution, VariantMenuPair } from '../domain/stock-availability.types.js';
+import type { IOverrideSettlement, IOverrideToSettle } from '../domain/stock-count.types.js';
+import type { StockChange } from '../domain/stock-ledger.types.js';
 import { StockAvailabilityService } from './stock-availability.service.js';
 
 const VARIANT_1 = '00000000-0000-4000-8000-000000000101';
@@ -67,6 +70,24 @@ class FakeAvailabilityRepository extends IStockAvailabilityRepository {
   }
 
   public async clearOpenOverrides(): Promise<void> {}
+  public readonly resolutions: OverrideResolution[] = [];
+  public readonly reopened: string[] = [];
+  public async resolveOpenOverrides(resolution: OverrideResolution): Promise<void> {
+    this.resolutions.push(resolution);
+  }
+  public async reopenOverridesResolvedBy(openId: string): Promise<void> {
+    this.reopened.push(openId);
+  }
+  public toSettle: IOverrideToSettle[] = [];
+  public settledItemIds: string[] = [];
+  public readonly settled: Array<{ countId: string; settlements: IOverrideSettlement[] }> = [];
+  public async findOpenOverridesOfItems(inventoryItemIds: readonly string[]): Promise<IOverrideToSettle[]> {
+    this.settledItemIds = [...inventoryItemIds];
+    return this.toSettle.filter((row) => inventoryItemIds.includes(row.inventoryItemId));
+  }
+  public async settleOverridesAtCount(countId: string, settlements: readonly IOverrideSettlement[]): Promise<void> {
+    this.settled.push({ countId, settlements: [...settlements] });
+  }
 }
 
 class FakeLedgerRepository extends IStockLedgerRepository {
@@ -87,12 +108,23 @@ class FakeLedgerRepository extends IStockLedgerRepository {
   }
 
   public async saveOnHand(): Promise<void> {}
+  public async saveAverageCost(): Promise<void> {}
   public async insertEntries(_entries: ILedgerEntry[]): Promise<void> {}
   public async usageRowsFor(): Promise<IUsageRow[]> {
     return [];
   }
   public async answeredLineIds(): Promise<Set<string>> {
     return new Set();
+  }
+  public async findOpenLoss(): Promise<ILedgerRow | null> {
+    return null;
+  }
+
+  public async findManualAdjustment(): Promise<ILedgerRow | null> {
+    return null;
+  }
+  public async purchaseRowsFor(): Promise<ILedgerRow[]> {
+    return [];
   }
 }
 
@@ -148,11 +180,26 @@ describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {
     expect(await service.variantsUsing([JAMESON])).toEqual([VARIANT_1, VARIANT_2]);
 
     const notified: string[] = [];
-    service.registerChangeSink((id) => {
-      notified.push(id);
+    const changes: StockChange[] = [];
+    service.registerChangeSink({
+      itemChanged: (id) => {
+        notified.push(id);
+      },
+      stockChanged: (change) => {
+        changes.push(change);
+      },
     });
     await service.notifyItemChanged(JAMESON);
+    await service.notifyStockChanged({ crossings: [] });
     expect(notified).toEqual([JAMESON]);
+    expect(changes).toEqual([{ crossings: [] }]);
+  });
+
+  it('passes open resolutions and undo reopenings to the repository (BRIEF-094 P-3, P-4)', async () => {
+    await service.resolveOverridesAtOpen({ inventoryItemId: JAMESON, openId: VARIANT_1, unmetMissing: '100.000' });
+    await service.reopenOverridesOf(VARIANT_1);
+    expect(repo.resolutions).toEqual([{ inventoryItemId: JAMESON, openId: VARIANT_1, unmetMissing: '100.000' }]);
+    expect(repo.reopened).toEqual([VARIANT_1]);
   });
 
   it('locks recipe items in id order and stores claimedQty at DB scale when one ingredient blocks', async () => {
@@ -229,5 +276,32 @@ describe('StockAvailabilityService (BRIEF-090 P-1, P-4, P-10, P-11)', () => {
       }),
     ).rejects.toThrow(DomainException);
     expect(repo.inserted).toHaveLength(0);
+  });
+
+  it('settles every open claim of the counted items at a count, measured from the claim (BRIEF-096 P-5)', async () => {
+    const COUNT = '00000000-0000-4000-8000-000000000401';
+    repo.toSettle = [
+      { id: 'claim', inventoryItemId: JAMESON, claimedQty: '300.000', systemQty: '0.000' },
+      { id: 'no-claim', inventoryItemId: SYRUP, claimedQty: null, systemQty: '0.000' },
+    ];
+
+    await service.resolveOverridesAtCount({
+      countId: COUNT,
+      lines: [
+        { inventoryItemId: JAMESON, frozenSystemQty: '-90.000', countedQty: '150.000' },
+        { inventoryItemId: SYRUP, frozenSystemQty: '200.000', countedQty: '200.000' },
+      ],
+    });
+
+    expect(repo.settledItemIds).toEqual([JAMESON, SYRUP]);
+    expect(repo.settled).toEqual([
+      {
+        countId: COUNT,
+        settlements: [
+          { id: 'claim', status: 'unmet', unmetQty: '60.000' },
+          { id: 'no-claim', status: 'met', unmetQty: null },
+        ],
+      },
+    ]);
   });
 });
