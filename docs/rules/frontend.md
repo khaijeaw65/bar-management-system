@@ -330,6 +330,22 @@ import { OrderList } from '@/components/orders/OrderList';
 // ✅ one term per concept, kept in step with docs/design-system.md wording
 ```
 
+**FE-52 · e2e locators that survive the real screen** · `[review]` · **Must** — the acceptance e2e is written before the screen exists and locked; a guessed locator costs an `e2e-change` later.
+```ts
+// ❌
+page.getByRole('tab', { name: 'Stock' })                 // also matches "Stock count" — Playwright matches substrings
+page.getByRole('checkbox').press('Space')                // UI-library inputs are hidden; the visible part is the label / track
+await nav.click(); await page.getByRole('heading')...    // next step races the navigation
+expect(await docWidth(page)).toBeLessThanOrEqual(390)    // shared chrome sets the document width
+await expect(rail.getByRole('link')).toHaveCount(7)      // breaks when any other brief adds a link
+// ✅
+page.getByRole('tab', { name: 'Stock', exact: true })
+await page.getByLabel('Out of stock').check(); await expect(page.getByLabel('Out of stock')).toBeChecked()
+await nav.click(); await expect(page).toHaveURL(/\/pos\/stock/)
+expect(await widthOf(page.locator('main'))).toBeLessThanOrEqual(390)
+await expect(rail.getByRole('link', { name: 'Bookings', exact: true })).toBeVisible()   // assert this brief's own item
+```
+
 ### Scope
 
 **FE-90 · Cut features are not built: offline mode, member QR, staff performance analytics** · `[review]` · **Must**

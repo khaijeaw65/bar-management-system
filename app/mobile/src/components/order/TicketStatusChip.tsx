@@ -29,7 +29,7 @@ export function TicketStatusChip({ ticket }: Readonly<{ ticket: Ticket }>) {
   const meta = STATUS_MAP[ticket.status];
   return (
     <Chip testID={`ticket-status-${ticket.id}`} className={`px-2 py-0.5 rounded-full ${meta.bgClass}`}>
-      <Chip.Label className={`text-xs font-semibold font-sans ${meta.textClass}`}>{chipLabel(ticket)}</Chip.Label>
+      <Chip.Label className={`text-xs font-sans-semibold ${meta.textClass}`}>{chipLabel(ticket)}</Chip.Label>
     </Chip>
   );
 }
