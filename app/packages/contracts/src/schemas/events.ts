@@ -169,6 +169,13 @@ export type AddVenuePhoto = z.infer<typeof AddVenuePhotoSchema>;
 export const RemovedVenuePhotoSchema = z.object({ id: UuidSchema });
 export type RemovedVenuePhoto = z.infer<typeof RemovedVenuePhotoSchema>;
 
+/** `PUT /venue-profile/photos/order` (DR-055) — every active photo id, in the new order. */
+export const ReorderVenuePhotosSchema = z.strictObject({ ids: z.array(UuidSchema).max(8, 'ใส่รูปได้ไม่เกิน 8 รูป') });
+export type ReorderVenuePhotos = z.infer<typeof ReorderVenuePhotosSchema>;
+
+export const VenuePhotoListSchema = z.array(VenuePhotoSchema);
+export type VenuePhotoList = z.infer<typeof VenuePhotoListSchema>;
+
 /* ---------- Public reads (P-7, P-8) — no keys, no staff-only settings, no audit fields ---------- */
 
 export const PublicVenueSchema = z.object({

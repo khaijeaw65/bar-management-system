@@ -5,6 +5,7 @@ import {
   EventReportSchema,
   EventReportUnavailableDataSchema,
   EventWriteSchema,
+  ReorderVenuePhotosSchema,
   UpdateEventCategorySchema,
   VenueProfileWriteSchema,
   WholeBarAvailabilityQuerySchema,
@@ -92,6 +93,28 @@ describe('VenueProfileWriteSchema', () => {
     ['a null name', { ...VALID_PROFILE, name: null }],
   ])('refuses %s', (_label, body) => {
     expect(VenueProfileWriteSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('ReorderVenuePhotosSchema (DR-055)', () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `11111111-1111-4111-8111-${String(index).padStart(12, '0')}`);
+
+  it('accepts 0 to 8 ids', () => {
+    expect(ReorderVenuePhotosSchema.parse({ ids: [] }).ids).toEqual([]);
+    expect(ReorderVenuePhotosSchema.parse({ ids: ids(8) }).ids).toHaveLength(8);
+  });
+
+  it('refuses 9 ids with the gallery limit message', () => {
+    const result = ReorderVenuePhotosSchema.safeParse({ ids: ids(9) });
+    expect(result.error?.issues.map((issue) => issue.message)).toEqual(['ใส่รูปได้ไม่เกิน 8 รูป']);
+  });
+
+  it.each([
+    ['a missing ids', {}],
+    ['a non-UUID id', { ids: ['abc'] }],
+    ['an extra key', { ids: [], extra: 1 }],
+  ])('refuses %s', (_label, body) => {
+    expect(ReorderVenuePhotosSchema.safeParse(body).success).toBe(false);
   });
 });
 
