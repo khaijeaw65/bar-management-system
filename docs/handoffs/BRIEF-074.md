@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-12 |
+| **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-074-mobile-order-menu-cart` (worktree `.worktrees/BRIEF-074`) |
-| **Status** | BLOCKED — round-4 re-audit PASS at `22bc1ee9`; ship stopped: merging `main` hits DR-056 (two `SeatTile` components, BRIEF-074 vs BRIEF-062) |
+| **Status** | Implemented — merge round (fix round 5) done: `origin/main` merged in `2ffb962e` with DR-056 A; awaiting compact re-audit of `22bc1ee9..S` |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -37,14 +37,14 @@ Red output was **import errors, not assertions**: every suite failed with `Canno
 | — | — | Run proof on the emulator instead of a physical phone: Field, in session ("Run proof บน emu จากนั้น hand กลับมาหลังทำเสร็จ"), screenshot `.field-kit/proof/BRIEF-074/field-approval-runproof-emu.png` | 2026-12-11 |
 | — (handoff record) | — | Acceptance lock red on import errors (`71896ba`): Field, in session, 2026-12-12 — new modules cannot exist in a test-only lock commit, so import-error red is accepted for this brief. | 2026-12-12 |
 | `Approved-by: Field (session)` | `dbf03fe` | DR-050 Amendment 1: gorhom `BottomSheetTextInput` / `BottomSheetScrollView` may be imported directly only in `src/components/ui/sheet-inputs.tsx`; fix the item-sheet keyboard in 074 (audit #1) | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | Brief Rev 5: B6 fix round 4 scope (O1, O2, O3, O5, O7, O8) | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
-| `Approved-by: Field (session)` | this commit | DR-056 → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
-| `Approved-by: Metee (session)` | merge commit | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
-| `Approved-by: Metee (session)` | merge commit | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
-| `Approved-by: Field (e2e-change)` | merge commit | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
+| `Approved-by: Field (session)` | `66502b54` | Brief Rev 5: B6 fix round 4 scope (O1, O2, O3, O5, O7, O8) | 2026-12-12 |
+| `Approved-by: Field (session)` | `66502b54` | O4 / O10 confirmed: DR-050 Decision A and Amendment 1 stand as written; emulator run proof accepted for merge; a physical-phone check of the sheets and Toasts before the demo | 2026-12-12 |
+| `Approved-by: Field (session)` | `66502b54` | O6 (real-weight font tokens), O9 (cart snap shown by stills), O11 (watch CI on H) accepted | 2026-12-12 |
+| `Approved-by: Field (session)` | `7581df5f` | DR-054 → Approved A: B6 O5(a) closed as dev-client tools button (not app code); O5(b), O5(c) stay fixed in the app | 2026-12-12 |
+| `Approved-by: Field (session)` | `b2af803e` | DR-056 → Approved A: 074's tile moves to `order-entry/SeatPickTile.tsx`; 062's `table/SeatTile.tsx` untouched; brief code map updated | 2026-12-12 |
+| `Approved-by: Metee (session)` | `2ffb962e` | DR-057 test fixtures: `app/mobile/src/mocks/tables.ts` (BRIEF-062's fixture, unchanged) gains two exports for 074's tests — `setMockTablesDelayMs(ms)` (the delay becomes `let`) and `mockTables` (= `getFreshMockTables()`) | 2026-12-12 |
+| `Approved-by: Metee (session)` | `2ffb962e` | DR-057 in-scope deviation: `app/mobile/src/components/order/TicketStatusChip.tsx:32` (BRIEF-062's file) `font-semibold font-sans` → `font-sans-semibold` — O7's OrderCard chip text moved there in 062, so this keeps B6 O7 | 2026-12-12 |
+| `Approved-by: Field (e2e-change)` | `2ffb962e` | Locked `app/mobile/src/__tests__/components/order-entry/SeatSheet.test.tsx` (lock `71896ba`), 2 assertions only, to BRIEF-062's tables fixture now on `main`: the seat list → C1, C2, C3, C5, T1, T2, T3, T4, T5; the free-tile case C1 → C3. Behaviour checked is unchanged. Field, LINE 17:43: "E2e ยอมได้ เลย" (+ "read the code too") | 2026-12-12 |
 
 ## Pre-handoff review
 self-review (`/review`, same session as the builder) · CORE-01–07 + mobile.md limits · 0 Must · 1 Suggest open (add-button label wraps, see Disclosures) · 2026-12-12. The repo has subagents available; an independent check of the diff is still due at audit.
@@ -174,3 +174,23 @@ pass · 2026-12-11. Gaps found: 2 (seed commit, DR number collision), both sent 
 - `SeatTile`: 062 shipped its own tile (CD-08 §8, `seat` / `onPress` props) at the path BRIEF-074's code map says 062 would reuse. Choosing between the two designs is a code-map deviation → **DR-056 (Pending)**. The other 5 conflicts are mechanical and are listed in the DR.
 - No merge done, no code changed. Next after Field decides DR-056: merge `origin/main` as a fix commit → gates + seat-sheet / tables device check → compact re-audit → ship.
 
+### Fix round 5 — merge `origin/main` (DR-056) · S below
+- **Merge:** `2ffb962e` = `a7266fe4` + `origin/main` `c62eddd8` (BRIEF-062 tables tab, BRIEF-107…115). Trailers: `Approved-by: Field (session)` (DR-056 A), `Approved-by: Field (e2e-change)`, `Approved-by: Metee (session)` (DR-057).
+- **Conflicts (6) and how each was resolved:**
+  - `components/table/SeatTile.tsx`, `lib/api/tables.ts`, `mocks/tables.ts`: main's (BRIEF-062) versions. 074's compact tile is now `components/order-entry/SeatPickTile.tsx` (same code, renamed; DR-056 A), used only by `SeatSheet`.
+  - `mocks/tables.ts`: plus 2 exports for 074's tests, `setMockTablesDelayMs` and `mockTables`. 062's fixture rows are unchanged (Metee, DR-057).
+  - `components/order/OrderCard.tsx`: main's `TicketStatusChip` structure with B6 O7's `font-sans-bold` heading token. The chip label moved to 062's `TicketStatusChip.tsx`, so line 32 is now `font-sans-semibold` to keep O7 (Metee, DR-057).
+  - `docs/BACKLOG.md`: both lines kept. `docs/lessons.md`: main had already taken L-005, so 074's lesson is renumbered **L-006**.
+- **Locked test** (`SeatSheet.test.tsx`, lock `71896ba`): only 2 assertions changed, to match 062's fixture: the seat list (C1, C2, C3, C5, T1–T5) and the free tile (C1 → C3). Field's e2e-change OK is in *Owner approvals*. No other locked file changed.
+- **Code read after the merge (Field asked):** `SeatSheet` queried `['tables']` while 062's tab uses `TABLES_KEY = ['tables','list']`, which 062's realtime hooks invalidate. With 2 keys, the seat sheet would miss seat events. `SeatSheet` now calls `useTables(isOpen)`, sharing 062's cache. Also checked:
+  - `seat-tile-*` testIDs exist in both tiles, but on different screens (sheet vs tab), so no clash.
+  - The tabs layout is main's.
+- **Gates** (`app/mobile`, after the review edit): `pnpm lint` 0 · `pnpm typecheck` 0 · `npx jest --maxWorkers=2` 33 suites / 170 tests passed · `pnpm export:check` 0. Prettier (120 / single quote) is clean on every file touched except the locked `SeatSheet.test.tsx`, which already failed the same check at `a7266fe4` and was not reformatted.
+- **Device check** (emulator, mock mode, Metro :8082; files in `.field-kit/proof/BRIEF-074/`, untracked):
+  - `R5-merge-orders-fab-dark/light.png`: FAB + 062's call toast + tables tab in the bar.
+  - `R5-merge-seatsheet-dark/light.png`: `SeatPickTile` grid on 062's fixture; C3 and T5 show "ให้ POS เปิด".
+  - `R5-merge-order-T3-dark.png`: tapping T3 opens "สั่งออเดอร์ — T3".
+  - `R5-merge-tables-tab-dark.png`: 062's tab with its own `SeatTile`.
+  - Emulator settings before → after: density 420, font 1.0, night yes, auto-rotate 1 (light shots taken, then restored).
+- **Found, not fixed:** 062's call Toast (top, persistent until รับทราบ) covers the seat sheet's title "สั่งให้โต๊ะไหน?" while a call is open (`R5-merge-seatsheet-*.png`). The Toast is 062's and its placement is CD-08's. Recorded for Field; not changed here.
+- **Audit Suggest from round 4:** S1, header "Brief revision" → 5. S2, *Owner approvals* "this commit" → real SHAs (`66502b54`, `7581df5f`, `b2af803e`, `2ffb962e`).
