@@ -18,6 +18,7 @@ import { StockAvailabilityService } from './application/stock-availability.servi
 import { StockCountService } from './application/stock-count.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
 import { StockItemService } from './application/stock-item.service.js';
+import { StockItemSupplierService } from './application/stock-item-supplier.service.js';
 import { StockReceiveService } from './application/stock-receive.service.js';
 import { IContainerOpenRepository } from './domain/ports/container-open.repository.port.js';
 import { IRecipeRepository } from './domain/ports/recipe.repository.port.js';
@@ -76,6 +77,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
+    StockItemSupplierService,
     RecipeService,
     StockAvailabilityService,
     StockDeductionService,
@@ -90,6 +92,12 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockCountService,
     StockOverrideReviewService,
   ],
-  exports: [StockDeductionService, StockAvailabilityService, StockReceiveService, RecipeService],
+  exports: [
+    StockDeductionService,
+    StockAvailabilityService,
+    StockReceiveService,
+    StockItemSupplierService,
+    RecipeService,
+  ],
 })
 export class InventoryModule {}

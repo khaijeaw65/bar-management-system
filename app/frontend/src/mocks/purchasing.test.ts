@@ -7,13 +7,16 @@ import {
   createPurchaseOrder,
   createReceipt,
   createReceiptImageUploadUrl,
+  createReorderPos,
   createSupplier,
   findPurchaseOrder,
   getPurchaseOrders,
   getReceipts,
+  getReorder,
   getSuppliers,
   markReceiptPaid,
   sendPurchaseOrder,
+  setDefaultSupplier,
   unsendPurchaseOrder,
 } from "@/lib/api/purchasing";
 import { addDays, businessToday } from "@/lib/utils/business-date";
@@ -148,5 +151,42 @@ describe("purchasing mocks (BRIEF-107 P-14)", () => {
     expect((await createReceiptImageUploadUrl("image/jpeg")).key).toMatch(/^tmp\/.+\.jpg$/);
     purchasingMockControls.control({ kind: "photoFail" });
     await expect(createReceiptImageUploadUrl("image/jpeg")).rejects.toMatchObject({ status: 500 } satisfies Partial<ApiError>);
+  });
+
+  it("lists reorder rows, sets default supplier, creates grouped POs idempotently, and supports reorder controls (BRIEF-113 P-11)", async () => {
+    const initial = await getReorder();
+    expect(initial.items.map((item) => item.name)).toEqual(["Gin", "Jameson", "Syrup"]);
+
+    purchasingMockControls.control({ kind: "listMode", screen: "reorder", mode: "empty" });
+    expect((await getReorder()).items).toEqual([]);
+    purchasingMockControls.control({ kind: "listMode", screen: "reorder", mode: "error" });
+    await expect(getReorder()).rejects.toMatchObject({ status: 500 } satisfies Partial<ApiError>);
+    purchasingMockControls.control({ kind: "listMode", screen: "reorder", mode: null });
+
+    purchasingMockControls.control({ kind: "failOnce", op: "setSupplier", value: "network" });
+    await expect(setDefaultSupplier(stockIds.gin, { supplierId: P.charoenphol })).rejects.toMatchObject({
+      status: 0,
+    } satisfies Partial<ApiError>);
+    expect(await setDefaultSupplier(stockIds.gin, { supplierId: P.charoenphol })).toEqual({
+      inventoryItemId: stockIds.gin,
+      defaultSupplierId: P.charoenphol,
+    });
+    expect((await getReorder()).items.find((item) => item.inventoryItemId === stockIds.gin)?.defaultSupplierId).toBe(
+      P.charoenphol,
+    );
+
+    purchasingMockControls.control({ kind: "failOnce", op: "reorder", value: "network" });
+    const key = "d0000000-0000-4000-8000-000000000001";
+    const payload = {
+      lines: [
+        { inventoryItemId: stockIds.jameson, qtyPurchaseUnits: "2", expectedUnitCost: "12600.00" },
+        { inventoryItemId: stockIds.syrup, qtyPurchaseUnits: "1", expectedUnitCost: "0.10" },
+      ],
+    };
+    await expect(createReorderPos(payload, key)).rejects.toMatchObject({ status: 0 } satisfies Partial<ApiError>);
+    const created = await createReorderPos(payload, key);
+    expect(created.orders).toHaveLength(2);
+    expect(created.orders.map((po) => po.supplierName)).toEqual(["เจริญผล ลิคเคอร์", "ช้างทอง ดิสทริบิวชั่น"]);
+    expect((await getReorder()).items.map((item) => item.name)).toEqual(["Gin"]);
   });
 });
