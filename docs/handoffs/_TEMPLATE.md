@@ -24,6 +24,7 @@ Lock commit `<sha>` (pushed right after Step 0) · CI run on it: <url> — red o
 ```text
 <failing assertion excerpt>
 ```
+Names used (never guessed): `<table.column / field / response shape>` → `<path:line>` · …
 
 ## Owner approvals
 One row per commit carrying `Approved-by:` (`session` · `e2e-change`), written when the OK is given. None → `none`.

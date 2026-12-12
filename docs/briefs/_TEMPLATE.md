@@ -42,10 +42,11 @@ Executor and auditor read **only these sections** of the linked files (plus this
 ```bash
 <install> · <build shared packages the gates need, e.g. contracts>
 ```
-**Gates:**
+**Local gates** (the builder's machine — light: affected checks and **this brief's acceptance e2e files only**, workers capped, e.g. `--maxWorkers=50%`; e2e and stacks through `run.sh --heavy`):
 ```bash
-<lint> · <typecheck / build> · <unit> · <e2e (if e2e on)>
+<lint (affected)> · <typecheck (affected)> · <unit (affected)> · <e2e: the locked files of §6 only>
 ```
+**CI** (never on the builder's machine): the full suite, read with `ci-wait.sh` after S, each fix and H.
 
 <!-- ===== Switchable sections: keep only those listed in "Sections on" ===== -->
 
