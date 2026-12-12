@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-122-finance-expenses` (worktree `.worktrees/BRIEF-122`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -118,3 +118,5 @@ Migration round trip (NEST-54) on the same database: `migration:revert` dropped 
   - `docs/briefs/BRIEF-122-finance-expenses.md` Rev 2 / Rev 3 (owner-approved, above).
 - **Out-of-scope defects found:** none. Noted for later: there is no index on `expense(category_id)` / `recurring_expense(category_id)`. P-1 forbids additions beyond the schema file; F② may want them.
 - **Living docs updated / env keys / migrations to run:** `docs/schema.sql` (+2 × 2 columns), `docs/erd.html` (regenerated: `gen_erd.py --date "12 Dec 2026" --iso 2026-12-12`), `docs/api/openapi.json` (regenerated), `design.md` (F① built, PIN 422). Migration to run: `FinanceCore1764300000000`. No env keys.
+
+**Work commit:** 927843a · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49016930082 (green: lint, typecheck and the full unit suite on a clean runner; e2e skipped in CI by `SKIP_E2E=true`, local e2e evidence above)
