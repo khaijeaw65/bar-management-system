@@ -6,6 +6,8 @@ import {
   ExpenseRowSchema,
   ExpenseWriteSchema,
   FinancePinSchema,
+  PnlFiguresSchema,
+  PnlQuerySchema,
   RecurringExpenseListQuerySchema,
   UpdateExpenseCategorySchema,
 } from './finance.js';
@@ -107,5 +109,38 @@ describe('Finance error codes', () => {
   it('registers SYSTEM_CATEGORY and EXPENSE_NOT_MANUAL', () => {
     expect(ErrorCodeSchema.parse('SYSTEM_CATEGORY')).toBe('SYSTEM_CATEGORY');
     expect(ErrorCodeSchema.parse('EXPENSE_NOT_MANUAL')).toBe('EXPENSE_NOT_MANUAL');
+  });
+});
+
+describe('P&L', () => {
+  const figures = {
+    revenue: '1080.00',
+    costSold: '174.00',
+    comps: '46.00',
+    waste: '46.00',
+    loss: '-8.00',
+    grossProfit: '-20.00',
+    otherIncome: { total: '0.00', lines: [] },
+    expenses: { total: '0.00', byCategory: [] },
+    buckets: { soldLines: 5, compLines: 1, wasteLines: 1, returnedLines: 2 },
+    linesWithoutCost: 0,
+  };
+
+  it('takes a day, month or year with a full date and refuses anything else', () => {
+    expect(PnlQuerySchema.parse({ period: 'year', date: '2026-06-01' })).toEqual({ period: 'year', date: '2026-06-01' });
+    for (const query of [
+      { period: 'week', date: '2026-06-01' },
+      { period: 'month', date: '2026-06' },
+      { period: 'month', date: '2026-13-01' },
+      { period: 'month' },
+    ]) {
+      expect(PnlQuerySchema.safeParse(query).success).toBe(false);
+    }
+  });
+
+  it('allows a negative loss and profit, a day with no net profit, and no negative revenue', () => {
+    expect(PnlFiguresSchema.parse(figures)).toEqual(figures);
+    expect(PnlFiguresSchema.safeParse({ ...figures, netProfit: '-1314.00' }).success).toBe(true);
+    expect(PnlFiguresSchema.safeParse({ ...figures, revenue: '-1.00' }).success).toBe(false);
   });
 });
