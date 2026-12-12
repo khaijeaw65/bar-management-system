@@ -63,6 +63,13 @@ export async function clearStaffAndVenue(dataSource: DataSource): Promise<void> 
   await dataSource.query(
     `INSERT INTO event_category (name, sort_order) VALUES ('Live', 1), ('DJ', 2), ('ธีมไนท์', 3), ('ดูบอล', 4)`,
   );
+  await dataSource.query('DELETE FROM expense');
+  await dataSource.query('DELETE FROM recurring_expense');
+  await dataSource.query('DELETE FROM expense_category');
+  await dataSource.query(
+    `INSERT INTO expense_category (name, sort_order, is_system) VALUES ('ค่าเช่า', 1, false), ('ค่าแรง', 2, false),
+       ('ค่าน้ำค่าไฟ', 3, false), ('ค่านักดนตรี', 4, false), ('ค่าซ่อม', 5, false), ('วัตถุดิบไม่นับสต็อก', 6, true), ('อื่นๆ', 7, false)`,
+  );
   await dataSource.query('DELETE FROM venue_profile');
   await dataSource.query(`INSERT INTO venue_profile (name) VALUES ('ร้านทดสอบ')`);
   await dataSource.query('DELETE FROM notification');

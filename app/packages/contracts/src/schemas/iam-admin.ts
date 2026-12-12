@@ -90,6 +90,7 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
     actions: [{ code: 'reservation:write', label: 'รับจองและยืนยันคำขอ' }],
   },
   { resource: 'shift', label: 'กะ', actions: [{ code: 'shift:manage', label: 'จัดการกะ' }] },
+  { resource: 'finance', label: 'การเงิน', actions: [{ code: 'finance:manage', label: 'จัดการค่าใช้จ่ายและกำไร' }] },
 ];
 
 export const PermissionCatalogSchema = z.array(

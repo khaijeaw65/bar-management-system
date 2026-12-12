@@ -1,0 +1,116 @@
+import { z } from 'zod';
+import { MoneySchema, UuidSchema } from './common.js';
+
+/* Expenses, recurring costs and their categories (features/expenses-pnl P2 · PS2–PS6 · BRIEF-122 P-5). */
+
+const FinanceDateSchema = z.iso.date({ message: 'วันที่ต้องเป็นรูปแบบ YYYY-MM-DD' });
+
+const FinanceMonthSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'เดือนต้องเป็นรูปแบบ YYYY-MM');
+
+const ExpenseAmountSchema = z
+  .string()
+  .regex(/^\d{1,10}\.\d{2}$/, 'จำนวนเงินต้องเป็นตัวเลขทศนิยม 2 ตำแหน่ง')
+  .refine((value) => Number(value) > 0, 'จำนวนเงินต้องมากกว่า 0');
+
+const CategoryNameSchema = z.string().trim().min(1, 'กรุณากรอกชื่อหมวด').max(100, 'ชื่อหมวดยาวเกิน 100 ตัวอักษร');
+
+/* ---------- Categories ---------- */
+
+export const ExpenseCategorySchema = z.object({
+  id: UuidSchema,
+  name: z.string(),
+  sortOrder: z.number().int(),
+  isActive: z.boolean(),
+  isSystem: z.boolean(),
+});
+export type ExpenseCategory = z.infer<typeof ExpenseCategorySchema>;
+
+export const ExpenseCategoryListSchema = z.array(ExpenseCategorySchema);
+export type ExpenseCategoryList = z.infer<typeof ExpenseCategoryListSchema>;
+
+export const CreateExpenseCategorySchema = z.strictObject({ name: CategoryNameSchema });
+export type CreateExpenseCategory = z.infer<typeof CreateExpenseCategorySchema>;
+
+export const UpdateExpenseCategorySchema = z
+  .strictObject({
+    name: CategoryNameSchema.optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((body) => body.name !== undefined || body.isActive !== undefined, 'ต้องแก้ไขอย่างน้อย 1 ช่อง');
+export type UpdateExpenseCategory = z.infer<typeof UpdateExpenseCategorySchema>;
+
+/** Deleting a category or a manual expense needs the PIN of someone holding `finance:manage` (R5). */
+export const FinancePinSchema = z.strictObject({ pin: z.string().regex(/^\d{4}$/, 'PIN ต้องเป็นตัวเลข 4 หลัก') });
+export type FinancePin = z.infer<typeof FinancePinSchema>;
+
+/* ---------- Expenses ---------- */
+
+/** Every source a P&L expense row can come from; F① writes `manual` and lists `recurring` (PS6). */
+export const ExpenseSourceSchema = z.enum(['manual', 'recurring', 'receipt', 'event', 'payroll']);
+export type ExpenseSource = z.infer<typeof ExpenseSourceSchema>;
+
+export const ExpenseRowSchema = z.object({
+  source: ExpenseSourceSchema,
+  sourceRef: UuidSchema,
+  categoryId: UuidSchema,
+  categoryName: z.string(),
+  categoryDeleted: z.boolean(),
+  amount: MoneySchema,
+  incurredOn: FinanceDateSchema,
+  label: z.string().nullable(),
+});
+export type ExpenseRow = z.infer<typeof ExpenseRowSchema>;
+
+export const ExpenseListSchema = z.array(ExpenseRowSchema);
+export type ExpenseList = z.infer<typeof ExpenseListSchema>;
+
+export const ExpenseListQuerySchema = z
+  .strictObject({
+    month: FinanceMonthSchema.optional(),
+    categoryId: UuidSchema.optional(),
+  })
+  .refine((query) => (query.month === undefined) !== (query.categoryId === undefined), 'ระบุเดือนหรือหมวดอย่างใดอย่างหนึ่ง');
+export type ExpenseListQuery = z.infer<typeof ExpenseListQuerySchema>;
+
+/** The whole form, for create and PATCH alike. */
+export const ExpenseWriteSchema = z.strictObject({
+  categoryId: UuidSchema,
+  amount: ExpenseAmountSchema,
+  incurredOn: FinanceDateSchema,
+  note: z.string().trim().max(500, 'บันทึกยาวเกิน 500 ตัวอักษร').nullable(),
+});
+export type ExpenseWrite = z.infer<typeof ExpenseWriteSchema>;
+
+/* ---------- Recurring templates ---------- */
+
+export const RecurringExpenseStatusSchema = z.enum(['active', 'upcoming', 'ended']);
+export type RecurringExpenseStatus = z.infer<typeof RecurringExpenseStatusSchema>;
+
+export const RecurringExpenseSchema = z.object({
+  id: UuidSchema,
+  categoryId: UuidSchema,
+  categoryName: z.string(),
+  name: z.string(),
+  amount: MoneySchema,
+  activeFrom: FinanceDateSchema,
+  activeUntil: FinanceDateSchema.nullable(),
+  status: RecurringExpenseStatusSchema,
+});
+export type RecurringExpense = z.infer<typeof RecurringExpenseSchema>;
+
+export const RecurringExpenseListSchema = z.array(RecurringExpenseSchema);
+export type RecurringExpenseList = z.infer<typeof RecurringExpenseListSchema>;
+
+export const CreateRecurringExpenseSchema = z.strictObject({
+  categoryId: UuidSchema,
+  name: z.string().trim().min(1, 'กรุณากรอกชื่อรายการ').max(200, 'ชื่อรายการยาวเกิน 200 ตัวอักษร'),
+  amount: ExpenseAmountSchema,
+  firstMonth: FinanceMonthSchema,
+});
+export type CreateRecurringExpense = z.infer<typeof CreateRecurringExpenseSchema>;
+
+export const RecurringExpenseListQuerySchema = z.strictObject({
+  categoryId: UuidSchema.optional(),
+  active: z.literal('true').optional(),
+});
+export type RecurringExpenseListQuery = z.infer<typeof RecurringExpenseListQuerySchema>;

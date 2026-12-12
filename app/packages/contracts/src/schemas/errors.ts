@@ -62,6 +62,8 @@ export const ErrorCodeSchema = z.enum([
   'SHIFT_ALREADY_OPEN',
   'NO_OPEN_SHIFT',
   'SHIFT_NOT_CLOSED',
+  'SYSTEM_CATEGORY',
+  'EXPENSE_NOT_MANUAL',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

@@ -54,6 +54,9 @@ const TRIGGERED_TABLES = [
   'reservation_payment',
   'shift',
   'shift_payment_check',
+  'expense_category',
+  'expense',
+  'recurring_expense',
 ];
 
 describe('Database-owned updated_at (e2e, DR-023)', () => {
@@ -230,9 +233,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const ShiftCore = migrations.find((registered) => registered.name === 'ShiftCore1764200000000');
     assert(ShiftCore, 'ShiftCore1764200000000 is registered in migrations.ts');
     const shiftCore = new ShiftCore();
+    const FinanceCore = migrations.find((registered) => registered.name === 'FinanceCore1764300000000');
+    assert(FinanceCore, 'FinanceCore1764300000000 is registered in migrations.ts');
+    const financeCore = new FinanceCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await financeCore.down(runner); // the finance triggers depend on the function too
       await shiftCore.down(runner); // the shift triggers depend on the function too
       await eventsCore.down(runner); // the events triggers depend on the function too
       await mlInsightCore.down(runner); // ml_forecast points at inventory_item
@@ -258,6 +265,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await mlInsightCore.up(runner);
       await eventsCore.up(runner);
       await shiftCore.up(runner);
+      await financeCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();

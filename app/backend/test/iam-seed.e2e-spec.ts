@@ -52,7 +52,9 @@ describe('IAM seed (e2e)', () => {
 
     expect(await codesOf(DEFAULT_GROUP_IDS.owner)).toEqual([...PERMISSION_CODES].sort());
     expect(await codesOf(DEFAULT_GROUP_IDS.manager)).toEqual(
-      PERMISSION_CODES.filter((code) => code !== 'staff:manage' && code !== 'venue:update_payment').sort(),
+      PERMISSION_CODES.filter(
+        (code) => code !== 'staff:manage' && code !== 'venue:update_payment' && code !== 'finance:manage',
+      ).sort(),
     );
     expect(await codesOf(DEFAULT_GROUP_IDS.staff)).toEqual(
       [
