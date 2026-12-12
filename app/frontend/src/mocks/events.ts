@@ -1,6 +1,5 @@
 import {
   CreateEventCategorySchema,
-  CreateImageUploadUrlSchema,
   EventWriteSchema,
   UpdateEventCategorySchema,
   type Event,
@@ -274,14 +273,10 @@ export const eventsHandlers = [
     categories = categoryState().map((entry) => (entry.id === next.id ? next : entry));
     return json(next);
   }),
+  // venueProfileHandlers serves this URL too; answer only for the events failure switch, else fall through to it.
   http.post("*/api/venue-profile/image-upload-url", async ({ request }) => {
-    const body = await request.json();
-    logWrite(request, body);
-    if (controls.uploadFail) return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
-    const parsed = CreateImageUploadUrlSchema.safeParse(body);
-    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
-    const { contentType } = parsed.data;
-    const key = `tmp/${crypto.randomUUID()}.${contentType === "image/png" ? "png" : "jpg"}`;
-    return json({ url: mockBucket, fields: { key, "Content-Type": contentType }, key, expiresAt: new Date(Date.now() + 600_000).toISOString() });
+    if (!controls.uploadFail) return;
+    logWrite(request, await request.json());
+    return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาด");
   }),
 ];
