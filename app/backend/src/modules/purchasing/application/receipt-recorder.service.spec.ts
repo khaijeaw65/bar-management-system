@@ -326,6 +326,9 @@ function createFixture() {
     fulfilOpenFor: async (ids) => {
       fulfilledRestocks.push([...ids]);
     },
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
   };
 
   const stockReceive = new StockReceiveService(

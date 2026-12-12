@@ -9,6 +9,7 @@ import { ContainerOpenService } from './application/container-open.service.js';
 import { ContainerUndoService } from './application/container-undo.service.js';
 import { LossExplanationService } from './application/loss-explanation.service.js';
 import { RecipeService } from './application/recipe.service.js';
+import { RestockRequestService } from './application/restock-request.service.js';
 import { StaffNamesService } from './application/staff-names.service.js';
 import { StockAdjustmentService } from './application/stock-adjustment.service.js';
 import { StockHistoryQuery } from './application/stock-history.query.js';
@@ -91,6 +92,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockHistoryQuery,
     StockCountService,
     StockOverrideReviewService,
+    RestockRequestService,
   ],
   exports: [
     StockDeductionService,
@@ -98,6 +100,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockReceiveService,
     StockItemSupplierService,
     RecipeService,
+    RestockRequestService,
   ],
 })
 export class InventoryModule {}

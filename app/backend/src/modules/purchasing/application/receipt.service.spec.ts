@@ -195,7 +195,12 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findOpenOverridesOfItems: async () => [],
     settleOverridesAtCount: async () => undefined,
   };
-  const restockRepo: IRestockRequestRepository = { fulfilOpenFor: async () => undefined };
+  const restockRepo: IRestockRequestRepository = {
+    fulfilOpenFor: async () => undefined,
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
+  };
 
   const photoService = new ReceiptPhotoService(asStorage(storage), { now: () => NOW });
   const stockReceive = new StockReceiveService(

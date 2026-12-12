@@ -190,7 +190,12 @@ function createHarness(options: { blocked?: boolean; alreadyCancelled?: boolean;
     findOpenOverridesOfItems: async () => [],
     settleOverridesAtCount: async () => undefined,
   };
-  const restockRepo: IRestockRequestRepository = { fulfilOpenFor: async () => undefined };
+  const restockRepo: IRestockRequestRepository = {
+    fulfilOpenFor: async () => undefined,
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
+  };
   const stockReceive = new StockReceiveService(
     new StockDeductionService(ledgerRepo, availabilityRepo),
     ledgerRepo,

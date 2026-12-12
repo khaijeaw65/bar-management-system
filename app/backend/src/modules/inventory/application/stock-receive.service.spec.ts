@@ -102,6 +102,9 @@ function buildFixture() {
     fulfilOpenFor: async (itemIds) => {
       fulfilledRestocks.push([...itemIds]);
     },
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
   };
 
   const deduction = new StockDeductionService(ledgerRepo, availabilityRepo);
