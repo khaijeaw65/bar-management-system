@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-112-venue-page-settings` (worktree `.worktrees/BRIEF-112`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `25479cc` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48947462057 (green)
 
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree root; logs in `.field-kit/logs/`. Backend e2e ran alone on its own DB and a throwaway Redis container (`redis-brief-112`, port 6390). Backend code is unchanged since the gate runs (later commits touch only `app/frontend/**` and docs).
