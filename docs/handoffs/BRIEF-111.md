@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 3 · **Date** 2026-12-12 |
 | **Branch** | `feat/BRIEF-111-events-cms-web` (worktree `.worktrees/BRIEF-111`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -108,3 +108,5 @@ Not an audit finding: `main` moved during the audit and changed files this branc
 3. The third red on `73f1b09` (`venue-page` AC 7, heading not seen in 5 s, host load about 27) passed on the rerun with no change aimed at it ✓.
 
 Gates on `6fc1a93`: frontend lint, typecheck, unit (529), e2e (245) exit 0; contracts and backend typecheck exit 0 on `73f1b09`. Run proof not repeated: this branch changed only a mock after the audited commit, and no screen. No e2e file changed in this round.
+
+Fix round 1 S: `77e6f5a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/48950027744 (green)
