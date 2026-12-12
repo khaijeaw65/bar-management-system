@@ -8998,7 +8998,7 @@
         ]
       },
       "post": {
-        "description": "Permission: menu:toggle_availability. Access token from the access_token cookie, or Authorization: Bearer. Creates one open stock_override per auto-86-tracked ingredient at ≤ 0 for this menu item. Optional claimedQty (base units > 0) is accepted only when exactly one ingredient blocks the item (otherwise 400 VALIDATION_ERROR). Unknown menuItemId → 404 NOT_FOUND. Repeats and non-blocked items return 200.",
+        "description": "Permission: menu:toggle_availability. Access token from the access_token cookie, or Authorization: Bearer. Creates one open stock_override at ≤ 0 for each auto-86-tracked ingredient of this menu item that has no uncleared claim (DR-056). Optional claimedQty (base units > 0) is accepted only when exactly one ingredient blocks the item (otherwise 400 VALIDATION_ERROR). Unknown menuItemId → 404 NOT_FOUND. Repeats and non-blocked items return 200.",
         "operationId": "StockOverridesController_create",
         "parameters": [],
         "requestBody": {

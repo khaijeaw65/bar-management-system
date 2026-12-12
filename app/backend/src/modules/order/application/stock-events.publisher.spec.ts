@@ -206,5 +206,17 @@ describe('StockEventsPublisher (BRIEF-090 P-1, P-8, P-9, P-16)', () => {
 
     await expect(publisher.publishItems([MENU_1])).resolves.toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+  });
+
+  it('publishByInventoryItems emits for every affected menu item and catches read failures (BRIEF-114 P-2)', async () => {
+    await publisher.publishByInventoryItems([JAMESON]);
+    expect(emitted.filter((entry) => entry.event === MENU_AVAILABILITY_CHANGED)).toHaveLength(2);
+
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    variantsUsing.mockRejectedValueOnce(new Error('db unavailable'));
+    await expect(publisher.publishByInventoryItems([JAMESON])).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 });

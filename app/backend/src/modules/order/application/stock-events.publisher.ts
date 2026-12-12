@@ -46,7 +46,7 @@ export class StockEventsPublisher implements OnModuleInit {
     }
   }
 
-  private async publishByInventoryItems(inventoryItemIds: readonly string[]): Promise<void> {
+  public async publishByInventoryItems(inventoryItemIds: readonly string[]): Promise<void> {
     try {
       await this.emitAffectedMenuItems(inventoryItemIds);
     } catch (error) {

@@ -25,8 +25,8 @@ export class StockOverridesController {
   @ApiOperation({
     summary: 'Override derived out-of-stock ("ยังมีของ") for a menu item',
     description:
-      `${staffAccess('menu:toggle_availability')} Creates one open stock_override per auto-86-tracked ingredient at ≤ 0 ` +
-      'for this menu item. Optional claimedQty (base units > 0) is accepted only when exactly one ingredient blocks the item ' +
+      `${staffAccess('menu:toggle_availability')} Creates one open stock_override at ≤ 0 ` +
+      'for each auto-86-tracked ingredient of this menu item that has no uncleared claim (DR-056). Optional claimedQty (base units > 0) is accepted only when exactly one ingredient blocks the item ' +
       '(otherwise 400 VALIDATION_ERROR). Unknown menuItemId → 404 NOT_FOUND. Repeats and non-blocked items return 200.',
   })
   @ApiBody({ schema: zodToOpenApi(CreateStockOverrideRequestSchema) })
