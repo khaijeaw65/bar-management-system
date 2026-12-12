@@ -1,8 +1,9 @@
 "use client";
 
 import type { VenueHoursDay } from "@bar/contracts";
-import { Label, Switch, TimeField } from "@heroui/react";
+import { TimeField } from "@heroui/react";
 import { Time } from "@internationalized/date";
+import { MenuSwitch } from "@/app/pos/menu/_components/MenuSwitch";
 
 function toTime(value: string): Time {
   const [hours = 0, minutes = 0] = value.split(":").map(Number);
@@ -25,14 +26,11 @@ function ClockField({ label, value, isDisabled, onChange }: Readonly<{ label: st
 export function DayHoursRow({ label, day, onChange }: Readonly<{ label: string; day: VenueHoursDay; onChange: (day: VenueHoursDay) => void }>) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <Switch aria-label={`เปิด ${label}`} isSelected={!day.closed} onChange={(open) => onChange({ ...day, closed: !open })}>
-        <Switch.Control>
-          <Switch.Thumb />
-        </Switch.Control>
-        <Switch.Content>
-          <Label className="w-8">{label}</Label>
-        </Switch.Content>
-      </Switch>
+      {/* MenuSwitch: HeroUI's track alone toggles nothing (BRIEF-041 Rev 2). */}
+      <MenuSwitch hideLabel label={`เปิด ${label}`} isSelected={!day.closed} onChange={(open) => onChange({ ...day, closed: !open })} />
+      <span aria-hidden className="w-8 text-body">
+        {label}
+      </span>
       {day.closed ? <span className="text-text-muted">ปิด</span> : null}
       <div className="flex items-center gap-2">
         <ClockField label={`เวลาเปิด ${label}`} value={day.open} isDisabled={day.closed} onChange={(open) => onChange({ ...day, open })} />
