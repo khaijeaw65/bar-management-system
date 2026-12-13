@@ -77,7 +77,7 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
   - `ticket (id, event_id, hold_id, code_hash UNIQUE, short_code CHAR(6) UNIQUE per event, checked_in_at NULL, checked_in_by NULL)`.
 - **P2 endpoints:**
   - Public (rate-limited): `POST /public/events/:id/holds` · `POST /public/holds/:id/slip` · `GET /public/tickets/:token` (e-ticket page)
-  - Staff (`ticket:check_in`): `POST /tickets/check-in` `{ code }` · `GET /tickets/search?eventId&q`
+  - Staff (`ticket:check_in`): `POST /tickets/check-in` `{ code }` · `GET /tickets/search?eventId&q` · `GET /tickets/door-summary?eventId` (DR-068)
   - Owner (`event:manage`): `GET /events/:id/tickets/report` → `TicketReportSchema` (BRIEF-143 P-5)
   - Errors: `SOLD_OUT 409` · `HOLD_LIMIT 429` · `BOT_CHECK_FAILED 403` · `SLIP_ALREADY_USED 409` · `HOLD_EXPIRED_SOLD_OUT 409` · `TICKET_USED 409` · `TICKET_WRONG_EVENT 409`
 - **P3 dependency:** Cloudflare Turnstile — DR-040.
@@ -103,6 +103,9 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 
 ### Contract additions — DR-066 (Field, in session, 2026-12-13)
 - `GET /public/events` rows carry `sale: { price, earlyBirdPrice, earlyBirdUntil, maxPerOrder, maxPerPhone, available } | null` (DR-066); `available` may be up to 60 s old — the hold is the seat check (PS6).
+
+### Contract additions — DR-068 (Field, in session, 2026-12-14)
+- `GET /tickets/door-summary?eventId` (`ticket:check_in`) → `{ sold, checkedIn }`, same door window as search; `TICKET_WRONG_EVENT` 409 carries `data { eventTitle, startsAt }` of the latest other event with that code (DR-068).
 
 ## Code map
 
