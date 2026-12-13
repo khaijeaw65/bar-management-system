@@ -5,6 +5,7 @@ import {
   BookOpen,
   CalendarDays,
   ChartColumn,
+  Clock,
   Grid2x2,
   Package,
   ReceiptText,
@@ -13,11 +14,14 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Badge } from "@heroui/react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { usePendingRequestCount } from "@/hooks/useAccessRequests";
 import { usePendingTicketCount } from "@/hooks/useTicketBoard";
+import { VENUE_KEY } from "@/hooks/useVenueEvents";
+import { getVenue } from "@/lib/api/venue";
 import { canOpenPath } from "@/lib/permissions/pos-routes";
 import { usePermissions } from "@/lib/permissions/usePermissions";
 import { cn } from "@/lib/utils/cn";
@@ -33,6 +37,7 @@ interface RailItem {
     | "/pos/reports"
     | "/pos/reservations"
     | "/pos/settings"
+    | "/pos/shift"
     | "/pos/stock"
     | "/pos/tables";
 }
@@ -46,6 +51,8 @@ const items: RailItem[] = [
   { key: "menu", label: "เมนู", icon: BookOpen, href: "/pos/menu" },
   // BRIEF-099 P-3: between เมนู and แขก, the board's rail icon; not a start page.
   { key: "stock", label: "สต็อก", icon: Package, href: "/pos/stock" },
+  // BRIEF-130 P-2: right after สต็อก, shown only when the venue has shift close on; not a start page.
+  { key: "shift", label: "กะ", icon: Clock, href: "/pos/shift" },
   { key: "guests", label: "แขก", icon: Users },
   { key: "reports", label: "รายงาน", icon: ChartColumn, href: "/pos/reports" },
   { key: "settings", label: "ตั้งค่า", icon: Settings, href: "/pos/settings" },
@@ -84,13 +91,23 @@ function withBadge(key: string, icon: ReactNode, pendingTickets: number, pending
   return icon;
 }
 
+/** P-2: the venue is read only by a shift:manage holder, so nobody else sends GET /venue from the rail. */
+function useShiftCloseEnabled(canManageShift: boolean): boolean {
+  const venue = useQuery({ queryKey: VENUE_KEY, queryFn: getVenue, staleTime: 60_000, retry: false, enabled: canManageShift });
+  return canManageShift && venue.data?.shiftCloseEnabled === true;
+}
+
 export function PosRail() {
   const pathname = usePathname();
   const pendingTickets = usePendingTicketCount();
   const pendingAccess = usePendingRequestCount();
   const { can } = usePermissions();
+  const shiftShown = useShiftCloseEnabled(canOpenPath("/pos/shift", can));
   // Items without a page yet ("เร็ว ๆ นี้") follow the back-office tier until their pages exist.
-  const shown = items.filter((item) => (item.href ? canOpenPath(item.href, can) : can("reports:read")));
+  const shown = items.filter((item) => {
+    if (item.key === "shift") return shiftShown;
+    return item.href ? canOpenPath(item.href, can) : can("reports:read");
+  });
 
   return (
     <div className="flex w-22 shrink-0 flex-col border-r border-line-hairline bg-bg-sunken">

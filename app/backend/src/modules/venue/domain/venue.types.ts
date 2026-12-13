@@ -10,6 +10,7 @@ export interface VenueRecord {
   bookingShowBeforeMin: number;
   depositPerHead: string | null;
   bookingHorizonMonths: number;
+  shiftCloseEnabled: boolean;
   paymentMode: VenuePaymentMode;
   promptpayId: string | null;
   promptpayIdType: PromptpayIdType | null;

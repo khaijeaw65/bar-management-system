@@ -99,3 +99,34 @@ test("shows no rail items while the permission set is loading", () => {
   render(<PosRail />);
   expect(screen.getByRole("navigation", { name: "เมนูหลัก" }).children).toHaveLength(0);
 });
+
+test("BRIEF-130 P-2: with shift close on, กะ sits right after สต็อก and links to /pos/shift", async () => {
+  posMockControls.venue.set({ shiftCloseEnabled: true });
+  render(<PosRail />);
+  const link = await screen.findByRole("link", { name: "กะ" });
+  expect(link).toHaveAttribute("href", "/pos/shift");
+  const nav = screen.getByRole("navigation", { name: "เมนูหลัก" });
+  const shown = Array.from(nav.children).map((item) => item.textContent);
+  expect(shown.slice(shown.indexOf("สต็อก"), shown.indexOf("สต็อก") + 3)).toEqual(["สต็อก", "กะ", "แขก"]);
+});
+
+test("BRIEF-130 P-2: with shift close off there is no กะ", async () => {
+  render(<PosRail />);
+  expect(await screen.findByRole("link", { name: "สต็อก" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(8));
+  expect(screen.queryByRole("link", { name: "กะ" })).not.toBeInTheDocument();
+});
+
+test("BRIEF-130 P-2: without shift:manage the rail never reads the venue", async () => {
+  posMockControls.venue.set({ shiftCloseEnabled: true });
+  posMockControls.setRole("menu_writer");
+  const venueReads: string[] = [];
+  server.events.on("request:start", ({ request }) => {
+    if (new URL(request.url).pathname === "/api/venue") venueReads.push(request.url);
+  });
+  render(<PosRail />);
+  expect(await screen.findByRole("link", { name: "เมนู" })).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "กะ" })).not.toBeInTheDocument();
+  expect(venueReads).toEqual([]);
+  server.events.removeAllListeners("request:start");
+});

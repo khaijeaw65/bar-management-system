@@ -43761,6 +43761,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "shiftCloseEnabled": {
+                          "type": "boolean"
+                        },
                         "slug": {
                           "type": "string"
                         }
@@ -43773,7 +43776,8 @@
                         "counterQrEnabled",
                         "lossThresholdPct",
                         "bookingShowBeforeMin",
-                        "depositPerHead"
+                        "depositPerHead",
+                        "shiftCloseEnabled"
                       ],
                       "type": "object"
                     },
@@ -45907,6 +45911,9 @@
                         "name": {
                           "type": "string"
                         },
+                        "shiftCloseEnabled": {
+                          "type": "boolean"
+                        },
                         "slug": {
                           "type": "string"
                         }
@@ -45919,7 +45926,8 @@
                         "counterQrEnabled",
                         "lossThresholdPct",
                         "bookingShowBeforeMin",
-                        "depositPerHead"
+                        "depositPerHead",
+                        "shiftCloseEnabled"
                       ],
                       "type": "object"
                     },

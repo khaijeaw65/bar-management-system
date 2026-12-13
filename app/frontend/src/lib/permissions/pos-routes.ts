@@ -16,6 +16,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
+  // BRIEF-130 P-2: open and close the shift.
+  { pattern: /^\/pos\/shift(\/|$)/, needs: ["shift:manage"] },
   // BRIEF-116 P-1: events first (first match wins); the bookings page opens for either code, so the rail link shows
   // for both — an event:manage-only holder is sent on to อีเวนต์ by the page.
   { pattern: /^\/pos\/reservations\/events(\/|$)/, needs: ["event:manage"] },

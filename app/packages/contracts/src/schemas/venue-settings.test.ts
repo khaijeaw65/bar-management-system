@@ -45,6 +45,7 @@ describe('VenueSettingsSchema bookingShowBeforeMin (DR-058)', () => {
     lossThresholdPct: '10.00',
     bookingShowBeforeMin: 60,
     depositPerHead: null,
+    shiftCloseEnabled: false,
   };
 
   it('carries the whole minutes and refuses a reply without them', () => {
@@ -69,6 +70,7 @@ describe('VenueSettingsSchema depositPerHead (DR-063)', () => {
     counterQrEnabled: false,
     lossThresholdPct: '10.00',
     bookingShowBeforeMin: 60,
+    shiftCloseEnabled: false,
   };
 
   it('carries a 2-decimal amount or null, and refuses a reply without it', () => {

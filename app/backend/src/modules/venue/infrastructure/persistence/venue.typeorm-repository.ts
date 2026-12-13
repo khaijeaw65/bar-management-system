@@ -94,6 +94,7 @@ export class VenueTypeormRepository implements VenueRepository {
       bookingShowBeforeMin: venue.bookingShowBeforeMin,
       depositPerHead: venue.depositPerHead,
       bookingHorizonMonths: venue.bookingHorizonMonths,
+      shiftCloseEnabled: venue.shiftCloseEnabled,
       paymentMode: venue.paymentMode,
       promptpayId: venue.promptpayId,
       promptpayIdType: venue.promptpayIdType,

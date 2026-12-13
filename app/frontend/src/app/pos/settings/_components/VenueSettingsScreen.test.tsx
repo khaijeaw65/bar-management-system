@@ -56,6 +56,7 @@ async function refetchWithKitchenOn(client: QueryClient) {
           lossThresholdPct: "10.00",
           bookingShowBeforeMin: 60,
           depositPerHead: null,
+          shiftCloseEnabled: false,
         }),
       ),
     ),
