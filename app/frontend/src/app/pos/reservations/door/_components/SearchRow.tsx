@@ -14,11 +14,12 @@ interface SearchRowProps {
 export function SearchRow({ row, disabled, onCheckIn }: Readonly<SearchRowProps>) {
   const used = row.checkedInAt !== null;
   return (
-    <li className="flex items-center justify-between gap-3 border-b border-line-hairline px-3.5 py-3 last:border-b-0">
+    <li className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line-hairline px-3.5 py-3 last:border-b-0">
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex min-w-0 items-baseline gap-2">
-          <b className="truncate">{row.buyerName}</b>
-          <span className="shrink-0 text-small text-text-muted">{maskedPhone(row.phoneLast4)}</span>
+        {/* Wraps, never truncates: the door needs the whole name (the button moves below on a phone). */}
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+          <b className="break-words">{row.buyerName}</b>
+          <span className="text-small text-text-muted">{maskedPhone(row.phoneLast4)}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="font-semibold tracking-caps tabular-nums">{row.shortCode}</span>
@@ -28,7 +29,7 @@ export function SearchRow({ row, disabled, onCheckIn }: Readonly<SearchRowProps>
         </div>
       </div>
       {used ? null : (
-        <Button variant="secondary" className="shrink-0" isDisabled={disabled} onPress={() => onCheckIn(row.shortCode)}>
+        <Button variant="secondary" className="ml-auto shrink-0" isDisabled={disabled} onPress={() => onCheckIn(row.shortCode)}>
           <UserCheck aria-hidden size={18} />
           เช็กอิน
         </Button>
