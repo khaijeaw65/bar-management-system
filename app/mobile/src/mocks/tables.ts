@@ -1,4 +1,4 @@
-import type { AcknowledgeCallResult, TableList, TableSummary, Ticket, TicketList } from '@bar/contracts';
+import type { AcknowledgeCallResult, OpenVisitRequest, OpenVisitResponse, TableList, TableSummary, Ticket, TicketList } from '@bar/contracts';
 import { ApiError } from '../lib/api/client';
 import { minutesAgo, mockTicketsForSeat } from './tickets';
 
@@ -92,6 +92,55 @@ export async function acknowledgeMockCall(id: string): Promise<AcknowledgeCallRe
   }
   mockState = { items: state.items.map((s) => (s.id === id ? { ...s, staffCall: null } : s)) };
   return { ok: true };
+}
+
+let mockOpenForbidden = false;
+
+/** Dev only (BRIEF-076): the next opens answer 403, as when `visits:open` was revoked mid-shift. */
+export function setMockOpenVisitForbidden(forbidden: boolean): void {
+  mockOpenForbidden = forbidden;
+}
+
+/** `POST /visits` in mock mode: a free seat opens (`attached:false`), a seated one answers with its live visit (`attached:true`). */
+export async function openMockVisit(body: OpenVisitRequest): Promise<OpenVisitResponse> {
+  await delay();
+  if (mockOpenForbidden) {
+    throw new ApiError(403, 'FORBIDDEN', 'ไม่มีสิทธิ์เปิดโต๊ะ');
+  }
+  const state = current();
+  const target = state.items.find((s) => s.id === body.tableSeatId);
+  if (!target) {
+    throw new ApiError(404, 'NOT_FOUND', 'ไม่พบโต๊ะ');
+  }
+  const attached = target.currentVisit !== null;
+  const live = target.currentVisit ?? {
+    id: visitId(100 + state.items.indexOf(target)),
+    state: 'open' as const,
+    openedAt: new Date().toISOString(),
+    guestLabel: null,
+    total: '0.00',
+    itemCount: 0,
+    staffCalled: false,
+    paymentPending: false,
+  };
+  if (!attached) {
+    mockState = { items: state.items.map((s) => (s.id === target.id ? { ...s, currentVisit: live } : s)) };
+  }
+  return {
+    attached,
+    visit: {
+      id: live.id,
+      tableSeatId: target.id,
+      seatLabel: target.label,
+      seatKind: target.kind,
+      state: live.state,
+      openedAt: live.openedAt,
+      closedAt: null,
+      guestLabel: live.guestLabel,
+      openedBy: attached ? { staffId: 'c0000000-0000-4000-8000-0000000000e2', displayName: 'POS-แคชเชียร์' } : null,
+      openedVia: attached ? 'pos' : 'app',
+    },
+  };
 }
 
 /** T1 has one order already served, so the summary shows both sections in mock mode. */
