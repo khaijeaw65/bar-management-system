@@ -20,7 +20,8 @@ const SHIFT_SELECT = `
     s.total_transfer_manual,
     s.total_cash,
     s.manual_count,
-    s.manual_unchecked
+    s.manual_unchecked,
+    s.open_tab_count
   FROM shift s
   JOIN staff_user opener ON opener.id = s.opened_by
   LEFT JOIN staff_user closer ON closer.id = s.closed_by

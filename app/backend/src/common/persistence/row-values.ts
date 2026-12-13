@@ -14,6 +14,13 @@ export function readDate(value: unknown): Date {
   throw new Error('row is missing a timestamp');
 }
 
+/** A nullable INT column: NULL → null; anything but a safe integer is a driver fault, never a 0 (CORE-02). */
+export function readOptionalInt(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value)) throw new Error('row is missing an integer');
+  return value;
+}
+
 export function readOptionalDate(value: unknown): Date | null {
   if (value === null || value === undefined) return null;
   return readDate(value);

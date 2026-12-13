@@ -35,6 +35,10 @@ export class ShiftEntity extends BaseEntity {
   @Column({ type: COL.INT, nullable: true })
   public manualUnchecked!: number | null;
 
+  /** Live visits at close (DR-065); null while open or for a shift closed before the column. */
+  @Column({ type: COL.INT, nullable: true })
+  public openTabCount!: number | null;
+
   @Column({ type: COL.UUID, nullable: true })
   public reviewedBy!: string | null;
 

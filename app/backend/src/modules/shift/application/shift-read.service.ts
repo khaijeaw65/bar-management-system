@@ -79,12 +79,17 @@ export class ShiftReadService {
     const handConfirmed = await this.shiftSummaryQuery.closedList(shift.id, this.closedWindow(shift));
     // A payment committed just after the close read but stamped before closed_at is outside the snapshot (P-3).
     if (handConfirmed.length !== totals.manualCount) this.logger.warn(`shift.snapshot_drift shiftId=${shift.id}`);
-    return { shift: toShift(shift), summary: summaryOf(totals), handConfirmed };
+    return { shift: toShift(shift), summary: summaryOf(totals), handConfirmed, openTabCount: shift.openTabCount };
   }
 
   private async liveDetail(shift: IShiftRecord): Promise<ShiftDetail> {
     const money = await this.shiftSummaryQuery.live(shift.id, this.liveWindow(shift));
-    return { shift: toShift(shift), summary: summaryOf(money.totals), handConfirmed: money.handConfirmed };
+    return {
+      shift: toShift(shift),
+      summary: summaryOf(money.totals),
+      handConfirmed: money.handConfirmed,
+      openTabCount: shift.openTabCount,
+    };
   }
 
   private closedWindow(shift: IShiftRecord): IShiftWindow {
@@ -105,6 +110,6 @@ export class ShiftReadService {
 
   private toListItem(shift: IShiftRecord, totals: IShiftTotals | null): ShiftListItem {
     if (!totals) throw new Error(`no totals for shift ${shift.id}`);
-    return { ...toShift(shift), summary: summaryOf(totals) };
+    return { ...toShift(shift), summary: summaryOf(totals), openTabCount: shift.openTabCount };
   }
 }

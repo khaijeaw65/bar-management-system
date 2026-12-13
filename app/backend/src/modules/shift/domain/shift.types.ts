@@ -21,6 +21,8 @@ export interface IShiftRecord {
   note: string | null;
   /** Null while the shift is open. */
   totals: IShiftTotals | null;
+  /** Live visits at close (DR-065); null while open or for a shift closed before the column. */
+  openTabCount: number | null;
 }
 
 export interface INewShift {
@@ -35,6 +37,7 @@ export interface IShiftClose {
   closedBy: string;
   closedAt: Date;
   totals: IShiftTotals;
+  openTabCount: number;
 }
 
 export interface IShiftReview {
