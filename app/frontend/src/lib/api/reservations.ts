@@ -2,6 +2,8 @@ import {
   ReservationArriveResultSchema,
   ReservationListSchema,
   ReservationSchema,
+  type ConfirmSeatRequest,
+  type ConfirmWholeBar,
   type ReservationExtend,
   type ReservationSeatsWrite,
 } from "@bar/contracts";
@@ -33,4 +35,19 @@ export function extendReservation(id: string, minutes: ReservationExtend["minute
 
 export function cancelReservation(id: string) {
   return apiPost(`/reservations/${id}/cancel`, {}, ReservationSchema);
+}
+
+/** BRIEF-129 P-3: a guest seat request → booked with tables, release and deposit. No Idempotency-Key on this route. */
+export function confirmReservation(id: string, body: ConfirmSeatRequest) {
+  return apiPost(`/reservations/${id}/confirm`, body, ReservationSchema);
+}
+
+/** A guest request (either scope) → declined. The route takes no body; `{}` as cancelReservation sends. */
+export function declineReservation(id: string) {
+  return apiPost(`/reservations/${id}/decline`, {}, ReservationSchema);
+}
+
+/** BRIEF-129 P-6: the owner confirms a whole-bar request with its fee and deposit. */
+export function confirmWholeBar(id: string, body: ConfirmWholeBar) {
+  return apiPost(`/reservations/whole-bar/${id}/confirm`, body, ReservationSchema);
 }

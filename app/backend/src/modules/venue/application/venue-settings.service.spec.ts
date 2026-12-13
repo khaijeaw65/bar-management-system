@@ -163,7 +163,13 @@ describe('VenueSettingsService cut-off grace', () => {
       counterQrEnabled: false,
       lossThresholdPct: '10.00',
       bookingShowBeforeMin: 45,
+      depositPerHead: null,
     });
+  });
+
+  it('returns the deposit per head on the POS settings (DR-063)', async () => {
+    venues.findTheVenue.mockResolvedValue({ ...RECORD, depositPerHead: '100.00' });
+    expect((await service().get()).depositPerHead).toBe('100.00');
   });
 
   it('reads the booking settings from the venue row', async () => {
