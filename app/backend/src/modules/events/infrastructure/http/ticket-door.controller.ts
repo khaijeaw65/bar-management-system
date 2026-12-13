@@ -3,11 +3,14 @@ import { ApiBody, ApiConflictResponse, ApiNotFoundResponse, ApiOperation, ApiPar
 import {
   TicketCheckInResultSchema,
   TicketCheckInSchema,
+  TicketDoorSummaryQuerySchema,
+  TicketDoorSummarySchema,
   TicketReportSchema,
   TicketSearchListSchema,
   TicketSearchQuerySchema,
   UuidSchema,
   type TicketCheckInResult,
+  type TicketDoorSummary,
   type TicketReport,
   type TicketSearchList,
 } from '@bar/contracts';
@@ -27,13 +30,17 @@ const CHECK_IN_RULES =
   'VALIDATION_ERROR). Each ticket gets in once: one conditional update, so of two devices scanning together one gets ' +
   '200 and the other 409 TICKET_USED (I-1). 200: position in the purchase (by code), holdQty and the purchase\'s other ' +
   'unused codes. Already checked in → 409 TICKET_USED, data { checkedInAt, checkedInByName } (also on a retry after a ' +
-  'lost answer, with the caller\'s own name). Code only in another event → 409 TICKET_WRONG_EVENT; in no event → 404 ' +
+  'lost answer, with the caller\'s own name). Code only in another event → 409 TICKET_WRONG_EVENT, data { eventTitle, ' +
+  'startsAt } of the other event that starts last (DR-068); in no event → 404 ' +
   'TICKET_NOT_FOUND. Event status and time are not checked.';
 const SEARCH_RULES =
   'Tickets of the event whose buyer name contains q (case-insensitive; % _ \\ match themselves), or — when q has 4 or ' +
   'more digits — whose phone ends in those digits. Ordered by buyer name then code, at most 50 rows. Phone: last 4 ' +
   'digits only, null once purged. q 2–50 characters (else 400). An unknown event or one that ended 12 h ago or more → ' +
   '404 NOT_FOUND.';
+const DOOR_SUMMARY_RULES =
+  'The door counter: sold = tickets of the event, checkedIn = those checked in (DR-068). A non-ticketed event ' +
+  'answers 0 / 0. A malformed eventId → 400; an unknown event or one that ended 12 h ago or more → 404 NOT_FOUND.';
 const REPORT_RULES =
   'Sold vs checked in, ticket income (paid holds) and paid seats per price, buyers (paid holds, paidAt desc; phone last ' +
   '4 digits only, null once purged; earlyBird = consent before earlyBirdUntil, checkedIn = their tickets in) and the ' +
@@ -56,7 +63,10 @@ export class TicketDoorController {
   @ApiBody({ schema: zodToOpenApi(TicketCheckInSchema) })
   @ApiEnvelopedOk(TicketCheckInResultSchema)
   @ApiNotFoundResponse({ description: 'TICKET_NOT_FOUND', schema: API_ERROR })
-  @ApiConflictResponse({ description: 'TICKET_USED (data: TicketUsedData) · TICKET_WRONG_EVENT', schema: API_ERROR })
+  @ApiConflictResponse({
+    description: 'TICKET_USED (data: TicketUsedData) · TICKET_WRONG_EVENT (data: TicketWrongEventData)',
+    schema: API_ERROR,
+  })
   public async checkIn(@Body() body: unknown, @CurrentUser() user: CurrentUserPayload): Promise<TicketCheckInResult> {
     const parsed = TicketCheckInSchema.parse(body);
     return await this.ticketDoorService.checkIn({ eventId: parsed.eventId, code: parsed.code, staffId: user.sub });
@@ -71,6 +81,16 @@ export class TicketDoorController {
   @ApiNotFoundResponse({ description: 'NOT_FOUND — unknown event, or ended 12 h ago or more', schema: API_ERROR })
   public async search(@Query() query: unknown): Promise<TicketSearchList> {
     return await this.ticketDoorService.search(TicketSearchQuerySchema.parse(query));
+  }
+
+  @Get('tickets/door-summary')
+  @RequirePermissions('ticket:check_in')
+  @ApiOperation({ summary: 'Door counter of an event', description: `${staffAccess('ticket:check_in')} ${DOOR_SUMMARY_RULES}` })
+  @ApiQuery({ name: 'eventId', required: true, schema: zodToOpenApi(UuidSchema) })
+  @ApiEnvelopedOk(TicketDoorSummarySchema)
+  @ApiNotFoundResponse({ description: 'NOT_FOUND — unknown event, or ended 12 h ago or more', schema: API_ERROR })
+  public async doorSummary(@Query() query: unknown): Promise<TicketDoorSummary> {
+    return await this.ticketDoorService.summary(TicketDoorSummaryQuerySchema.parse(query));
   }
 
   @Get('events/:id/tickets/report')

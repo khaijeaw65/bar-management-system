@@ -821,6 +821,24 @@
                   "checkedInByName"
                 ],
                 "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "eventTitle": {
+                    "type": "string"
+                  },
+                  "startsAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "eventTitle",
+                  "startsAt"
+                ],
+                "type": "object"
               }
             ]
           },
@@ -42442,7 +42460,7 @@
     },
     "/api/tickets/check-in": {
       "post": {
-        "description": "Permission: ticket:check_in. Access token from the access_token cookie, or Authorization: Bearer. Checks a ticket in by its 6-character code (case-insensitive; letters without I / O, digits 2–9 — else 400 VALIDATION_ERROR). Each ticket gets in once: one conditional update, so of two devices scanning together one gets 200 and the other 409 TICKET_USED (I-1). 200: position in the purchase (by code), holdQty and the purchase's other unused codes. Already checked in → 409 TICKET_USED, data { checkedInAt, checkedInByName } (also on a retry after a lost answer, with the caller's own name). Code only in another event → 409 TICKET_WRONG_EVENT; in no event → 404 TICKET_NOT_FOUND. Event status and time are not checked.",
+        "description": "Permission: ticket:check_in. Access token from the access_token cookie, or Authorization: Bearer. Checks a ticket in by its 6-character code (case-insensitive; letters without I / O, digits 2–9 — else 400 VALIDATION_ERROR). Each ticket gets in once: one conditional update, so of two devices scanning together one gets 200 and the other 409 TICKET_USED (I-1). 200: position in the purchase (by code), holdQty and the purchase's other unused codes. Already checked in → 409 TICKET_USED, data { checkedInAt, checkedInByName } (also on a retry after a lost answer, with the caller's own name). Code only in another event → 409 TICKET_WRONG_EVENT, data { eventTitle, startsAt } of the other event that starts last (DR-068); in no event → 404 TICKET_NOT_FOUND. Event status and time are not checked.",
         "operationId": "TicketDoorController_checkIn",
         "parameters": [],
         "requestBody": {
@@ -42597,10 +42615,140 @@
                 }
               }
             },
-            "description": "TICKET_USED (data: TicketUsedData) · TICKET_WRONG_EVENT\n\nState conflict"
+            "description": "TICKET_USED (data: TicketUsedData) · TICKET_WRONG_EVENT (data: TicketWrongEventData)\n\nState conflict"
           }
         },
         "summary": "Check a ticket in at the door",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/tickets/door-summary": {
+      "get": {
+        "description": "Permission: ticket:check_in. Access token from the access_token cookie, or Authorization: Bearer. The door counter: sold = tickets of the event, checkedIn = those checked in (DR-068). A non-ticketed event answers 0 / 0. A malformed eventId → 400; an unknown event or one that ended 12 h ago or more → 404 NOT_FOUND.",
+        "operationId": "TicketDoorController_doorSummary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "checkedIn": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "sold": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "sold",
+                        "checkedIn"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "NOT_FOUND — unknown event, or ended 12 h ago or more\n\nResource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Door counter of an event",
         "tags": [
           "events"
         ]
