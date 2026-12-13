@@ -84,6 +84,34 @@ Own database `bar_brief131` and own Redis container; migrations, `seed:venue`, `
 - **Spec vs reality gaps:** CI skips e2e (above).
 - **Compromises:** revenue, cost and expenses are separate reads, not one snapshot: an order placed between them can show in one figure and not yet another until the next request. The items list is capped at 500 menu items. Each month is rounded to 2 decimals before a year is summed.
 - **Callers affected:** `IExpenseListQuery.templatesStartedBy` takes `firstDay` too → `ExpenseService.list` passes it; finance e2e re-run. `InventoryModule` exports `StockCostQuery`; stock and order e2e re-run.
-- **Files outside the code map:** `test/finance-pnl-fixtures.ts` — shared fixtures of the two specs · `finance/application/expense.service.ts` — the new argument · the finance files listed under *File split* and their specs · `docs/lessons.md` — L-006, on Field's request in session.
+- **Files outside the code map:** `test/finance-pnl-fixtures.ts` — shared fixtures of the two specs · `finance/application/expense.service.ts` — the new argument · the finance files listed under *File split* and their specs · `docs/lessons.md` — L-007 (written as L-006, renumbered in fix round 1), on Field's request in session.
 - **Out-of-scope defects found:** none new. Known: e2e specs without `app.listen` can answer from another local app on macOS.
 - **Living docs updated / env keys / migrations to run:** `expenses-pnl/design.md` (Slices F②, stock port, loss rule, counting rules), `stock/design.md` (port row), `INVARIANTS.md` INV-16. No env keys, no migration. P-5, P-8 and P-9 live in the brief only; the F⑤ brief should read them.
+
+## Fix rounds
+
+### Fix round 1 — `e23eea8` (merge commit)
+Audit round 1 on S `03c4628` (CI: https://github.com/khaijeaw65/bar-management-system/actions/runs/49029463301, green, e2e skipped) · 2026-12-13.
+
+#2 [D2] ✓ Before: `git merge-tree --write-tree HEAD origin/main` exit 1, the only conflict `docs/lessons.md` (two L-006 rows). After: `origin/main` (`2dcd7db`) merged, no conflict markers, and `git diff origin/main -- docs/lessons.md` is one added line:
+```text
+ | L-005 | …                                  (unchanged, main)
+ | L-006 | 2026-12-12 | BRIEF-074 Step 0 …    (unchanged, main)
++| L-007 | 2026-12-13 | BRIEF-131 §3 …        (this brief's lesson, only the ID changed)
+```
+**Merge diff:** `git diff 03c4628 e23eea8` is main's commits (#180, #200, #201: mobile, kit rules and scripts, docs) plus that line. `app/backend`, `app/packages` and `app/frontend` have the same tree hash before and after.
+
+| Check after the merge | Exit | Result |
+|---|---|---|
+| Contracts lint, typecheck, test (+ build) | 0 | 311 passed |
+| Backend lint, typecheck | 0 | |
+| Backend unit | 0 | 811 passed |
+| OpenAPI check | 0 | |
+| Frontend typecheck | 0 | |
+| e2e `test/finance*` (`PGDATABASE_TEST=bar_test_brief131`) | 0 | 6 files, 32 passed |
+| `check-bans.sh` (new from main) | 0 | pass |
+| Run proof (own database and Redis, port 3011, removed afterwards) | 0 | brief §7 figures again: 1 sold, 1 comp, 1 waste, 1 returned; revenue 120.00, costSold 50.14; `.field-kit/proof/runproof.txt` (replaced) |
+
+**Not re-run:** the full backend e2e. `workflow.md` Rev 26, which arrived with this merge, keeps the full suite off this machine; CI still skips e2e (`SKIP_E2E`), and the backend tree is the one the full run in *Gates* covered. The new run proof prints all 12 `months` in the year view (the first saved output showed December only; the service code is the same, and AC 5 asserts 12).
+
+**Found, not fixed:** none.
