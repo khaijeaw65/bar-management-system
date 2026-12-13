@@ -35,7 +35,7 @@ function useSlipMutation(hold: TicketHold, onGone: () => void) {
 export function useTicketSlip(hold: TicketHold, onGone: () => void) {
   const mutation = useSlipMutation(hold, onGone);
   const [reading, setReading] = useState(false);
-  const [localProblem, setLocalProblem] = useState<string | null>(null);
+  const [localProblem, setLocalProblem] = useState<string | undefined>(undefined);
 
   const sendImage = (image: string) => {
     const parsed = TicketSlipSchema.safeParse({ image });
@@ -45,17 +45,17 @@ export function useTicketSlip(hold: TicketHold, onGone: () => void) {
 
   const pick = (file: Blob) => {
     setReading(true);
-    setLocalProblem(null);
+    setLocalProblem(undefined);
     mutation.reset();
     void resizeSlipImage(file)
-      .then(sendImage, () => setLocalProblem(SLIP_COPY.SLIP_INVALID ?? null))
+      .then(sendImage, () => setLocalProblem(SLIP_COPY.SLIP_INVALID))
       .finally(() => setReading(false));
   };
 
   const refused = mutation.error ? slipRefusal(mutation.error, hold.amount) : null;
   return {
     pick,
-    notice: localProblem === null ? refused : localNotice(localProblem),
+    notice: localProblem === undefined ? refused : localNotice(localProblem),
     // Still busy after a 200, until the e-ticket page has opened.
     busy: reading || mutation.isPending || mutation.isSuccess,
   };

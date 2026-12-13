@@ -93,9 +93,11 @@ export function useBuyTicket({ eventId, sale, widget, onHeld }: BuyTicketOptions
   };
 
   const summary = buySummary(errors);
-  const refusal: RefusalNotice | null = mutation.error
-    ? buyRefusal(mutation.error, { askedQty: mutation.variables?.body.qty ?? qty, maxPerPhone: sale.maxPerPhone })
-    : null;
+  // `variables` is what the refused send asked for; the stepper may already show the cap.
+  const refusal: RefusalNotice | null =
+    mutation.error && mutation.variables
+      ? buyRefusal(mutation.error, { askedQty: mutation.variables.body.qty, maxPerPhone: sale.maxPerPhone })
+      : null;
 
   return {
     values: { ...values, qty },
