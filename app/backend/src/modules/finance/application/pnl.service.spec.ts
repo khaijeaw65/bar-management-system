@@ -4,8 +4,10 @@ import type { StockCostQuery } from '../../inventory/application/stock-cost.quer
 import type { ICostByBucket } from '../../inventory/domain/stock-cost.types.js';
 import type { IRecurringExpense } from '../domain/finance.types.js';
 import { IExpenseListQuery } from '../domain/ports/expense-list.query.port.js';
+import type { IOtherIncomeQuery } from '../domain/ports/other-income.query.port.js';
 import type { IPnlQuery } from '../domain/ports/pnl.query.port.js';
 import type { FinanceTodayService } from './finance-today.service.js';
+import { PnlLedgerService } from './pnl-ledger.service.js';
 import { PnlService } from './pnl.service.js';
 
 const TODAY = '2026-12-13';
@@ -43,6 +45,8 @@ describe('PnlService', () => {
   const itemSales = vi.fn<IPnlQuery['itemSales']>();
   const manualTotals = vi.fn<IExpenseListQuery['manualTotals']>();
   const templatesStartedBy = vi.fn<IExpenseListQuery['templatesStartedBy']>();
+  const sourcedTotals = vi.fn<IExpenseListQuery['sourcedTotals']>();
+  const totalsByMonth = vi.fn<IOtherIncomeQuery['totalsByMonth']>();
   const today = vi.fn<FinanceTodayService['today']>();
   let service: PnlService;
 
@@ -52,11 +56,21 @@ describe('PnlService', () => {
     revenueByMonth.mockResolvedValue([]);
     manualTotals.mockResolvedValue([]);
     templatesStartedBy.mockResolvedValue([RENT]);
+    sourcedTotals.mockResolvedValue([]);
+    totalsByMonth.mockResolvedValue([]);
     today.mockResolvedValue(TODAY);
+    const pnlQuery = { revenueByMonth, itemSales };
+    const stockCostQuery = fakeOf<StockCostQuery>({}, { costByBucket });
+    const ledger = new PnlLedgerService(
+      pnlQuery,
+      stockCostQuery,
+      fakeOf<IExpenseListQuery>(IExpenseListQuery.prototype, { manualTotals, templatesStartedBy, sourcedTotals }),
+      { totalsByMonth },
+    );
     service = new PnlService(
-      { revenueByMonth, itemSales },
-      fakeOf<StockCostQuery>({}, { costByBucket }),
-      fakeOf<IExpenseListQuery>(IExpenseListQuery.prototype, { manualTotals, templatesStartedBy }),
+      pnlQuery,
+      stockCostQuery,
+      ledger,
       fakeOf<FinanceTodayService>({}, { today }),
       fakeOf<Clock>({}, { now: () => NOW }),
     );
@@ -94,6 +108,48 @@ describe('PnlService', () => {
         { categoryId: 'c-rent', name: 'ค่าเช่า', deleted: false, amount: '1050.00' },
       ],
     });
+  });
+
+  it('adds other income to net profit, one line per kind largest first, and counts other sources as expenses', async () => {
+    templatesStartedBy.mockResolvedValue([]);
+    totalsByMonth.mockResolvedValue([
+      { month: '2026-11', kind: 'ticket', amount: '900.00' },
+      { month: '2026-11', kind: 'forfeited_deposit', amount: '500.00' },
+      { month: '2026-11', kind: 'whole_bar_fee', amount: '5000.00' },
+      { month: '2026-11', kind: 'whole_bar_fee', amount: '2000.00' },
+    ]);
+    sourcedTotals.mockResolvedValue([
+      { month: '2026-11', categoryId: 'c-band', categoryName: 'ค่านักดนตรี (อีเวนต์)', categoryDeleted: false, amount: '3000.00' },
+    ]);
+
+    const { current } = await service.summary({ period: 'month', date: '2026-11-15' });
+
+    expect(current.otherIncome).toEqual({
+      total: '8400.00',
+      lines: [
+        { kind: 'whole_bar_fee', amount: '7000.00' },
+        { kind: 'ticket', amount: '900.00' },
+        { kind: 'forfeited_deposit', amount: '500.00' },
+      ],
+    });
+    expect(current.expenses.total).toBe('3000.00');
+    expect(current.netProfit).toBe('5400.00');
+  });
+
+  it('reads other sources only up to today, and not at all for a span that has not started', async () => {
+    await service.summary({ period: 'month', date: TODAY });
+
+    expect(sourcedTotals).toHaveBeenCalledWith({ first: '2026-12-01', last: TODAY });
+    expect(totalsByMonth).toHaveBeenCalledWith({ from: '2026-12-01', to: TODAY });
+
+    sourcedTotals.mockClear();
+    totalsByMonth.mockClear();
+    const tomorrow = await service.summary({ period: 'day', date: '2026-12-14' });
+
+    expect(sourcedTotals).toHaveBeenCalledTimes(1);
+    expect(sourcedTotals).toHaveBeenCalledWith({ first: '2026-12-07', last: '2026-12-07' });
+    expect(totalsByMonth).toHaveBeenCalledWith({ from: '2026-12-07', to: '2026-12-07' });
+    expect(tomorrow.current.otherIncome).toEqual({ total: '0.00', lines: [] });
   });
 
   it('charges no rent to a year that has not started', async () => {

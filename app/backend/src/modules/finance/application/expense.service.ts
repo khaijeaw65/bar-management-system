@@ -15,7 +15,7 @@ import { FinancePinService } from './finance-pin.service.js';
 import { manualExpenseRow, monthRows } from './finance-responses.js';
 import type { IFinanceApproval, IFinanceDelete } from './finance-service.types.js';
 
-/** Manual expenses (R1, PS2, PS4) and the expense list (PS6: manual + recurring months in F①). */
+/** Manual expenses (R1, PS2, PS4) and the expense list (PS6: manual, recurring, receipt, event and payroll rows). */
 @Injectable()
 export class ExpenseService {
   public constructor(
@@ -62,12 +62,15 @@ export class ExpenseService {
     throw new Error('expense list query needs a month or a categoryId');
   }
 
-  // Templates of deleted categories still count for the months they were active (R5).
+  // Templates of deleted categories still count for the months they were active (R5). Days after today are listed
+  // too: only the P&L waits for the day (P-7).
   private async listMonth(month: string): Promise<ExpenseRow[]> {
     const bounds = monthBounds(month);
     const manual = await this.expenseListQuery.manualInMonth(bounds);
-    const templates = await this.expenseListQuery.templatesStartedBy(bounds.last, bounds.first);
-    return monthRows(manual, templates.filter((template) => countsInMonth(template, bounds)), bounds);
+    const started = await this.expenseListQuery.templatesStartedBy(bounds.last, bounds.first);
+    const templates = started.filter((template) => countsInMonth(template, bounds));
+    const sourced = await this.expenseListQuery.sourcedInMonth(bounds);
+    return monthRows({ manual, templates, sourced }, bounds);
   }
 
   private async listCategory(categoryId: string): Promise<ExpenseRow[]> {

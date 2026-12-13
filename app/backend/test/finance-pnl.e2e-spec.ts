@@ -154,13 +154,20 @@ describe('Finance P&L API (e2e, BRIEF-131 AC 1-6, 8-10)', () => {
     });
   });
 
-  it('AC 3: a stock receipt changes no figure', async () => {
+  it('AC 3: a stock receipt adds only its is_expense line to expenses and changes no bucket (BRIEF-149 F1)', async () => {
     await buildNovember(dataSource, catalog);
     const before = await pnl('month', '2026-11-15');
 
     await insertStockReceipt(dataSource, catalog.whisky, '2026-11-12');
 
-    expect(await pnl('month', '2026-11-15')).toEqual(before);
+    const after = await pnl('month', '2026-11-15');
+    expect(after.current.expenses.total).toBe('2240.00');
+    expect(after.current.expenses.byCategory).toContainEqual(await category('วัตถุดิบไม่นับสต็อก', '240.00'));
+    expect(after.current.netProfit).toBe('-1554.00');
+    const { expenses: _expenses, netProfit: _netProfit, ...buckets } = after.current;
+    const { expenses: _before, netProfit: _beforeNet, ...bucketsBefore } = before.current;
+    expect(buckets).toEqual(bucketsBefore);
+    expect(after.previous).toEqual(before.previous);
   });
 
   it('AC 4: a day has no net profit and no recurring cost', async () => {

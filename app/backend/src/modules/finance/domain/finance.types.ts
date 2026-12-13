@@ -37,6 +37,21 @@ export interface IManualExpenseRow {
   createdAt: Date;
 }
 
+/** A receipt expense line, a published event's performer fee or a payroll row, as the list shows it (P-6). */
+export interface ISourcedExpenseRow {
+  source: 'receipt' | 'event' | 'payroll';
+  sourceRef: string;
+  categoryId: string;
+  categoryName: string;
+  categoryDeleted: boolean;
+  amount: string;
+  incurredOn: string;
+  label: string | null;
+  createdAt: Date;
+  /** Line order inside its receipt; 0 for the other sources. */
+  lineNo: number;
+}
+
 export interface IRecurringExpense {
   id: string;
   categoryId: string;

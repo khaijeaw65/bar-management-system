@@ -102,7 +102,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 - Guest table request for a date with a confirmed whole bar → rejected at submit, `RESERVATION_CONFLICT` 409 (PS5).
 - Confirming a whole bar when table bookings exist that night: the confirm call returns 409 `RESERVATION_CONFLICT` with `overlapping[]`; the dialog lists them and the owner cancels or moves each, then confirms. No state ever breaks I-1 (PS6 — b-variant).
 - `GET /reservations` rows include `depositStatus`, `depositAmount`, `source`, `seats[]` (labels), `releaseAt` (PS7).
-- Performer fee counts as an expense on the event date while the event is published and not cancelled (`source = event`) (PS8).
+- Performer fee counts as an expense on the business day of `starts_at` while the event is published and the fee is set; finance reads `event` live into its system category `ค่านักดนตรี (อีเวนต์)` and no `expense` row is written (PS8; expenses-pnl BRIEF-149 P-1).
 - Public event cards may link to the ticketing page ("ซื้อตั๋ว"); R17 covers reservations and deposits only (PS9).
 - `RESERVATION_NOT_OPEN` 409 carries `reason: 'beyond_horizon' | 'not_pending'` — public form: date past `booking_horizon_months` · POS: confirm / decline on a booking that is no longer pending; UI copy per reason (Field, in session, 2026-12-10).
 - POS nav: rail item "การจอง" with sub-tabs [การจอง] [อีเวนต์] [ตรวจตั๋ว]; venue profile / public page settings under ตั้งค่า (reviewer R1).

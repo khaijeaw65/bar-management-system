@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPartial, monthsOf, periodSpan, previousSpan } from './pnl-period.js';
+import { isPartial, monthsOf, periodSpan, previousSpan, spanUntil } from './pnl-period.js';
 
 const TODAY = '2026-12-13';
 
@@ -49,5 +49,14 @@ describe('monthsOf', () => {
     expect(monthsOf({ from: '2026-11-13', to: '2027-01-02' })).toEqual(['2026-11', '2026-12', '2027-01']);
     expect(monthsOf({ from: '2026-05-05', to: '2026-05-05' })).toEqual(['2026-05']);
     expect(monthsOf({ from: '2026-01-01', to: '2026-12-31' })).toHaveLength(12);
+  });
+});
+
+describe('spanUntil', () => {
+  it('stops a running span at today, keeps a past one, and drops one that has not started', () => {
+    expect(spanUntil({ from: '2026-12-01', to: '2026-12-31' }, TODAY)).toEqual({ from: '2026-12-01', to: TODAY });
+    expect(spanUntil({ from: '2026-11-01', to: '2026-11-30' }, TODAY)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(spanUntil({ from: TODAY, to: TODAY }, TODAY)).toEqual({ from: TODAY, to: TODAY });
+    expect(spanUntil({ from: '2026-12-14', to: '2026-12-14' }, TODAY)).toBeNull();
   });
 });

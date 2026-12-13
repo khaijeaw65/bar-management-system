@@ -1,4 +1,4 @@
-import type { IManualExpenseRow, IMonthBounds, IRecurringExpense } from '../finance.types.js';
+import type { IManualExpenseRow, IMonthBounds, IRecurringExpense, ISourcedExpenseRow } from '../finance.types.js';
 import type { IMonthExpense } from '../pnl.types.js';
 
 /** Read model behind GET /expenses. */
@@ -15,4 +15,8 @@ export abstract class IExpenseListQuery {
    * Deleted categories included (they still count, R5).
    */
   public abstract templatesStartedBy(lastDay: string, firstDay: string): Promise<IRecurringExpense[]>;
+  /** Receipt expense lines, performer fees of published events and payroll rows on the business days of the month. */
+  public abstract sourcedInMonth(bounds: IMonthBounds): Promise<ISourcedExpenseRow[]>;
+  /** The same three sources between the two business days, summed per month and category. No row limit (P-7). */
+  public abstract sourcedTotals(bounds: IMonthBounds): Promise<IMonthExpense[]>;
 }

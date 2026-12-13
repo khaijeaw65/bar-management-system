@@ -34,8 +34,10 @@ export class ExpensesController {
     summary: 'Expenses of a month, or of a category',
     description:
       `${staffAccess('finance:manage')} Exactly one of month / categoryId, else 400. ` +
-      'month: manual rows dated in it plus one row per recurring template that counts in it (dated the 1st). ' +
-      'categoryId: that category’s manual rows, every month. Newest incurredOn first, manual before recurring.',
+      'month: manual rows dated in it, one row per recurring template that counts in it (dated the 1st), and the ' +
+      'read-only receipt expense lines, published events’ performer fees and payroll rows on its business days, ' +
+      'later days included; at most 500 rows. categoryId: that category’s manual rows, every month. ' +
+      'Newest incurredOn first, then manual, recurring, receipt, event, payroll.',
   })
   @ApiQuery({ name: 'month', required: false, schema: zodToOpenApi(ExpenseListQuerySchema.shape.month) })
   @ApiQuery({ name: 'categoryId', required: false, schema: zodToOpenApi(UuidSchema) })

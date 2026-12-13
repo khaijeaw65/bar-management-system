@@ -27,6 +27,8 @@ export class PnlController {
     description:
       `${staffAccess('finance:manage')} period=day|month|year holding date. The day view has no netProfit; ` +
       'the year view adds months. While the period is running, previous covers the same span of the one before. ' +
+      'otherIncome has one line per kind (whole_bar_fee, forfeited_deposit, ticket), largest first. Receipt lines, ' +
+      'performer fees, payroll rows and other income dated after today do not count yet. ' +
       BAD_QUERY,
   })
   @ApiQuery({ name: 'period', schema: zodToOpenApi(PnlQuerySchema.shape.period) })

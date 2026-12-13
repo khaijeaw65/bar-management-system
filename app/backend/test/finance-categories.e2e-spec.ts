@@ -12,7 +12,8 @@ import { clearStaffAndVenue, insertStaff, staffSession } from './staff-session.j
 
 const UNKNOWN = '99999999-9999-4999-8999-999999999999';
 const SYSTEM_CATEGORY = 'วัตถุดิบไม่นับสต็อก';
-const SEEDED = ['ค่าเช่า', 'ค่าแรง', 'ค่าน้ำค่าไฟ', 'ค่านักดนตรี', 'ค่าซ่อม', SYSTEM_CATEGORY, 'อื่นๆ'];
+const PERFORMER_CATEGORY = 'ค่านักดนตรี (อีเวนต์)';
+const SEEDED = ['ค่าเช่า', 'ค่าแรง', 'ค่าน้ำค่าไฟ', 'ค่านักดนตรี', 'ค่าซ่อม', SYSTEM_CATEGORY, 'อื่นๆ', PERFORMER_CATEGORY];
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
 
@@ -61,21 +62,26 @@ describe('Finance expense categories API (e2e, BRIEF-122 AC 3-5, 15, 16)', () =>
     await call(managerToken, 'put', '/me/pin', { pin: '5678' }).then((r) => expect(r.status).toBe(200));
   });
 
-  it('AC 3: lists the 7 seeded categories by sortOrder, isSystem only on the system category', async () => {
+  it('AC 3: lists the 8 seeded categories by sortOrder, isSystem only on the two system categories', async () => {
     const response = await call(ownerToken, 'get', '/expense-categories');
     expect(response.status).toBe(200);
     const rows = response.body.data as CategoryResponse[];
     expect(rows.map(({ name, sortOrder, isActive, isSystem }) => ({ name, sortOrder, isActive, isSystem }))).toEqual(
-      SEEDED.map((name, index) => ({ name, sortOrder: index + 1, isActive: true, isSystem: name === SYSTEM_CATEGORY })),
+      SEEDED.map((name, index) => ({
+        name,
+        sortOrder: index + 1,
+        isActive: true,
+        isSystem: name === SYSTEM_CATEGORY || name === PERFORMER_CATEGORY,
+      })),
     );
     for (const row of rows) expect(row.id).toBeTypeOf('string');
   });
 
-  it('AC 4: adds a trimmed category at sortOrder 8, renames it, deactivates it (still listed); rejects empty and 101-char names', async () => {
+  it('AC 4: adds a trimmed category at sortOrder 9, renames it, deactivates it (still listed); rejects empty and 101-char names', async () => {
     const created = await call(ownerToken, 'post', '/expense-categories', { name: '  ค่าโฆษณา ' });
     expect(created.status).toBe(201);
     const category = created.body.data as CategoryResponse;
-    expect(category).toMatchObject({ name: 'ค่าโฆษณา', sortOrder: 8, isActive: true, isSystem: false });
+    expect(category).toMatchObject({ name: 'ค่าโฆษณา', sortOrder: 9, isActive: true, isSystem: false });
     expect(category.id).toBeTypeOf('string');
 
     const renamed = await call(ownerToken, 'patch', `/expense-categories/${category.id}`, { name: 'ค่าการตลาด' });
