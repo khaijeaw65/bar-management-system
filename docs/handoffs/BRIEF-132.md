@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 1 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-132-test-cpu-load` (worktree `.worktrees/BRIEF-132`) |
-| **Status** | Implemented — awaiting audit (AC 6 "before" numbers are partial — see Disclosures) |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `80be9b6` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49085721681 (green)
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -38,7 +40,7 @@ pass · 2026-12-13 (execute §1b) — gaps found: 0 · nothing to close. Notes: 
 ## Builder's choices
 | Item | Chosen | Why (inside the bound) |
 |---|---|---|
-| PoliciesScreen `user` declaration | first line of the test body in the 8 tests that click / type / call `openPolicy`; none in "a list row shows…" (no interaction) | P-5 |
+| PoliciesScreen `user` declaration | first line of the test body in the 9 tests that click / type / call `openPolicy`; none in "a list row shows…" (no interaction) | P-5 |
 
 ## Questions the brief did not answer
 none
