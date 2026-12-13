@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buddhistDate, elapsedSince, shiftClock, shiftLabel } from "./shift-format";
+import { buddhistDate, elapsedSince, reasonText, shiftClock, shiftLabel } from "./shift-format";
 
 const shift = { openedAt: "2026-12-09T11:00:00.000Z", businessDate: "2026-12-09" };
 
@@ -16,5 +16,10 @@ describe("shift formatting (P-8, PS1, PG2)", () => {
 
   it("the open dialog's Buddhist-year date", () => {
     expect(buddhistDate("2026-12-09")).toBe("9 ธ.ค. 2569");
+  });
+
+  it("hand-confirm reason codes read in Thai; free text passes through", () => {
+    expect(reasonText("direct_transfer")).toBe("ลูกค้าโอนเข้าบัญชีร้านโดยตรง");
+    expect(reasonText("สลิปอ่านไม่ได้")).toBe("สลิปอ่านไม่ได้");
   });
 });

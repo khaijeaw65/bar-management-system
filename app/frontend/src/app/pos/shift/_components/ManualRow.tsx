@@ -2,6 +2,7 @@ import type { HandConfirmedItem } from "@bar/contracts";
 import { Checkbox, Chip, Label } from "@heroui/react";
 import { formatInstantClock } from "@/lib/utils/business-date";
 import { formatTHB } from "@/lib/utils/format";
+import { reasonText } from "../_lib/shift-format";
 
 interface ManualRowProps {
   row: HandConfirmedItem;
@@ -11,8 +12,9 @@ interface ManualRowProps {
 
 function confirmedLine(row: HandConfirmedItem): string {
   const who = row.confirmedByName === null ? "ยืนยันเมื่อ" : `ยืนยันโดย ${row.confirmedByName}`;
-  const reason = row.reason === null ? "" : ` · เหตุผล: ${row.reason}`;
-  return `${who} ${formatInstantClock(row.confirmedAt)}${reason}`;
+  const reason = row.reason === null ? "" : ` · เหตุผล: ${reasonText(row.reason)}`;
+  const note = row.note === null ? "" : ` · ${row.note}`;
+  return `${who} ${formatInstantClock(row.confirmedAt)}${reason}${note}`;
 }
 
 // ② one hand-confirmed transfer: the tick toggles POST / DELETE …/check (AC 8); long names truncate with a tooltip.

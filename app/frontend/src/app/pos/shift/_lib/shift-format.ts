@@ -23,3 +23,15 @@ export function elapsedSince(fromIso: string, now: number): string {
 export function buddhistDate(date: string): string {
   return `${formatShortDate(date)} ${Number(date.slice(0, 4)) + 543}`;
 }
+
+// The checkout's manual-confirm labels (tables/_components/checkout/ManualConfirm.tsx), so ② reads the same words.
+const REASON_TEXT: Record<string, string> = {
+  direct_transfer: "ลูกค้าโอนเข้าบัญชีร้านโดยตรง",
+  webhook_missing: "ระบบไม่ได้รับการยืนยัน",
+  other: "อื่นๆ",
+};
+
+/** A hand-confirm reason code in Thai; any other stored text is shown as it is. */
+export function reasonText(reason: string): string {
+  return REASON_TEXT[reason] ?? reason;
+}
