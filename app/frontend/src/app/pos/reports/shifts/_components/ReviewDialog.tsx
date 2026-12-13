@@ -29,6 +29,10 @@ export function ReviewDialog({ detail, isPending, onReview, onClose }: Readonly<
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const warning = reviewWarning(detail);
+  const changeNote = (next: string) => {
+    setNote(next);
+    setError(null);
+  };
   const submit = () => {
     const parsed = parseNote(note);
     if ("error" in parsed) setError(parsed.error);
@@ -36,10 +40,10 @@ export function ReviewDialog({ detail, isPending, onReview, onClose }: Readonly<
   };
   const actions = (
     <>
-      <Button variant="secondary" className="min-h-11" isDisabled={isPending} onPress={onClose}>
+      <Button variant="secondary" className="min-h-11 w-full" isDisabled={isPending} onPress={onClose}>
         ยกเลิก
       </Button>
-      <Button className="min-h-11" isPending={isPending} isDisabled={isPending} onPress={submit}>
+      <Button className="min-h-11 w-full" isPending={isPending} isDisabled={isPending} onPress={submit}>
         <CheckCheck aria-hidden size={16} />
         ตรวจทาน
       </Button>
@@ -48,7 +52,7 @@ export function ReviewDialog({ detail, isPending, onReview, onClose }: Readonly<
   return (
     <ShiftDialogFrame label="ตรวจทานกะ" heading={`ตรวจทานกะ ${formatShortDate(detail.shift.businessDate)}?`} actions={actions} onClose={onClose}>
       {warning ? <InfoLine icon={TriangleAlert} text={warning} tone="warning" /> : null}
-      <TextField variant="secondary" value={note} isInvalid={error !== null} onChange={(next) => (setNote(next), setError(null))}>
+      <TextField variant="secondary" value={note} isInvalid={error !== null} onChange={changeNote}>
         <Label>บันทึกของเจ้าของ (ไม่บังคับ)</Label>
         <TextArea rows={2} placeholder="เช่น ถามแนนแล้ว สลิปจริง" />
         {error ? <FieldError>{error}</FieldError> : null}

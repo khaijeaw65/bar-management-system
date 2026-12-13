@@ -63,7 +63,6 @@ export interface HistoryRowCopy {
   span: string;
   total: string;
   isReviewed: boolean;
-  status: string;
   sub: string;
 }
 
@@ -82,14 +81,12 @@ function subLine(item: ClosedListItem): string {
 
 /** One closed shift as the board's histRows line (P-7). */
 export function historyRow(item: ClosedListItem): HistoryRowCopy {
-  const isReviewed = item.reviewedAt !== null;
   return {
     date: formatShortDate(item.businessDate),
     shift: `กะ ${formatInstantClock(item.openedAt)}`,
     span: `${formatInstantClock(item.openedAt)} → ${formatInstantClock(item.closedAt)} · ปิดโดย ${item.closedByName}`,
     total: formatTHB(item.summary.total),
-    isReviewed,
-    status: isReviewed ? "ตรวจทานแล้ว" : "รอตรวจทาน",
+    isReviewed: item.reviewedAt !== null,
     sub: subLine(item),
   };
 }

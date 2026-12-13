@@ -34,11 +34,10 @@ describe("history rules (BRIEF-133 AC 5–6)", () => {
       span: "18:00 → 02:10 · ปิดโดย Beam",
       total: "฿20,200.00",
       isReviewed: false,
-      status: "รอตรวจทาน",
       sub: "ยังไม่ตรวจ 1",
     });
-    expect(historyRow(d8)).toMatchObject({ status: "ตรวจทานแล้ว", sub: "โดย เจ้าของ 9 ธ.ค.", span: "18:00 → 01:40 · ปิดโดย แนน" });
-    expect(historyRow(d7)).toMatchObject({ status: "รอตรวจทาน", sub: "" });
+    expect(historyRow(d8)).toMatchObject({ isReviewed: true, sub: "โดย เจ้าของ 9 ธ.ค.", span: "18:00 → 01:40 · ปิดโดย แนน" });
+    expect(historyRow(d7)).toMatchObject({ isReviewed: false, sub: "" });
   });
 
   it("a review stamp needs its reviewer", () => {
