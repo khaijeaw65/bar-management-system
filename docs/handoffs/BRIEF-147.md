@@ -95,3 +95,8 @@ Screenshots: `.field-kit/proof/RUN-door-valid-live.png` · `.field-kit/proof/RUN
 - **Concurrency:** BRIEF-146 and BRIEF-152 were in flight, so this is a third brief (workflow §3.4 says two). BRIEF-146 also edits `docs/features/ticketing/design.md` (other rows).
 - **Out-of-scope defects found:** none new.
 - **Living docs updated / env keys / migrations:** `design.md` T⑥ row and code map · none · none.
+
+### Merge of `main` — `ab7830b` (2026-12-14, after audit PASS)
+- BRIEF-146 landed first (`bef3754`) and conflicted in `docs/features/ticketing/design.md`; resolved keeping both briefs' rows. No rebase. Commit subject starts `Merge` (the hook rejects `merge:`).
+- Re-audited by Cowork: PASS stands (audit report, *Re-audit*).
+- The re-audit's open gates, on this tree: lint and typecheck 0 · unit 160 files passed (pre-push) · `ticket-door`, `ticket-buy`, `public-site` on `ab7830b` 59 passed · those three plus `ticket-report`, `bookings`, `events-cms`, `events-report`, `pos-permissions` 140 passed on the merged tree before the commit · `check-lock.sh`, `check-bans.sh` pass · CI green on `ab7830b` (run 49160553397, e2e skipped). The full web e2e suite has not run.

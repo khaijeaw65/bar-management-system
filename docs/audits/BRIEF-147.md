@@ -49,3 +49,13 @@ Read by ref from the main checkout (`main`): `git diff 7781653...14fcb90` (56 fi
 | 4 | `risk` | At 390 the POS top bar is 609 px wide, so every `/pos` page scrolls sideways on a phone (draft DEFECT-023, uncommitted). | POS header | `/new-defect` → brief |
 | 5 | `taste` | §7's `kill $(cat …pid)` was not run alone (the builder stopped the process trees from a script); whether it stops `nest --watch` / `next dev` children is untested. | brief §7 | fix the brief line when next touched |
 | 6 | `taste` | A failed search shows its text but no retry button (P-6 asked for the text; typing again retries). | `SearchCard.tsx` | — |
+
+## Re-audit — 2026-12-14 · `ab7830b` · merge of `main` (conflict resolution)
+Auditor: Cowork (separate tool). Scope: the merge commit only (BRIEF-146 landed first as `bef3754`, conflicting in `docs/features/ticketing/design.md`, *Outside* #2).
+| Check | Result | Evidence |
+|---|---|---|
+| Merge, not rebase | pass | `ab7830b` parents `8c1c3be` (branch H) + `bef3754` (main); lock `6347ad2` still in history, unchanged |
+| No file beyond the two sides | pass | files changed vs `bef3754` = exactly the branch's own diff (`7781653..8c1c3be`); files changed vs `8c1c3be` = exactly BRIEF-146's diff; every non-`design.md` blob in `ab7830b` equals the branch's blob |
+| `design.md` resolution | pass | vs `main`: the BRIEF-146 public row kept; `pos/events/door/**` → the two BRIEF-147 rows; T⑤ ✅ (146) and T⑥ ✅ (147) both kept — no other line |
+| Gates on the merged tree | open | lint / typecheck / unit and the door / buy e2e have not run on `ab7830b` (BRIEF-146 changed `mocks/public-site.ts`, which the door picker reads). CI on `ab7830b` must be green before `approve merge` (e2e still skipped by `SKIP_E2E`) |
+Result: the resolution is clean — PASS stands. *Outside* #7 (`risk`): run `test:e2e e2e/ticket-door.spec.ts e2e/ticket-buy.spec.ts e2e/public-site.spec.ts` locally on `ab7830b` before the merge, since CI skips e2e.
