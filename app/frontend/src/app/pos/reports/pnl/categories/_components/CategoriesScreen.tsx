@@ -27,7 +27,7 @@ export function CategoriesScreen() {
       <PnlHead title="หมวดค่าใช้จ่าย" action={action} />
       <InfoLine icon={Info}>ลบหมวด = ซ่อนจากตัวเลือกทุกที่ · รายการเดิมยังนับใน P&L และแสดงเป็น &quot;ชื่อหมวด (ลบแล้ว)&quot; · ต้องใส่ PIN เจ้าของ · หมวดระบบลบไม่ได้</InfoLine>
       {failed ? <LoadError title="โหลดหมวดไม่สำเร็จ" onRetry={retry} /> : null}
-      {!failed && counted === null ? <Skeleton className="h-60 rounded-lg" /> : null}
+      {!failed && (counted === null || month === null) ? <Skeleton className="h-60 rounded-lg" /> : null}
       {counted && month ? (
         <CategoryTable rows={counted} countHeader={`${formatMonthName(month)} (${listedTotal(counted)})`} onAction={screen.onAction} />
       ) : null}

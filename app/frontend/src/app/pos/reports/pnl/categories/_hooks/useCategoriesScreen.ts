@@ -30,6 +30,7 @@ export function useCategoriesScreen(month: string | null) {
         category.isActive
           ? toast.success(`ปิดใช้งาน ${category.name} แล้ว`, { description: "ซ่อนจากตัวเลือก · รายการเดิมยังอยู่ใน P&L" })
           : toast.success(`เปิดใช้งาน ${category.name} แล้ว`),
+      onError: (error) => toast.danger(`${category.isActive ? "ปิดใช้" : "เปิดใช้"} ${category.name} ไม่สำเร็จ`, { description: error.message }),
     });
   const onAction = (action: CategoryAction, category: ExpenseCategory) => {
     if (action === "toggle") toggle(category);

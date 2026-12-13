@@ -6,6 +6,7 @@ import { PnlHead } from "../../_components/PnlHead";
 import { useFinanceMonth } from "../../_hooks/useFinanceMonth";
 import { formatMonth } from "../../_lib/months";
 import { useExpensesScreen } from "../_hooks/useExpensesScreen";
+import { SOURCE_LABELS } from "../_lib/sources";
 import { ExpenseBody } from "./ExpenseBody";
 import { ExpenseDialogs } from "./ExpenseDialogs";
 import { MonthSelect } from "./MonthSelect";
@@ -37,6 +38,7 @@ export function ExpensesScreen() {
           month={month}
           rows={screen.shown}
           monthEmpty={screen.all?.length === 0}
+          filterLabel={screen.source ? SOURCE_LABELS[screen.source] : null}
           failed={screen.data.list.isError}
           onRetry={() => void screen.data.list.refetch()}
           onAdd={add}
