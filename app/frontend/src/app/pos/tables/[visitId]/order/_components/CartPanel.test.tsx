@@ -81,7 +81,7 @@ function placedOrder(): Order {
 }
 
 test("quick add merges a line and undo removes the last tap", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   const tile = await screen.findByRole("button", { name: /สิงห์/ }, { timeout: 5000 });
   await user.click(tile);
@@ -94,7 +94,7 @@ test("quick add merges a line and undo removes the last tap", async () => {
 });
 
 test("retries a failed send with the same key and body, and discard leaves the table", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const keys: string[] = [];
   const bodies: string[] = [];
   let calls = 0;
@@ -123,7 +123,7 @@ test("retries a failed send with the same key and body, and discard leaves the t
 });
 
 test("a network failure can discard the frozen cart", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   server.use(http.post("*/api/visits/:id/orders", () => HttpResponse.error()));
   renderScreen();
   await user.click(await screen.findByRole("button", { name: /สิงห์/ }));
@@ -133,7 +133,7 @@ test("a network failure can discard the frozen cart", async () => {
 });
 
 test("a frozen cart with an unavailable line can only be discarded", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const onLeave = vi.fn();
   const added: NewLine = {
     itemId: "11111111-1111-4111-8111-111111111111",
@@ -167,7 +167,7 @@ test("a frozen cart with an unavailable line can only be discarded", async () =>
 });
 
 test("a reused key locks the cart and sends nothing further", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   let calls = 0;
   server.use(
     http.post("*/api/visits/:id/orders", () => {
@@ -190,7 +190,7 @@ test("a reused key locks the cart and sends nothing further", async () => {
 });
 
 test("a 409 flags only the returned lines and blocks send until they are removed", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   server.use(
     http.post("*/api/visits/:id/orders", () =>
       HttpResponse.json(
@@ -235,7 +235,7 @@ test("a 409 flags only the returned lines and blocks send until they are removed
 });
 
 test("a closed visit locks the cart and back discards it", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   server.use(
     http.post("*/api/visits/:id/orders", () =>
       HttpResponse.json(apiEnvelope(null, 409, "INVALID_STATE_TRANSITION", "ปิดแล้ว"), { status: 409 }),
@@ -251,7 +251,7 @@ test("a closed visit locks the cart and back discards it", async () => {
 });
 
 test("back with items asks before discarding the cart", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await user.click(await screen.findByRole("button", { name: /สิงห์/ }));
   await user.click(screen.getByRole("button", { name: "กลับไปที่โต๊ะ" }));

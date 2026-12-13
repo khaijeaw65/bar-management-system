@@ -20,7 +20,7 @@ async function renderMenu() {
 }
 
 test("AC-6: promo shows its price as-is, out-of-window is greyed with its start, sold-out says หมด", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   expect(screen.getAllByText("฿399.00")).toHaveLength(1);
   expect(screen.getByText("โปร · ถึง 21:00")).toBeInTheDocument();
@@ -40,7 +40,7 @@ test("AC-6: promo shows its price as-is, out-of-window is greyed with its start,
 });
 
 test("AC-6: category chips filter and ทั้งหมด restores", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   await user.click(screen.getByRole("button", { name: "อาหาร" }));
   expect(screen.queryByRole("button", { name: "ดู ช้างดราฟต์" })).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ test("AC-6: category chips filter and ทั้งหมด restores", async () 
 });
 
 test("AC-3: + opens a half sheet with quantity, then the cart bar shows count and total", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   await user.click(screen.getByRole("button", { name: "เพิ่ม ช้างดราฟต์" }));
   const sheet = await screen.findByRole("dialog");
@@ -61,7 +61,7 @@ test("AC-3: + opens a half sheet with quantity, then the cart bar shows count an
 });
 
 test("AC-3: an item with a required option stays blocked until it is chosen", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   await user.click(screen.getByRole("button", { name: "เพิ่ม โอลด์แฟชั่น" }));
   const sheet = await screen.findByRole("dialog");
@@ -75,7 +75,7 @@ test("AC-3: an item with a required option stays blocked until it is chosen", as
 });
 
 test("R2: an item already in the cart reopens at its quantity and qty 0 removes it", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   await user.click(screen.getByRole("button", { name: "เพิ่ม ช้างดราฟต์" }));
   await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: /เพิ่มลงตะกร้า/ }));
@@ -90,7 +90,7 @@ test("R2: an item already in the cart reopens at its quantity and qty 0 removes 
 });
 
 test("a full sheet and a half sheet both close with ปิด and leave the cart unchanged", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   await renderMenu();
   for (const name of ["เพิ่ม โอลด์แฟชั่น", "เพิ่ม ช้างดราฟต์"]) {
     await user.click(screen.getByRole("button", { name }));

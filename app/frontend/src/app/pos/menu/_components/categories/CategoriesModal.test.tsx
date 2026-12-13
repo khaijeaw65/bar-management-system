@@ -41,7 +41,7 @@ function renderModal() {
 const names = () => screen.getAllByRole("button", { name: /^แก้ชื่อ/ }).map((button) => button.textContent);
 
 test("moves a category with the arrow buttons and sends every id in the new order", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await screen.findByRole("button", { name: "ย้าย ค็อกเทล ขึ้น" });
   expect(screen.getByRole("button", { name: "ย้าย เบียร์ ขึ้น" })).toBeDisabled();
@@ -58,7 +58,7 @@ test("moves a category with the arrow buttons and sends every id in the new orde
 
 test("reverts the order and shows an error when the PUT fails", async () => {
   server.use(http.put("*/api/menu/categories/order", () => HttpResponse.json({ status: 500, code: "INTERNAL_ERROR", message: "x", data: null }, { status: 500 })));
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "ย้าย ค็อกเทล ขึ้น" }));
   expect(await screen.findByText("เรียงหมวดไม่สำเร็จ — ลองอีกครั้ง")).toBeInTheDocument();
@@ -66,7 +66,7 @@ test("reverts the order and shows an error when the PUT fails", async () => {
 });
 
 test("hides a category with its switch and shows the hidden note", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("switch", { name: "แสดง อาหาร" }));
   await waitFor(() => expect(sent).toContainEqual({ method: "PATCH", path: expect.stringContaining("/api/menu/categories/"), body: { isActive: false } }));
@@ -74,7 +74,7 @@ test("hides a category with its switch and shows the hidden note", async () => {
 });
 
 test("adds a category, rejects an empty or taken name, and renames one", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "เพิ่มหมวด" }));
   await user.type(screen.getByRole("textbox", { name: "ชื่อหมวดใหม่" }), "{Enter}");
@@ -98,7 +98,7 @@ test("adds a category, rejects an empty or taken name, and renames one", async (
 });
 
 test("blocks delete while the category holds items and deletes an empty one", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "เพิ่มหมวด" }));
   await user.type(screen.getByRole("textbox", { name: "ชื่อหมวดใหม่" }), "ว่าง{Enter}");
@@ -113,7 +113,7 @@ test("blocks delete while the category holds items and deletes an empty one", as
 });
 
 test("Enter then blur before the response sends exactly one PATCH", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "แก้ชื่อ อาหาร" }));
   const input = screen.getByRole("textbox", { name: "ชื่อหมวด อาหาร" });
@@ -125,7 +125,7 @@ test("Enter then blur before the response sends exactly one PATCH", async () => 
 });
 
 test("a click on the visible switch track toggles it once (HeroUI keeps the track outside the label)", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   const input = await screen.findByRole("switch", { name: "แสดง อาหาร" });
   await user.click(input.closest('[data-slot="switch"]')!.querySelector('[data-slot="switch-control"]')!);

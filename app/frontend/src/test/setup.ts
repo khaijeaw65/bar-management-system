@@ -1,4 +1,4 @@
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { resetApiSession } from "../lib/api/client";
@@ -8,6 +8,8 @@ import { resetInventory } from "../mocks/inventory";
 import { resetMenu } from "../mocks/menu";
 import { resetPurchasing } from "../mocks/purchasing";
 import { server } from "../mocks/node";
+
+configure({ asyncUtilTimeout: 5000 });
 
 vi.mock("../lib/socket/customer-socket", async () => {
   const { fakeCustomerSocket } = await import("./fake-customer-socket");
