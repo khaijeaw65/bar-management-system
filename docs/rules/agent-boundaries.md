@@ -69,6 +69,8 @@ Any protected file may be edited when Field approves the specific change in the 
 - Inside a brief, executors edit protected files only via the brief's exact unlock list (brief §9 *Guard — unlocks*, populated during the Dry Run).
 - Still never edited by anyone: `docs/features/*/design-source/**`, `docs/design/source/**`, `docs/design/poc-source-handoff/source/**` (byte copies) and `docs/handoff.md` (frozen log).
 
+**Metee's briefs (DR-064):** on a brief where Metee is the implementer, Metee gives these OKs himself for changes inside `app/mobile/**`, `app/frontend/**` and the brief itself — trailers `Approved-by: Metee (session)`, `(e2e-change)`, `(decision)` — recorded in *Owner approvals* the same way. Backend, contracts, schema, server-side auth / payment / personal data, architecture, FRD scope and merges to `main` stay with Field.
+
 ---
 
 ## Brief Unlocks
