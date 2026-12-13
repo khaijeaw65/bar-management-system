@@ -86,6 +86,8 @@ import { EventsController } from '../dist/modules/events/infrastructure/http/eve
 import { PublicController } from '../dist/modules/events/infrastructure/http/public.controller.js';
 import { PublicRequestsController } from '../dist/modules/events/infrastructure/http/public-requests.controller.js';
 import { ReservationRequestService } from '../dist/modules/events/application/reservation-request.service.js';
+import { PublicTicketsController } from '../dist/modules/events/infrastructure/http/public-tickets.controller.js';
+import { TicketHoldService } from '../dist/modules/events/application/ticket-hold.service.js';
 import { ReservationPaymentsController } from '../dist/modules/events/infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
 import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
@@ -159,6 +161,7 @@ const documentedControllers = [
   VenueProfileController,
   PublicController,
   PublicRequestsController,
+  PublicTicketsController,
   WholeBarReservationsController,
   ReservationsController,
   ReservationPaymentsController,
@@ -225,6 +228,7 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: PublicEventsService, useValue: {} },
       { provide: PublicRateLimit, useValue: {} },
       { provide: ReservationRequestService, useValue: {} },
+      { provide: TicketHoldService, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: ReservationConfirmService, useValue: {} },
       { provide: ReservationPaymentService, useValue: {} },
