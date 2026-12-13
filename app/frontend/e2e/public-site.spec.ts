@@ -170,7 +170,7 @@ test.describe("AC 1–5 — the home", () => {
     await expect(page.getByText(VENUE.tagline, { exact: true })).toBeVisible();
     await expect(page.getByRole("img", { name: "รูปปก", exact: true })).toBeVisible();
     await expect(page.getByText("เปิดอยู่ · ปิด 02:00", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "จองโต๊ะ", exact: true })).toHaveAttribute("href", "/events/book/table");
+    await expect(page.getByRole("main").getByRole("link", { name: "จองโต๊ะ", exact: true })).toHaveAttribute("href", "/events/book/table");
     await expect(region(page, EVENTS_HEADING).getByRole("article")).toHaveCount(3);
     expect(count(seen, "GET", VENUE_PATH)).toBe(1);
     expect(count(seen, "GET", EVENTS_PATH)).toBe(1);
