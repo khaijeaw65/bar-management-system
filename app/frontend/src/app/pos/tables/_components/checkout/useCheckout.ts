@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "@heroui/react";
-import type { ManualConfirmReason, Payment, PaymentAttempt, PaymentMethod } from "@bar/contracts";
+import type { CreatePayment, ManualConfirmReason, Payment, PaymentAttempt, PaymentMethod } from "@bar/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/errors";
@@ -9,6 +9,7 @@ import { cancelPayment, createPayment, getPayment, markPaymentPaid } from "@/lib
 import { getVisit } from "@/lib/api/visits";
 import { generateUuid } from "@/lib/utils/uuid";
 import { bootPhase, checkoutPhase } from "./checkout-phase";
+import { actingPart, depositView, emptyRefund, paymentBody } from "./deposit";
 import { cashShort, pendingPayment, readAttempt } from "./payment";
 import { usePaymentStatus } from "./usePaymentStatus";
 
@@ -28,6 +29,7 @@ export function useCheckout(visitId: string, onDone: () => void) {
   const client = useQueryClient();
   const visit = useQuery({ queryKey: ["visits", visitId], queryFn: () => getVisit(visitId), retry: false });
   const [phase, dispatch] = useReducer(checkoutPhase, bootPhase);
+  const deposit = visit.data ? depositView(visit.data) : null;
   const [fault, setFault] = useState<CheckoutFault>(null);
   const keyRef = useRef<string | null>(null);
   const busy = useRef(false);
@@ -80,8 +82,9 @@ export function useCheckout(visitId: string, onDone: () => void) {
   function showConflict(error: unknown): boolean {
     if (!(error instanceof ApiError)) return false;
     if (error.code === "PAYMENT_IN_FLIGHT") {
-      const part = readAttempt(error.data)?.parts.find((item) => item.status === "pending");
-      if (!part) return false;
+      const attempt = readAttempt(error.data);
+      const part = attempt ? actingPart(attempt) : null;
+      if (part?.status !== "pending") return false;
       client.setQueryData(["payments", part.id], part);
       setFault(null);
       dispatch({ type: "pending", payment: part });
@@ -95,9 +98,9 @@ export function useCheckout(visitId: string, onDone: () => void) {
   }
 
   const create = useMutation({
-    mutationFn: (input: { method: PaymentMethod; key: string }) => createPayment(visitId, { method: input.method, mode: "merge" }, input.key),
+    mutationFn: (input: { body: CreatePayment; key: string }) => createPayment(visitId, input.body, input.key),
     onSuccess: (attempt: PaymentAttempt) => {
-      const part = attempt.parts[0];
+      const part = actingPart(attempt);
       keyRef.current = null;
       if (!part) {
         setFault("failed");
@@ -110,6 +113,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
         void refresh().then(() => onDoneRef.current());
         return;
       }
+      // P-3 resume: the drawer keeps the cached visit, so a reopened checkout must see this attempt.
+      void refresh();
       dispatch({ type: "pending", payment: part });
     },
     onError: (error) => {
@@ -158,12 +163,14 @@ export function useCheckout(visitId: string, onDone: () => void) {
 
   function runCreate(method: PaymentMethod, key: string) {
     busy.current = true;
-    create.mutate({ method, key }, { onSettled: () => { busy.current = false; } });
+    const body = paymentBody(deposit, method, emptyRefund);
+    create.mutate({ body, key }, { onSettled: () => { busy.current = false; } });
   }
 
   function submit() {
-    if (phase.name !== "choose" || busy.current) return;
-    if (phase.method === "cash" && cashShort(phase.received, visit.data?.bill.remaining ?? "0.00")) return;
+    if (phase.name !== "choose" || busy.current || !visit.data) return;
+    const due = deposit ? deposit.rest : visit.data.bill.remaining;
+    if (phase.method === "cash" && cashShort(phase.received, due)) return;
     setFault(null);
     runCreate(phase.method, keyForAttempt());
   }
@@ -183,6 +190,7 @@ export function useCheckout(visitId: string, onDone: () => void) {
 
   return {
     visit: visit.data,
+    deposit,
     phase,
     fault,
     socketDown: live.socketDown,

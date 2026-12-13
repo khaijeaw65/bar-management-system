@@ -18,6 +18,7 @@ function CheckoutBody({ checkout, onClose }: Readonly<{ checkout: CheckoutContro
     return (
       <CheckoutChoose
         visit={visit}
+        deposit={checkout.deposit}
         method={phase.method}
         received={phase.received}
         fault={checkout.fault}
