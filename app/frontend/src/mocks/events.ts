@@ -40,11 +40,22 @@ interface SeedRow {
   status?: Event["status"];
   fee?: string;
   poster?: boolean;
+  /** BRIEF-145 P-6: a ticketed event already on sale. */
+  sale?: { price: string; earlyBird: { price: string; until: string }; capacity: number; sold: number; held: number };
 }
 
 const SEED: SeedRow[] = [
   { n: 1, title: "Acoustic Thursday — Fon & Pete", kind: "open", category: 1, start: "2026-12-10T21:00", end: "2026-12-11T01:00", fee: "2500.00", poster: true },
-  { n: 2, title: "Vinyl Night vol.3", kind: "ticketed", category: 2, start: "2026-12-12T20:00", end: "2026-12-13T01:00", poster: true },
+  {
+    n: 2,
+    title: "Vinyl Night vol.3",
+    kind: "ticketed",
+    category: 2,
+    start: "2026-12-12T20:00",
+    end: "2026-12-13T01:00",
+    poster: true,
+    sale: { price: "300.00", earlyBird: { price: "250.00", until: "2026-12-06T00:00:00+07:00" }, capacity: 80, sold: 68, held: 4 },
+  },
   { n: 3, title: "ดูบอลคืนดึก", kind: "open", category: 4, start: "2026-12-16T02:45", end: "2026-12-16T05:00" },
   { n: 4, title: "งานวันเกิดคุณจี (เหมาร้าน)", kind: "private", category: null, start: "2026-12-19T19:00", end: "2026-12-20T02:00" },
   { n: 5, title: "Vinyl Night vol.4", kind: "ticketed", category: 2, start: "2026-12-19T20:00", end: "2026-12-20T01:00", status: "draft", poster: true },
@@ -68,6 +79,23 @@ const NO_SALE = {
   ticketsHeld: 0,
 } satisfies Partial<Event>;
 
+function saleOf(sale: SeedRow["sale"]) {
+  if (!sale) return NO_SALE;
+  return {
+    ...NO_SALE,
+    ticketPrice: sale.price,
+    earlyBirdPrice: sale.earlyBird.price,
+    earlyBirdUntil: new Date(sale.earlyBird.until).toISOString(),
+    capacity: sale.capacity,
+    ticketsSold: sale.sold,
+    ticketsHeld: sale.held,
+  };
+}
+
+/** As the API (event-sale-fields.ts): an open event keeps no price, early bird or seats; caps stay. */
+const OPEN_SALE = { ticketPrice: null, earlyBirdPrice: null, earlyBirdUntil: null, capacity: null } satisfies Partial<Event>;
+const saleRuleOf = (kind: EventWrite["kind"]) => (kind === "open" ? OPEN_SALE : {});
+
 export function eventSeed(): Event[] {
   const categories = categorySeed();
   return SEED.map((row) => {
@@ -90,7 +118,7 @@ export function eventSeed(): Event[] {
       status: row.status ?? "published",
       createdAt: STAMP,
       updatedAt: STAMP,
-      ...NO_SALE,
+      ...saleOf(row.sale),
     };
   });
 }
@@ -237,7 +265,7 @@ function json(data: unknown, status = 200, code = "", message: string | string[]
   return HttpResponse.json({ status, code, message, data }, { status });
 }
 
-const invalid = (message: string | string[]) => json(null, 400, "VALIDATION_ERROR", message);
+const invalid = (message: string | string[], data: unknown = null) => json(data, 400, "VALIDATION_ERROR", message);
 const conflict = () => json(null, 409, "RESERVATION_CONFLICT", "คืนนั้นมีการเหมาร้านแล้ว — ขายตั๋วไม่ได้");
 const notEditable = () => json(null, 409, "INVALID_STATE_TRANSITION", "แก้ไขหรือเผยแพร่อีเวนต์นี้ไม่ได้");
 const notFound = () => json(null, 404, "NOT_FOUND", "ไม่พบอีเวนต์");
@@ -264,13 +292,22 @@ function view(event: Event): Event {
   return { ...event, categoryName: categoryState().find((entry) => entry.id === event.categoryId)?.name ?? null };
 }
 
+/** BRIEF-140 P-4: seats may not drop below tickets sold + seats held right now. */
+function belowSold({ capacity, ticketsSold: sold, ticketsHeld: held }: Event) {
+  if (capacity === null || capacity >= sold + held) return null;
+  const minimum = sold + held;
+  return invalid(`ต้องไม่น้อยกว่า ${minimum} (ขายแล้ว ${sold} + ถือที่อยู่ ${held})`, { field: "capacity", minimum, sold, held });
+}
+
 function fieldsFrom(input: EventWrite, posterKey: string | null) {
   return {
     ...input,
+    ...saleRuleOf(input.kind),
     posterKey,
     posterUrl: posterUrlOf(posterKey),
     startsAt: new Date(input.startsAt).toISOString(),
     endsAt: new Date(input.endsAt).toISOString(),
+    ...(input.earlyBirdUntil ? { earlyBirdUntil: new Date(input.earlyBirdUntil).toISOString() } : {}),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -309,7 +346,8 @@ function update(id: string, input: EventWrite) {
   const uploaded = input.posterKey?.startsWith("tmp/") ?? false;
   if (input.posterKey && !uploaded && input.posterKey !== found.posterKey) return invalid("รูปไม่ถูกต้อง อัปโหลดรูปใหม่อีกครั้ง");
   if (hitsWholeBar(input)) return conflict();
-  return json(store({ ...found, ...fieldsFrom(input, uploaded ? ownPoster(id) : input.posterKey) }));
+  const next: Event = { ...found, ...fieldsFrom(input, uploaded ? ownPoster(id) : input.posterKey) };
+  return belowSold(next) ?? json(store(next));
 }
 
 function publish(id: string) {
