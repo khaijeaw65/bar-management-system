@@ -42,7 +42,8 @@ export function BookingsBody({ data, failed, onRetry, filter, now, today, onCrea
   if (data === undefined) return <Loading />;
 
   const rows = visibleRows(data, filter, now);
-  if (visibleRows(data, "all", now).length === 0) return <BookingsEmpty today={today} onCreate={onCreate} />;
+  // BRIEF-136 P-7: the resolve chip lists cancelled rows, so "nothing listed" is not "no bookings" there.
+  if (filter !== "resolve" && visibleRows(data, "all", now).length === 0) return <BookingsEmpty today={today} onCreate={onCreate} />;
   if (rows.length === 0) return <p className="py-8 text-center text-text-muted">ไม่มีการจองในตัวกรองนี้</p>;
   return phone ? (
     <BookingCards rows={rows} now={now} withDate={!today} actions={actions} onCollect={onCollect} />

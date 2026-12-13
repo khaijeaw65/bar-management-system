@@ -9,6 +9,7 @@ import { warningOf } from "@/lib/reservations/warning";
 import { cn } from "@/lib/utils/cn";
 import { ActionMenu } from "./ActionMenu";
 import { RequestAction } from "./RequestAction";
+import { ResolveActions } from "./ResolveActions";
 
 const EXTEND = [15, 30, 60] as const;
 
@@ -25,9 +26,10 @@ function arriveSeats(row: Reservation, tables: TableSummary[]) {
 }
 
 // P-5: booked seat rows [ลูกค้ามาแล้ว] · [ขยายเวลา ▾] · [⋯]; late swaps the variants; booked whole bar arrive only;
-// requests their confirm action (BRIEF-129 P-2); others none.
+// requests their confirm action (BRIEF-129 P-2); cancelled rows with paid money their resolve actions (BRIEF-136 P-7).
 export function RowActions({ row, now, tables, actions, align = "end" }: Readonly<RowActionsProps>) {
   if (row.status === "requested") return <RequestAction row={row} actions={actions} align={align} />;
+  if (row.status === "cancelled") return <ResolveActions row={row} actions={actions} align={align} />;
   if (row.status !== "booked") return null;
   const late = warningOf(row, now) === "late";
   const from = Date.parse(row.releaseAt ?? row.startsAt);

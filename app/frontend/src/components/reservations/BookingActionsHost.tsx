@@ -8,6 +8,7 @@ import { CancelDialog } from "./CancelDialog";
 import { ConfirmRequestDialog } from "./confirm/ConfirmRequestDialog";
 import { WholeBarFlow } from "./confirm/WholeBarFlow";
 import { PaymentSheet } from "./payment/PaymentSheet";
+import { ResolveDialog } from "./payment/ResolveDialog";
 import { BookingDialog } from "./dialog/BookingDialog";
 
 interface BookingActionsHostProps {
@@ -28,7 +29,10 @@ export function BookingActionsHost({ actions, now, tables, rows }: Readonly<Book
     const money = moneyOf(open.row, open.pay);
     return money ? <PaymentSheet row={open.row} kind={open.pay} money={money} onClose={actions.close} /> : null;
   }
-  if (open.kind === "resolve") return null;
+  if (open.kind === "resolve") {
+    const money = moneyOf(open.row, open.pay);
+    return money ? <ResolveDialog row={open.row} kind={open.pay} money={money} onClose={actions.close} /> : null;
+  }
   if (open.kind === "confirm") return <ConfirmRequestDialog row={open.row} now={now} tables={tables} rows={rows} onClose={actions.closeAll} />;
   return <WholeBarFlow open={open} actions={actions} now={now} tables={tables} />;
 }
