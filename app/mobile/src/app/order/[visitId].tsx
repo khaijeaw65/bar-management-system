@@ -10,9 +10,7 @@ import { OrderHeader } from '../../components/order-entry/OrderHeader';
 import { MenuList } from '../../components/order-entry/MenuList';
 import { ItemSheet } from '../../components/order-entry/ItemSheet';
 import { CartBar } from '../../components/order-entry/CartBar';
-import { CartSheet } from '../../components/order-entry/CartSheet';
-import { DiscardCartDialog } from '../../components/order-entry/DiscardCartDialog';
-import { sendAlertCopy } from '../../lib/order/send-copy';
+import { CartPanel } from '../../components/order-entry/CartPanel';
 
 /**
  * CD-14 J1: menu for one visit. The seat label rides in the route (`?seat=T3`) — no extra request.
@@ -28,7 +26,6 @@ export default function OrderMenuScreen() {
   const keyboardOpen = useKeyboardVisible();
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [discardOpen, setDiscardOpen] = useState(false);
   const { cart } = entry;
   const clearAndGoToQueue = () => {
     cart.dispatch({ type: 'reset' });
@@ -53,29 +50,12 @@ export default function OrderMenuScreen() {
         }}
         onClose={() => setPicked(null)}
       />
-      <CartSheet
+      <CartPanel
         isOpen={cartOpen}
         seatLabel={seatLabel}
-        lines={cart.lines}
-        total={cart.summary.total}
-        locked={cart.locked}
-        canSend={cart.sendable}
-        isPending={entry.place.isPending}
-        alert={sendAlertCopy(cart.state)}
-        onQuantity={cart.setQuantity}
-        onRemove={cart.remove}
-        onSend={entry.place.send}
-        onBackToQueue={clearAndGoToQueue}
-        onDiscard={() => setDiscardOpen(true)}
+        entry={entry}
+        onLeave={clearAndGoToQueue}
         onClose={() => setCartOpen(false)}
-      />
-      <DiscardCartDialog
-        isOpen={discardOpen}
-        onStay={() => setDiscardOpen(false)}
-        onDiscard={() => {
-          setDiscardOpen(false);
-          clearAndGoToQueue();
-        }}
       />
     </View>
   );

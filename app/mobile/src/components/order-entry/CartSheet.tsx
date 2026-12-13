@@ -43,7 +43,7 @@ export function CartSheet(props: Readonly<CartSheetProps>) {
               <BottomSheet.Title className="text-lg font-sans-bold text-text-body pb-2">
                 {seatLabel ? `ตะกร้า · ${seatLabel}` : 'ตะกร้า'}
               </BottomSheet.Title>
-              {alert && <SendAlert copy={alert} onRetry={onSend} onBackToQueue={props.onBackToQueue} />}
+              {alert && <SendAlert copy={alert} onBackToQueue={props.onBackToQueue} />}
               <ScrollView className="flex-1">
                 {lines.map((line) => (
                   <CartLineRow key={line.id} line={line} locked={locked} onQuantity={onQuantity} onRemove={onRemove} />
@@ -53,6 +53,7 @@ export function CartSheet(props: Readonly<CartSheetProps>) {
                 total={props.total}
                 canSend={props.canSend}
                 isPending={props.isPending}
+                isRetry={alert?.action?.kind === 'retry'}
                 onSend={onSend}
                 onDiscard={props.onDiscard}
               />

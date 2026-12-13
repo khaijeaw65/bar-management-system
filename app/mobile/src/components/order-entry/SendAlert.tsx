@@ -4,13 +4,12 @@ import type { SendAlertCopy } from '../../lib/order/send-copy';
 
 export interface SendAlertProps {
   copy: SendAlertCopy;
-  onRetry: () => void;
   onBackToQueue: () => void;
 }
 
-/** Send failure in the cart sheet (CD-14 cart·5 / ·6 / ·7 / ·9 / ·11). */
-export function SendAlert({ copy, onRetry, onBackToQueue }: Readonly<SendAlertProps>) {
-  const action = copy.action;
+/** Send failure in the cart sheet (CD-14 cart·5 / ·6 / ·7 / ·9 / ·11). The cart·6 retry lives in the footer. */
+export function SendAlert({ copy, onBackToQueue }: Readonly<SendAlertProps>) {
+  const action = copy.action?.kind === 'back' ? copy.action : null;
   return (
     <Alert testID="send-alert" status={copy.status} className="w-full">
       <Alert.Content className="gap-2">
@@ -21,7 +20,7 @@ export function SendAlert({ copy, onRetry, onBackToQueue }: Readonly<SendAlertPr
             <Button
               variant="secondary"
               className="min-h-11"
-              onPress={action.kind === 'retry' ? onRetry : onBackToQueue}
+              onPress={onBackToQueue}
             >
               <Button.Label className="font-sans-semibold">{action.label}</Button.Label>
             </Button>

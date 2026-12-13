@@ -2,9 +2,9 @@ import { Text, View } from 'react-native';
 import { Button } from 'heroui-native';
 import { lineTotal, type CartLine } from '../../lib/order/cart';
 import { formatMoney } from '../../lib/order/money';
-import { voidLineLabel } from '../../lib/order/send-copy';
 import { QtyStepper } from './QtyStepper';
 import { ToneChip } from './ToneChip';
+import { VoidLineRow } from './VoidLineRow';
 
 export interface CartLineRowProps {
   line: CartLine;
@@ -14,8 +14,9 @@ export interface CartLineRowProps {
   locked: boolean;
 }
 
-/** CD-14 cart·1 line: name · variant, modifiers, "สั่งโดย {name}", note, stepper, price, ✕; void line cart·5 / ·9. */
+/** CD-14 cart·1 line: name · variant, modifiers, "สั่งโดย {name}", note, stepper, price, ✕; a void line is `VoidLineRow`. */
 export function CartLineRow({ line, onQuantity, onRemove, locked }: Readonly<CartLineRowProps>) {
+  if (line.unavailable) return <VoidLineRow line={line} reason={line.unavailable} onRemove={onRemove} />;
   return (
     <View testID={`cart-line-${line.id}`} className="py-3 gap-2 border-b border-line-hairline">
       <View className="flex-row items-start gap-2">
@@ -24,7 +25,6 @@ export function CartLineRow({ line, onQuantity, onRemove, locked }: Readonly<Car
             numberOfLines={2}
             className="text-base font-sans-semibold text-text-body"
           >{`${line.itemName} · ${line.variantName}`}</Text>
-          {line.unavailable && <ToneChip label={voidLineLabel(line.unavailable)} tone="void" />}
           {line.itemType === 'charge' && <ToneChip label="ค่าบริการ" tone="neutral" />}
           {line.modifierNames.length > 0 && (
             <Text className="text-sm font-sans text-text-muted">{line.modifierNames.join(', ')}</Text>
@@ -51,7 +51,7 @@ export function CartLineRow({ line, onQuantity, onRemove, locked }: Readonly<Car
           testID={`cart-qty-${line.id}`}
           size="md"
           value={line.quantity}
-          isDisabled={locked || line.unavailable !== null}
+          isDisabled={locked}
           onChange={(qty) => onQuantity(line.id, qty)}
         />
         <Text className="text-base font-sans-bold text-text-body tabular-nums">{formatMoney(lineTotal(line))}</Text>
