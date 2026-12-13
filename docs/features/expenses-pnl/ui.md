@@ -95,6 +95,8 @@ No spec file was edited. Recommended option is drawn unless marked.
 | PG1 | Month picker range | last 12 months + current; older months via the same select (scroll) |
 | PG2 | Export (CSV / PDF) | later — not drawn |
 | PG3 | requirements.md *UI* row still says "CD-19 in the design plan" | Cowork updates it to CD-22 (doc not edited here) |
+| PG4 | Recurring change / end dialogs draw month selects ("เริ่มใช้เดือน", "เดือนสุดท้ายที่นับ"), but `POST /recurring-expenses/:id/end` takes no body and ends at this business month | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-5):** text, not controls — end counts through this month, a change starts the new template next month; add dialog first month = this month + next 2 |
+| PG5 | J2·3 draws the old ค่าเช่า as "ใช้อยู่" after a change; rec·3 draws "สิ้นสุดแล้ว" right after an end; the API returns `status: ended` as soon as `activeUntil` is set | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-9):** badge and filter follow the API `status`; the span shows the template still counts this month |
 
 ## Design source snapshot
 
