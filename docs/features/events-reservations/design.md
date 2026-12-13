@@ -12,7 +12,7 @@
 
 ## As-is
 
-Backend built (E①–E⑧, merged 2026-12-11 → 12); screens: W1, W4, W5, W6, W7, W8 built (W1 BRIEF-111, 112 · W4 BRIEF-116 · W5 BRIEF-129 · W6 BRIEF-136 · W7 BRIEF-137 · W8 BRIEF-115); W2, W3 not yet.
+Backend built (E①–E⑧, merged 2026-12-11 → 12); screens: W1–W8 built (W1 BRIEF-111, 112 · W2 + W3 BRIEF-150 · W4 BRIEF-116 · W5 BRIEF-129 · W6 BRIEF-136 · W7 BRIEF-137 · W8 BRIEF-115).
 - Schema: every §13 table, `payment.reservation_payment_id`, `payment_refund`, the 3 `venue` booking columns (`1764100000000-EventsCore.ts`, BRIEF-093); `used_slip` with back-fill (BRIEF-089).
 - Events CMS, categories, venue profile + photos, `GET /public/*` (BRIEF-093) · staff bookings, whole bar by the owner, arrive (BRIEF-100) · public requests with Turnstile, rate limits, daily phone purge (BRIEF-101) · confirm / decline (BRIEF-103) · deposit + fee QR / slip / record / refund / forfeit (BRIEF-105) · checkout applies the deposit + event report (BRIEF-109).
 - Payments reach the deposit through `IVisitDeposit` + a payments-owned SQL adapter (no module cycle; BRIEF-109 P-4) — moving `reservation_payment` into a shared module is in `docs/BACKLOG.md`.
@@ -144,7 +144,7 @@ Transaction boundaries: confirm (3–4) · arrive (8–10) · deposit applicatio
 | `modules/events/application/booking-horizon.ts` | horizon month math shared by the availability read and requests (BRIEF-101 P-4) |
 | `modules/events/infrastructure/queue/phone-purge.processor.ts` · `phone-purge.scheduler.ts` · `application/phone-purge.service.ts` | daily phone purge (I-3): job scheduler `reservation-phone-purge` 04:00 Bangkok, batches of 500, `save()` — E③ (BRIEF-101 P-7) |
 | `modules/payment/application/deposit-checkout.ts` · `payment.service.ts` · `payment-guard.ts` · `bill.service.ts` · `domain/ports/visit-deposit.port.ts` · `infrastructure/persistence/visit-deposit.typeorm-adapter.ts` | checkout applies the deposit: deposit ≥ bill → one completed part + `payment_refund`; deposit < bill → held deposit part paired with the rest (cancel / expire / mark-paid / slip move both); `deposit` on the visit detail; payments-owned port, raw SQL on `reservation_payment` (no `forwardRef`) — E⑦ (BRIEF-109 P-2–P-5, DR-039, DR-053) |
-| `app/frontend/src/app/(public)/events/**` | public page + request form |
+| `app/frontend/src/app/(public)/events/**` | public page + request forms, Turnstile widget `components/turnstile/**` — BRIEF-150 |
 | `app/frontend/src/app/pos/reservations/**` | อีเวนต์ list, editor, categories — `events/**`, `lib/api/events.ts` (BRIEF-111) · event report `events/[id]/report` (BRIEF-115) · bookings, requests, POS timers (W4) · bookings list, dialogs, warnings — BRIEF-116 · requests, confirm / decline, whole-bar overlaps — BRIEF-129 · deposit / fee sheet, รอคืน / ริบ — BRIEF-136 |
 | `app/frontend/src/app/pos/tables/_components/checkout/**` · `app/frontend/src/app/customer/pay/**` | checkout with a deposit, refund of the rest, guest `DEPOSIT_NEEDS_CASHIER` — BRIEF-137 |
 
@@ -200,8 +200,8 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | # | Slice | Owner | Read list seeds (ui.md boards) | Depends on |
 |---|---|---|---|---|
 | W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields built in T⑧ — BRIEF-145) · W1b built — BRIEF-112 | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
-| W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) | Metee (KJ if busy) | CD-20/public home + 390 · no events | E① |
-| W3 | Public request forms (table + whole-bar calendar) + Turnstile widget | Metee (KJ if busy) | CD-20/public form states · calendar · 390 | E③ W2 |
+| W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) · **built — BRIEF-150** | KJ (moved from Metee — Field, 2026-12-13) | CD-20/public home + 390 · no events | E① |
+| W3 | Public request forms (table + whole-bar calendar) + Turnstile widget · **built — BRIEF-150** | KJ (moved from Metee — Field, 2026-12-13) | CD-20/public form states · calendar · 390 | E③ W2 |
 | W4 | POS bookings: list + 5-min warning timers + floor tiles + new / edit / extend / cancel + arrive · **built — BRIEF-116** | KJ | CD-21/bookings · journey-5 · pos · 390 | E② |
 | W5 | POS requests + confirm / decline + whole-bar overlap · **built — BRIEF-129** | KJ | CD-21/bookings (requests, confirm, overlaps) · journey-4 | E④ W4 |
 | W6 | POS deposit / fee: QR, slip, record, refund / forfeit · **built — BRIEF-136** | KJ | CD-21/bookings (deposit QR → paid, cancel, no-show) | E⑥ W5 |
