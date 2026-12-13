@@ -52,3 +52,4 @@ Option A: it is what Field asked for in triage, and it keeps every closed-summar
 ## Decision — Field only
 **Decision:** Approved: A
 **By / when:** Field · 2026-12-13, in session (Cowork, BRIEF-133 triage: "Approve A: store"). Recorded by Cowork on Field's explicit statement.
+**Trailer:** `Approved-by: Field (decision)` recorded on the BRIEF-133 branch — the seed commit `5d8af71` carried this DR without it (Field OK in session, 2026-12-13).
