@@ -182,16 +182,6 @@ export interface ITicketCheckInRecord {
   checkedInByName: string | null;
 }
 
-/** P-3: "ใช้ได้ · คุณบี · ใบที่ position / holdQty" and the purchase's other unused codes. */
-export interface ITicketCheckInResult {
-  shortCode: string;
-  buyerName: string;
-  position: number;
-  holdQty: number;
-  checkedInAt: Date;
-  otherUnused: string[];
-}
-
 /** P-6: the `result=` of the `ticket.check_in` log line. */
 export type TicketCheckInLogResult = 'ok' | 'used' | 'wrong_event' | 'not_found';
 
@@ -245,4 +235,11 @@ export interface ITicketBuyer {
   paidAt: Date;
   earlyBird: boolean;
   checkedIn: number;
+}
+
+/** What the report is built from besides the event and ticket counts (P-5). */
+export interface ITicketReportParts {
+  holds: ITicketHoldSummary;
+  revenueByPrice: ITicketPriceGroup[];
+  buyers: ITicketBuyer[];
 }
