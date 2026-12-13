@@ -6,7 +6,7 @@ import { GuestCell } from "@/components/reservations/GuestCell";
 import { StatusCell } from "@/components/reservations/StatusCell";
 
 // pos390 ·1–2: one card per booking, the same action group under it.
-export function BookingCards({ rows, now, withDate, actions }: Readonly<Omit<BookingRowsProps, "wide">>) {
+export function BookingCards({ rows, now, withDate, actions, onCollect }: Readonly<Omit<BookingRowsProps, "wide">>) {
   return (
     <ul aria-label="รายการจอง" className="flex flex-col gap-2">
       {rows.map((row) => (
@@ -19,7 +19,7 @@ export function BookingCards({ rows, now, withDate, actions }: Readonly<Omit<Boo
             </div>
             <StatusCell row={row} warning={warningOf(row, now)} />
           </div>
-          <GuestCell row={row} withDeposit />
+          <GuestCell row={row} withDeposit onCollect={onCollect} />
           {actions(row)}
         </li>
       ))}

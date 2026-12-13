@@ -24,7 +24,7 @@ import {
   type AdjustmentReason,
 } from "@/lib/api/void-comp";
 import { formatTHB } from "@/lib/utils/format";
-import { PinPadInput } from "./PinPadInput";
+import { PinPadInput } from "@/components/ui/PinPadInput";
 
 export interface VoidCompModalProps {
   line: OrderLine | null;

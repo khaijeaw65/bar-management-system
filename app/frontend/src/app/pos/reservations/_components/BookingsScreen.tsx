@@ -12,7 +12,7 @@ import { PHONE_QUERY, useMedia } from "@/hooks/useMedia";
 import { useReservations } from "@/hooks/useReservations";
 import { useTables } from "@/hooks/useStaffCalls";
 import type { BookingRange } from "@/lib/reservations/range";
-import type { BookingFilter } from "@/lib/reservations/rows";
+import { filterCounts, type BookingFilter } from "@/lib/reservations/rows";
 import { dayTitle } from "@/lib/reservations/day";
 import { BookingsBody } from "./BookingsBody";
 import { BookingsToolbar } from "./BookingsToolbar";
@@ -29,6 +29,8 @@ export function BookingsScreen() {
   const actions = useBookingActions();
   const phone = useMedia(PHONE_QUERY);
   const create = () => setCreating(true);
+  // BRIEF-136 P-7: once nothing waits to be refunded or forfeited (last resolve, or a range change), back to ทั้งหมด.
+  if (filter === "resolve" && list.data !== undefined && filterCounts(list.data).resolve === 0) setFilter("all");
 
   return (
     <>
@@ -49,6 +51,7 @@ export function BookingsScreen() {
         today={range === "today"}
         onCreate={create}
         actions={(row) => <RowActions row={row} now={now} tables={tables} actions={actions} align={phone ? "start" : "end"} />}
+        onCollect={actions.startPayment}
       />
       {venue.data ? (
         <p className="text-small text-text-muted">

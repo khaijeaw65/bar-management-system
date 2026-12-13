@@ -23,7 +23,7 @@ export function BookingsDrawerRow({ row, now, tables, actions }: Readonly<Bookin
         <span className="font-semibold tabular-nums">{`${timeText(row, false)} ${releaseText(row)}`}</span>
         {warning ? <WarningBadge warning={warning} /> : null}
       </div>
-      <GuestCell row={row} withDeposit />
+      <GuestCell row={row} withDeposit onCollect={actions.startPayment} />
       <RowActions row={row} now={now} tables={tables} actions={actions} align="start" />
     </div>
   );

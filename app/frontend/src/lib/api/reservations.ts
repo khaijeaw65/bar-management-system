@@ -1,10 +1,16 @@
 import {
   ReservationArriveResultSchema,
   ReservationListSchema,
+  ReservationPaymentQrSchema,
+  ReservationPaymentViewSchema,
   ReservationSchema,
   type ConfirmSeatRequest,
   type ConfirmWholeBar,
+  type ForfeitReservationPayment,
+  type RecordReservationPayment,
+  type RefundReservationPayment,
   type ReservationExtend,
+  type ReservationPaymentKind,
   type ReservationSeatsWrite,
 } from "@bar/contracts";
 import { apiGet, apiPatch, apiPost } from "./client";
@@ -50,4 +56,34 @@ export function declineReservation(id: string) {
 /** BRIEF-129 P-6: the owner confirms a whole-bar request with its fee and deposit. */
 export function confirmWholeBar(id: string, body: ConfirmWholeBar) {
   return apiPost(`/reservations/whole-bar/${id}/confirm`, body, ReservationSchema);
+}
+
+/** BRIEF-136 P-11: the owner cancels a booked whole bar (its private event too). The route takes no body. */
+export function cancelWholeBar(id: string) {
+  return apiPost(`/reservations/whole-bar/${id}/cancel`, {}, ReservationSchema);
+}
+
+// BRIEF-136 P-1: E⑥ deposit (`reservation:write`) and whole-bar fee (`event:manage`) routes; refund / forfeit need `event:manage`.
+const paymentPath = (id: string, kind: ReservationPaymentKind, action: string) => `/reservations/${id}/${kind}/${action}`;
+
+/** Amount-locked PromptPay QR for a pending payment. The route takes no body. */
+export function paymentQr(id: string, kind: ReservationPaymentKind) {
+  return apiPost(paymentPath(id, kind, "qr"), undefined, ReservationPaymentQrSchema);
+}
+
+/** A slip image (base64 from resizeSlipImage, VerifySlipSchema) checked against the locked amount. */
+export function paymentSlip(id: string, kind: ReservationPaymentKind, body: { image: string }) {
+  return apiPost(paymentPath(id, kind, "slip"), body, ReservationPaymentViewSchema);
+}
+
+export function paymentRecord(id: string, kind: ReservationPaymentKind, body: RecordReservationPayment) {
+  return apiPost(paymentPath(id, kind, "record"), body, ReservationPaymentViewSchema);
+}
+
+export function paymentRefund(id: string, kind: ReservationPaymentKind, body: RefundReservationPayment) {
+  return apiPost(paymentPath(id, kind, "refund"), body, ReservationPaymentViewSchema);
+}
+
+export function paymentForfeit(id: string, kind: ReservationPaymentKind, body: ForfeitReservationPayment) {
+  return apiPost(paymentPath(id, kind, "forfeit"), body, ReservationPaymentViewSchema);
 }

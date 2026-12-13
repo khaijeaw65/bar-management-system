@@ -5,7 +5,7 @@ import type { Payment } from "@bar/contracts";
 import { formatTHB } from "@/lib/utils/format";
 import { useState } from "react";
 import { CheckoutNotice } from "./CheckoutNotice";
-import { PromptPayQr } from "./PromptPayQr";
+import { PromptPayQr } from "@/components/payment/PromptPayQr";
 import { SlipScanner } from "./SlipScanner";
 import { useQrClock } from "./useQrClock";
 import type { CheckoutFault } from "./useCheckout";

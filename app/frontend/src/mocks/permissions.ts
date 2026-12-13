@@ -1,7 +1,7 @@
 import { PERMISSION_CODES, type PermissionCode } from "@bar/contracts";
 import { http, HttpResponse } from "msw";
 
-export type MockRole = "owner" | "manager" | "staff" | "menu_writer" | "no_toggle";
+export type MockRole = "owner" | "manager" | "staff" | "menu_writer" | "no_toggle" | "no_finance";
 
 const STAFF_CODES: readonly PermissionCode[] = [
   "menu:read",
@@ -21,7 +21,8 @@ const STAFF_CODES: readonly PermissionCode[] = [
 // The BRIEF-053 default policies, spelled out so a test reads what each role can do.
 export const ROLE_CODES: Record<MockRole, readonly PermissionCode[]> = {
   owner: PERMISSION_CODES,
-  manager: PERMISSION_CODES.filter((code) => code !== "staff:manage" && code !== "venue:update_payment"),
+  // BRIEF-134 §4: no finance:manage (BRIEF-122 AC 2 — the owner's alone).
+  manager: PERMISSION_CODES.filter((code) => code !== "staff:manage" && code !== "venue:update_payment" && code !== "finance:manage"),
   // BRIEF-102 P-11: the พนักงาน group opens containers (StockCore.ts); menu_writer keeps STAFF_CODES as before.
   // BRIEF-116 P-1: staff run bookings (design P4) — on this entry only, so menu_writer stays without it (AC 17).
   staff: [...STAFF_CODES, "inventory:open_container", "reservation:write"],
@@ -29,6 +30,8 @@ export const ROLE_CODES: Record<MockRole, readonly PermissionCode[]> = {
   menu_writer: [...STAFF_CODES, "menu:write"],
   // BRIEF-114 P-10: staff without menu:toggle_availability (AC 4 no-button check).
   no_toggle: [...STAFF_CODES.filter((code) => code !== "menu:toggle_availability"), "inventory:open_container"],
+  // BRIEF-134 §4: every code but finance:manage (AC 10).
+  no_finance: PERMISSION_CODES.filter((code) => code !== "finance:manage"),
 };
 
 const ROLE_GROUP: Record<MockRole, string> = {
@@ -37,6 +40,7 @@ const ROLE_GROUP: Record<MockRole, string> = {
   staff: "พนักงาน",
   menu_writer: "ดูแลเมนู",
   no_toggle: "พนักงาน",
+  no_finance: "ผู้จัดการ",
 };
 
 // Kept in sessionStorage so a Playwright test can pick a role and then open a page by URL (a reload restarts the worker).
@@ -44,7 +48,7 @@ const STORAGE_KEY = "pos-mock-role";
 
 function currentRole(): MockRole {
   const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(STORAGE_KEY);
-  return stored === "manager" || stored === "staff" || stored === "menu_writer" || stored === "no_toggle" ? stored : "owner";
+  return stored === "manager" || stored === "staff" || stored === "menu_writer" || stored === "no_toggle" || stored === "no_finance" ? stored : "owner";
 }
 
 /** The mock enforces the same codes the permission endpoint reports, like the server does. */
