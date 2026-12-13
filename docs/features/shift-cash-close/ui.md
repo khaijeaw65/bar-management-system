@@ -9,7 +9,7 @@
 | **Design system** | DS version `1791561405-c72e` (The Loft Bar Design System) · `docs/design-system.md` · web = HeroUI v3 |
 | **Approved by** | Field, 2026-12-10 23:43 (in session, Cowork) on `1796918187-fcd0` after render check; snapshot taken 2026-12-11 from live `1796919596-3a14` (project/ files identical) |
 | **Snapshot** | `design-source/CD-19/` — 30 files, SHA-256 below, taken at version `1796919596-3a14` |
-| **Frontend brief(s)** | BRIEF-130 (S③ — POS open + close stepper) |
+| **Frontend brief(s)** | BRIEF-130 (S③ — POS open + close stepper) · BRIEF-133 (S④ — back-office history, closed summary, review) |
 | **UI owner** | kj |
 | **Open for Field** | approve the canvas (rev 2) · PS1–PS8 answered · design gaps PG1–PG3 — end of this file |
 
@@ -119,7 +119,7 @@ No spec file was edited. None blocks drawing; PS1, PS2, PS3 and PS5 block the fr
 |---|---|---|
 | PG1 | Venue with `shift_close_enabled` off: no rail item; the settings toggle that turns it on | no board — the toggle belongs to the back-office settings screens (CD-13 family); the brief hides the rail item |
 | PG2 | A shift that spans midnight shows two dates (opened 18:00 on the 9th, closed 02:10 on the 10th) | show the business date as the title and the real times in the sub-line (drawn that way) |
-| PG3 | "บิลค้างยกไป" — after the next shift opens, where the owner sees what carried | no board — the next shift's open tabs already show on POS tables; the closed summary lists the count only |
+| PG3 | "บิลค้างยกไป" — after the next shift opens, where the owner sees what carried | no board — the next shift's open tabs already show on POS tables; the closed summary lists the count only — stored at close as `shift.open_tab_count` (DR-065, BRIEF-133) |
 
 ## Design input (what goes into Claude Design)
 
