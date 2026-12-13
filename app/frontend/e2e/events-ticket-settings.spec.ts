@@ -217,7 +217,8 @@ test.describe("AC 7 — list sub-line", () => {
 });
 
 test.describe("AC 8 — widths", () => {
-  const fits = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  // The editor itself, not the document: the shared POS header sets the document width at 390 (FE-52).
+  const fits = (page: Page) => editor(page).evaluate((dialog) => dialog.scrollWidth <= dialog.clientWidth);
   const top = async (page: Page, label: string) => (await textbox(page, label).boundingBox())?.y;
 
   test("1024: two columns, no horizontal scroll", async ({ page }) => {

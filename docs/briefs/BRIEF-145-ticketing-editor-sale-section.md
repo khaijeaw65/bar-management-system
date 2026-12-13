@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** kj (Claude Code) · **Auditor** Cowork |
 | **Type** | Feature |
 | **Link** | `Feature: ticketing` → [requirements](../features/ticketing/requirements.md) R2 R3 · [design](../features/ticketing/design.md) *Slices* T⑧ · events [ui](../features/events-reservations/ui.md) CD-20 |
-| **Status** | Ready · **Revision** 2 |
+| **Status** | Ready · **Revision** 3 |
 | **Depends on** | T① BRIEF-140 (**merged** — PR #221; the sale fields on `EventWriteSchema` / `EventSchema`, `CapacityBelowSoldDataSchema` at `contracts/src/schemas/events.ts:69-74, :98-106, :111-116`) · events W1 BRIEF-111 (merged — the editor) · **Unblocks** none |
 | **Sections on** | `e2e` `runproof` `ui` |
 | **UI** | screens (CD-20 rev 6, approved 2026-12-10, snapshot `docs/features/events-reservations/design-source/CD-20/`) |
@@ -87,7 +87,7 @@ Executor writes the spec and the P-8 edit at Step 0, runs them red, commits them
 | 5 | Vinyl Night vol.3 | seats 60 → บันทึก | inline message; dialog open; no `role=alert` Alert; spied `PATCH` body `capacity 60` | same |
 | 6 | new ขายตั๋ว | 4 bad inputs → บันทึกร่าง | each of the 4 P-2 messages `toHaveCount(2)` (field + Alert); spy saw 0 requests | same |
 | 7 | list | read rows | AC 7 sub-lines | same |
-| 8 | 1024 · 390 | open Vinyl Night vol.3 editor | screenshot per viewport; `document.documentElement.scrollWidth <= innerWidth` | same |
+| 8 | 1024 · 390 | open Vinyl Night vol.3 editor | screenshot per viewport; the editor dialog's `scrollWidth <= clientWidth` | same |
 
 Cases already true before the build: none.
 
@@ -156,3 +156,4 @@ Whole-brief checks:
 | 1 | 2026-12-14 | Dry Run recorded (9 gaps closed): en-GB date segments, per-field client messages, `capacityError` state, mock details, the P-8 locked edit of `events-cms.spec.ts`, §7 `$EV` + salted `code_hash`; *Depends on* merged |
 | 1 | 2026-12-14 | **Ready** — Field, in session, 2026-12-14 ("Approve all"): P-2 client / server split and per-field messages · P-3 early-bird date (day-month-year, whole picked day, "จบแล้ว") · P-5 `฿300.00` with two decimals over the board's `฿300` · P-8 locked edit of `events-cms.spec.ts:468-478` |
 | 2 | 2026-12-14 | Rev 2 — brief check gaps (3): §6 AC 4 row in en-GB segments as AC 4 / P-3 · P-2 places the early-bird pair message under the empty field (else it shows 3× and AC 6 cannot count 2) · §4 adds `filter.test.ts` (vol.3 sub-line follows P-6). No AC value changes. Source: Field, session, 2026-12-14 |
+| 3 | 2026-12-14 | Rev 3 — §6 row 8 measures the editor dialog, not the document: the shared POS header is 609 px wide at 390 on every /pos page (found, not fixed here), so the document check could never pass (FE-52). Locked spec edited with `Approved-by: Field (e2e-change)`. Source: Field, session, 2026-12-14 |
