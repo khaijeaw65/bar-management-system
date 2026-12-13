@@ -1,5 +1,5 @@
-import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { discardSlipFiles } from './discard-slip-files';
 
 export const SLIP_MAX_SIDE = 1280;
 export const SLIP_JPEG_QUALITY = 0.8;
@@ -22,10 +22,6 @@ export async function resizeSlipImage(uri: string, width: number, height: number
     if (!saved.base64) throw new Error('resize produced no base64');
     return saved.base64.replace(/^data:[^,]*,/, '');
   } finally {
-    try {
-      new File(uri).delete();
-    } finally {
-      if (resizedUri !== null) new File(resizedUri).delete();
-    }
+    discardSlipFiles([uri, resizedUri]);
   }
 }
