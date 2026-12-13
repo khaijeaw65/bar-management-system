@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 3 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-131-finance-pnl-core` (worktree `.worktrees/BRIEF-131`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `4f2b715df0e83e5d6256f65c38e0d7aa5ebb4cc6` (fix round 1) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49067194251 (green, e2e skipped)
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -115,3 +117,5 @@ Audit round 1 on S `03c4628` (CI: https://github.com/khaijeaw65/bar-management-s
 **Not re-run:** the full backend e2e. `workflow.md` Rev 26, which arrived with this merge, keeps the full suite off this machine; CI still skips e2e (`SKIP_E2E`), and the backend tree is the one the full run in *Gates* covered. The new run proof prints all 12 `months` in the year view (the first saved output showed December only; the service code is the same, and AC 5 asserts 12).
 
 **Found, not fixed:** none.
+
+**Pre-push gate:** passed on S with `TURBO_CONCURRENCY=1` (every task, none skipped, no `--no-verify`): frontend 591, mobile 170, backend 811. The two earlier pushes, with the packages' tests side by side under load average 15–24, failed on frontend and mobile tests (the mobile ones on the 5 s timeout), different frontend files each time; `app/frontend` and `app/mobile` are identical to `main`.
