@@ -30,7 +30,8 @@ test("AC-1 a new policy 'รับเงิน' is built in the matrix and liste
 
   const created = (await screen.findByRole("heading", { name: "รับเงิน" })).closest("li") as HTMLElement;
   expect(created).toHaveTextContent("3 สิทธิ์ · ใช้อยู่ 0 กลุ่ม · 0 คน");
-});
+  // The file's first test pays the cold render of the whole permission matrix; ~1 s locally, past 15 s on a busy CI runner.
+}, 30_000);
 
 test("a list row shows the code count and who uses it; ทั้งหมด is marked ระบบ · ทุกสิทธิ์", async () => {
   renderWithClient(<PoliciesScreen />);
