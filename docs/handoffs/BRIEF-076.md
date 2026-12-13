@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Sonnet 5.5) · **Brief revision** 5 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-076-mobile-order-open-seat` (worktree `.worktrees/BRIEF-076`) |
-| **Status** | Implemented — awaiting re-audit. Run proof done on the Android emulator against the real backend (see *Run proof*); AC 4's 403 / no-permission paths are covered by tests only. |
+| **Status** | Audit PASS — round 2 re-audit on `a714be48` (0 open Must fix). |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `1ce9f247` (S) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49121494411 (in progress when written; the runs on `9d9b314e` / `7b5f9a5c` were red from the flaky virtual-mock tests fixed in `e026cc76`).
+**Work commit:** `a714be48` (S, fix round 2) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49130370427 (success). Earlier S: `1ce9f247` (round 1 audit), `b24e6f0c` (fix round 1; CI run 49126658308 success).
 
 ## Run proof (fix round 1)
 Stack: local backend `pnpm start` on :3011 against the Docker dev Postgres (migrations already applied, `/api/health` → `db: up`), Redis from Docker; Android emulator `Medium_Phone_API_36.1`, dev client built with the Android Studio JDK, Metro on :8081, `EXPO_PUBLIC_USE_MOCKS=0`, API `http://10.0.2.2:3011/api`. The app was already signed in (a token from an earlier session); no LINE login was used. The "POS" side is `POST /api/visits {via:'pos'}` with a `demo-login` manager cookie (local test account), fired by `curl` and followed by an `adb input tap` on the phone — sequential, about 1 s apart, **not** a true simultaneous race (the cross-device guarantee is the server's `uq_visit_live_per_seat`, unchanged).
