@@ -382,9 +382,10 @@ describe('Finance other sources (e2e, BRIEF-149 AC 1-10)', () => {
 
   it('AC 9: only manual expenses can be edited or deleted; receipt-line and event ids are unknown expenses', async () => {
     const payroll = await insertSourcedExpense({ source: 'payroll', category: 'ค่าแรง', amount: '9000.00', on: '2026-11-25' });
-    const [line = ''] = await insertReceipt('2026-11-12T12:00:00+07:00', [
+    const [line] = await insertReceipt('2026-11-12T12:00:00+07:00', [
       { description: 'น้ำแข็ง', total: '120.00', isExpense: true },
     ]);
+    assert(line, 'the receipt line was inserted');
     const event = await insertEvent({ title: 'Jazz Night', startsAt: '2026-11-20T21:00:00+07:00', fee: '3000.00' });
     const body = { categoryId: await categoryId('อื่นๆ'), amount: '10.00', incurredOn: '2026-11-01', note: null };
 
@@ -409,7 +410,8 @@ describe('Finance other sources (e2e, BRIEF-149 AC 1-10)', () => {
     expect(performer.map(({ sort_order, is_system, is_active }) => ({ sort_order, is_system, is_active }))).toEqual([
       { sort_order: 8, is_system: true, is_active: true },
     ]);
-    const performerId = performer[0]?.id ?? '';
+    const performerId = performer[0]?.id;
+    assert(performerId, 'the performer category exists');
     for (const [method, payload] of [
       ['patch', { name: 'x' }],
       ['patch', { isActive: false }],
