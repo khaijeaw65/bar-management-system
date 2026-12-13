@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useToast } from 'heroui-native';
 import type { NewCartLine } from '../lib/order/cart';
 import { useVisitCart, type VisitCart } from '../lib/order/cart-store';
+import { usePlaceOrder, type PlaceOrder, type SentOrder } from './usePlaceOrder';
 
 export interface OrderEntry {
   cart: VisitCart;
@@ -10,11 +11,13 @@ export interface OrderEntry {
   /** itemId → quantity in the cart, for the row badge. */
   counts: Record<string, number>;
   addLine: (line: NewCartLine) => void;
+  place: PlaceOrder;
 }
 
-/** Cart for one visit plus the add feedback (CD-14 menu·5 Toast). */
-export function useOrderEntry(visitId: string): OrderEntry {
+/** Cart for one visit, the add feedback (CD-14 menu·5 Toast) and the send (BRIEF-075). */
+export function useOrderEntry(visitId: string, onSent?: (sent: SentOrder) => void): OrderEntry {
   const cart = useVisitCart(visitId);
+  const place = usePlaceOrder(visitId, onSent);
   const { toast } = useToast();
   const { names, counts } = useMemo(() => {
     const byItem: Record<string, number> = {};
@@ -26,6 +29,8 @@ export function useOrderEntry(visitId: string): OrderEntry {
     return { names: used, counts: byItem };
   }, [cart.lines]);
   const addLine = (line: NewCartLine) => {
+    // Locked while sending / after an ambiguous failure (C5): the store ignores the add, so no "added" Toast either.
+    if (cart.locked) return;
     cart.add(line);
     toast.show({
       variant: 'success',
@@ -33,5 +38,5 @@ export function useOrderEntry(visitId: string): OrderEntry {
       description: line.orderedByName ? `สั่งโดย ${line.orderedByName} · แก้ได้ในตะกร้า` : undefined,
     });
   };
-  return { cart, names, counts, addLine };
+  return { cart, names, counts, addLine, place };
 }
