@@ -70,7 +70,7 @@ describe('JoinDialog — the seat was opened a moment ago (BRIEF-076)', () => {
     expect(await screen.findByText('C3 เพิ่งถูกเปิดไปแล้ว')).toBeTruthy();
     expect(screen.getByText(/POS-แคชเชียร์/)).toBeTruthy();
     expect(screen.getByText(new RegExp(formatClock(OPENED_AT)))).toBeTruthy();
-    expect(screen.getByText(/เอ/)).toBeTruthy();
+    expect(screen.getByText('แขก เอ')).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByText('สั่งเข้าโต๊ะเดิม (กลุ่มเอ)'));
