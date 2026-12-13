@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { usePublicVenue } from "../_hooks/usePublicSite";
 import { PrivacyDialog } from "./PrivacyDialog";
 
@@ -7,6 +8,8 @@ import { PrivacyDialog } from "./PrivacyDialog";
 export function PublicFooter() {
   const venue = usePublicVenue();
   const data = venue.data;
+  // The request forms offer the notice beside their consent (P-9); one button of that name per page.
+  const onForm = usePathname().startsWith("/events/book");
   return (
     <footer className="border-t border-line-hairline bg-surface-bar">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-2 px-4 py-6 text-small text-text-muted md:px-8">
@@ -14,7 +17,7 @@ export function PublicFooter() {
           <span className="rounded-pill border border-line-strong px-2 py-0.5 text-label text-text-body">20+</span>
           สำหรับผู้มีอายุ 20 ปีขึ้นไป
         </p>
-        {data?.privacyNotice ? <PrivacyDialog notice={data.privacyNotice} /> : null}
+        {data?.privacyNotice && !onForm ? <PrivacyDialog notice={data.privacyNotice} /> : null}
         {data ? <p>{data.address ? `© ${data.name} · ${data.address}` : `© ${data.name}`}</p> : null}
       </div>
     </footer>
