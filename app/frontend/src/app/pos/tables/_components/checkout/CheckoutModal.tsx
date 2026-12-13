@@ -68,7 +68,10 @@ export function CheckoutModal({ visitId, onClose }: Readonly<{ visitId: string; 
     <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
       <Modal.Container>
         <Modal.Dialog className="w-full max-w-150" aria-label={titleOf(checkout.visit, checkout.phase.name)}>
-          <CheckoutBody checkout={checkout} onClose={onClose} />
+          {/* BRIEF-137: the refund panel and a refusal Alert outgrow a short viewport; the dialog clips, its body scrolls. */}
+          <Modal.Body className="flex min-h-0 flex-col">
+            <CheckoutBody checkout={checkout} onClose={onClose} />
+          </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>

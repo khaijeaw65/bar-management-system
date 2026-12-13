@@ -9,15 +9,32 @@ import { cancelPayment, createPayment, getPayment, markPaymentPaid } from "@/lib
 import { getVisit } from "@/lib/api/visits";
 import { generateUuid } from "@/lib/utils/uuid";
 import { bootPhase, checkoutPhase } from "./checkout-phase";
-import { actingPart, closedToast, depositView, emptyRefund, hasChange, paymentBody, refundNoteError, type RefundForm, type RefundMethod } from "./deposit";
+import {
+  actingPart,
+  closedToast,
+  depositRefusals,
+  depositView,
+  emptyRefund,
+  hasChange,
+  paymentBody,
+  refundNoteError,
+  type DepositRefusal,
+  type RefundForm,
+  type RefundMethod,
+} from "./deposit";
 import { cashShort, pendingPayment, readAttempt } from "./payment";
 import { usePaymentStatus } from "./usePaymentStatus";
 
-export type CheckoutFault = "promptpay" | "network" | "failed" | null;
+export type CheckoutFault = "promptpay" | "network" | "failed" | DepositRefusal | { invalid: string } | null;
+
+const isDepositRefusal = (code: string): code is DepositRefusal => code in depositRefusals;
 
 function faultOf(error: unknown): CheckoutFault {
   if (!(error instanceof ApiError) || error.status === 0 || error.code === "NETWORK_ERROR") return "network";
   if (error.code === "PROMPTPAY_NOT_SET") return "promptpay";
+  // P-6: a stale deposit or a bill that moved — the screen reloads the bill and says why.
+  if (isDepositRefusal(error.code)) return error.code;
+  if (error.code === "VALIDATION_ERROR") return { invalid: error.message };
   return "failed";
 }
 
@@ -121,9 +138,11 @@ export function useCheckout(visitId: string, onDone: () => void) {
     },
     onError: (error) => {
       // P-7: the key only retries the identical body after a network fault; any server answer ends it.
-      if (faultOf(error) !== "network") keyRef.current = null;
+      const fault = faultOf(error);
+      if (fault !== "network") keyRef.current = null;
       if (showConflict(error)) return;
-      setFault(faultOf(error));
+      if (typeof fault === "string" && isDepositRefusal(fault)) void refresh();
+      setFault(fault);
       dispatch({ type: "to-choose" });
     },
   });
@@ -215,7 +234,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
     setMethod: (method: PaymentMethod) => {
       if (phase.name !== "choose" || phase.method === method) return;
       keyRef.current = null;
-      setFault(null);
+      // P-6: a refusal Alert stays until the next submit.
+      setFault((current) => (typeof current === "string" && isDepositRefusal(current) ? current : null));
       dispatch({ type: "method", method });
     },
     setReceived: (value: string) => dispatch({ type: "received", value }),
