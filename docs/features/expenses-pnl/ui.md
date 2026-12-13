@@ -9,7 +9,7 @@
 | **Design system** | DS `1791561405-c72e` (The Loft Bar Design System) · web = HeroUI v3 |
 | **Approved by** | Field, 2026-12-11 00:04 (in session, Cowork) on `1796922162-b70a` |
 | **Snapshot** | `design-source/CD-22/` — 34 files, SHA-256 below, taken at version `1796922162-b70a` |
-| **Frontend brief(s)** | none yet |
+| **Frontend brief(s)** | BRIEF-134 — ค่าใช้จ่าย · ค่าใช้จ่ายประจำ · หมวด (slice F④) · BRIEF-135 — P&L · กำไรต่อเมนู (F⑤) |
 | **Open for Field** | none — PS1–PS8 answered · PG1–PG3 remain (end of file) |
 
 ## Overview
@@ -97,6 +97,8 @@ No spec file was edited. Recommended option is drawn unless marked.
 | PG3 | requirements.md *UI* row still says "CD-19 in the design plan" | Cowork updates it to CD-22 (doc not edited here) |
 | PG4 | Recurring change / end dialogs draw month selects ("เริ่มใช้เดือน", "เดือนสุดท้ายที่นับ"), but `POST /recurring-expenses/:id/end` takes no body and ends at this business month | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-5):** text, not controls — end counts through this month, a change starts the new template next month; add dialog first month = this month + next 2 |
 | PG5 | J2·3 draws the old ค่าเช่า as "ใช้อยู่" after a change; rec·3 draws "สิ้นสุดแล้ว" right after an end; the API returns `status: ended` as soon as `activeUntil` is set | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-9):** badge and filter follow the API `status`; the span shows the template still counts this month |
+| PG6 | No board draws how the owner reaches the P&L pages from รายงาน | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-7):** a button "กำไรขาดทุน · ค่าใช้จ่าย" beside the รายงาน heading, for `finance:manage` only; it opens `/pos/reports/pnl/expenses` until F⑤ adds `/pos/reports/pnl` |
+| PG7 | rec·12 draws a finance-specific denied page ("ต้องใช้สิทธิ์ จัดการค่าใช้จ่ายและกำไร (finance:manage)") | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-8):** the shared Forbidden screen ("บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้") through the route rule; no finance copy |
 
 ## Design source snapshot
 
