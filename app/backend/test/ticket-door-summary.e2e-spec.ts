@@ -90,10 +90,11 @@ describe('Ticket door summary and wrong-event data (e2e, BRIEF-151 AC 1-3, 5)', 
   });
 
   it('AC 5: a code in two other events names the one that starts later', async () => {
-    const eventF = await insertEvent('Jazz Night', 4);
-    await insertHoldWithTickets(eventF, { buyerName: 'เอฟ', buyerPhone: '0810005555', codes: ['Q6R7S8'] });
+    // G first: a lookup without the starts_at order would find G's ticket first and fail.
     const eventG = await insertPastEvent('Old Night', 30);
     await insertHoldWithTickets(eventG, { buyerName: 'จี', buyerPhone: '0810006666', codes: ['Q6R7S8'] });
+    const eventF = await insertEvent('Jazz Night', 4);
+    await insertHoldWithTickets(eventF, { buyerName: 'เอฟ', buyerPhone: '0810005555', codes: ['Q6R7S8'] });
 
     const response = await request(app.getHttpServer())
       .post('/api/tickets/check-in')
