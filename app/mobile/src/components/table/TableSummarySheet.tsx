@@ -2,11 +2,12 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Alert, Button, Skeleton } from 'heroui-native';
 import type { TableSummary, Ticket } from '@bar/contracts';
-import { useCanCreateOrders } from '../../hooks/useMyPermissions';
+import { useCanCreateOrders, useCanCreatePayment } from '../../hooks/useMyPermissions';
 import { useVisitTickets } from '../../hooks/useTables';
 import { TABLES_COPY } from '../../lib/tables/copy';
 import { openTicketDetail } from '../../lib/tickets/open-detail';
 import { SummarySections } from './SummarySections';
+import { SummaryPaymentActions } from './SummaryPaymentActions';
 
 export interface TableSummarySheetProps {
   /** The tapped busy seat; null = closed. */
@@ -50,6 +51,7 @@ function SheetContent({ visitId, onOpen }: Readonly<{ visitId: string; onOpen: (
 export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetProps>) {
   const visit = seat?.currentVisit ?? null;
   const canOrder = useCanCreateOrders();
+  const canCreatePayment = useCanCreatePayment();
   // Close first: the sheet is an RN Modal, so pushing first would leave it over the detail (H8).
   const openDetail = (ticket: Ticket) => {
     onClose();
@@ -71,14 +73,15 @@ export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetP
           <Text className="text-lg font-bold text-text-body font-sans">{`โต๊ะ ${seat.label}`}</Text>
           {visit.guestLabel ? <Text className="text-sm text-text-muted font-sans">{visit.guestLabel}</Text> : null}
           <ScrollView className="mt-3" contentContainerClassName="pb-4">
+            {visit.paymentPending && <SummaryPaymentActions seat={seat} onClose={onClose} />}
             <SheetContent visitId={visit.id} onOpen={openDetail} />
           </ScrollView>
           {canOrder && (
-            <Button testID="summary-order" variant="primary" size="lg" className="min-h-13 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
+            <Button testID="summary-order" variant={visit.paymentPending && canCreatePayment ? 'secondary' : 'primary'} size="lg" className="min-h-13 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
               <Button.Label className="font-sans-semibold">สั่งออเดอร์</Button.Label>
             </Button>
           )}
-          <Text className="text-xs text-text-faint font-sans text-center pt-2">{TABLES_COPY.posNote}</Text>
+          <Text className="text-xs text-text-faint font-sans text-center pt-2">{visit.paymentPending && canCreatePayment ? TABLES_COPY.posNotePending : TABLES_COPY.posNote}</Text>
         </View>
       )}
       </View>
