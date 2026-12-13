@@ -13,6 +13,7 @@ import type {
   ShiftAlreadyOpenData,
   SoldOutData,
   TicketUsedData,
+  TicketWrongEventData,
   UnavailableReason,
 } from '@bar/contracts';
 
@@ -36,7 +37,8 @@ export type ErrorData =
   | CapacityBelowSoldData
   | HoldLimitData
   | SoldOutData
-  | TicketUsedData;
+  | TicketUsedData
+  | TicketWrongEventData;
 
 export interface ErrorEnvelope {
   status: number;
