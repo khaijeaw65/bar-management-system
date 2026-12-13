@@ -10,6 +10,7 @@ import {
   subscribeStaffEvents,
 } from '../lib/realtime/socket';
 import { markNewOrder, resetNewOrders } from '../lib/realtime/new-orders';
+import { getSession } from '../lib/auth/session';
 import { resetAckedHere } from '../lib/tables/acked-here';
 import { activeLineCount, newOrderToast } from '../lib/tickets/copy';
 import { QUEUE_KEY } from './useTicketQueue';
@@ -53,7 +54,10 @@ export function useStaffRealtime(): void {
         if (!order.success) return;
         const [first] = order.data.tickets;
         markNewOrder(order.data.tickets.map((t) => t.id));
-        if (first) {
+        // The sender already got "ส่งออเดอร์ … แล้ว" (BRIEF-075); no session id → Toast shows (harmless).
+        const me = getSession()?.id;
+        const own = me !== undefined && order.data.createdBy?.staffId === me;
+        if (first && !own) {
           showRef.current({ variant: 'default', ...newOrderToast(first.seat.label, activeLineCount(order.data.tickets)) });
         }
       },

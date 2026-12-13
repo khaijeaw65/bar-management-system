@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { MenuItem } from '@bar/contracts';
 import { useOrderMenu } from '../../hooks/useOrderMenu';
 import { useOrderEntry } from '../../hooks/useOrderEntry';
+import { ORDERS_TAB, useOrderSent } from '../../hooks/useOrderSent';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
 import { OrderHeader } from '../../components/order-entry/OrderHeader';
 import { MenuList } from '../../components/order-entry/MenuList';
@@ -22,17 +23,16 @@ export default function OrderMenuScreen() {
   const { visitId, seat } = useLocalSearchParams<{ visitId: string; seat?: string }>();
   const router = useRouter();
   const menu = useOrderMenu();
-  const entry = useOrderEntry(visitId);
+  const seatLabel = seat ?? null;
+  const entry = useOrderEntry(visitId, useOrderSent(seatLabel));
   const keyboardOpen = useKeyboardVisible();
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [discardOpen, setDiscardOpen] = useState(false);
-  const seatLabel = seat ?? null;
   const { cart } = entry;
-  // Explicit target, not router.back(): BRIEF-076 adds an entry from the Tables tab.
   const clearAndGoToQueue = () => {
     cart.dispatch({ type: 'reset' });
-    router.dismissTo('/(tabs)/orders');
+    router.dismissTo(ORDERS_TAB);
   };
   return (
     <View className="flex-1 bg-bg-app pt-12">
