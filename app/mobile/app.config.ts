@@ -14,7 +14,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.ios,
     bundleIdentifier: 'com.barmanagement.staff',
   },
-  plugins: ['expo-router', 'expo-font'],
+  plugins: [
+    'expo-router',
+    'expo-font',
+    [
+      'expo-camera',
+      {
+        cameraPermission: 'ใช้กล้องเพื่อสแกน QR บนสลิปโอนเงิน',
+        recordAudioAndroid: false,
+      },
+    ],
+  ],
   experiments: {
     ...config.experiments,
     typedRoutes: true,
