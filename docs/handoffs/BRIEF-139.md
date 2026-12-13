@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 2a · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-139-events-qa-pass` (worktree `.claude/worktrees/brief-139-ce0458`; the run itself used `.worktrees/BRIEF-139` — see *Builder's choices*) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `42cfa01` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49119253371 (green)
 
 ## Gates
 | Gate | Command | Exit | Result |
