@@ -4,11 +4,13 @@ import type { Reservation, TableSummary } from "@bar/contracts";
 import { Button } from "@heroui/react";
 import { ChevronDown, Ellipsis, UserCheck } from "lucide-react";
 import type { BookingActions } from "@/hooks/useBookingActions";
+import { usePermissions } from "@/lib/permissions/usePermissions";
 import { formatInstantClock } from "@/lib/utils/business-date";
 import { warningOf } from "@/lib/reservations/warning";
 import { cn } from "@/lib/utils/cn";
 import { ActionMenu } from "./ActionMenu";
 import { RequestAction } from "./RequestAction";
+import { ResolveActions } from "./ResolveActions";
 
 const EXTEND = [15, 30, 60] as const;
 
@@ -24,10 +26,13 @@ function arriveSeats(row: Reservation, tables: TableSummary[]) {
   return row.scope === "whole_bar" ? tables.map((seat) => ({ id: seat.id, label: seat.label })) : row.seats;
 }
 
-// P-5: booked seat rows [ลูกค้ามาแล้ว] · [ขยายเวลา ▾] · [⋯]; late swaps the variants; booked whole bar arrive only;
-// requests their confirm action (BRIEF-129 P-2); others none.
+// P-5: booked seat rows [ลูกค้ามาแล้ว] · [ขยายเวลา ▾] · [⋯]; late swaps the variants; booked whole bar arrive, plus [⋯]
+// ยกเลิกเหมาร้าน for event:manage (BRIEF-136 P-11);
+// requests their confirm action (BRIEF-129 P-2); cancelled rows with paid money their resolve actions (BRIEF-136 P-7).
 export function RowActions({ row, now, tables, actions, align = "end" }: Readonly<RowActionsProps>) {
+  const { can } = usePermissions();
   if (row.status === "requested") return <RequestAction row={row} actions={actions} align={align} />;
+  if (row.status === "cancelled") return <ResolveActions row={row} actions={actions} align={align} />;
   if (row.status !== "booked") return null;
   const late = warningOf(row, now) === "late";
   const from = Date.parse(row.releaseAt ?? row.startsAt);
@@ -42,7 +47,24 @@ export function RowActions({ row, now, tables, actions, align = "end" }: Readonl
       ลูกค้ามาแล้ว
     </Button>
   );
-  if (row.scope === "whole_bar") return <div className={cn("flex flex-wrap gap-1.5", align === "end" && "justify-end")}>{arrive}</div>;
+  if (row.scope === "whole_bar") {
+    return (
+      <div className={cn("flex flex-wrap items-center gap-1.5", align === "end" && "justify-end")}>
+        {arrive}
+        {can("event:manage") ? (
+          <ActionMenu
+            title="เพิ่มเติม"
+            variant="ghost"
+            iconOnly
+            triggerLabel={`เพิ่มเติม ${row.guestName} (ยกเลิกเหมาร้าน)`}
+            trigger={<Ellipsis aria-hidden size={18} />}
+            items={[{ id: "cancel", label: "ยกเลิกเหมาร้าน", danger: true }]}
+            onAction={() => actions.startCancel(row)}
+          />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", align === "end" && "justify-end")}>

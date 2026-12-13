@@ -1,7 +1,19 @@
-import { ReservationConflictDataSchema, ReservationSchema } from "@bar/contracts";
+import { ReservationConflictDataSchema, ReservationPaymentViewSchema, ReservationSchema } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import { confirmReservation, confirmWholeBar, declineReservation, getReservations } from "@/lib/api/reservations";
+import {
+  cancelWholeBar,
+  confirmReservation,
+  confirmWholeBar,
+  declineReservation,
+  getReservations,
+  paymentForfeit,
+  paymentQr,
+  paymentRecord,
+  paymentRefund,
+  paymentSlip,
+} from "@/lib/api/reservations";
+import { setMockRole } from "./permissions";
 import { reservationId, reservationSeed, reservationsMockControls, type ReservationsControl } from "./reservations";
 
 const T6 = "a0000000-0000-4000-8000-000000000006";
@@ -115,5 +127,91 @@ describe("reservations mocks — confirm / decline (BRIEF-129 P-9)", () => {
     preset();
     const saved = await confirmWholeBar(H, { feeAmount: "5000.00", depositAmount: "0.00" });
     expect(saved).toMatchObject({ status: "booked", feeAmount: "5000.00", feeStatus: "pending", depositAmount: null, depositStatus: null });
+  });
+});
+
+describe("reservations mocks — deposit / fee (BRIEF-136 P-10)", () => {
+  const B = reservationId(4);
+  const C = reservationId(5);
+  const PLOY = reservationId(17);
+  const KIM = reservationId(18);
+  const NOK = reservationId(19);
+  // A 1×1 PNG: VerifySlipSchema checks the image bytes.
+  const IMAGE = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+  const MONTH = ["2026-12-01T06:00:00+07:00", "2027-01-01T06:00:00+07:00"] as const;
+  const rowOf = async (id: string) => (await getReservations(...MONTH)).find((row) => row.id === id);
+  const codeOf = async (call: Promise<unknown>) => {
+    const error = await refusal(call);
+    return [error.status, error.code];
+  };
+
+  it("w6 adds rows 17–19; today's listed counts stay (คุณคิม is cancelled)", () => {
+    const added = reservationSeed(false, false, true).slice(reservationSeed().length);
+    expect(added.map((row) => [row.guestName, row.status, row.depositStatus, row.feeStatus])).toEqual([
+      ["คุณพลอย", "booked", "pending", "pending"],
+      ["คุณคิม", "cancelled", "paid", null],
+      ["คุณนก", "cancelled", "paid", "paid"],
+    ]);
+    for (const row of added) expect(ReservationSchema.safeParse(row).success).toBe(true);
+  });
+
+  it("QR: the locked amount and payload; refusals while qrRefusal is set", async () => {
+    preset();
+    expect(await paymentQr(C, "deposit")).toEqual({ qrPayload: "00020101021229370016A000000677010111", amount: "200.00", kind: "deposit" });
+    preset({ kind: "qrRefusal", code: "PROMPTPAY_NOT_SET" });
+    expect(await codeOf(paymentQr(C, "deposit"))).toEqual([409, "PROMPTPAY_NOT_SET"]);
+    expect(await codeOf(paymentQr(C, "deposit"))).toEqual([409, "PROMPTPAY_NOT_SET"]);
+  });
+
+  it("slip: paid by slip_verify; slipRefusal answers once with its status", async () => {
+    preset({ kind: "slipRefusal", code: "SLIP_AMOUNT_SHORT" });
+    expect(await codeOf(paymentSlip(C, "deposit", { image: IMAGE }))).toEqual([422, "SLIP_AMOUNT_SHORT"]);
+    const paid = await paymentSlip(C, "deposit", { image: IMAGE });
+    expect(ReservationPaymentViewSchema.safeParse(paid).success).toBe(true);
+    expect(paid).toMatchObject({ kind: "deposit", amount: "200.00", status: "paid", confirmedVia: "slip_verify" });
+    expect((await rowOf(C))?.depositStatus).toBe("paid");
+    expect(await codeOf(paymentRecord(C, "deposit", { method: "cash" }))).toEqual([409, "INVALID_STATE_TRANSITION"]);
+  });
+
+  it("record: cash → confirmedVia cash; a booking with no such money → 404; not open → not_pending", async () => {
+    preset({ kind: "w6" });
+    expect(await paymentRecord(C, "deposit", { method: "cash", note: "จ่ายหน้าร้าน" })).toMatchObject({ method: "cash", confirmedVia: "cash" });
+    expect(await codeOf(paymentRecord(C, "fee", { method: "promptpay" }))).toEqual([404, "NOT_FOUND"]);
+    expect(await codeOf(paymentRecord(KIM, "deposit", { method: "promptpay" }))).toEqual([409, "RESERVATION_NOT_OPEN"]);
+    expect(await paymentRecord(PLOY, "fee", { method: "promptpay" })).toMatchObject({ kind: "fee", amount: "5000.00", confirmedVia: "manual" });
+  });
+
+  it("paidElsewhere: the next write answers INVALID_STATE_TRANSITION and the money is paid; the QR is untouched", async () => {
+    preset({ kind: "paidElsewhere" });
+    expect(await paymentQr(C, "deposit")).toMatchObject({ amount: "200.00" });
+    expect(await codeOf(paymentRecord(C, "deposit", { method: "promptpay" }))).toEqual([409, "INVALID_STATE_TRANSITION"]);
+    expect((await rowOf(C))?.depositStatus).toBe("paid");
+  });
+
+  it("refund / forfeit only on a cancelled booking's paid money", async () => {
+    preset({ kind: "w6" });
+    expect(await codeOf(paymentRefund(B, "deposit", { method: "transfer", note: "x" }))).toEqual([409, "RESERVATION_NOT_OPEN"]);
+    const refunded = await paymentRefund(KIM, "deposit", { method: "transfer", note: "ลูกค้ายกเลิก · โอนคืนแล้ว" });
+    expect(refunded).toMatchObject({ status: "refunded", resolvedNote: "ลูกค้ายกเลิก · โอนคืนแล้ว" });
+    expect(await codeOf(paymentForfeit(KIM, "deposit", {}))).toEqual([409, "INVALID_STATE_TRANSITION"]);
+    expect(await paymentForfeit(NOK, "fee", { note: "ลูกค้ายกเลิก" })).toMatchObject({ kind: "fee", status: "forfeited" });
+    expect(await rowOf(NOK)).toMatchObject({ depositStatus: "paid", feeStatus: "forfeited" });
+  });
+
+  it("staff: deposits yes; fee, refund, forfeit and whole-bar cancel 403", async () => {
+    preset({ kind: "w6" });
+    setMockRole("staff");
+    expect(await paymentQr(PLOY, "deposit")).toMatchObject({ amount: "3000.00" });
+    expect(await codeOf(paymentQr(PLOY, "fee"))).toEqual([403, "FORBIDDEN"]);
+    expect(await codeOf(paymentRefund(KIM, "deposit", { method: "cash", note: "x" }))).toEqual([403, "FORBIDDEN"]);
+    expect(await codeOf(paymentForfeit(KIM, "deposit", {}))).toEqual([403, "FORBIDDEN"]);
+    expect(await codeOf(cancelWholeBar(PLOY))).toEqual([403, "FORBIDDEN"]);
+  });
+
+  it("whole-bar cancel: booked → cancelled with its money untouched; a seat booking → 404; again → not_pending", async () => {
+    preset({ kind: "w6" });
+    expect(await cancelWholeBar(PLOY)).toMatchObject({ status: "cancelled", depositStatus: "pending", feeStatus: "pending" });
+    expect(await codeOf(cancelWholeBar(PLOY))).toEqual([409, "RESERVATION_NOT_OPEN"]);
+    expect(await codeOf(cancelWholeBar(C))).toEqual([404, "NOT_FOUND"]);
   });
 });

@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { PromptPayPending } from "./PromptPayPending";
 
-vi.mock("./PromptPayQr", () => ({ PromptPayQr: () => null }));
+vi.mock("@/components/payment/PromptPayQr", () => ({ PromptPayQr: () => null }));
 
 const payment = {
   id: "50000000-0000-4000-8000-000000000001",
