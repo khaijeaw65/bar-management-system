@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `bfa2d16` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49092802186 (green)
+
 ## Gates
 | Gate | Command | Exit | Result |
 |---|---|---|---|
@@ -16,7 +18,7 @@
 | Typecheck | `pnpm --filter @bar/frontend typecheck` | 0 | `fe-typecheck.log` |
 | Unit | `pnpm --filter @bar/frontend test` | 0 | 133 files / 669 passed (`fe-unit.log`) |
 | e2e (this brief + affected) | `npx playwright test e2e/finance-expenses.spec.ts e2e/finance-recurring-categories.spec.ts e2e/reports.spec.ts e2e/pos-permissions.spec.ts e2e/pos-void-comp.spec.ts e2e/settings-groups-policies.spec.ts e2e/settings-staff.spec.ts` (in `app/frontend`, `run.sh --heavy`) | 0 | 37 passed (`e2e-local.log`) — the brief's two specs: 19 / 19 |
-| e2e (full) | `pnpm --filter @bar/frontend test:e2e` | — | Not run locally (execute §5: the full suite runs on CI on every push); CI on S is the evidence |
+| e2e (full) | `pnpm --filter @bar/frontend test:e2e` through `run.sh --heavy` (audit round 1 #2 — Field's one-time exception, 2026-12-13 16:45; CI skips e2e until 2026-12-14) | 1 | at `bfa2d16`: 401 tests — 396 passed, 5 failed, 4.0 min (`fe-e2e-full.log`). None of the 5 is a spec this branch touches; each failed on a 5 s URL / heading wait while `next dev` compiled a route on first visit: `order-entry-stock.spec.ts:68`, `order-entry.spec.ts:5`, `purchasing-orders.spec.ts:347`, `settings-staff.spec.ts:34`, `shift-close.spec.ts:151`. Re-run alone: 5 / 5 passed, exit 0 (`fe-e2e-rerun5.log`); their 5 spec files in full: 84 / 84 passed, exit 0 (`fe-e2e-rerun5-files.log`) |
 | Bans · lock | `bash scripts/field-kit/check-bans.sh origin/main` · `bash scripts/field-kit/check-lock.sh` | 0 · 0 | `bans: pass` · `lock: pass — BRIEF-134 locked at 41548d6` |
 
 ## Acceptance lock
