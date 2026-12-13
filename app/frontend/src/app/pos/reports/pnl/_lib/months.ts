@@ -37,3 +37,8 @@ export function pastMonthOptions(current: string): MonthOption[] {
 export function firstMonthOptions(current: string): MonthOption[] {
   return Array.from({ length: FIRST_MONTH_CHOICES }, (_, index) => option(shiftMonth(current, index), current));
 }
+
+/** "2026-11-30" → "30 พ.ย. 2569" (the board's dialog date, AD.date). */
+export function formatThaiDate(date: string): string {
+  return `${Number(date.slice(8, 10))} ${formatMonth(date.slice(0, 7))}`;
+}

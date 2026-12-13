@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { firstMonthOptions, formatMonth, isMonth, pastMonthOptions, shiftMonth } from "./months";
+import { firstMonthOptions, formatMonth, formatThaiDate, isMonth, pastMonthOptions, shiftMonth } from "./months";
 
 test("labels use the Thai short month and the Buddhist year", () => {
   expect(formatMonth("2026-11")).toBe("พ.ย. 2569");
@@ -30,4 +30,9 @@ test("only YYYY-MM is a month", () => {
   expect(isMonth("2026-11")).toBe(true);
   expect(isMonth("2026-13")).toBe(false);
   expect(isMonth("x")).toBe(false);
+});
+
+test("a date reads day, Thai short month and Buddhist year", () => {
+  expect(formatThaiDate("2026-11-30")).toBe("30 พ.ย. 2569");
+  expect(formatThaiDate("2026-12-01")).toBe("1 ธ.ค. 2569");
 });
