@@ -22,7 +22,7 @@ jest.mock('heroui-native', () => ({
   useToast: () => ({ toast: { show: mockShow, hide: jest.fn() }, isToastVisible: false }),
 }));
 
-jest.mock('../../../lib/api/visits', () => ({ openVisit: jest.fn() }), { virtual: true });
+jest.mock('../../../lib/api/visits', () => ({ openVisit: jest.fn() }));
 jest.mock('../../../lib/api/me', () => ({ getMyPermissions: jest.fn() }));
 jest.mock('../../../lib/api/tables', () => ({ ...jest.requireActual('../../../lib/api/tables'), getTables: jest.fn() }));
 

@@ -23,7 +23,7 @@ jest.mock('heroui-native', () => ({
 }));
 
 // BRIEF-076 §6: the API module does not exist yet at the lock, so it is mocked as a virtual module.
-jest.mock('../../../lib/api/visits', () => ({ openVisit: jest.fn() }), { virtual: true });
+jest.mock('../../../lib/api/visits', () => ({ openVisit: jest.fn() }));
 jest.mock('../../../lib/api/me', () => ({ getMyPermissions: jest.fn() }));
 jest.mock('../../../lib/api/tables', () => ({ ...jest.requireActual('../../../lib/api/tables'), getTables: jest.fn() }));
 
