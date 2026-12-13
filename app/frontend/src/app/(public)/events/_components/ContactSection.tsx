@@ -9,7 +9,7 @@ const linkClass = "text-text-accent underline";
 
 export function ContactSection({ venue }: Readonly<{ venue: PublicVenue }>) {
   return (
-    <section aria-labelledby={HEADING_ID} className="flex flex-col gap-3">
+    <section id="contact" aria-labelledby={HEADING_ID} className="flex scroll-mt-20 flex-col gap-3">
       <h2 id={HEADING_ID} className="text-title text-text-body">
         ติดต่อ & เดินทาง
       </h2>

@@ -12,7 +12,7 @@ const HEADING_ID = "public-events-heading";
 export function EventsSection({ lineOaUrl, now }: Readonly<{ lineOaUrl: string | null; now: Date }>) {
   const events = usePublicEvents();
   return (
-    <section id="events" aria-labelledby={HEADING_ID} className="flex scroll-mt-4 flex-col gap-3">
+    <section id="events" aria-labelledby={HEADING_ID} className="flex scroll-mt-20 flex-col gap-3">
       <h2 id={HEADING_ID} className="text-title text-text-body">
         คืนนี้ & อีเวนต์ที่จะมาถึง
       </h2>
