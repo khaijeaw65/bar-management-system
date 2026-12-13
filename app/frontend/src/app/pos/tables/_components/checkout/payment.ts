@@ -1,12 +1,14 @@
 import { PaymentAttemptSchema, type Payment, type PaymentAttempt, type VisitDetail } from "@bar/contracts";
 import { cmpMoney, fromSatang, toSatang } from "@/lib/utils/money";
+import { actingPart } from "./deposit";
 
 const tendered = /^\d+(\.\d{1,2})?$/;
 
+/** The pending part staff act on (P-3): never the held deposit part of a pair. */
 export function pendingPayment(visit: VisitDetail): Payment | null {
   for (const attempt of visit.payments) {
-    const part = attempt.parts.find((item) => item.status === "pending");
-    if (part) return part;
+    const part = actingPart(attempt);
+    if (part?.status === "pending") return part;
   }
   return null;
 }

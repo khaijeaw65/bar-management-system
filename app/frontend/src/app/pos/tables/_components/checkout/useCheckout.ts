@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "@heroui/react";
-import type { ManualConfirmReason, Payment, PaymentAttempt, PaymentMethod } from "@bar/contracts";
+import type { CreatePayment, ManualConfirmReason, Payment, PaymentAttempt, PaymentMethod } from "@bar/contracts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/errors";
@@ -9,14 +9,32 @@ import { cancelPayment, createPayment, getPayment, markPaymentPaid } from "@/lib
 import { getVisit } from "@/lib/api/visits";
 import { generateUuid } from "@/lib/utils/uuid";
 import { bootPhase, checkoutPhase } from "./checkout-phase";
+import {
+  actingPart,
+  closedToast,
+  depositRefusals,
+  depositView,
+  emptyRefund,
+  hasChange,
+  paymentBody,
+  refundNoteError,
+  type DepositRefusal,
+  type RefundForm,
+  type RefundMethod,
+} from "./deposit";
 import { cashShort, pendingPayment, readAttempt } from "./payment";
 import { usePaymentStatus } from "./usePaymentStatus";
 
-export type CheckoutFault = "promptpay" | "network" | "failed" | null;
+export type CheckoutFault = "promptpay" | "network" | "failed" | DepositRefusal | { invalid: string } | null;
+
+const isDepositRefusal = (code: string): code is DepositRefusal => code in depositRefusals;
 
 function faultOf(error: unknown): CheckoutFault {
   if (!(error instanceof ApiError) || error.status === 0 || error.code === "NETWORK_ERROR") return "network";
   if (error.code === "PROMPTPAY_NOT_SET") return "promptpay";
+  // P-6: a stale deposit or a bill that moved — the screen reloads the bill and says why.
+  if (isDepositRefusal(error.code)) return error.code;
+  if (error.code === "VALIDATION_ERROR") return { invalid: error.message };
   return "failed";
 }
 
@@ -28,6 +46,7 @@ export function useCheckout(visitId: string, onDone: () => void) {
   const client = useQueryClient();
   const visit = useQuery({ queryKey: ["visits", visitId], queryFn: () => getVisit(visitId), retry: false });
   const [phase, dispatch] = useReducer(checkoutPhase, bootPhase);
+  const deposit = visit.data ? depositView(visit.data) : null;
   const [fault, setFault] = useState<CheckoutFault>(null);
   const keyRef = useRef<string | null>(null);
   const busy = useRef(false);
@@ -80,8 +99,9 @@ export function useCheckout(visitId: string, onDone: () => void) {
   function showConflict(error: unknown): boolean {
     if (!(error instanceof ApiError)) return false;
     if (error.code === "PAYMENT_IN_FLIGHT") {
-      const part = readAttempt(error.data)?.parts.find((item) => item.status === "pending");
-      if (!part) return false;
+      const attempt = readAttempt(error.data);
+      const part = attempt ? actingPart(attempt) : null;
+      if (part?.status !== "pending") return false;
       client.setQueryData(["payments", part.id], part);
       setFault(null);
       dispatch({ type: "pending", payment: part });
@@ -95,9 +115,9 @@ export function useCheckout(visitId: string, onDone: () => void) {
   }
 
   const create = useMutation({
-    mutationFn: (input: { method: PaymentMethod; key: string }) => createPayment(visitId, input.method, input.key),
-    onSuccess: (attempt: PaymentAttempt) => {
-      const part = attempt.parts[0];
+    mutationFn: (input: { body: CreatePayment; key: string; closing: string | null }) => createPayment(visitId, input.body, input.key),
+    onSuccess: (attempt: PaymentAttempt, input) => {
+      const part = actingPart(attempt);
       keyRef.current = null;
       if (!part) {
         setFault("failed");
@@ -107,14 +127,22 @@ export function useCheckout(visitId: string, onDone: () => void) {
       client.setQueryData(["payments", part.id], part);
       setFault(null);
       if (part.status === "completed") {
+        // P-7: a bill the deposit covered closes here, so say what happened to the deposit.
+        if (input.closing) toast.success(input.closing);
         void refresh().then(() => onDoneRef.current());
         return;
       }
+      // P-3 resume: the drawer keeps the cached visit, so a reopened checkout must see this attempt.
+      void refresh();
       dispatch({ type: "pending", payment: part });
     },
     onError: (error) => {
+      // P-7: the key only retries the identical body after a network fault; any server answer ends it.
+      const fault = faultOf(error);
+      if (fault !== "network") keyRef.current = null;
       if (showConflict(error)) return;
-      setFault(faultOf(error));
+      if (typeof fault === "string" && isDepositRefusal(fault)) void refresh();
+      setFault(fault);
       dispatch({ type: "to-choose" });
     },
   });
@@ -156,16 +184,31 @@ export function useCheckout(visitId: string, onDone: () => void) {
     },
   });
 
-  function runCreate(method: PaymentMethod, key: string) {
+  function runCreate(method: PaymentMethod, key: string, refund: RefundForm = emptyRefund) {
     busy.current = true;
-    create.mutate({ method, key }, { onSettled: () => { busy.current = false; } });
+    const body = paymentBody(deposit, method, refund);
+    const closing = deposit?.covers ? closedToast(deposit) : null;
+    create.mutate({ body, key, closing }, { onSettled: () => { busy.current = false; } });
   }
 
   function submit() {
-    if (phase.name !== "choose" || busy.current) return;
-    if (phase.method === "cash" && cashShort(phase.received, visit.data?.bill.remaining ?? "0.00")) return;
+    if (phase.name !== "choose" || busy.current || !visit.data) return;
+    if (deposit?.covers) {
+      const error = hasChange(deposit) ? refundNoteError(phase.refund.note) : null;
+      if (error) {
+        dispatch({ type: "refund-error", error });
+        return;
+      }
+    } else if (phase.method === "cash" && cashShort(phase.received, deposit ? deposit.rest : visit.data.bill.remaining)) return;
     setFault(null);
-    runCreate(phase.method, keyForAttempt());
+    runCreate(phase.method, keyForAttempt(), phase.refund);
+  }
+
+  /** P-7: a changed refund is a changed body, which an old key would turn into IDEMPOTENCY_KEY_REUSED. */
+  function editRefund(action: { type: "refund-method"; method: RefundMethod } | { type: "refund-note"; note: string }) {
+    if (phase.name !== "choose") return;
+    keyRef.current = null;
+    dispatch(action);
   }
 
   function newQr() {
@@ -183,6 +226,7 @@ export function useCheckout(visitId: string, onDone: () => void) {
 
   return {
     visit: visit.data,
+    deposit,
     phase,
     fault,
     socketDown: live.socketDown,
@@ -190,10 +234,13 @@ export function useCheckout(visitId: string, onDone: () => void) {
     setMethod: (method: PaymentMethod) => {
       if (phase.name !== "choose" || phase.method === method) return;
       keyRef.current = null;
-      setFault(null);
+      // P-6: a refusal Alert stays until the next submit.
+      setFault((current) => (typeof current === "string" && isDepositRefusal(current) ? current : null));
       dispatch({ type: "method", method });
     },
     setReceived: (value: string) => dispatch({ type: "received", value }),
+    setRefundMethod: (method: RefundMethod) => editRefund({ type: "refund-method", method }),
+    setRefundNote: (note: string) => editRefund({ type: "refund-note", note }),
     submit,
     newQr,
     cancelQr: () => {

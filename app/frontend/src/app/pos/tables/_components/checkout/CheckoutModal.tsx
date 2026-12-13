@@ -16,17 +16,7 @@ function CheckoutBody({ checkout, onClose }: Readonly<{ checkout: CheckoutContro
   if (phase.name === "boot" || !visit) return <p>กำลังโหลด</p>;
   if (phase.name === "choose") {
     return (
-      <CheckoutChoose
-        visit={visit}
-        method={phase.method}
-        received={phase.received}
-        fault={checkout.fault}
-        pending={checkout.pending}
-        onMethod={checkout.setMethod}
-        onReceived={checkout.setReceived}
-        onSubmit={checkout.submit}
-        onClose={onClose}
-      />
+      <CheckoutChoose visit={visit} deposit={checkout.deposit} phase={phase} checkout={checkout} onClose={onClose} />
     );
   }
   if (phase.name === "pending" || phase.name === "expired") {
@@ -78,7 +68,10 @@ export function CheckoutModal({ visitId, onClose }: Readonly<{ visitId: string; 
     <Modal.Backdrop isOpen onOpenChange={(open) => { if (!open) onClose(); }}>
       <Modal.Container>
         <Modal.Dialog className="w-full max-w-150" aria-label={titleOf(checkout.visit, checkout.phase.name)}>
-          <CheckoutBody checkout={checkout} onClose={onClose} />
+          {/* BRIEF-137: the refund panel and a refusal Alert outgrow a short viewport; the dialog clips, its body scrolls. */}
+          <Modal.Body className="flex min-h-0 flex-col">
+            <CheckoutBody checkout={checkout} onClose={onClose} />
+          </Modal.Body>
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>

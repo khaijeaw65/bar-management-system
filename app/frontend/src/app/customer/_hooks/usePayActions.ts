@@ -15,13 +15,19 @@ export function usePayActions() {
   const refresh = () => client.invalidateQueries({ queryKey: paymentKey });
   const [notified, setNotified] = useState<NotifyOutcome>(null);
   const [failed, setFailed] = useState(false);
+  // BRIEF-137 P-8: the bill holds a paid booking deposit, so only the cashier can take it — until the page reloads.
+  const [needsCashier, setNeedsCashier] = useState(false);
 
   const create = useMutation({
     // A fresh key per press: a retry after a lost response is a new tap, and the server refuses a second attempt anyway.
     mutationFn: () => createPayment(generateUuid()),
     onMutate: () => setFailed(false),
     onSettled: refresh,
-    onError: (error) => setFailed(!(error instanceof ApiError && error.code === "PAYMENT_IN_FLIGHT")),
+    onError: (error) => {
+      const code = error instanceof ApiError ? error.code : null;
+      if (code === "DEPOSIT_NEEDS_CASHIER") setNeedsCashier(true);
+      setFailed(code !== "PAYMENT_IN_FLIGHT" && code !== "DEPOSIT_NEEDS_CASHIER");
+    },
   });
   const cancel = useMutation({
     mutationFn: (id: string) => cancelPayment(id),
@@ -37,5 +43,5 @@ export function usePayActions() {
     },
   });
 
-  return { create, cancel, notify, notified, failed };
+  return { create, cancel, notify, notified, failed, needsCashier };
 }

@@ -16,6 +16,16 @@ import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
 import { resetVenueProfile, venueProfileHandlers, venueProfileMockControls } from "./venue-profile";
 import { financeHandlers, financeMockControls, resetFinance } from "./finance";
+import {
+  billExtra,
+  decideDeposit,
+  depositPaidWith,
+  markDepositApplied,
+  resetCheckoutDeposit,
+  visitDeposit,
+  type DepositDecision,
+  type DepositRequest,
+} from "./checkout-deposit";
 
 export const staffMe = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -346,6 +356,7 @@ export function resetFloor(): void {
   paymentSettings = { ...initialPaymentSettings };
   resetVenueProfile();
   resetFinance();
+  resetCheckoutDeposit();
   seedInitialOrders();
 }
 
@@ -494,7 +505,9 @@ function patchPromptPay(raw: unknown) {
 
 function billFor(visit: NonNullable<TableSummary["currentVisit"]>): VisitDetail["bill"] {
   const orders = ordersByVisit.get(visit.id) ?? [];
-  const total = orders.length > 0 ? sumMoney(orders.map((order) => order.total)) : visit.total;
+  const ordered = orders.length > 0 ? sumMoney(orders.map((order) => order.total)) : visit.total;
+  // BRIEF-137 P-9: `billChanged` raises the bill under the cashier; settle() carries the matching remaining.
+  const total = sumMoney([ordered, billExtra(visit.id)]);
   const extra = settlement.get(visit.id);
   if (extra) return { total, paid: extra.paid, remaining: extra.remaining, locked: extra.locked };
   return { total, paid: "0.00", remaining: total, locked: visit.paymentPending };
@@ -596,7 +609,7 @@ function detailFor(row: TableSummary): VisitDetail | null {
     orders: ordersByVisit.get(visit.id) ?? [],
     bill: billFor(visit),
     payments: attemptsFor(visit.id),
-    deposit: null,
+    deposit: visitDeposit(visit.id),
   };
 }
 
@@ -616,34 +629,25 @@ function closedBody(row: TableSummary): Visit {
   };
 }
 
+function partsOf(attemptId: string): Payment[] {
+  return [...paymentById.values()].filter((part) => part.attemptId === attemptId).sort((left, right) => left.partNo - right.partNo);
+}
+
+// BRIEF-137 P-9: every part of the attempt, ordered by partNo; the total is their sum.
+function toAttempt(attemptId: string, visitId: string, parts: Payment[]): PaymentAttempt {
+  return { attemptId, visitId, mode: "merge", total: sumMoney(parts.map((part) => part.amount)), parts };
+}
+
 function attemptOf(payment: Payment): PaymentAttempt {
-  return {
-    attemptId: payment.attemptId,
-    visitId: payment.visitId,
-    mode: "merge",
-    total: payment.amount,
-    parts: [payment],
-  };
+  return toAttempt(payment.attemptId, payment.visitId, partsOf(payment.attemptId));
 }
 
 function attemptsFor(visitId: string): PaymentAttempt[] {
-  const byAttempt = new Map<string, Payment[]>();
-  for (const payment of paymentById.values()) {
-    if (payment.visitId !== visitId) continue;
-    const parts = byAttempt.get(payment.attemptId) ?? [];
-    parts.push(payment);
-    byAttempt.set(payment.attemptId, parts);
-  }
-  return [...byAttempt.entries()].map(([attemptId, parts]) => ({
-    attemptId,
-    visitId,
-    mode: "merge" as const,
-    total: parts[0]?.amount ?? "0.00",
-    parts,
-  }));
+  const attemptIds = new Set([...paymentById.values()].filter((part) => part.visitId === visitId).map((part) => part.attemptId));
+  return [...attemptIds].map((attemptId) => toAttempt(attemptId, visitId, partsOf(attemptId)));
 }
 
-function buildPayment(visitId: string, method: PaymentMethod, amount: string): Payment {
+function buildPayment(visitId: string, method: PaymentMethod, amount: string, part: Partial<Payment> = {}): Payment {
   const cash = method === "cash";
   const now = new Date().toISOString();
   return {
@@ -666,6 +670,7 @@ function buildPayment(visitId: string, method: PaymentMethod, amount: string): P
     createdBy: staffMe.id,
     updatedBy: null,
     createdAt: now,
+    ...part,
   };
 }
 
@@ -677,6 +682,68 @@ function settle(visitId: string, paid: string, remaining: string, locked: boolea
       : row,
   );
 }
+
+function billOf(visitId: string): VisitDetail["bill"] | null {
+  const visit = seats.find((row) => row.currentVisit?.id === visitId)?.currentVisit;
+  return visit ? billFor(visit) : null;
+}
+
+/** A pending attempt locks the bill and leaves paid / remaining as they were. */
+function lockBill(visitId: string, bill: VisitDetail["bill"]): void {
+  settle(visitId, bill.paid, bill.remaining, true);
+}
+
+function releaseBill(visitId: string): void {
+  const bill = billOf(visitId);
+  if (bill) settle(visitId, bill.paid, bill.remaining, false);
+}
+
+function payBill(visitId: string, amount: string): void {
+  const bill = billOf(visitId);
+  settle(visitId, bill ? sumMoney([bill.paid, amount]) : amount, "0.00", false);
+}
+
+/** BRIEF-137 P-9: the parts of an attempt that takes the deposit (deposit-checkout.ts payWhole / payHeld). */
+function depositParts(
+  visitId: string,
+  decision: Extract<DepositDecision, { kind: "whole" | "held" }>,
+  method: PaymentMethod,
+  remaining: string,
+): [Payment, ...Payment[]] {
+  const attemptId = crypto.randomUUID();
+  const settled = { status: "completed" as const, confirmedVia: depositPaidWith.confirmedVia, qrPayload: null, expiresAt: null, paidAt: new Date().toISOString() };
+  if (decision.kind === "whole") return [buildPayment(visitId, depositPaidWith.method, remaining, { attemptId, ...settled })];
+  const rest = buildPayment(visitId, method, decision.rest, { attemptId, partNo: 2, partCount: 2 });
+  const held = rest.status === "completed" ? settled : { status: "pending" as const, confirmedVia: null, qrPayload: null, expiresAt: null, paidAt: null };
+  return [buildPayment(visitId, depositPaidWith.method, decision.deposit, { attemptId, partNo: 1, partCount: 2, ...held }), rest];
+}
+
+/** A refused deposit checkout; `stale` and `billChanged` first move the bill as the server would have. */
+function refuseDeposit(visitId: string, decision: DepositDecision, bill: VisitDetail["bill"]) {
+  if (decision.kind === "stale") {
+    settle(visitId, sumMoney([bill.paid, decision.deposit]), fromSatang(toSatang(bill.remaining) - toSatang(decision.deposit)), false);
+  }
+  if (decision.kind === "billChanged") settle(visitId, bill.paid, sumMoney([bill.remaining, decision.extra]), false);
+  if (decision.kind !== "stale" && decision.kind !== "billChanged" && decision.kind !== "refuse") return null;
+  return json(null, decision.refusal.status, decision.refusal.code, decision.refusal.message);
+}
+
+/** The held deposit part (part 1 of 2) moves only with part 2 (DR-053 step 4). */
+const isHeldPart = (payment: Payment) => payment.partNo < payment.partCount;
+
+/** Part 2 settled → every part of its attempt follows; a completed pair applies the deposit. */
+function moveAttempt(payment: Payment, patch: Partial<Payment>): Payment {
+  const next = { ...payment, ...patch };
+  const held: Partial<Payment> =
+    next.status === "completed"
+      ? { status: "completed", confirmedVia: depositPaidWith.confirmedVia, paidAt: next.paidAt }
+      : { status: next.status, statusReason: next.statusReason };
+  for (const part of partsOf(payment.attemptId)) paymentById.set(part.id, part.id === payment.id ? next : { ...part, ...held });
+  if (next.status === "completed" && payment.partCount > 1) markDepositApplied();
+  return next;
+}
+
+const attemptTotal = (payment: Payment) => sumMoney(partsOf(payment.attemptId).map((part) => part.amount));
 
 export const handlers = [
   ...customerHandlers,
@@ -812,8 +879,8 @@ export const handlers = [
   http.post("*/api/visits/:id/payments", async ({ request, params }) => {
     const visitId = String(params.id);
     const key = request.headers.get("Idempotency-Key") ?? "";
-    const raw = (await request.json()) as { method?: PaymentMethod };
-    const body = JSON.stringify({ method: raw.method, mode: "merge" });
+    const raw = (await request.json()) as { method?: PaymentMethod } & DepositRequest;
+    const body = JSON.stringify({ method: raw.method, mode: "merge", reservationPaymentId: raw.reservationPaymentId, refund: raw.refund });
     const prior = key ? paymentByKey.get(key) : undefined;
     if (prior && key) {
       if (prior.body !== body) return json(null, 409, "IDEMPOTENCY_KEY_REUSED", "ส่งอีกครั้งได้");
@@ -826,12 +893,19 @@ export const handlers = [
     if (pending) return json({ details: attemptOf(pending) }, 409, "PAYMENT_IN_FLIGHT", "มีการชำระเงินที่ยังไม่จบ");
     if (bill.remaining === "0.00") return json(null, 409, "NOTHING_TO_PAY", "ไม่มียอดที่ต้องชำระ");
     const method = raw.method === "cash" ? "cash" : "promptpay";
-    const payment = buildPayment(visitId, method, bill.remaining);
-    const attempt = attemptOf(payment);
-    paymentById.set(payment.id, payment);
+    const decision = decideDeposit(visitId, raw, bill.remaining);
+    const refused = refuseDeposit(visitId, decision, bill);
+    if (refused) return refused;
+    const parts: [Payment, ...Payment[]] = decision.kind === "whole" || decision.kind === "held"
+      ? depositParts(visitId, decision, method, bill.remaining)
+      : [buildPayment(visitId, method, bill.remaining)];
+    for (const part of parts) paymentById.set(part.id, part);
+    const attempt = toAttempt(parts[0].attemptId, visitId, parts);
     if (key) paymentByKey.set(key, { body, attempt });
-    if (method === "cash") settle(visitId, payment.amount, "0.00", false);
-    else settle(visitId, "0.00", bill.remaining, true);
+    if (parts.every((part) => part.status === "completed")) {
+      if (decision.kind !== "plain") markDepositApplied();
+      payBill(visitId, bill.remaining);
+    } else lockBill(visitId, bill);
     return json(attempt, 201);
   }),
   http.get("*/api/payments/today", () => {
@@ -885,10 +959,9 @@ export const handlers = [
   http.post("*/api/payments/:id/cancel", ({ params }) => {
     const payment = paymentById.get(String(params.id));
     if (!payment) return json(null, 404, "NOT_FOUND", "ไม่พบการชำระเงิน");
-    if (payment.status !== "pending") return json(null, 409, "INVALID_STATE_TRANSITION", "สถานะการชำระเงินไม่ถูกต้อง");
-    const next = { ...payment, status: "cancelled" as const, statusReason: "staff_cancel" as const };
-    paymentById.set(payment.id, next);
-    settle(payment.visitId, "0.00", payment.amount, false);
+    if (payment.status !== "pending" || isHeldPart(payment)) return json(null, 409, "INVALID_STATE_TRANSITION", "สถานะการชำระเงินไม่ถูกต้อง");
+    const next = moveAttempt(payment, { status: "cancelled", statusReason: "staff_cancel" });
+    releaseBill(payment.visitId);
     return json(next);
   }),
   http.post("*/api/payments/:id/mark-paid", async ({ request, params }) => {
@@ -897,38 +970,34 @@ export const handlers = [
     }
     const payment = paymentById.get(String(params.id));
     if (!payment) return json(null, 404, "NOT_FOUND", "ไม่พบการชำระเงิน");
-    if (payment.status !== "pending") return json(null, 409, "INVALID_STATE_TRANSITION", "สถานะการชำระเงินไม่ถูกต้อง");
+    if (payment.status !== "pending" || isHeldPart(payment)) return json(null, 409, "INVALID_STATE_TRANSITION", "สถานะการชำระเงินไม่ถูกต้อง");
     const raw = (await request.json()) as { reason?: Payment["statusReason"]; note?: string };
-    const next: Payment = {
-      ...payment,
+    const next = moveAttempt(payment, {
       status: "completed",
       confirmedVia: "manual",
       statusReason: raw.reason ?? null,
       statusNote: raw.note ?? null,
       paidAt: new Date().toISOString(),
-    };
-    paymentById.set(payment.id, next);
-    settle(payment.visitId, payment.amount, "0.00", false);
+    });
+    payBill(payment.visitId, attemptTotal(payment));
     return json(next);
   }),
   http.post("*/api/payments/:id/verify-slip", async ({ request, params }) => {
     const payment = paymentById.get(String(params.id));
     if (!payment) return json(null, 404, "NOT_FOUND", "ไม่พบการชำระเงิน");
-    if (payment.status !== "pending" || payment.method !== "promptpay") {
+    if (payment.status !== "pending" || payment.method !== "promptpay" || isHeldPart(payment)) {
       return json(null, 409, "INVALID_STATE_TRANSITION", "สถานะการชำระเงินไม่ถูกต้อง");
     }
     const body = (await request.json()) as { payload?: string; image?: string };
     if (body.payload === "USED") return json(null, 409, "SLIP_ALREADY_USED", "สลิปนี้ใช้แล้ว");
-    const next: Payment = {
-      ...payment,
+    const next = moveAttempt(payment, {
       status: "completed",
       confirmedVia: "slip_verify",
       slipTransRef: "REF-E2E",
       slipAmount: body.image ? addBaht(payment.amount, 20) : payment.amount,
       paidAt: new Date().toISOString(),
-    };
-    paymentById.set(payment.id, next);
-    settle(payment.visitId, payment.amount, "0.00", false);
+    });
+    payBill(payment.visitId, attemptTotal(payment));
     return json(next);
   }),
 ];

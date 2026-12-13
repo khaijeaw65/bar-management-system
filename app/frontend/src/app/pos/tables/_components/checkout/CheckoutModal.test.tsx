@@ -324,3 +324,30 @@ test("with the socket down the 5 s poll delivers the result", async () => {
   expect(await screen.findByText("การเชื่อมต่อขาด กำลังตรวจสอบสถานะ…")).toBeInTheDocument();
   expect(await screen.findByText(/ชำระแล้ว ฿1,240.00/, undefined, { timeout: 8000 })).toBeInTheDocument();
 }, 12_000);
+
+test("BRIEF-137 P-3: a held pair shows part 2 and a pending reply refetches the visit for the resume", async () => {
+  const deposit = { reservationPaymentId: "e7000000-0000-4000-8000-000000000001", amount: "600.00", status: "paid" as const };
+  let visitReads = 0;
+  let body: unknown = null;
+  server.use(
+    http.get("*/api/visits/:id", () => {
+      visitReads += 1;
+      return reply(visitDetail({ bill, deposit }));
+    }),
+    http.post("*/api/visits/:id/payments", async ({ request }) => {
+      body = await request.json();
+      const held = payment({ id: "70000000-0000-4000-8000-0000000000b1", partNo: 1, partCount: 2, amount: "600.00", qrPayload: null, expiresAt: null });
+      const rest = payment({ partNo: 2, partCount: 2, amount: "640.00" });
+      return reply({ attemptId, visitId: drawerVisitId, mode: "merge", total: "1240.00", parts: [held, rest] }, 201);
+    }),
+    http.get("*/api/payments/:id", () => reply(payment({ partNo: 2, partCount: 2, amount: "640.00" }))),
+  );
+  const user = userEvent.setup({ delay: null });
+  renderModal();
+  await user.click(await screen.findByRole("button", { name: "สร้าง QR" }));
+  expect(await screen.findByText(/หมดเวลาใน 1[45]:/)).toBeInTheDocument();
+  expect(screen.getByText("฿640.00")).toBeInTheDocument();
+  expect(screen.queryByText("฿600.00")).toBeNull();
+  expect(body).toEqual({ method: "promptpay", mode: "merge", reservationPaymentId: deposit.reservationPaymentId });
+  await waitFor(() => expect(visitReads).toBeGreaterThanOrEqual(2));
+});
