@@ -21,6 +21,7 @@ import { ShiftCore1764200000000 } from './migrations/1764200000000-ShiftCore.js'
 import { FinanceCore1764300000000 } from './migrations/1764300000000-FinanceCore.js';
 import { ShiftOpenTabCount1764400000000 } from './migrations/1764400000000-ShiftOpenTabCount.js';
 import { TicketingCore1764500000000 } from './migrations/1764500000000-TicketingCore.js';
+import { FinanceEventPerformerCategory1764600000000 } from './migrations/1764600000000-FinanceEventPerformerCategory.js';
 import { CustomerPayment1763100000000 } from './migrations/1763100000000-CustomerPayment.js';
 import { Orders1762100000000 } from './migrations/1762100000000-Orders.js';
 import { UpdatedAtTrigger1762500000000 } from './migrations/1762500000000-UpdatedAtTrigger.js';
@@ -58,5 +59,6 @@ export const migrations = [
   FinanceCore1764300000000,
   ShiftOpenTabCount1764400000000,
   TicketingCore1764500000000,
+  FinanceEventPerformerCategory1764600000000,
 ];
 

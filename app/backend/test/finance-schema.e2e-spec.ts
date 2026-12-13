@@ -28,6 +28,7 @@ const SEEDED_CATEGORIES = [
   { name: 'ค่าซ่อม', sort_order: 5, is_system: false, is_active: true },
   { name: 'วัตถุดิบไม่นับสต็อก', sort_order: 6, is_system: true, is_active: true },
   { name: 'อื่นๆ', sort_order: 7, is_system: false, is_active: true },
+  { name: 'ค่านักดนตรี (อีเวนต์)', sort_order: 8, is_system: true, is_active: true },
 ];
 
 describe('Finance schema migration (e2e, BRIEF-122 AC 1-2)', () => {
@@ -66,8 +67,11 @@ describe('Finance schema migration (e2e, BRIEF-122 AC 1-2)', () => {
 
   it('AC 1: down removes the tables, the permission and its grant; up restores everything', async () => {
     const financeCore = registeredMigration('FinanceCore1764300000000');
+    // The performer category lives in expense_category, so it goes down first and comes back last.
+    const performerCategory = registeredMigration('FinanceEventPerformerCategory1764600000000');
     const runner = dataSource.createQueryRunner();
     try {
+      await performerCategory.down(runner);
       await financeCore.down(runner);
       expect(await existingTables()).toEqual([]);
       expect(await incurredIndex()).toEqual([]);
@@ -76,6 +80,7 @@ describe('Finance schema migration (e2e, BRIEF-122 AC 1-2)', () => {
       expect(await financeGrants()).toEqual([]);
     } finally {
       await financeCore.up(runner);
+      await performerCategory.up(runner);
       await runner.release();
     }
 
