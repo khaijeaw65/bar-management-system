@@ -17,6 +17,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   // BRIEF-134 P-8: before the reports rule (first match wins) — expenses and P&L are finance:manage only.
   { pattern: /^\/pos\/reports\/pnl(\/|$)/, needs: ["finance:manage"] },
+  // BRIEF-133 P-2: before the reports rule (first match wins) — the shift history and review are shift:manage only.
+  { pattern: /^\/pos\/reports\/shifts(\/|$)/, needs: ["shift:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
   // BRIEF-130 P-2: open and close the shift.
   { pattern: /^\/pos\/shift(\/|$)/, needs: ["shift:manage"] },

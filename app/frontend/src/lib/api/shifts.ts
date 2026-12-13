@@ -3,8 +3,10 @@ import {
   HandConfirmedItemSchema,
   RestockChecklistResultSchema,
   ShiftDetailSchema,
+  ShiftListSchema,
   ShiftSchema,
   type OpenShiftBody,
+  type ReviewShiftBody,
 } from "@bar/contracts";
 import { apiDelete, apiGet, apiPost } from "./client";
 
@@ -34,4 +36,18 @@ export function sendRestockChecklist(itemIds: string[]) {
 
 export function closeShift() {
   return apiPost("/shifts/current/close", {}, ShiftDetailSchema);
+}
+
+// BRIEF-133 P-3: the back-office history, the closed summary and the owner's review.
+export function getShifts(from: string, to: string) {
+  return apiGet(`/shifts?from=${from}&to=${to}`, ShiftListSchema);
+}
+
+export function getShift(id: string) {
+  return apiGet(`/shifts/${id}`, ShiftDetailSchema);
+}
+
+/** First review wins (S① P-8): a repeat answers the stored reviewer. */
+export function reviewShift(id: string, body: ReviewShiftBody) {
+  return apiPost(`/shifts/${id}/review`, body, ShiftSchema);
 }
