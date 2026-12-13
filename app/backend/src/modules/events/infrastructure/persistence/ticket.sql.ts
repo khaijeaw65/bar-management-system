@@ -25,12 +25,13 @@ const SLIP_HOLD_COLUMNS = 'id, event_id, qty, amount, status, slip_trans_ref';
 export const SLIP_HOLD = `SELECT ${SLIP_HOLD_COLUMNS} FROM ticket_hold WHERE id = $1`;
 
 /**
- * P-3.2 / P-3.4: taken after the event row lock. `clock_timestamp()`, not `now()` (the transaction's start, which
- * may be before a wait on that lock): a hold transaction that already counted this hold as expired holds the same
- * lock and so finished first — judging expiry at lock time keeps both on the same side of `expires_at` (I-2).
+ * P-3.2 / P-3.4: taken after the event row lock. Expiry is judged with `clock_timestamp()`, not `now()` (the
+ * transaction's start, which may be before a wait on that lock): a hold transaction that already counted this hold
+ * as expired took the same lock and finished first, so judging at lock time sees what it saw (I-2). The seat count
+ * (`heldCount`) still uses `now()`, so `in_held_count` tells the writer whether this hold's seats are already in it.
  */
 export const LOCK_SLIP_HOLD = `
-  SELECT ${SLIP_HOLD_COLUMNS}, expires_at <= clock_timestamp() AS is_expired
+  SELECT ${SLIP_HOLD_COLUMNS}, expires_at <= clock_timestamp() AS is_expired, expires_at > now() AS in_held_count
     FROM ticket_hold WHERE id = $1
      FOR UPDATE`;
 
@@ -41,7 +42,9 @@ export const INSERT_TICKETS = `
   INSERT INTO ticket (id, event_id, hold_id, short_code, code_hash)
   SELECT * FROM unnest($1::uuid[], $2::uuid[], $3::uuid[], $4::text[], $5::text[])`;
 
-export const TICKETS_OF_HOLD = `SELECT id, short_code, checked_in_at FROM ticket WHERE hold_id = $1 ORDER BY short_code`;
+/** Byte order (`C`), so the order matches the issue writer's sort whatever the database collation. */
+export const TICKETS_OF_HOLD = `
+  SELECT id, short_code, checked_in_at FROM ticket WHERE hold_id = $1 ORDER BY short_code COLLATE "C"`;
 
 /** P-4: every ticket of the hold gets its new hash in one statement. */
 export const ROTATE_TOKENS = `

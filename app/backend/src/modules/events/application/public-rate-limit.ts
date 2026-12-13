@@ -10,6 +10,8 @@ const POST_PER_IP = { limit: 5, windowSeconds: 600 };
 const POST_PER_PHONE = { limit: 3, windowSeconds: 86_400 };
 // BRIEF-141 P-2 (Field, 2026-12-13): its own key, so a booking request never uses a guest's ticket quota.
 const HOLD_PER_PHONE = { limit: 5, windowSeconds: 3600 };
+// BRIEF-142 P-1 (Field, 2026-12-13): a guest may rescan a slip a few times; the hold POST keeps its own limit.
+const SLIP_PER_IP = { limit: 10, windowSeconds: 600 };
 
 /**
  * Per-IP / per-phone limits on the public routes (P-5). Same fixed-window counter as CustomerThrottle, plus
@@ -36,6 +38,10 @@ export class PublicRateLimit {
 
   public async hitHoldPhone(phone: string): Promise<IRateLimitResult> {
     return await this.hit(`public:hold:phone:${this.phoneHash(phone)}`, HOLD_PER_PHONE);
+  }
+
+  public async hitSlipIp(ip: string): Promise<IRateLimitResult> {
+    return await this.hit(`public:slip:ip:${ip}`, SLIP_PER_IP);
   }
 
   private async hit(key: string, rule: { limit: number; windowSeconds: number }): Promise<IRateLimitResult> {

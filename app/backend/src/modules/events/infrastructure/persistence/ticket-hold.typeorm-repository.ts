@@ -62,7 +62,7 @@ export class TicketHoldTypeormRepository implements ITicketHoldRepository {
     const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(LOCK_SLIP_HOLD, [id]);
     const row = rows[0];
     if (!row) return null;
-    return { ...this.toSlipHold(row), isExpired: this.readFlag(row.is_expired) };
+    return this.toLockedHold(row);
   }
 
   /** `save()` on the row this transaction already locked, so AuditSubscriber sets `updated_by` (NEST-50). */
@@ -115,6 +115,20 @@ export class TicketHoldTypeormRepository implements ITicketHoldRepository {
       amount: readText(row.amount),
       status: TicketHoldSchema.shape.status.parse(row.status),
       slipTransRef: readOptionalText(row.slip_trans_ref),
+    };
+  }
+
+  private toLockedHold(row: Record<string, unknown>): ILockedSlipHold {
+    const hold = this.toSlipHold(row);
+    return {
+      id: hold.id,
+      eventId: hold.eventId,
+      qty: hold.qty,
+      amount: hold.amount,
+      status: hold.status,
+      slipTransRef: hold.slipTransRef,
+      isExpired: this.readFlag(row.is_expired),
+      isCountedAsHeld: this.readFlag(row.in_held_count),
     };
   }
 

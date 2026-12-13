@@ -87,9 +87,13 @@ export interface ISlipHold {
   slipTransRef: string | null;
 }
 
-/** The hold under `FOR UPDATE`; `isExpired` is read after the event row lock (P-3.2, P-3.4). */
+/**
+ * The hold under `FOR UPDATE` (P-3.2, P-3.4). `isExpired` is judged at lock time; `isCountedAsHeld` says whether
+ * the seat count's `expires_at > now()` (the transaction's start) still counts this hold's own seats.
+ */
 export interface ILockedSlipHold extends ISlipHold {
   isExpired: boolean;
+  isCountedAsHeld: boolean;
 }
 
 /** What a settled hold records from the slip (P-3.4, P-3.6). */
@@ -128,6 +132,7 @@ export interface ITicketTokenRotation {
 
 /** A ticket with its plain link token — held in memory only, for the slip answer (P-3.8). */
 export interface IIssuedTicket {
+  ticketId: string;
   shortCode: string;
   checkedInAt: Date | null;
   token: string;
@@ -138,6 +143,9 @@ export type TicketIssueOutcome =
   | { kind: 'issued'; holdId: string; qty: number; tickets: IIssuedTicket[] }
   | { kind: 'reissued'; holdId: string; tickets: IIssuedTicket[] }
   | { kind: 'rejected' };
+
+/** The outcomes that answer 200 (P-3.8, P-4). */
+export type TicketsOutcome = Exclude<TicketIssueOutcome, { kind: 'rejected' }>;
 
 /** The e-ticket page's purchase (P-5): event, buyer name and every ticket of the hold — no phone, no amount. */
 export interface IETicketPurchase {
