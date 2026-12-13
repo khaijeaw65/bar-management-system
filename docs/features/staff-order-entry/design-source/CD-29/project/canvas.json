@@ -1,0 +1,141 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-11T13:50:00Z"
+ },
+ "title": "CD-29 Staff app slip scan",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Overview.dc.html": {
+   "x": -1840,
+   "y": 0,
+   "w": 1760,
+   "h": 980,
+   "title": "CD-29/overview"
+  },
+  "Journey1.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 2048,
+   "h": 1060,
+   "title": "CD-29/journey-1"
+  },
+  "Journey2.dc.html": {
+   "x": 0,
+   "y": 1180,
+   "w": 2048,
+   "h": 1060,
+   "title": "CD-29/journey-2"
+  },
+  "Entry.dc.html": {
+   "x": 0,
+   "y": 2660,
+   "w": 1880,
+   "h": 1060,
+   "title": "CD-29/entry"
+  },
+  "Scanner.dc.html": {
+   "x": 0,
+   "y": 3840,
+   "w": 4230,
+   "h": 1060,
+   "title": "CD-29/scanner"
+  },
+  "Rejections.dc.html": {
+   "x": 0,
+   "y": 5020,
+   "w": 5170,
+   "h": 1060,
+   "title": "CD-29/rejections"
+  },
+  "Edge.dc.html": {
+   "x": 0,
+   "y": 6200,
+   "w": 2290,
+   "h": 1060,
+   "title": "CD-29/edge · 360"
+  },
+  "Flow.dc.html": {
+   "x": 0,
+   "y": 7720,
+   "w": 2080,
+   "h": 760,
+   "title": "CD-29/flow"
+  },
+  "Screen.dc.html": {
+   "x": 5400,
+   "y": 2660,
+   "w": 390,
+   "h": 844,
+   "title": "Screen (shared · ทุกหน้าจอ)"
+  }
+ },
+ "order": [
+  "Overview.dc.html",
+  "Journey1.dc.html",
+  "Journey2.dc.html",
+  "Entry.dc.html",
+  "Scanner.dc.html",
+  "Rejections.dc.html",
+  "Edge.dc.html",
+  "Flow.dc.html",
+  "Screen.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": -1840,
+   "y": -300,
+   "text": "CD-29 · Journeys — สแกนสลิปที่โต๊ะ (แอปพนักงาน)",
+   "kind": "title1",
+   "maxW": 3888
+  },
+  "st": {
+   "x": 0,
+   "y": 2420,
+   "text": "States — ทุกสถานะ (ไม่ใช่ลำดับ) · 390 / 360 · มืด / สว่าง (Tweaks)",
+   "kind": "title1",
+   "maxW": 5170
+  },
+  "ft": {
+   "x": 0,
+   "y": 7480,
+   "text": "Flow map — หน้าจอ → endpoint → ผล",
+   "kind": "title1",
+   "maxW": 2080
+  },
+  "d1": {
+   "x": -1840,
+   "y": 1100,
+   "w": 400,
+   "fill": "green",
+   "text": "F1 · F2 · DR-027 B · Field 11 ธ.ค.\nถ่ายรูปจากกล้องเท่านั้น (ไม่มีแกลเลอรี) ย่อ 1280 px JPEG 0.8 · ต้องมีบอร์ดก่อน Ready · ยืนยันเองไม่มีบนโทรศัพท์"
+  },
+  "d2": {
+   "x": -1400,
+   "y": 1100,
+   "w": 400,
+   "fill": "green",
+   "text": "U1–U3 · Field รับแล้ว 11 ธ.ค.\nสแกนสลิป = ปุ่มหลักตอนรอโอน · ถ่ายรูปแทน = โหมดถ่ายรูป + ชัตเตอร์ · ย้อนกลับไม่ได้ระหว่างตรวจ"
+  },
+  "d3": {
+   "x": -960,
+   "y": 1100,
+   "w": 400,
+   "fill": "orange",
+   "text": "บอร์ดต่างจาก BRIEF-077 §2 (บอร์ดชนะ)\n403 เพิ่มบรรทัดสิทธิ์ (กติกา denied copy) · ข้อความรอง/หมายเหตุใต้ทุกผล · footer สรุปโต๊ะตอนรอโอน"
+  }
+ },
+ "designSystems": [
+  {
+   "title": "The Loft Bar Design System",
+   "namespace": "theloftbardesignsystem_99bbff",
+   "artifact": "https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D",
+   "version": "1791561405-c72e",
+   "copiedAt": "2026-12-11T13:42:00Z"
+  }
+ ]
+}
