@@ -1,7 +1,8 @@
 import type { TicketReport } from "@bar/contracts";
+import type { ComponentProps } from "react";
 import { formatTHB, maskedPhone } from "@/lib/utils/format";
 import { formatDayMonth, splitRange } from "../../../_lib/when";
-import type { Tile } from "../../report/_lib/report-view";
+import type { ReportTile } from "../../report/_components/ReportTile";
 
 // P-7: what the ticket report says about the API's numbers.
 export interface HoldLine {
@@ -19,6 +20,9 @@ export interface BuyerRow {
 }
 
 const NONE = "—";
+
+/** The night report's tile, as its component takes it. */
+type Tile = ComponentProps<typeof ReportTile>["tile"];
 
 export function reportTitle(eventTitle: string | undefined): string {
   return eventTitle === undefined ? "ตั๋ว" : `ตั๋ว · ${eventTitle}`;
