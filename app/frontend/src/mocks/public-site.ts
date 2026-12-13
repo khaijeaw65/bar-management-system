@@ -48,7 +48,7 @@ export const publicVenueFixture: PublicVenue = {
   tagline: "บาร์เคาน์เตอร์เล็ก ๆ ในซอยอารีย์ · ดนตรีสดคืนพฤหัสถึงเสาร์",
   aboutText:
     "เคาน์เตอร์ 12 ที่ + โต๊ะ 6 ตัว · ค็อกเทลคลาสสิกกับวิสกี้ญี่ปุ่น\nดนตรีสดทุกคืนพฤหัสถึงเสาร์ ตั้งแต่สามทุ่ม",
-  coverPhotoUrl: "/mock/public-cover.svg",
+  coverPhotoUrl: "/mock/public-cover.jpg",
   address: "88/12 ซ.อารีย์ 4 พญาไท กรุงเทพฯ",
   mapUrl: "https://maps.google.com/?q=The+Loft+Bar+Ari",
   phone: "0812340000",
@@ -66,7 +66,8 @@ export const publicVenueFixture: PublicVenue = {
   },
   gettingHereNote: "BTS อารีย์ ทางออก 3 เดิน 6 นาที · ลานจอดซอยอารีย์ 4",
   privacyNotice: "ร้านเก็บชื่อและเบอร์โทรเพื่อติดต่อเรื่องการจองเท่านั้น\nเบอร์โทรถูกลบภายใน 30 วันหลังวันจอง",
-  photos: Array.from({ length: 8 }, (_, index) => ({ id: photoId(index + 1), url: `/mock/public-photo-${index + 1}.svg` })),
+  // Rev 3: six demo photos; the locked spec counts 8 entries, so entries 7 and 8 reuse photos 1 and 2.
+  photos: Array.from({ length: 8 }, (_, index) => ({ id: photoId(index + 1), url: `/mock/public-photo-${(index % 6) + 1}.jpg` })),
   bookingHorizonMonths: 6,
 };
 
@@ -76,7 +77,7 @@ export const publicEventsFixture: PublicEvent[] = [
     kind: "open",
     categoryName: "ดนตรีสด",
     title: "Acoustic Thursday",
-    posterUrl: "/mock/poster-1.svg",
+    posterUrl: "/mock/poster-1.jpg",
     description: "อะคูสติกเบา ๆ ริมเคาน์เตอร์",
     startsAt: "2026-12-10T14:00:00.000Z",
     endsAt: "2026-12-10T17:00:00.000Z",
@@ -88,7 +89,7 @@ export const publicEventsFixture: PublicEvent[] = [
     kind: "ticketed",
     categoryName: "DJ",
     title: "Vinyl Night vol.3",
-    posterUrl: "/mock/poster-2.svg",
+    posterUrl: "/mock/poster-2.jpg",
     description: "แผ่นเสียงล้วนทั้งคืน",
     startsAt: "2026-12-12T13:00:00.000Z",
     endsAt: "2026-12-12T18:00:00.000Z",
