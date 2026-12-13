@@ -310,15 +310,14 @@ test.describe("AC 10 — no finance:manage", () => {
     expect(financeCalls).toEqual([]);
   });
 
-  test("owner: the entry link on รายงาน opens ค่าใช้จ่าย", async ({ page }) => {
+  test("owner: the entry link on รายงาน opens P&L", async ({ page }) => {
     await at(page, "/pos/reports");
     await page.getByText("กำไรขาดทุน · ค่าใช้จ่าย", { exact: true }).click();
-    await expect(page).toHaveURL(/\/pos\/reports\/pnl\/expenses$/);
-    await expect(page.getByRole("heading", { level: 1, name: "ค่าใช้จ่าย · ธ.ค. 2569" })).toBeVisible();
-    // FE-52: this brief's own items only — F⑤ prepends P&L and กำไรต่อเมนู (P-1).
-    for (const label of ["ค่าใช้จ่าย", "ค่าใช้จ่ายประจำ", "หมวด"]) {
+    await expect(page).toHaveURL(/\/pos\/reports\/pnl$/);
+    await expect(page.getByRole("heading", { level: 1, name: "กำไรขาดทุน (P&L)" })).toBeVisible();
+    for (const label of ["P&L", "กำไรต่อเมนู", "ค่าใช้จ่าย", "ค่าใช้จ่ายประจำ", "หมวด"]) {
       await expect(subNav(page).getByRole("radio", { name: label, exact: true })).toBeVisible();
     }
-    await expect(subNav(page).getByRole("radio", { name: "ค่าใช้จ่าย", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(subNav(page).getByRole("radio", { name: "P&L", exact: true })).toHaveAttribute("aria-checked", "true");
   });
 });
