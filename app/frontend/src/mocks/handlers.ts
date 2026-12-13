@@ -16,6 +16,7 @@ import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
 import { resetVenueProfile, venueProfileHandlers, venueProfileMockControls } from "./venue-profile";
 import { financeHandlers, financeMockControls, resetFinance } from "./finance";
+import { publicSiteHandlers, resetPublicSite } from "./public-site";
 import {
   billExtra,
   decideDeposit,
@@ -357,6 +358,7 @@ export function resetFloor(): void {
   resetVenueProfile();
   resetFinance();
   resetCheckoutDeposit();
+  resetPublicSite();
   seedInitialOrders();
 }
 
@@ -747,6 +749,7 @@ const attemptTotal = (payment: Payment) => sumMoney(partsOf(payment.attemptId).m
 
 export const handlers = [
   ...customerHandlers,
+  ...publicSiteHandlers,
   ...permissionHandlers,
   ...staffHandlers,
   ...tablesAdminHandlers,
