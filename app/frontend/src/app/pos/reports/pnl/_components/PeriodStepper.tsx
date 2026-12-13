@@ -22,11 +22,11 @@ export function PeriodStepper({ choice, today, onChange }: Readonly<PeriodSteppe
   const newer = options[index - 1];
 
   return (
-    <div className="flex items-center gap-1">
+    <div className="flex w-full items-center gap-1 sm:w-auto">
       <Button isIconOnly variant="ghost" aria-label={`${word}ก่อน`} isDisabled={!older} onPress={() => older && pick(older.value)}>
         <ChevronLeft aria-hidden size={18} />
       </Button>
-      <FinanceSelect label={`เลือก${word}`} hideLabel value={date} options={options} className="w-48" onChange={pick} />
+      <FinanceSelect label={`เลือก${word}`} hideLabel value={date} options={options} className="min-w-0 flex-1 sm:w-48 sm:flex-none" onChange={pick} />
       <Button isIconOnly variant="ghost" aria-label={`${word}ถัดไป`} isDisabled={!newer} onPress={() => newer && pick(newer.value)}>
         <ChevronRight aria-hidden size={18} />
       </Button>
