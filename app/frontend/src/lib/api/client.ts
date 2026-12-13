@@ -80,6 +80,13 @@ function skipsRefresh(path: string): boolean {
   return path.endsWith("/auth/refresh") || path.endsWith("/auth/logout") || path.includes("/auth/line/") || path.startsWith("/customer/");
 }
 
+/** `Retry-After` in whole seconds (P-12); the HTTP-date form and anything else read as unknown. */
+function retryAfterSeconds(response: AxiosResponse): number | null {
+  const raw: unknown = response.headers["retry-after"];
+  if (typeof raw !== "string" || !/^\d+$/.test(raw.trim())) return null;
+  return Number(raw.trim());
+}
+
 function isMissingPermissions(data: unknown): boolean {
   return z.object({ missing: z.array(z.string()) }).safeParse(data).success;
 }
@@ -90,9 +97,12 @@ function emitSession(phase: AuthPhase): void {
 
 function phased(error: unknown, phase: AuthPhase): ApiError {
   if (error instanceof ApiError) {
-    return new ApiError(error.status, error.code, error.message, error.data, phase);
+    return new ApiError(error.status, error.code, error.message, error.data, {
+      authPhase: phase,
+      retryAfterSeconds: error.retryAfterSeconds,
+    });
   }
-  return new ApiError(0, "NETWORK_ERROR", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้", null, phase);
+  return new ApiError(0, "NETWORK_ERROR", "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้", null, { authPhase: phase });
 }
 
 async function refreshSession(): Promise<void> {
@@ -159,7 +169,7 @@ async function recover(error: unknown): Promise<AxiosResponse> {
   if (status === 403 && isMissingPermissions(data)) {
     for (const listener of forbiddenListeners) listener();
   }
-  if (!canRefresh) throw new ApiError(status, code, message, data);
+  if (!canRefresh) throw new ApiError(status, code, message, data, { retryAfterSeconds: retryAfterSeconds(response) });
 
   // One refresh for every parallel 401. A second refresh revokes the token family (BRIEF-007).
   refreshPromise ??= beginRefresh();
@@ -195,9 +205,11 @@ export async function apiPost<T>(
   path: string,
   body: unknown,
   schema: z.ZodType<T>,
-  opts?: { idempotencyKey?: string },
+  opts?: { idempotencyKey?: string; timeout?: number },
 ): Promise<T> {
   const headers = opts?.idempotencyKey ? { "Idempotency-Key": opts.idempotencyKey } : undefined;
-  const response = await http.post<T>(path, body, { schema, headers });
+  // An abort signal rather than axios `timeout`: it ends the request the same way in the browser and under MSW.
+  const signal = opts?.timeout === undefined ? undefined : AbortSignal.timeout(opts.timeout);
+  const response = await http.post<T>(path, body, { schema, headers, signal });
   return response.data;
 }

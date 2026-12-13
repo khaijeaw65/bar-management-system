@@ -75,6 +75,8 @@ function enableFrontendCors(app: INestApplication): void {
         callback(new Error('origin not allowed'));
       },
       credentials: true,
+      // A cross-origin browser reads only the headers listed here; the public forms show the 429 wait (P-12).
+      exposedHeaders: ['Retry-After'],
     });
   } catch {
     // Controller specs boot without app config. The full app always has it.
