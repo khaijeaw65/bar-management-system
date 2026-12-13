@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-145-ticketing-editor-sale-section` (worktree `.claude/worktrees/brief-145-26794d`, see *Disclosures*) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `5bf995a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49142611703 (green; e2e skipped by `SKIP_E2E`, see *Gates*)
 
 ## Gates
 | Gate | Command | Exit | Result |
