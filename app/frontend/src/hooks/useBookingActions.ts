@@ -1,6 +1,6 @@
 "use client";
 
-import type { Reservation, ReservationExtend } from "@bar/contracts";
+import type { Reservation, ReservationExtend, ReservationPaymentKind } from "@bar/contracts";
 import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -23,7 +23,10 @@ export type OpenAction =
   | { kind: "cancel"; row: Reservation }
   | { kind: "arrive"; row: Reservation; seats: ArriveSeat[]; seatId: string; error: string | null }
   | { kind: "confirm"; row: Reservation }
-  | { kind: "wholeBar"; row: Reservation; inner: InnerAction | null };
+  | { kind: "wholeBar"; row: Reservation; inner: InnerAction | null }
+  // BRIEF-136: the deposit / fee sheet (P-3) and a cancelled booking's refund / forfeit dialog (P-8).
+  | { kind: "payment"; row: Reservation; pay: ReservationPaymentKind }
+  | { kind: "resolve"; row: Reservation; pay: ReservationPaymentKind };
 
 const isCode = (error: unknown, code: string) => error instanceof ApiError && error.code === code;
 
@@ -104,6 +107,8 @@ export function useBookingActions() {
     confirmCancel: (row: Reservation, onDone?: () => void) => cancel.mutate(row, { onSuccess: onDone }),
     startConfirm: (row: Reservation) => setOpen({ kind: "confirm", row }),
     startWholeBar: (row: Reservation) => setOpen({ kind: "wholeBar", row, inner: null }),
+    startPayment: (row: Reservation, pay: ReservationPaymentKind) => setOpen({ kind: "payment", row, pay }),
+    startResolve: (row: Reservation, pay: ReservationPaymentKind) => setOpen({ kind: "resolve", row, pay }),
     openInner: (inner: InnerAction) => setOpen((current) => (current?.kind === "wholeBar" ? { ...current, inner } : current)),
   };
 }

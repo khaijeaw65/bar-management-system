@@ -3,6 +3,7 @@
 import type { Reservation } from "@bar/contracts";
 import { Skeleton } from "@heroui/react";
 import type { ReactNode } from "react";
+import type { OnCollect } from "@/components/reservations/MoneyBadge";
 import { LoadError } from "@/components/ui/LoadError";
 import { PHONE_QUERY, useMedia } from "@/hooks/useMedia";
 import { visibleRows, type BookingFilter } from "@/lib/reservations/rows";
@@ -30,10 +31,11 @@ interface BookingsBodyProps {
   today: boolean;
   onCreate: () => void;
   actions: (row: Reservation) => ReactNode;
+  onCollect: OnCollect;
 }
 
 // bk ·1, ·9, ·10, error: rows, or the state that replaces them.
-export function BookingsBody({ data, failed, onRetry, filter, now, today, onCreate, actions }: Readonly<BookingsBodyProps>) {
+export function BookingsBody({ data, failed, onRetry, filter, now, today, onCreate, actions, onCollect }: Readonly<BookingsBodyProps>) {
   const phone = useMedia(PHONE_QUERY);
   const wide = useMedia("(min-width: 1100px)");
   if (failed) return <LoadError title="โหลดการจองไม่สำเร็จ" description="การเตือน 5 นาทีหยุดจนกว่าจะโหลดได้ — ลองอีกครั้ง" onRetry={onRetry} />;
@@ -43,8 +45,8 @@ export function BookingsBody({ data, failed, onRetry, filter, now, today, onCrea
   if (visibleRows(data, "all", now).length === 0) return <BookingsEmpty today={today} onCreate={onCreate} />;
   if (rows.length === 0) return <p className="py-8 text-center text-text-muted">ไม่มีการจองในตัวกรองนี้</p>;
   return phone ? (
-    <BookingCards rows={rows} now={now} withDate={!today} actions={actions} />
+    <BookingCards rows={rows} now={now} withDate={!today} actions={actions} onCollect={onCollect} />
   ) : (
-    <BookingsTable rows={rows} now={now} withDate={!today} wide={wide} actions={actions} />
+    <BookingsTable rows={rows} now={now} withDate={!today} wide={wide} actions={actions} onCollect={onCollect} />
   );
 }

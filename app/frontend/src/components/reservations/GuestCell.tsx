@@ -1,15 +1,21 @@
 "use client";
 
 import type { Reservation } from "@bar/contracts";
-import { useDepositPerHead } from "@/hooks/useDepositPerHead";
-import { rowDepositText, whereText } from "@/lib/reservations/rows";
+import { whereText } from "@/lib/reservations/rows";
 import { BookingBadge } from "./BookingBadge";
+import { DepositBadge } from "./DepositBadge";
+import type { OnCollect } from "./MoneyBadge";
 
-// P-3: "คุณบี · 6 คน" + จากเว็บ / เหมาร้าน, then where; below 1100 px (and on cards) the deposit joins that line.
-export function GuestCell({ row, withDeposit }: Readonly<{ row: Reservation; withDeposit: boolean }>) {
+interface GuestCellProps {
+  row: Reservation;
+  withDeposit: boolean;
+  onCollect?: OnCollect;
+}
+
+// P-3: "คุณบี · 6 คน" + จากเว็บ / เหมาร้าน, then where; below 1100 px (and on cards) the money badges join that line
+// after "{where} · " and wrap rather than truncate (BRIEF-136 P-2).
+export function GuestCell({ row, withDeposit, onCollect }: Readonly<GuestCellProps>) {
   const where = whereText(row);
-  const perHead = useDepositPerHead();
-  const deposit = rowDepositText(row, perHead);
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -18,7 +24,14 @@ export function GuestCell({ row, withDeposit }: Readonly<{ row: Reservation; wit
         {row.source === "guest" ? <BookingBadge tone="info">จากเว็บ</BookingBadge> : null}
         {row.scope === "whole_bar" ? <BookingBadge tone="accent">เหมาร้าน</BookingBadge> : null}
       </div>
-      <span className="truncate text-small text-text-muted">{withDeposit ? `${where} · ${deposit}` : where}</span>
+      {withDeposit ? (
+        <span className="text-small leading-6 text-text-muted">
+          {`${where} · `}
+          <DepositBadge row={row} onCollect={onCollect} inline />
+        </span>
+      ) : (
+        <span className="truncate text-small text-text-muted">{where}</span>
+      )}
     </div>
   );
 }

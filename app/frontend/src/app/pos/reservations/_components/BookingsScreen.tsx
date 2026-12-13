@@ -49,6 +49,7 @@ export function BookingsScreen() {
         today={range === "today"}
         onCreate={create}
         actions={(row) => <RowActions row={row} now={now} tables={tables} actions={actions} align={phone ? "start" : "end"} />}
+        onCollect={actions.startPayment}
       />
       {venue.data ? (
         <p className="text-small text-text-muted">
