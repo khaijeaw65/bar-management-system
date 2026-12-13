@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
-| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
+| **Decisions** | Field wrote the brief and first design · from Ready, Metee decides everything on this brief inside `app/mobile/**` / `app/frontend/**` — dependencies, design, scope / AC, brief edits, locked-e2e changes — with `Approved-by: Metee (session \| e2e-change \| decision)` and an *Owner approvals* row (DR-064) · Field keeps backend, contracts, schema, server-side auth / payment, architecture, FRD scope and the merge |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design `docs/design/CD-14-handoff.md` rev 5 (J2, seat-sheet·1–3, §9) + `CD-08-handoff.md` R8 · Backlog: none — DR-009 "take order S1" |
 | **Status** | Draft · **Revision** 4 |
@@ -143,7 +143,7 @@ Whole-brief checks:
 | 3 | "สั่งออเดอร์" on the table summary sheet | component green | 5 |
 | 4 | Run proof (two-device race) | all gates green | all |
 
-## Open questions (Field · in-design items: Metee, DR-057)
+## Open questions (Metee decides on this brief — DR-064; Field items: backend / contracts / schema / FRD scope)
 - ~~**Q-lock — mobile acceptance tests.**~~ **Resolved 2026-12-09** by 074 §9 B2 (§9 D2).
 - ~~**Q-scope — two flows.**~~ **Resolved 2026-12-11:** split — live menu + promo labels → BRIEF-095 (§9 D1).
 
@@ -155,3 +155,4 @@ Whole-brief checks:
 | 3 | 2026-11-15 | Linked to `features/staff-order-entry/` (Link row, Read list); feature-folder question resolved. |
 | 4 | 2026-12-11 | Split (Field, Q-scope): live menu + promo labels (old AC 6–7) → BRIEF-095; no longer depends on 059 · `e2e` on with §6 acceptance plan (074 B2) · header aligned to 074 Rev 4 (UI, Run with) · old AC 8 → AC 6. Dry Run deferred until 075 + 062 merge. CD-29 U1 note on the summary-sheet button (077 owns the pending-payment layout). |
 | 4 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
+| 4 | 2026-12-13 | Decisions row: Metee owns this brief from Ready (DR-064, replaces DR-057). No scope / AC change. |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
-| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
+| **Decisions** | Field wrote the brief and first design · from Ready, Metee decides everything on this brief inside `app/mobile/**` / `app/frontend/**` — dependencies, design, scope / AC, brief edits, locked-e2e changes — with `Approved-by: Metee (session \| e2e-change \| decision)` and an *Owner approvals* row (DR-064) · Field keeps backend, contracts, schema, server-side auth / payment, architecture, FRD scope and the merge |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design `docs/design/CD-14-handoff.md` rev 5 (menu·7–8, §9, §4 "Load menu" row) · split from BRIEF-076 Rev 3 (Field, 2026-12-11) · Backlog: none — DR-009 "take order S1"; DR-010 promo display |
 | **Status** | Draft · **Revision** 1 |
@@ -127,7 +127,7 @@ Whole-brief checks:
 | 3 | Menu route: mount hook, void after refetch, notice, promo label in rows | component green | 1, 3, 4 |
 | 4 | Run proof (POS marks sold out while the phone menu is open) | all gates green | all |
 
-## Open questions (Field · in-design items: Metee, DR-057)
+## Open questions (Metee decides on this brief — DR-064; Field items: backend / contracts / schema / FRD scope)
 - none
 
 ## Changelog
@@ -135,3 +135,4 @@ Whole-brief checks:
 |---|---|---|
 | 1 | 2026-12-11 | Initial Draft (Cowork) — split from BRIEF-076 Rev 3 (old AC 6–7, live menu + promo labels; Field Q-scope). `out_of_stock` copy added (BRIEF-090). Dry Run deferred until 075 merges. |
 | 1 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
+| 1 | 2026-12-13 | Decisions row: Metee owns this brief from Ready (DR-064, replaces DR-057). No scope / AC change. |
