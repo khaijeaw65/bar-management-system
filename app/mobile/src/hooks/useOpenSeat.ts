@@ -18,6 +18,8 @@ export interface JoinOffer {
   visit: Visit;
 }
 
+const SHEET_CLOSE_GUARD_MS = 600;
+
 export const OPEN_SEAT_COPY = {
   forbiddenTitle: 'บัญชีนี้เปิดโต๊ะไม่ได้แล้ว',
   forbiddenBody: 'ให้ POS หรือผู้จัดการเปิดโต๊ะแทน',
@@ -39,12 +41,15 @@ export function useOpenSeat(onEnter: (visitId: string, seatLabel: string) => voi
   const { toast } = useToast();
   const inFlight = useRef(false);
   const [offer, setOffer] = useState<JoinOffer | null>(null);
+  const offerRef = useRef<JoinOffer | null>(null);
+  const offerEndedAt = useRef(0);
   // Own state, not mutation.isPending: the tile must show its spinner in the same render as the tap.
   const [pendingSeatId, setPendingSeatId] = useState<string | null>(null);
 
   const onOpened = (result: OpenVisitResponse, seat: SeatRef) => {
     if (result.attached) {
-      setOffer({ seat, visit: result.visit });
+      offerRef.current = { seat, visit: result.visit };
+      setOffer(offerRef.current);
       return;
     }
     void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
@@ -74,18 +79,30 @@ export function useOpenSeat(onEnter: (visitId: string, seatLabel: string) => voi
       });
   };
 
+  const endOffer = () => {
+    offerRef.current = null;
+    offerEndedAt.current = Date.now();
+    setOffer(null);
+  };
+
+  /**
+   * The dialog's button press can land on the seat sheet's overlay once the dialog is gone (seen on a device: "เลือกโต๊ะอื่น"
+   * closed the sheet too). The sheet ignores a close request while the offer is up and for a moment after it ends.
+   */
+  const ignoreSheetClose = () => offerRef.current !== null || Date.now() - offerEndedAt.current < SHEET_CLOSE_GUARD_MS;
+
   const join = () => {
     if (!offer) return;
     const { seat, visit } = offer;
-    setOffer(null);
+    endOffer();
     toast.show({ variant: 'accent', label: OPEN_SEAT_COPY.joinedTitle(seat.label, visit.guestLabel), description: OPEN_SEAT_COPY.joinedBody });
     onEnter(visit.id, seat.label);
   };
 
   const chooseOther = () => {
-    setOffer(null);
+    endOffer();
     void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
   };
 
-  return { open, pendingSeatId, offer, join, chooseOther };
+  return { open, pendingSeatId, offer, join, chooseOther, ignoreSheetClose };
 }

@@ -71,7 +71,7 @@ export function SeatSheet({ isOpen, onClose }: Readonly<SeatSheetProps>) {
   const seatOpening = useOpenSeat(pick);
   return (
     <>
-      <BottomSheet isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <BottomSheet isOpen={isOpen} onOpenChange={(open) => !open && !seatOpening.ignoreSheetClose() && onClose()}>
         <BottomSheet.Portal>
           <BottomSheet.Overlay />
           {/*
