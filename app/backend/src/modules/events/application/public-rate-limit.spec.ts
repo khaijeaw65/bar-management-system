@@ -88,6 +88,15 @@ describe('PublicRateLimit', () => {
     expect(fifth.windows).toEqual([3600]);
   });
 
+  it('allows 10 slip POSTs per IP per 10 minutes under its own key (BRIEF-142 P-1)', async () => {
+    const tenth = fakeRedis(counting(10, 600));
+    expect(await new PublicRateLimit(tenth.service).hitSlipIp('203.0.113.7')).toEqual({ allowed: true });
+    expect(tenth.keys).toEqual(['public:slip:ip:203.0.113.7']);
+    expect(tenth.windows).toEqual([600]);
+    const eleventh = fakeRedis(counting(11, 480));
+    expect(await new PublicRateLimit(eleventh.service).hitSlipIp('203.0.113.7')).toEqual({ allowed: false, retryAfterSeconds: 480 });
+  });
+
   it('reports at least 1 second when the key has no TTL left', async () => {
     const expiring = fakeRedis(counting(200, -2));
     expect(await new PublicRateLimit(expiring.service).hitGet('203.0.113.1')).toEqual({ allowed: false, retryAfterSeconds: 1 });

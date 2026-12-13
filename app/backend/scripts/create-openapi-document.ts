@@ -88,6 +88,8 @@ import { PublicRequestsController } from '../dist/modules/events/infrastructure/
 import { ReservationRequestService } from '../dist/modules/events/application/reservation-request.service.js';
 import { PublicTicketsController } from '../dist/modules/events/infrastructure/http/public-tickets.controller.js';
 import { TicketHoldService } from '../dist/modules/events/application/ticket-hold.service.js';
+import { TicketSlipService } from '../dist/modules/events/application/ticket-slip.service.js';
+import { ETicketService } from '../dist/modules/events/application/e-ticket.service.js';
 import { ReservationPaymentsController } from '../dist/modules/events/infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
 import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
@@ -229,6 +231,8 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: PublicRateLimit, useValue: {} },
       { provide: ReservationRequestService, useValue: {} },
       { provide: TicketHoldService, useValue: {} },
+      { provide: TicketSlipService, useValue: {} },
+      { provide: ETicketService, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: ReservationConfirmService, useValue: {} },
       { provide: ReservationPaymentService, useValue: {} },
