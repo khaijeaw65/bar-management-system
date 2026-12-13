@@ -57,6 +57,7 @@ export function PayScreen() {
         payment={payment.data}
         busy={actions.create.isPending}
         failed={actions.create.isError && !actions.create.isPending && actions.failed}
+        needsCashier={actions.needsCashier}
         onCreate={create}
         onView={() => setWatching(true)}
         onCash={() => setCashOpen(true)}

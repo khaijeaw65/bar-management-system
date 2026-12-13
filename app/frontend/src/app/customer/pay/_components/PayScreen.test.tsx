@@ -1,4 +1,5 @@
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, test, vi } from "vitest";
 import { server } from "@/mocks/node";
@@ -48,4 +49,22 @@ test("a locked bill with nothing to show says staff are settling it and offers n
   expect(await screen.findByText("พนักงานกำลังเช็คบิลให้โต๊ะนี้")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "สร้าง QR พร้อมเพย์" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "ดู QR" })).not.toBeInTheDocument();
+});
+
+test("BRIEF-137 P-8: DEPOSIT_NEEDS_CASHIER swaps the QR and cash buttons for a call to the cashier", async () => {
+  serve({ total: "240.00", paid: "0.00", remaining: "240.00" }, null);
+  server.use(
+    http.post("*/api/customer/payments", () =>
+      HttpResponse.json({ status: 409, code: "DEPOSIT_NEEDS_CASHIER", message: "มีมัดจำ — เรียกพนักงานเพื่อชำระ", data: null }, { status: 409 }),
+    ),
+  );
+  const user = userEvent.setup({ delay: null });
+  renderCustomer(<PayScreen />);
+  await user.click(await screen.findByRole("button", { name: "สร้าง QR พร้อมเพย์" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("มีมัดจำ — เรียกพนักงานเพื่อชำระ");
+  expect(screen.queryByText("สร้าง QR ไม่สำเร็จ ลองอีกครั้ง")).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "สร้าง QR พร้อมเพย์" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "จ่ายเงินสด" })).not.toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "เรียกพนักงานมาชำระ" }));
+  expect(await screen.findByText("เรียกพนักงาน")).toBeInTheDocument();
 });
