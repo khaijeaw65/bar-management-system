@@ -27,7 +27,7 @@ function Footer({ sheet, onClose }: Readonly<{ sheet: PaymentSheetState; onClose
     record: { label: "บันทึกว่าจ่ายแล้ว", disabled: sheet.busy, press: sheet.submitRecord },
   }[sheet.tab];
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid w-full grid-cols-2 gap-2">
       <Button variant="secondary" className="min-h-11 w-full" onPress={onClose}>ปิด</Button>
       <Button className="min-h-11 w-full" isDisabled={primary.disabled} onPress={primary.press}>
         {sheet.tab === "qr" ? null : <Check aria-hidden size={16} />}

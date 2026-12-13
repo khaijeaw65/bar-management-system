@@ -20,7 +20,7 @@ interface ResolveDialogProps {
 export function ResolveDialog({ row, kind, money, onClose }: Readonly<ResolveDialogProps>) {
   const state = useResolvePayment(row, kind, money, onClose);
   const footer = (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid w-full grid-cols-2 gap-2">
       <Button variant="secondary" className="min-h-11 w-full" onPress={onClose}>ยกเลิก</Button>
       <Button variant={state.form.choice === "forfeit" ? "danger" : "primary"} className="min-h-11 w-full" isDisabled={state.busy} onPress={state.submit}>
         {resolveButton(kind, state.form.choice, money)}
