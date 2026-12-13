@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-140-ticketing-schema-sale-settings` (worktree `.claude/worktrees/brief-140-c4cae0` — see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `766c4cc` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49119857435 — green (`checks`, `lock`, `ci`); e2e skipped by `SKIP_E2E` (see *Gates*)
 
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree root at `a0f6dd1` (`origin/main` @ `a2844e1` merged). After the history rewrite (see *Disclosures*) the branch merges `origin/main` @ `1b5f72c` in `8e24429`; `git diff a0f6dd1 HEAD -- app` is empty (the extra `main` commit is docs only), so these results stand for this tree; logs in `.field-kit/logs/g-*.log`. Backend e2e ran on its own database `bar_test_brief140` (dropped `WITH (FORCE)` first; this branch adds a migration) and its own Redis (`redis140`, `:6440`), with no dev backend running.
