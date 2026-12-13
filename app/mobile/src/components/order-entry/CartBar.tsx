@@ -5,16 +5,18 @@ import { formatMoney } from '../../lib/order/money';
 export interface CartBarProps {
   count: number;
   total: string;
+  /** The cart holds any line, void lines included — they stay reachable to remove (cart·5 / ·9). */
+  hasLines: boolean;
   hidden: boolean;
   onOpen: () => void;
 }
 
 /**
- * Sticky cart bar — hidden while empty or while the keyboard is open (CD-14 §9).
+ * Sticky cart bar — hidden while the cart has no lines or while the keyboard is open (CD-14 §9).
  * Opaque --bg-app: --surface-bar is the same colour at 90 % for a blurred bar; with no blur (§8) rows showed through (B6 O1).
  */
-export function CartBar({ count, total, hidden, onOpen }: Readonly<CartBarProps>) {
-  if (count === 0 || hidden) return null;
+export function CartBar({ count, total, hasLines, hidden, onOpen }: Readonly<CartBarProps>) {
+  if (!hasLines || hidden) return null;
   return (
     <View
       testID="cart-bar"

@@ -38,7 +38,7 @@ export function unavailableLabel(item: MenuItem): string | null {
   return item.unavailableReason === 'out_of_window' ? 'ยังไม่เปิดขาย' : 'หมด';
 }
 
-/** Rows that open the item sheet: available, and not a charge (charge needs a name first — BRIEF-075). */
+/** Rows that open the item sheet: every available item; a charge asks for the name inside the sheet (BRIEF-075 C1). */
 export function isOrderable(item: MenuItem): boolean {
-  return item.availableNow && item.itemType !== 'charge';
+  return item.availableNow;
 }

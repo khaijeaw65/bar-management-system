@@ -4,12 +4,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { MenuItem } from '@bar/contracts';
 import { useOrderMenu } from '../../hooks/useOrderMenu';
 import { useOrderEntry } from '../../hooks/useOrderEntry';
+import { ORDERS_TAB, useOrderSent } from '../../hooks/useOrderSent';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
 import { OrderHeader } from '../../components/order-entry/OrderHeader';
 import { MenuList } from '../../components/order-entry/MenuList';
 import { ItemSheet } from '../../components/order-entry/ItemSheet';
 import { CartBar } from '../../components/order-entry/CartBar';
-import { CartSheet } from '../../components/order-entry/CartSheet';
+import { CartPanel } from '../../components/order-entry/CartPanel';
 
 /**
  * CD-14 J1: menu for one visit. The seat label rides in the route (`?seat=T3`) — no extra request.
@@ -20,18 +21,24 @@ export default function OrderMenuScreen() {
   const { visitId, seat } = useLocalSearchParams<{ visitId: string; seat?: string }>();
   const router = useRouter();
   const menu = useOrderMenu();
-  const entry = useOrderEntry(visitId);
+  const seatLabel = seat ?? null;
+  const entry = useOrderEntry(visitId, useOrderSent(seatLabel));
   const keyboardOpen = useKeyboardVisible();
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const seatLabel = seat ?? null;
+  const { cart } = entry;
+  const clearAndGoToQueue = () => {
+    cart.dispatch({ type: 'reset' });
+    router.dismissTo(ORDERS_TAB);
+  };
   return (
     <View className="flex-1 bg-bg-app pt-12">
       <OrderHeader seatLabel={seatLabel} onBack={router.back} />
       <MenuList menu={menu} cartCounts={entry.counts} onPickItem={setPicked} />
       <CartBar
-        count={entry.cart.summary.count}
-        total={entry.cart.summary.total}
+        count={cart.summary.count}
+        total={cart.summary.total}
+        hasLines={cart.lines.length > 0}
         hidden={keyboardOpen}
         onOpen={() => setCartOpen(true)}
       />
@@ -44,13 +51,11 @@ export default function OrderMenuScreen() {
         }}
         onClose={() => setPicked(null)}
       />
-      <CartSheet
+      <CartPanel
         isOpen={cartOpen}
         seatLabel={seatLabel}
-        lines={entry.cart.lines}
-        total={entry.cart.summary.total}
-        onQuantity={entry.cart.setQuantity}
-        onRemove={entry.cart.remove}
+        entry={entry}
+        onLeave={clearAndGoToQueue}
         onClose={() => setCartOpen(false)}
       />
     </View>

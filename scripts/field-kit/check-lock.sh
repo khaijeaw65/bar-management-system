@@ -24,6 +24,14 @@ TEST_RE='(\.(e2e-)?spec\.[cm]?[jt]sx?|\.test\.[cm]?[jt]sx?)$|(^|/)(test|tests|e2
 CONFIG_RE='(^|/)(jest[^/]*\.json|jest\.config\.[cm]?[jt]s|vitest[^/]*\.config\.[cm]?[jt]s|playwright\.config\.[cm]?[jt]s)$'
 
 BASE=$(git merge-base "$BASE_REF" HEAD)
+# Commits this branch made to a file: not on $BASE_REF, and merges only where they resolved the file by hand
+# (a clean merge of main brings changes main already approved).
+own_commits() {
+  git rev-list ${3:-} "$1..HEAD" --not "$BASE_REF" -- "$2" | while read -r C; do
+    if [ "$(git rev-list --parents -n1 "$C" | wc -w)" -gt 2 ] && [ -z "$(git diff-tree --cc --no-commit-id -p "$C" -- "$2")" ]; then continue; fi
+    echo "$C"
+  done
+}
 first_commit() { git log --reverse --format='%H %s' "$BASE..HEAD" | grep -E "^[0-9a-f]+ $1" | head -n1 | cut -d' ' -f1 || true; }
 
 # --- brief: sections come from the seed (or an owner-approved revision), never from an unapproved edit
@@ -32,7 +40,7 @@ SEED=$(first_commit "docs\($ID\): Ready")
 BRIEF=$(git diff-tree --no-commit-id --name-only -r "$SEED" | grep -E "^docs/briefs/$ID-.*\.md$" | head -n1 || true)
 [ -z "$BRIEF" ] && fail "seed commit ${SEED:0:7} does not contain docs/briefs/$ID-*.md"
 SOURCE="$SEED"
-for C in $(git rev-list --reverse "$SEED..HEAD" -- "$BRIEF"); do
+for C in $(own_commits "$SEED" "$BRIEF" --reverse); do
   if git log -1 --format=%B "$C" | grep -qE '^Approved-by: .+ \(session\)$'; then SOURCE="$C"
   else fail "${C:0:7} edits $BRIEF without 'Approved-by: <owner> (session)' — briefs are owner-only"; fi
 done
@@ -51,18 +59,15 @@ printf '%s\n' "$LOCK_FILES" | grep -qE '\.(e2e-)?spec\.|\.test\.' || fail "lock 
 CONFIGS=$(git ls-tree -r --name-only "$LOCK" | grep -E "$CONFIG_RE" || true)
 LOCKED=$(printf '%s\n%s\n' "$LOCK_FILES" "$CONFIGS" | sed '/^$/d' | sort -u)
 
-# --- net change to locked files since the lock
-# each locked file must equal its last approved version: the lock, or the latest (e2e-change) commit touching it
-CHANGED=$(git diff --name-only "$LOCK" HEAD -- $LOCKED || true)
-for F in $CHANGED; do
-  REF="$LOCK"
-  for C in $(git rev-list "$LOCK..HEAD" -- "$F"); do                       # newest first
-    if git log -1 --format=%B "$C" | grep -qE '^Approved-by: .+ \(e2e-change\)$'; then REF="$C"; break; fi
-  done
-  if [ -n "$(git diff --name-only "$REF" HEAD -- "$F")" ]; then
-    fail "$F differs from its last approved version ${REF:0:7} — revert the change, or commit it with the owner's 'Approved-by: <owner> (e2e-change)'"
+# --- the branch's own changes to locked files since the lock (changes merged in from $BASE_REF are main's, not this brief's)
+# the newest own commit touching a locked file must carry the owner's (e2e-change) approval
+for F in $LOCKED; do
+  NEWEST=$(own_commits "$LOCK" "$F" | sed -n 1p)   # sed reads all input: no SIGPIPE under pipefail
+  [ -z "$NEWEST" ] && continue
+  if ! git log -1 --format=%B "$NEWEST" | grep -qE '^Approved-by: .+ \(e2e-change\)$'; then
+    fail "${NEWEST:0:7} changes locked $F without the owner's 'Approved-by: <owner> (e2e-change)' — revert it, or recommit with the approval"
   fi
-  echo "lock: $F matches approved ${REF:0:7} — the auditor reviews the net diff from the lock"
+  echo "lock: $F last changed by approved ${NEWEST:0:7} — the auditor reviews the net diff from the lock"
 done
 
 # --- focused / skipped tests anywhere the branch touched

@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Ticket, TicketList } from '@bar/contracts';
+import { consumeQueueFilterRequest, subscribeQueueFilterRequest } from '../lib/realtime/queue-filter-request';
 
 export type FilterType = 'all' | 'pending' | 'accepted' | 'ready' | 'issue';
 
 export function useQueueFilter(ticketList?: TicketList) {
-  const [filter, setFilter] = useState<FilterType>('all');
+  // A send asks for "ใหม่" (BRIEF-075): taken on mount, or while the tab is already mounted.
+  const [filter, setFilter] = useState<FilterType>(() => consumeQueueFilterRequest() ?? 'all');
+  useEffect(
+    () =>
+      subscribeQueueFilterRequest(() => {
+        const requested = consumeQueueFilterRequest();
+        if (requested) setFilter(requested);
+      }),
+    [],
+  );
 
   const { tickets, hasIssue } = useMemo(() => {
     const rawItems = ticketList?.items ?? [];

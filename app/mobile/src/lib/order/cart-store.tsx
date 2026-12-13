@@ -1,8 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from 'react';
 import {
+  canSend,
   cartReducer,
   cartSummary,
   createCart,
+  editsLocked,
   type CartAction,
   type CartLine,
   type CartState,
@@ -32,11 +34,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 }
 
 export interface VisitCart {
+  /** Whole cart state for the send flow (key, sending, failure). */
+  state: CartState;
+  locked: boolean;
+  sendable: boolean;
   lines: CartLine[];
   summary: { count: number; total: string };
   add: (line: NewCartLine) => void;
   setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
+  /** Send-flow actions for this visit; the store outlives the route, so it works after unmount (C7). */
+  dispatch: (action: CartAction) => void;
 }
 
 export function useVisitCart(visitId: string): VisitCart {
@@ -56,5 +64,16 @@ export function useVisitCart(visitId: string): VisitCart {
     (id: string) => dispatch({ visitId, action: { type: 'remove', id } }),
     [dispatch, visitId],
   );
-  return { lines: cart.lines, summary: cartSummary(cart), add, setQuantity, remove };
+  const dispatchVisit = useCallback((action: CartAction) => dispatch({ visitId, action }), [dispatch, visitId]);
+  return {
+    state: cart,
+    locked: editsLocked(cart),
+    sendable: canSend(cart),
+    lines: cart.lines,
+    summary: cartSummary(cart),
+    add,
+    setQuantity,
+    remove,
+    dispatch: dispatchVisit,
+  };
 }

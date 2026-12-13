@@ -126,7 +126,7 @@ describe('Order menu screen (AC-3, AC-4, AC-5)', () => {
     expect(categoriesSpy.mock.calls.length).toBe(categoryCalls);
   });
 
-  it('sold-out, out-of-window and charge rows are labelled and open nothing (AC-5)', async () => {
+  it('sold-out and out-of-window rows are labelled and open nothing; charge rows are labelled (AC-5)', async () => {
     await renderMenu();
     await screen.findByTestId(`menu-row-${itemId('ช้างดราฟต์')}`);
 
@@ -137,13 +137,19 @@ describe('Order menu screen (AC-3, AC-4, AC-5)', () => {
     expect(within(outOfWindow).getByText('ยังไม่เปิดขาย')).toBeTruthy();
     expect(within(charge).getByText('ค่าบริการ')).toBeTruthy();
 
-    for (const row of [soldOut, outOfWindow, charge]) {
+    for (const row of [soldOut, outOfWindow]) {
       await fireEvent.press(row);
       expect(screen.queryByTestId('item-sheet')).toBeNull();
     }
 
     // control: an available row does open the item sheet
     await fireEvent.press(screen.getByTestId(`menu-row-${itemId('โอลด์แฟชั่น')}`));
+    expect(await screen.findByTestId('item-sheet')).toBeTruthy();
+  });
+
+  it('a charge row opens the item sheet (BRIEF-075 AC-6, C1)', async () => {
+    await renderMenu();
+    await fireEvent.press(await screen.findByTestId(`menu-row-${itemId('ค่าเปิดขวด')}`));
     expect(await screen.findByTestId('item-sheet')).toBeTruthy();
   });
 });

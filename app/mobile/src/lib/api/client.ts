@@ -7,6 +7,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** The envelope's `data` on an error (e.g. `{ details }` for ITEM_UNAVAILABLE); screens branch on `code`. */
+    public readonly data?: unknown,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -137,10 +139,10 @@ apiClient.interceptors.response.use(
 
     if (isAxiosError(error)) {
       const status = error.response?.status ?? 0;
-      const errData = error.response?.data as { code?: string; message?: string } | undefined;
+      const errData = error.response?.data as { code?: string; message?: string; data?: unknown } | undefined;
       const code = errData?.code ?? (status === 0 ? 'NETWORK_ERROR' : status === 401 ? 'UNAUTHORIZED' : 'API_ERROR');
       const message = errData?.message ?? error.message ?? 'Request failed';
-      return Promise.reject(new ApiError(status, code, message));
+      return Promise.reject(new ApiError(status, code, message, errData?.data));
     }
 
     if (error instanceof ApiError) {
