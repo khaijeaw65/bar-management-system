@@ -91,7 +91,7 @@ async function horizontalOverflow(page: Page): Promise<boolean> {
 const historyHeading = (page: Page) => page.getByRole("heading", { level: 1, name: "ประวัติกะ", exact: true });
 const historyList = (page: Page) => page.getByRole("list", { name: "กะที่ปิดแล้ว" });
 const rows = (page: Page) => historyList(page).getByRole("listitem");
-const row = (page: Page, date: string) => rows(page).filter({ hasText: date });
+const row = (page: Page, date: string) => rows(page).filter({ has: page.getByText(date, { exact: true }) });
 const rangeButton = (page: Page, label: string) =>
   page.getByRole("group", { name: "ช่วงเวลา" }).getByRole("button", { name: label, exact: true });
 const chipGroup = (page: Page) => page.getByRole("group", { name: "ตัวกรองประวัติกะ" });
