@@ -1,5 +1,7 @@
 module.exports = {
   preset: 'jest-expo',
+  maxWorkers: 2,
+  watchman: false,
   setupFiles: ['<rootDir>/jest.setup.js'],
   moduleNameMapper: {
     '^react-test-renderer$': 'test-renderer',

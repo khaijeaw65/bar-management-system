@@ -23,7 +23,7 @@ async function fillOption(user: User, index: number, name: string, price: string
 }
 
 test("creates a group with the schema shape and lists it", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await openNew(user);
   await user.type(screen.getByRole("textbox", { name: "ชื่อกลุ่ม" }), "ท็อปปิ้ง");
@@ -48,7 +48,7 @@ test("creates a group with the schema shape and lists it", async () => {
 });
 
 test("blocks invalid groups without a request", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await openNew(user);
   await user.click(screen.getByRole("button", { name: "บันทึก" }));
@@ -68,7 +68,7 @@ test("blocks invalid groups without a request", async () => {
 });
 
 test("required with minimum 0 is rejected; not required forces the minimum to 0", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await openNew(user);
   await user.type(screen.getByRole("textbox", { name: "ชื่อกลุ่ม" }), "ก");
@@ -88,7 +88,7 @@ test("required with minimum 0 is rejected; not required forces the minimum to 0"
 });
 
 test("an option's switch leaves its id out of the PATCH and re-lists it when on again", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await user.click(await screen.findByRole("button", { name: "แก้ไขกลุ่ม ระดับน้ำแข็ง" }));
   await user.click(await screen.findByRole("switch", { name: "ขาย น้ำแข็งน้อย" }));
@@ -109,7 +109,7 @@ test("an option's switch leaves its id out of the PATCH and re-lists it when on 
 });
 
 test("maximum above the switched-on options is an inline error", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await user.click(await screen.findByRole("button", { name: "แก้ไขกลุ่ม ระดับน้ำแข็ง" }));
   await user.click(await screen.findByRole("switch", { name: "ขาย น้ำแข็งน้อย" }));
@@ -122,7 +122,7 @@ test("maximum above the switched-on options is an inline error", async () => {
 });
 
 test("maximum below the minimum is an inline error", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
   await openNew(user);
   await user.type(screen.getByRole("textbox", { name: "ชื่อกลุ่ม" }), "ก");

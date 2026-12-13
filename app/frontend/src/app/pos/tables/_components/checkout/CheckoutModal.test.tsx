@@ -121,7 +121,7 @@ test("one create with a key; double tap sends one; QR, amount and countdown show
     }),
     http.get("*/api/payments/:id", () => reply(payment())),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   const create = await screen.findByRole("button", { name: "สร้าง QR" });
   await user.dblClick(create);
@@ -145,7 +145,7 @@ test("a network failure then retry reuses the same key", async () => {
     }),
     http.get("*/api/payments/:id", () => reply(payment())),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "สร้าง QR" }));
   expect(await screen.findByText("สร้าง QR ไม่สำเร็จ ลองอีกครั้ง")).toBeInTheDocument();
@@ -161,7 +161,7 @@ test("409 PAYMENT_IN_FLIGHT shows the existing pending QR", async () => {
     http.post("*/api/visits/:id/payments", () => reply({ details: attempt(payment()) }, 409, "PAYMENT_IN_FLIGHT")),
     http.get("*/api/payments/:id", () => reply(payment())),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "สร้าง QR" }));
   expect(await screen.findByText(/หมดเวลาใน/, undefined, { timeout: 4000 })).toBeInTheDocument();
@@ -170,7 +170,7 @@ test("409 PAYMENT_IN_FLIGHT shows the existing pending QR", async () => {
 test("409 PROMPTPAY_NOT_SET shows its alert and cash stays selectable", async () => {
   showBill();
   server.use(http.post("*/api/visits/:id/payments", () => reply(null, 409, "PROMPTPAY_NOT_SET")));
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "สร้าง QR" }));
   expect(await screen.findByText("ยังไม่ได้ตั้งพร้อมเพย์ — ใช้เงินสด หรือตั้งค่าก่อน")).toBeInTheDocument();
@@ -187,7 +187,7 @@ test("cash completes in one POST; a short tender blocks, an empty one allows", a
       return reply(attempt(payment({ method: "cash", status: "completed", confirmedVia: "cash", qrPayload: null, expiresAt: null })), 201);
     }),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const onClose = renderModal();
   await user.click(await screen.findByRole("radio", { name: "เงินสด" }));
   await user.type(screen.getByRole("textbox", { name: /รับเงินมา/ }), "1000");
@@ -235,7 +235,7 @@ test("expired shows the timeout and a new QR sends a new key", async () => {
     }),
     http.get("*/api/payments/:id", ({ params }) => reply(params.id === paymentId ? expired : payment({ id: String(params.id) }))),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "สร้าง QR" }));
   await screen.findByText(/หมดเวลาใน/, undefined, { timeout: 4000 });
@@ -265,7 +265,7 @@ test("cancel QR returns to checkout; a 409 shows the real completed state", asyn
     http.get("*/api/payments/:id", () => reply(payment())),
     http.post("*/api/payments/:id/cancel", () => reply(payment({ status: "cancelled", statusReason: "staff_cancel" }))),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "ยกเลิก QR" }));
   expect(await screen.findByRole("button", { name: "สร้าง QR" })).toBeInTheDocument();
@@ -277,7 +277,7 @@ test("cancel hitting 409 shows the completed payment", async () => {
     http.get("*/api/payments/:id", () => reply(payment({ status: "completed", confirmedVia: "manual", paidAt: new Date().toISOString() }))),
     http.post("*/api/payments/:id/cancel", () => reply(null, 409, "INVALID_STATE_TRANSITION")),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "ยกเลิก QR" }));
   expect(await screen.findByText(/ชำระแล้ว ฿1,240.00/)).toBeInTheDocument();
@@ -293,7 +293,7 @@ test("manual confirm needs a reason, other needs a note, then flags the payment"
       return reply(payment({ status: "completed", confirmedVia: "manual", paidAt: new Date().toISOString() }));
     }),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderModal();
   await user.click(await screen.findByRole("button", { name: "ยืนยันด้วยตนเอง" }));
   const confirm = screen.getByRole("button", { name: "ยืนยันว่าชำระแล้ว" });
