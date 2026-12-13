@@ -128,4 +128,5 @@ jest.mock('expo-linking', () => ({
   createURL: jest.fn((path) => `barapp://${path}`),
 }));
 
+require('react-native-gesture-handler/jestSetup');
 jest.mock('@gorhom/bottom-sheet', () => require('@gorhom/bottom-sheet/mock'));
