@@ -94,7 +94,7 @@ Live stack: throwaway DB `bar_proof_133` (created → `migration:run` → `seed:
 | 1 | ✅ | `shift-open-tab-count` AC 1; migration check | n/a (no screen) |
 | 2 | ✅ | `shift-open-tab-count` AC 2 (4 cases); `shift` AC 8 (e2e-change); run proof 3 | n/a (no screen) |
 | 3 | ✅ | `shift-open-tab-count` AC 3 (3 rounds) | n/a (no screen) |
-| 4 | ✅ | `shift-history` AC 4 (5 cases); `pos-routes.test.ts` | `.field-kit/proof/AC4-reports-history-link-1280.png` — ประวัติกะ beside กำไรขาดทุน |
+| 4 | ✅ | `shift-history` AC 4 (5 cases); `pos-routes.test.ts` | `.field-kit/proof/AC4-reports-history-link-owner-1280.png` — รายงาน as the owner: the ประวัติกะ link beside "กำไรขาดทุน · ค่าใช้จ่าย" (fix round 1); `.field-kit/proof/AC4-reports-history-link-1280.png` — the history page the link opens (taken after the click) |
 | 5 | ✅ | `shift-history` AC 5 (2 cases: row copy + one GET per range with `from` / `to`; range resets the chip); `history.test.ts`; run proof 4 | `.field-kit/proof/AC5-shift-history-1280.png` — 30 วัน, 5 rows newest first; `.field-kit/proof/run4-history.png` — live row |
 | 6 | ✅ | `shift-history` AC 6; `history.test.ts` | `.field-kit/proof/AC6-shift-history-pending-1280.png` — รอตรวจทาน 2 selected, 2 rows |
 | 7 | ✅ | `shift-history` AC 7 (empty, error + retry, loading) | `.field-kit/proof/AC7-shift-history-empty-1280.png`; `.field-kit/proof/AC7-shift-history-error-1280.png`; `.field-kit/proof/AC7-shift-history-loading-1280.png` |
@@ -113,3 +113,9 @@ Live stack: throwaway DB `bar_proof_133` (created → `migration:run` → `seed:
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `design.md` (P1 DR-065 line, S④ built, Code map) and `ui.md` (frontend brief, PG3) in `8a272f1`; `docs/schema.sql` + `docs/erd.html` in `8775d85`; `docs/api/openapi.json` in `291a462`. Deploy (P-8): run the migration `ops` task before `redeploy.sh api`.
 - **Session note:** one stray `pnpm install` ran in the main checkout (a failed command did not keep its `cd`); it only re-applied main's lockfile, no tracked file changed.
+
+### Fix round 1
+- Implementer: kj (Claude Code · Opus 5.5)
+- `#1 [U2] ✓` reproduced: `AC4-reports-history-link-1280.png` shows the history page (the spec takes it after the click, `shift-history.spec.ts:135`), not the link on รายงาน → proof: a throwaway Playwright script (not committed) on the mocked dev build at :3133, owner role, clock 2026-12-10 09:20 Bangkok, opened `/pos/reports` and found the ประวัติกะ link (`href` `/pos/reports/shifts`) beside "กำไรขาดทุน · ค่าใช้จ่าย" → `.field-kit/proof/AC4-reports-history-link-owner-1280.png`; *AC check* row 4 points at it with a caption that matches the image. The locked spec is unchanged; :3133 stopped.
+- Found, not fixed (outside the FIX list): the audit's *Outside the checklist* #1 — at 1280 the reviewed sub-line "โดย เจ้าของ 9 ธ.ค." truncates in the history row and the "ตรวจทานแล้ว" badge wraps to two lines (visible in `AC4-reports-history-link-1280.png` / `AC5-shift-history-1280.png`); left for the owner.
+- Gates re-run: none — the fix changes evidence and the handoff only, no runtime code · Run proof: not re-run (no screen or path changed) · Caller tests: n/a.
