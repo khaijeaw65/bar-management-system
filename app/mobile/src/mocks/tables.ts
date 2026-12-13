@@ -1,4 +1,4 @@
-import type { AcknowledgeCallResult, OpenVisitRequest, OpenVisitResponse, TableList, TableSummary, Ticket, TicketList } from '@bar/contracts';
+import type { AcknowledgeCallResult, OpenVisitRequest, OpenVisitResponse, TableList, TableSummary, Ticket, TicketList, VisitDetail } from '@bar/contracts';
 import { ApiError } from '../lib/api/client';
 import { minutesAgo, mockTicketsForSeat } from './tickets';
 
@@ -41,11 +41,13 @@ function busy(base: TableSummary, n: number, guestLabel: string | null, itemCoun
 export function getFreshMockTables(): TableList {
   const t2 = busy(seat(7, 'T2', 'table', 2), 7, 'มิน', 2);
   const t4 = busy(seat(5, 'T4', 'table', 4), 5, 'พีท', 2);
+  const t3 = busy(seat(3, 'T3', 'table', 3), 3, 'เจน', 4);
+  t3.currentVisit = t3.currentVisit ? { ...t3.currentVisit, guestLabel: 'คุณเอ', total: '1240.00', paymentPending: true } : null;
   return {
     items: [
       busy(seat(1, 'T1', 'table', 1), 1, 'ต้น', 3),
       { ...t2, staffCall: { reason: 'bill', note: null, calledAt: minutesAgo(1) } },
-      busy(seat(3, 'T3', 'table', 3), 3, 'เจน', 4),
+      t3,
       { ...t4, staffCall: { reason: 'transfer', note: null, calledAt: minutesAgo(3) } },
       seat(8, 'T5', 'table', 5),
       busy(seat(6, 'C1', 'counter', 1), 6, 'กอล์ฟ', 1),
@@ -165,4 +167,37 @@ export async function fetchMockVisitTickets(id: string): Promise<TicketList> {
   const [first] = tickets;
   const served = owner.label === 'T1' && first ? [servedFixture(first)] : [];
   return { items: [...tickets, ...served] };
+}
+
+export async function getMockVisit(visitId: string): Promise<VisitDetail> {
+  await delay();
+  const visit = {
+    id: visitId,
+    tableSeatId: seatId(3),
+    seatLabel: 'T3',
+    seatKind: 'table' as const,
+    state: 'open' as const,
+    openedAt: minutesAgo(60),
+    closedAt: null,
+    guestLabel: 'คุณเอ',
+    openedBy: null,
+    openedVia: 'pos' as const,
+    orders: [],
+    bill: { total: '1240.00', paid: '0.00', remaining: '1240.00', locked: true },
+    payments: [{
+      attemptId: 'f0000001-0000-4000-8000-000000000001',
+      visitId,
+      mode: 'merge' as const,
+      total: '1240.00',
+      parts: [{
+        id: 'p0000001-0000-4000-8000-000000000001', attemptId: 'f0000001-0000-4000-8000-000000000001', visitId,
+        partNo: 1, partCount: 1, amount: '1240.00', method: 'promptpay' as const, status: 'pending' as const,
+        confirmedVia: null, slipTransRef: null, slipAmount: null, statusReason: null, statusNote: null,
+        qrPayload: '000201010211', expiresAt: null, paidAt: null, createdBy: null, updatedBy: null,
+        createdAt: new Date().toISOString(),
+      }],
+    }],
+    deposit: null,
+  };
+  return visit;
 }
