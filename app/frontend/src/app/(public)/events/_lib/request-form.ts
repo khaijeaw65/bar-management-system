@@ -89,7 +89,7 @@ export function checkSummary(errors: RequestErrors): CheckSummary | null {
 }
 
 /** Thai list: "a", "a และb", "a b และc" — "และ" joins the last phrase (board `ERRS.invalid`). */
-function joinPhrases(phrases: readonly string[]): string {
+export function joinPhrases(phrases: readonly string[]): string {
   if (phrases.length < 2) return phrases.join("");
   return `${phrases.slice(0, -1).join(" ")} และ${phrases.slice(-1).join("")}`;
 }

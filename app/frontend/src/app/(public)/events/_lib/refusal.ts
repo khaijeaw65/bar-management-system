@@ -40,7 +40,7 @@ function botContact(context: RefusalContext): ContactLink | null {
 }
 
 /** "ใน 1 นาที" under an hour, else "ใน 2 ชม."; unknown → "ภายหลัง". */
-function waitText(seconds: number | null): string {
+export function waitText(seconds: number | null): string {
   if (seconds === null) return "ลองใหม่ภายหลัง";
   if (seconds < 3600) return `ลองใหม่ได้อีกครั้งใน ${Math.max(1, Math.ceil(seconds / 60))} นาที`;
   return `ลองใหม่ได้อีกครั้งใน ${Math.ceil(seconds / 3600)} ชม.`;
