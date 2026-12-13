@@ -11,6 +11,8 @@ import { FormTextField } from "./FormTextField";
 import { GuestFields } from "./GuestFields";
 import { RequestRefusal } from "./RequestRefusal";
 import { TableWhen } from "./TableWhen";
+import { WholeBarCalendar } from "./WholeBarCalendar";
+import { WholeBarTimes } from "./WholeBarTimes";
 
 interface RequestFormProps {
   scope: RequestScope;
@@ -24,8 +26,21 @@ export function RequestForm({ scope, form, venue, widget }: Readonly<RequestForm
   const { values, errors, change } = form;
   return (
     <form method="post" noValidate onSubmit={form.submit} className="flex flex-col gap-4 rounded-card border border-line-hairline bg-surface-card p-4 md:p-6">
+      {scope === "whole_bar" ? (
+        <WholeBarCalendar
+          today={form.today}
+          horizonMonths={venue.bookingHorizonMonths}
+          selected={values.date}
+          error={errors.date}
+          onPick={(date) => change({ date })}
+        />
+      ) : null}
       <GuestFields values={values} errors={errors} onChange={change} />
-      {scope === "seats" ? <TableWhen values={values} errors={errors} onChange={change} /> : null}
+      {scope === "seats" ? (
+        <TableWhen values={values} errors={errors} onChange={change} />
+      ) : (
+        <WholeBarTimes values={values} errors={errors} onChange={change} />
+      )}
       <FormTextField
         label={scope === "seats" ? "หมายเหตุ" : "โอกาส / รายละเอียด"}
         value={values.note}
