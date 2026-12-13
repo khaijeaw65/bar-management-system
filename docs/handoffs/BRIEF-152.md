@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 2 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-152-public-header-contact-row` — worktree **`.claude/worktrees/brief-152-923a12`**, not `.worktrees/BRIEF-152` (see *Disclosures*). Proof files and logs are under that worktree's `.field-kit/`. |
-| **Status** | Audit PASS |
+| **Status** | Implemented — awaiting compact re-audit (merge with `main` after Audit PASS, round 1 below) |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -110,3 +110,12 @@ Screenshots (real API): `.field-kit/proof/RP-public-home-1280.png` (header, row,
 - **Out-of-scope defects found:** the fresh-install typecheck failure above (dependency layout; no DEFECT logged). It also blocks the pre-push hook on any fresh worktree.
 - **Lesson candidates:** (1) a session bound to its own worktree cannot edit `.worktrees/BRIEF-###`; (2) a fresh install can hoist the mobile app's `@types/react` and fail the web typecheck.
 - **Living docs updated / env keys / migrations to run:** DEFECT-030 is `In progress · Fixed by BRIEF-152` (to `Fixed (merged)` after merge). No env keys, no migrations.
+
+### Fix round 1 — merge with `main` after Audit PASS (`a12798e`)
+- Implementer: kj (Claude Code). Not an audit finding: PR 234 conflicted once BRIEF-146 (PR 231, `bef3754`) merged; resolving it was OK'd by the owner in session ("Yes, resolve it", 2026-12-14).
+- `[workflow §3.4] ✓` one conflict, `app/frontend/src/mocks/public-site.ts`: kept this brief's venue handler (`venue(controls)`) and controls, and BRIEF-146's `events()`, hold, slip and ticket handlers; both sides' contract type imports. `PublicFooter.tsx` and `public-site.test.ts` merged without conflict (ticket-page privacy rule and upper-case name both present). No other hand edit.
+- New interaction checked: BRIEF-146's ticket pages render under this header, nav present, no item current (P-2). `ticket-buy.spec.ts` passes unchanged.
+- Found, not fixed (outside this round): none.
+- Gates re-run at `a12798e`: lint 0 · unit 156 files, 883 passed · e2e `public-site-header` + `public-site` + `ticket-buy` 65 passed · lock and bans pass · typecheck 0 with the `@types/react` link at 19.3.0, as in *Gates* (the fix is PR 233, not merged) · no backend file differs from `main`.
+- Run proof replayed on the merged code (`.field-kit/proof/runproof.txt`), plus `.field-kit/proof/RP-ticket-page-header-1280.png` (unknown event id → "ไม่พบหน้านี้" under the header). Cover upload not attempted (known bucket CORS refusal). Stack removed.
+- Caller tests: the mock is shared by the public unit and e2e tests, all re-run above.
