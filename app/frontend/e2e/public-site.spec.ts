@@ -136,6 +136,10 @@ async function typeTime(page: Page, label: string, hhmm: string) {
   await page.keyboard.type(hhmm);
 }
 
+// HeroUI v3 keeps the checkbox input under its drawn box, so a click goes to the label (purchasing-reorder.spec.ts:70).
+const tickConsent = (page: Page) =>
+  page.locator("label").filter({ has: page.getByRole("checkbox", { name: CONSENT }) }).click();
+
 async function fillTableForm(page: Page) {
   await page.getByLabel("ชื่อ", { exact: true }).fill("คุณบี");
   await page.getByLabel("เบอร์โทร", { exact: true }).fill("0812344421");
@@ -143,7 +147,7 @@ async function fillTableForm(page: Page) {
   await typeDate(page, "12122026");
   await typeTime(page, "เวลา", "2030");
   await page.getByLabel("หมายเหตุ", { exact: true }).fill("ขอนั่งใกล้เวที");
-  await page.getByLabel(CONSENT).check();
+  await tickConsent(page);
   await expect(page.getByLabel(CONSENT)).toBeChecked();
 }
 
@@ -511,7 +515,7 @@ test.describe("AC 11–13 — whole-bar request", () => {
     await page.getByLabel("เบอร์โทร", { exact: true }).fill("0812344421");
     await page.getByLabel("จำนวนคน", { exact: true }).fill("25");
     await page.getByLabel("โอกาส / รายละเอียด", { exact: true }).fill("งานเลี้ยงบริษัท ขอไมค์");
-    await page.getByLabel(CONSENT).check();
+    await tickConsent(page);
 
     const posted = page.waitForRequest((request) => request.method() === "POST" && REQUEST_PATH.test(new URL(request.url()).pathname));
     await send(page);
