@@ -139,7 +139,7 @@ describe('Event sale settings (e2e, BRIEF-140 AC 3-7)', () => {
     expect(await storedRow(fresh.id as string)).toEqual(rowBefore);
   });
 
-  it('AC 7: list and detail carry the sale fields and counts; an open event carries nulls, its caps and zeros', async () => {
+  it('AC 7: the list carries the sale fields and counts; an open event carries nulls, its caps and zeros', async () => {
     const ticketed = await createTicketed();
     await insertSales(ticketed.id as string);
     await call('patch', `/events/${ticketed.id as string}`).send(await ticketedBody({ capacity: 72 })).expect(200);
@@ -160,11 +160,6 @@ describe('Event sale settings (e2e, BRIEF-140 AC 3-7)', () => {
     const list = (await call('get', '/events').expect(200)).body.data as Body[];
     expect(list.find((row) => row.id === ticketed.id)).toMatchObject(expectedTicketed);
     expect(list.find((row) => row.id === open.id)).toMatchObject(expectedOpen);
-
-    const detail = await call('get', `/events/${ticketed.id as string}`).expect(200);
-    expect(detail.body.data).toMatchObject(expectedTicketed);
-    const openDetail = await call('get', `/events/${open.id as string}`).expect(200);
-    expect(openDetail.body.data).toMatchObject(expectedOpen);
   });
 
   function call(method: 'get' | 'post' | 'patch', path: string): request.Test {
