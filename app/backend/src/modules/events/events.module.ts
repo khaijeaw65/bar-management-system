@@ -24,6 +24,8 @@ import { ReservationSlipService } from './application/reservation-slip.service.j
 import { ReservationRequestWriter } from './application/reservation-request-writer.js';
 import { ReservationRequestService } from './application/reservation-request.service.js';
 import { ReservationService } from './application/reservation.service.js';
+import { TicketHoldWriter } from './application/ticket-hold-writer.js';
+import { TicketHoldService } from './application/ticket-hold.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
 import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
@@ -34,6 +36,7 @@ import { IPublicEventsReader } from './domain/ports/public-events.reader.port.js
 import { IReservationPaymentRepository } from './domain/ports/reservation-payment.repository.port.js';
 import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from './domain/ports/reservation.repository.port.js';
+import { ITicketHoldRepository } from './domain/ports/ticket-hold.repository.port.js';
 import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
 import { ITurnstileVerifier } from './domain/ports/turnstile-verifier.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
@@ -43,6 +46,7 @@ import { EventsController } from './infrastructure/http/events.controller.js';
 import { PublicController } from './infrastructure/http/public.controller.js';
 import { PublicRateLimitGuard } from './infrastructure/http/public-rate-limit.guard.js';
 import { PublicRequestsController } from './infrastructure/http/public-requests.controller.js';
+import { PublicTicketsController } from './infrastructure/http/public-tickets.controller.js';
 import { ReservationPaymentsController } from './infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from './infrastructure/http/reservations.controller.js';
 import { VenueProfileController } from './infrastructure/http/venue-profile.controller.js';
@@ -56,6 +60,7 @@ import { PublicEventsQuery } from './infrastructure/persistence/public-events.qu
 import { ReservationPaymentTypeormRepository } from './infrastructure/persistence/reservation-payment.typeorm-repository.js';
 import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
 import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
+import { TicketHoldTypeormRepository } from './infrastructure/persistence/ticket-hold.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
 import { CloudflareTurnstileVerifier } from './infrastructure/turnstile/cloudflare-turnstile.verifier.js';
 import { PhonePurgeProcessor } from './infrastructure/queue/phone-purge.processor.js';
@@ -81,6 +86,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     VenueProfileController,
     PublicController,
     PublicRequestsController,
+    PublicTicketsController,
     WholeBarReservationsController,
     ReservationsController,
     ReservationPaymentsController,
@@ -94,6 +100,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     { provide: IReservationNightLock, useClass: ReservationNightLockTypeorm },
     { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IReservationPaymentRepository, useClass: ReservationPaymentTypeormRepository },
+    { provide: ITicketHoldRepository, useClass: TicketHoldTypeormRepository },
     { provide: IPromptPayQr, useClass: PromptPayQrAdapter },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: IVisitOpener, useClass: VisitOpenerAdapter },
@@ -117,6 +124,8 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     WholeBarReservationService,
     ReservationRequestWriter,
     ReservationRequestService,
+    TicketHoldWriter,
+    TicketHoldService,
     PhonePurgeService,
     PhonePurgeProcessor,
     PhonePurgeScheduler,

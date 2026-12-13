@@ -20,8 +20,9 @@ const EVENT_FROM = `
     LEFT JOIN event_category c ON c.id = e.category_id`;
 
 // BRIEF-140 P-4: sold = tickets issued; held = seats in held holds not yet expired (T3: no expiry job).
-const soldCount = (eventId: string): string => `(SELECT count(*)::int FROM ticket t WHERE t.event_id = ${eventId})`;
-const heldCount = (eventId: string): string =>
+// Also folded into the public list (DR-066, BRIEF-141 P-8).
+export const soldCount = (eventId: string): string => `(SELECT count(*)::int FROM ticket t WHERE t.event_id = ${eventId})`;
+export const heldCount = (eventId: string): string =>
   `(SELECT COALESCE(sum(h.qty), 0)::int FROM ticket_hold h
      WHERE h.event_id = ${eventId} AND h.status = 'held' AND h.expires_at > now())`;
 
@@ -78,7 +79,7 @@ export function toTicketCounts(row: Record<string, unknown> | undefined): ITicke
 }
 
 /** A NOT NULL INT column or an `::int` count: anything else is a driver fault, never a 0 (CORE-02). */
-function readInt(value: unknown): number {
+export function readInt(value: unknown): number {
   const parsed = readOptionalInt(value);
   if (parsed === null) throw new Error('row is missing an integer');
   return parsed;

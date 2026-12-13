@@ -168,7 +168,8 @@ export interface IPublicPhotoRow {
   photoKey: string;
 }
 
-export interface IPublicEventRow {
+/** A public list row: the event, its sale settings and its seat counts (DR-066 — BRIEF-141 P-8). */
+export interface IPublicEventRow extends IEventSaleFields {
   id: string;
   kind: EventKind;
   categoryName: string | null;
@@ -178,6 +179,7 @@ export interface IPublicEventRow {
   startsAt: Date;
   endsAt: Date;
   performer: string | null;
+  ticketCounts: ITicketCounts;
 }
 
 /** One calendar month: its label and the first days that bound it (P-8). */

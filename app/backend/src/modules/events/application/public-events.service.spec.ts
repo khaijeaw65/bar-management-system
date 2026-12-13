@@ -13,6 +13,7 @@ class MemoryReader extends IPublicEventsReader {
   public starts: Date[] = [];
   public lastWindow: IEventWindow | null = null;
   public photos: IPublicPhotoRow[] = [];
+  public events: IPublicEventRow[] = [];
 
   public async venue(): Promise<IPublicVenueRow | null> {
     return {
@@ -37,7 +38,7 @@ class MemoryReader extends IPublicEventsReader {
   }
 
   public async upcomingEvents(): Promise<IPublicEventRow[]> {
-    return [];
+    return this.events;
   }
 
   public async wholeBarStarts(window: IEventWindow): Promise<Date[]> {
@@ -102,9 +103,60 @@ describe('PublicEventsService', () => {
     });
   });
 
+  it('shows the sale block of a ticketed event with price and seats, null otherwise (DR-066, BRIEF-141 P-8)', async () => {
+    const ticketed = publicRow({ id: 'e', ticketCounts: { sold: 70, held: 7 } });
+    reader.events = [
+      ticketed,
+      publicRow({ id: 'f', capacity: null }),
+      publicRow({ id: 'g', kind: 'open', ticketPrice: null, capacity: null }),
+      publicRow({ id: 'h', capacity: 5, earlyBirdPrice: null, earlyBirdUntil: null, ticketCounts: { sold: 6, held: 0 } }),
+    ];
+
+    const events = await service.events();
+
+    expect(events.map((event) => [event.id, event.sale])).toEqual([
+      [
+        'e',
+        {
+          price: '300.00',
+          earlyBirdPrice: '250.00',
+          earlyBirdUntil: '2027-02-05T13:00:00.000Z',
+          maxPerOrder: 6,
+          maxPerPhone: 10,
+          available: 3,
+        },
+      ],
+      ['f', null],
+      ['g', null],
+      ['h', { price: '300.00', earlyBirdPrice: null, earlyBirdUntil: null, maxPerOrder: 6, maxPerPhone: 10, available: 0 }],
+    ]);
+  });
+
   it('leaves out a gallery photo it cannot sign', async () => {
     reader.photos = [{ id: 'p1', photoKey: 'venue/gallery/a.jpg' }];
     storage.failRead = true;
     expect((await service.venue()).photos).toEqual([]);
   });
 });
+
+function publicRow(patch: Partial<IPublicEventRow>): IPublicEventRow {
+  return {
+    id: 'e',
+    kind: 'ticketed',
+    categoryName: null,
+    title: 'Vinyl Night',
+    posterKey: null,
+    description: null,
+    startsAt: new Date('2027-02-10T13:00:00.000Z'),
+    endsAt: new Date('2027-02-10T18:00:00.000Z'),
+    performer: null,
+    ticketPrice: '300.00',
+    earlyBirdPrice: '250.00',
+    earlyBirdUntil: new Date('2027-02-05T13:00:00.000Z'),
+    capacity: 80,
+    maxPerOrder: 6,
+    maxPerPhone: 10,
+    ticketCounts: { sold: 0, held: 0 },
+    ...patch,
+  };
+}

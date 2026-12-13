@@ -134,6 +134,7 @@ describe('Events public API (e2e, BRIEF-093 AC 11-13)', () => {
         startsAt: at(soon, 13),
         endsAt: at(soon, 17),
         performer: 'Trio',
+        sale: null,
       },
       expect.objectContaining({ id: ticketed, kind: 'ticketed', title: 'Ticket night' }),
     ]);

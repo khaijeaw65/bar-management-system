@@ -2,11 +2,14 @@ import { createHash } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from '../../../providers/redis/redis.service.js';
 import type { IRateLimitResult } from './public-rate-limit.types.js';
+import { normalisePhone } from './ticket-hold-fields.js';
 
 // BRIEF-101 P-5 (Field, 2026-12-11): fixed windows per key.
 const GET_PER_IP = { limit: 120, windowSeconds: 60 };
 const POST_PER_IP = { limit: 5, windowSeconds: 600 };
 const POST_PER_PHONE = { limit: 3, windowSeconds: 86_400 };
+// BRIEF-141 P-2 (Field, 2026-12-13): its own key, so a booking request never uses a guest's ticket quota.
+const HOLD_PER_PHONE = { limit: 5, windowSeconds: 3600 };
 
 /**
  * Per-IP / per-phone limits on the public routes (P-5). Same fixed-window counter as CustomerThrottle, plus
@@ -31,6 +34,10 @@ export class PublicRateLimit {
     return await this.hit(`public:post:phone:${this.phoneHash(phone)}`, POST_PER_PHONE);
   }
 
+  public async hitHoldPhone(phone: string): Promise<IRateLimitResult> {
+    return await this.hit(`public:hold:phone:${this.phoneHash(phone)}`, HOLD_PER_PHONE);
+  }
+
   private async hit(key: string, rule: { limit: number; windowSeconds: number }): Promise<IRateLimitResult> {
     try {
       const results = await this.redis.client
@@ -50,9 +57,8 @@ export class PublicRateLimit {
     }
   }
 
-  /** `+66 81…` and `081…` share one bucket: digits only, a leading 66 becomes 0. */
+  /** `+66 81…` and `081…` share one bucket — the same rule the ticket hold stores (BRIEF-141 P-2). */
   private phoneHash(phone: string): string {
-    const digits = phone.replace(/\D/g, '').replace(/^66/, '0');
-    return createHash('sha256').update(digits).digest('hex');
+    return createHash('sha256').update(normalisePhone(phone)).digest('hex');
   }
 }

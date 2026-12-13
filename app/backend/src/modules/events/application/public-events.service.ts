@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type {
   PublicEvent,
+  PublicTicketSale,
   PublicVenue,
   WholeBarAvailability,
   WholeBarAvailabilityQuery,
@@ -20,6 +21,7 @@ import { IVenueBookingSettings } from '../domain/ports/venue-booking-settings.po
 import { isBeyondHorizon, monthIndex, monthsAhead } from './booking-horizon.js';
 import { EventPhotoService } from './event-photo.service.js';
 import { reservationBeyondHorizon } from './reservation-errors.js';
+import { seatsAvailable } from './ticket-hold-fields.js';
 
 const PUBLIC_EVENT_LIMIT = 50;
 
@@ -121,6 +123,20 @@ export class PublicEventsService {
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       performer: row.performer,
+      sale: this.presentSale(row),
+    };
+  }
+
+  /** DR-066 A / P-8: null unless the event is ticketed with a price and a capacity (the same rule as a hold). */
+  private presentSale(row: IPublicEventRow): PublicTicketSale | null {
+    if (row.kind !== 'ticketed' || row.ticketPrice === null || row.capacity === null) return null;
+    return {
+      price: row.ticketPrice,
+      earlyBirdPrice: row.earlyBirdPrice,
+      earlyBirdUntil: row.earlyBirdUntil === null ? null : row.earlyBirdUntil.toISOString(),
+      maxPerOrder: row.maxPerOrder,
+      maxPerPhone: row.maxPerPhone,
+      available: seatsAvailable(row.capacity, row.ticketCounts.sold, row.ticketCounts.held),
     };
   }
 }

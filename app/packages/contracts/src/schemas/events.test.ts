@@ -7,6 +7,8 @@ import {
   EventSchema,
   EventReportUnavailableDataSchema,
   EventWriteSchema,
+  PublicEventSchema,
+  PublicTicketSaleSchema,
   ReorderVenuePhotosSchema,
   UpdateEventCategorySchema,
   VenueProfileWriteSchema,
@@ -258,5 +260,42 @@ describe('EventReportSchema (BRIEF-109 P-7)', () => {
     expect(EventReportUnavailableDataSchema.safeParse({ reason: 'not_started' }).success).toBe(true);
     expect(EventReportUnavailableDataSchema.safeParse({ reason: 'ended' }).success).toBe(false);
     expect(ErrorCodeSchema.options).toContain('EVENT_REPORT_UNAVAILABLE');
+  });
+});
+
+describe('PublicTicketSaleSchema (DR-066, BRIEF-141 P-8)', () => {
+  const SALE = {
+    price: '300.00',
+    earlyBirdPrice: '250.00',
+    earlyBirdUntil: '2027-01-10T13:00:00.000Z',
+    maxPerOrder: 6,
+    maxPerPhone: 10,
+    available: 3,
+  };
+  const EVENT_ROW = {
+    id: CATEGORY_ID,
+    kind: 'ticketed',
+    categoryName: null,
+    title: 'Vinyl Night',
+    posterUrl: null,
+    description: null,
+    startsAt: '2027-01-15T13:00:00.000Z',
+    endsAt: '2027-01-15T18:00:00.000Z',
+    performer: null,
+  };
+
+  it('carries price, early bird, caps and seats left; early bird may be null', () => {
+    expect(PublicTicketSaleSchema.parse(SALE)).toEqual(SALE);
+    expect(PublicTicketSaleSchema.safeParse({ ...SALE, earlyBirdPrice: null, earlyBirdUntil: null }).success).toBe(true);
+  });
+
+  it('never reports negative seats', () => {
+    expect(PublicTicketSaleSchema.safeParse({ ...SALE, available: -1 }).success).toBe(false);
+  });
+
+  it('is required on a public event row, as a block or null', () => {
+    expect(PublicEventSchema.safeParse({ ...EVENT_ROW, sale: SALE }).success).toBe(true);
+    expect(PublicEventSchema.safeParse({ ...EVENT_ROW, sale: null }).success).toBe(true);
+    expect(PublicEventSchema.safeParse(EVENT_ROW).success).toBe(false);
   });
 });
