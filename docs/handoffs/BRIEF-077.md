@@ -49,10 +49,11 @@ Android emulator `Medium_Phone_API_36.1` (dev build, Metro), real backend + ngro
 | Same slip again | ✅ "สลิปนี้ใช้แล้ว", bill stays pending | `AC-slip-duplicate-dark.png`, `AC-slip-duplicate-light.png` |
 | Slip to another account | ✅ "โอนเข้าบัญชีอื่น" (EasySlip account is Field's; receiver there ≠ venue number) | `AC-slip-wrong-account-dark.png` |
 | EasySlip down (invalid key, 401) | ✅ "ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS" | `AC-slip-service-unavailable-dark.png` |
-| `ถ่ายรูปแทน` photo → verify (real EasySlip) | ⚠️ first run failed (`CameraView` 0×0, fixed in `72220cad`). Re-run on the fixed build in **mock mode**: webcam preview shows, capture succeeds, resized image is sent; real EasySlip + real ฿1 not re-run | `AC-slip-capture-failed-dark.png` (before fix) |
+| Scan slip QR → verified, **real ฿1, fixed build** (`72220cad`) | ✅ phone "ยืนยันสลิปแล้ว · ฿1.00"; DB `completed` / `slip_verify` | `AC-slip-success-real-fixedbuild-dark.png`, `AC-slip-success-real-fixedbuild-light.png` |
+| `ถ่ายรูปแทน` photo → real EasySlip | ❌ not provable on the emulator. Capture + resize + send work (996×840 JPEG, request reached the API, 5 × 422 `SLIP_INVALID`), but the emulator webcam's still capture returns a black frame with a timestamp (decoded from the request body via the ngrok inspector), not the slip shown in the live preview. Needs a real phone. | `AC-slip-capture-failed-dark.png` (before fix), `AC-slip-photo-unreadable-dark.png` |
 | Photo path result screens, mock mode, after fix (mock outcomes temporarily forced; edit reverted, not committed) | ✅ provider down · wrong account · success, dark + light | `AC-slip-service-unavailable-photo-dark.png`, `AC-slip-service-unavailable-light.png`, `AC-slip-wrong-account-photo-dark.png`, `AC-slip-wrong-account-light.png`, `AC-slip-success-photo-dark.png`, `AC-slip-success-light.png` |
 | F4 warning recolour: `LoginView`, `IssueAlert` (dark + light) | ✅ | `F4-LoginView-dark/light.png`, `F4-IssueAlert-dark/light.png` |
-| F4 `ConnectionBanner` | not captured — needs the real socket down >3 s (real backend) | — |
+| F4 `ConnectionBanner` (backend stopped >3 s, real socket) | ✅ dark + light | `F4-ConnectionBanner-dark.png`, `F4-ConnectionBanner-light.png` |
 Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it was replaced by Metee and the backend restarted. One test bill was confirmed manually at the POS by mistake (cashier button), then a new bill was used.
 
 ## AC check
@@ -60,7 +61,7 @@ Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it 
 |---|---|---|
 | 1, 2 | ✅ tests | `table-summary-slip.test.tsx`, `pending-parts.test.ts` |
 | 3–7, 9 | ✅ tests | `slip-scanner.test.tsx`, `slip-copy.test.ts`, `resize-slip-image.test.ts` |
-| 8 | ⚠️ partial | emulator proof above; still open: photo path with real EasySlip, `ConnectionBanner` screenshot → BLOCKED until the final run proof |
+| 8 | ⚠️ partial | emulator proof above; still open: photo path with real EasySlip (emulator camera returns black stills) → BLOCKED until a real-phone run |
 
 ## Disclosures
 - **Compromises:** icons from the board are not drawn (result panels are text + HeroUI Alert); the photo/`ถ่ายรูปสลิป` shutter is a plain Pressable.
