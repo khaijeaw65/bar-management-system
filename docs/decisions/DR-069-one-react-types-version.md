@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved |
 | **Raised by** | Claude Code · 2026-12-14 |
 | **Brief / Feature** | none — found while executing BRIEF-152, which changed no package or lockfile |
 | **Category** | Dependency (root `package.json` and `pnpm-lock.yaml`) |
@@ -61,6 +61,6 @@ Option A. It is the smallest lasting fix: one override, nothing new downloaded, 
 ---
 
 ## Decision — Field only
-**Decision:**
-**Why:**
-**Date:**
+**Decision:** Approved: A
+**Why:** Field answered "pick a" in the BRIEF-152 session, then "Yes, apply A" here after seeing the exact `package.json` diff.
+**Date:** 2026-12-14

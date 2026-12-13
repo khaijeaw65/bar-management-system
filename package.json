@@ -21,5 +21,10 @@
   "packageManager": "pnpm@10.0.0",
   "engines": {
     "node": ">=22"
+  },
+  "pnpm": {
+    "overrides": {
+      "@types/react": "19.3.0"
+    }
   }
 }
