@@ -4,9 +4,10 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-075-mobile-order-send` (worktree `.worktrees/BRIEF-075`) |
-| **Status** | Implemented — awaiting audit. Run proof §7 steps 1–5 run on the Android emulator against the real API and in mocks mode. Limit: step 1 checked the order on the staff queue + DB, not on the web POS board. |
+| **Status** | Implemented — awaiting audit (fix round 1). Run proof §7 steps 1–5 run on the Android emulator against the real API (step 1 on the web POS board, timed) and in mocks mode. |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
 
 ## Gates
 Run in `app/mobile` after merging `origin/main` (84dcf6c, BRIEF-130) into the branch, contracts rebuilt.
@@ -44,6 +45,7 @@ Shared test helper: `app/mobile/test/order-entry.tsx` (part of the lock) — ren
 | `Approved-by: Metee (session)` | `48c5985` | `NewCartLine.itemType` optional, set by `toNewCartLine` only for charge items — keeps BRIEF-074's locked `cart.test.ts` / `item-draft.test.ts:139` shape (DR-057). | 2026-12-13 |
 | `Approved-by: Metee (session)` | `2c8f70e` | File split for `mobile.md` limits (`ItemFooter`, `CartFooter`, `SendAlert`, `ToneChip` shared by `MenuRow` / `CartLineRow`); `NamePicker` `label` prop optional, default "สั่งโดย" (DR-057 file split). | 2026-12-13 |
 | `Approved-by: Field (e2e-change)` | `170cf59` | `app/mobile/jest.setup.js` — one line `require('react-native-gesture-handler/jestSetup');` above the gorhom mock: HeroUI Dialog's `PortalGestureRoot` mounts `GestureHandlerRootView`, which throws under Jest without it (AC-7 discard dialog). Relayed by Metee. | 2026-12-13 |
+| `Approved-by: Field (e2e-change)` | `e0ab6836` | Fix round 1, audit #3 — locked `src/__tests__/app/order-send.test.tsx:175` (AC-5 cart·7): `getByTestId('cart-send')…toBeDisabled()` → `queryByTestId('cart-send')…toBeNull()`, so cart·7 can match the CD-14 board (footer holds only "กลับไปคิวออเดอร์"). Field chose "match board + edit locked test" in session, relayed by Metee. | 2026-12-13 |
 
 ## Pre-handoff review
 self-review (builder; no subagent run) · standard · 1 Must fixed (`OrderFabGate` remount re-fetched `/me/permissions` → BRIEF-059 `orders-actions` AC-6 count 2 ≠ 1; fixed with `useCanCreateOrders`, `refetchOnMount: false`) · 1 Suggest open · 2026-12-13
@@ -84,7 +86,7 @@ Android emulator `Medium_Phone_API_36.1` (API 36), dev client `com.barmanagement
 
 | Step (brief §7) | Result |
 |---|---|
-| 1. Phone sends an order → shown | ✅ T1, 2× ช้างดราฟต์ → `201`, order `8e7d46e5…` (#0001); app moved to Orders tab, "ใหม่" filter, order on top. Checked on the staff queue and in `order_record`; the web POS board was not opened. `AC1-sent-orders-tab-new-filter-real-dark.png` |
+| 1. Phone sends an order → POS shows it within ~2 s | ✅ T1, 2× ช้างดราฟต์ → `201`, order `8e7d46e5…` (#0001); app moved to Orders tab, "ใหม่" filter (`AC1-sent-orders-tab-new-filter-real-dark.png`). **Timed POS check (fix round 1):** web POS `/pos/orders` (`pnpm dev` from this worktree, `NEXT_PUBLIC_API_URL=http://localhost:3011/api`, Demo ผู้จัดการ sign-in) open while the phone sent 1× ช้างดราฟต์ on T1. A `MutationObserver` in the page took `Date.now()` when "#0004" appeared; host clock before `adb shell input tap` on ส่งออเดอร์ = 1797155319237, seen = 1797155320864 → **1.63 s tap → on the POS board**. `AC1-pos-board-new-4-real.jpg` (ใหม่ 4) · `AC1-pos-board-0004-T1-real.jpg` · phone `AC1-cart-T1-before-timed-send-real-dark.png` / `AC1-phone-after-timed-send-real-dark.png`. |
 | 2. Replay with the same `Idempotency-Key` → same order | ✅ Replayed the exact captured request (same body, headers, key `4fc784fd…`) through the ngrok inspector API (`POST 127.0.0.1:4040/api/requests/http`) — the token never left ngrok. Response `201`, same order id `8e7d46e5…`; `order_record` for T1 held 1 order. |
 | 3. Airplane mode during a send → one order | ✅ `cmd connectivity airplane-mode enable` → send → cart·6, cart locked (`AC3-airplane-mode-cart6-locked-real-dark.png`); disable → "ลองส่งอีกครั้ง" → `201`, order `38dd942e…` (#0002); T1 count 2 (one new). |
 | 4. Item sold out → void line + cart·5 | ✅ Cart สิงห์ดราฟต์ + ช้างดราฟต์; `menu_item.is_available` for สิงห์ดราฟต์ set `t → f` in the DB (the menu module has no web toggle running here), send → `409 ITEM_UNAVAILABLE`, only สิงห์ void, cart·5, send off (`AC4-sold-out-one-void-line-cart5-real-dark.png`); restored `f → t` 1 s later. Removed the void line → send → `201`, order `7b6ee911…` (#0003) with 1× ช้างดราฟต์. |
@@ -92,7 +94,7 @@ Android emulator `Medium_Phone_API_36.1` (API 36), dev client `com.barmanagement
 
 Dev-DB and settings changes (all put back, except the rows a run proof has to create):
 - Migrations `ShiftCore1764200000000` and `FinanceCore1764300000000` (already on `main`) applied by `migration:run` before the backend start.
-- 3 orders created on T1 by the proof: `8e7d46e5…`, `38dd942e…`, `7b6ee911…` (status `pending`, left in place).
+- 4 orders created on T1 by the proof: `8e7d46e5…`, `38dd942e…`, `7b6ee911…` and #0004 from the timed POS check (status `pending`, left in place).
 - `menu_item` สิงห์ดราฟต์ `is_available` `t → f → t`; the trigger moved its `updated_at` to 2026-12-13 09:24:40 UTC (was 2026-12-12 10:43:39 UTC); `updated_by` unchanged (direct SQL).
 - Mocks run, `forbidden`: `orders:create` removed from `src/mocks/permissions.ts` for that run only (FAB hidden, AC-9); restored with `git checkout`.
 - Emulator night mode yes → no → yes for the light shots; airplane mode on → off.
@@ -100,7 +102,7 @@ Dev-DB and settings changes (all put back, except the rows a run proof has to cr
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs — mandatory)* |
 |---|---|---|---|
-| 1 | ✅ tests · ✅ device (real API + mocks) | `order-send.test.tsx` AC-1 · `own-order-toast.test.tsx` (3 cases) · run proof step 1 | real: `AC1-cart-T1-before-send-real-dark.png` · `AC1-sent-orders-tab-new-filter-real-dark.png` · mocks: `AC1-sent-orders-tab-new-filter-toast-mock-dark.png` · `…-light.png` |
+| 1 | ✅ tests · ✅ device (real API + mocks) · ✅ POS 1.63 s | `order-send.test.tsx` AC-1 · `own-order-toast.test.tsx` (3 cases) · run proof step 1 | real: `AC1-pos-board-0004-T1-real.jpg` · `AC1-pos-board-new-4-real.jpg` · `AC1-cart-T1-before-send-real-dark.png` · `AC1-sent-orders-tab-new-filter-real-dark.png` · mocks: `AC1-sent-orders-tab-new-filter-toast-mock-dark.png` · `…-light.png` |
 | 2 | ✅ tests · ✅ device (mocks) | `usePlaceOrder.test.tsx` (hook: 1 call for 3 sends; screen: "กำลังส่ง…", stepper ignored) · `cart-send.test.ts` | `AC2-pending-sending-label-mock-dark.png` ("กำลังส่ง…", buttons off) |
 | 3 | ✅ tests · ✅ device (real API + mocks) | `order-send.test.tsx` AC-3 (same key on retry) / AC-4 (new key after removal) · `cart-send.test.ts` · run proof steps 2–3 | real: `AC3-airplane-mode-cart6-locked-real-dark.png` · mocks: `AC3-network-failure-cart6-locked-mock-dark.png` · `…-light.png` · `AC3-locked-after-stepper-and-remove-taps-mock-dark.png` (+ and ✕ tapped, no change) |
 | 4 | ✅ tests · ✅ device (real API + mocks) | `order-send.test.tsx` AC-4 ×2 · run proof step 4 | real: `AC4-cart-before-sold-out-real-dark.png` · `AC4-sold-out-one-void-line-cart5-real-dark.png` · mocks: `AC4-sold-out-void-line-cart5-send-off-mock-dark.png` · `AC4-sold-out-void-line-cart5-mock-light.png` · `AC4-promo-ended-void-line-cart9-mock-dark.png` · `AC4-void-line-removed-alert-cleared-mock-light.png` |
@@ -115,6 +117,19 @@ Dev-DB and settings changes (all put back, except the rows a run proof has to cr
 - **Spec vs reality gaps:** `staff-me` → UUID (above). The brief says the hook "dispatches `setKey`"; one `sendStart {key}` action does it.
 - **Compromises:** adds while locked are ignored without feedback (Suggest above).
 - **Callers affected:** `useMyPermissions` (new `useCanCreateOrders` beside it; existing return unchanged) — BRIEF-059 queue suites re-run green. `useQueueFilter` (initial filter from the request store) — `useQueueFilter.test.ts`, `orders*.test.tsx` green. `MenuRow` chip moved to `ToneChip` — `order-menu.test.tsx` green. `QtyStepper` new optional `isDisabled`.
-- **Files outside the code map:** `src/lib/order/send-failure.ts`, `src/lib/order/send-copy.ts` (pure helpers for `usePlaceOrder` / the sheet) · `src/hooks/useOrderSent.ts` (keeps the route under 100 lines) · `src/components/order-entry/{ItemFooter,CartFooter,SendAlert,ToneChip,QtyStepper}.tsx` (splits / disabled prop) · `test/order-entry.tsx` (shared acceptance helper) · new unit tests `client-error-data.test.ts`, `lib/api/orders.test.ts`, `mocks/orders.test.ts`, `send-failure.test.ts`.
+- **Files outside the code map:** `src/lib/order/send-failure.ts`, `src/lib/order/send-copy.ts` (pure helpers for `usePlaceOrder` / the sheet) · `src/hooks/useOrderSent.ts` (keeps the route under 100 lines) · `src/components/order-entry/{ItemFooter,CartFooter,SendAlert,ToneChip,QtyStepper}.tsx` (splits / disabled prop) · `src/hooks/useMyPermissions.ts` (new `useCanCreateOrders` beside the existing hook — its own query with `refetchOnMount: false`, so the 3 `OrderFabGate` mounts on the orders tab do not refetch `/me/permissions`, which kept BRIEF-059 orders-actions AC-6 green) · `src/components/order-entry/{VoidLineRow,CartPanel}.tsx` (fix round 1: board void line; route JSX limit) · `test/order-entry.tsx` (shared acceptance helper) · new unit tests `client-error-data.test.ts`, `lib/api/orders.test.ts`, `mocks/orders.test.ts`, `send-failure.test.ts`.
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** new optional dev env key `EXPO_PUBLIC_MOCK_PLACE_ORDER_ERROR` (mocks only; not added to `.env.example`). No migrations.
+
+### Fix round 1 — S = this commit (after `e0ab6836`)
+Main merged first: `7a6e680b` (origin/main `691c752c` — BRIEF-060, DR-064, BRIEF-132; done by the session "BRIEF-075: sync with main"; `lib/api/orders.ts` + `mocks/orders.ts` keep both sides). Gates after the fixes: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (53 suites / 262 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
+- #1 [A8 · D2] ✓ §7 step 1 run on the web POS board: 1.63 s tap → "#0004 · T1" seen (Run proof row 1, `AC1-pos-board-*.jpg`).
+- #2 [P3] ✓ `src/hooks/useMyPermissions.ts` listed under *Files outside the code map* with its reason.
+- #3 [U2 · D2] ✓ cart·6 footer primary "ลองส่งอีกครั้ง", Alert without buttons (`93429f45`); cart·7 footer holds only secondary lg "กลับไปคิวออเดอร์", no send / discard (`e0ab6836`, locked AC-5 line changed with `Approved-by: Field (e2e-change)`). Proof: `CartSheet-board.test.tsx` cart·6 + cart·7 cases — red on the old components (cart·6 run shown: 2 failed), green now. The old *Builder's choices* "Alert copy" placement no longer applies.
+- #4 [U2] ✓ `VoidLineRow` (`93429f45`): void-tinted card, "{qty}× name" + "หมด" / "หมดเวลาโปร" chip, void message, struck faint price, danger "ลบออก", no stepper. Proof: `CartSheet-board.test.tsx` cart·5 case red on the old `CartLineRow`, green now; locked AC-4 cases green. Trash icon from the board not added (no icon colour token wiring in this sheet yet).
+- #5 [R1] ✓ `OrderMenuScreen` JSX 43 → 28 lines (`CartPanel` holds the cart sheet + discard dialog) (`93429f45`).
+- Not in the list, not fixed: Suggest #6 (`mocks/orders.ts` `?? ''` / `?? 'T3'`), Suggest #8 (AC-7 confirm-result shot), O3 (Alert tint / send icon).
+- Shots retaken after the fix (emulator, mocks, dark): `AC3-fix1-cart6-footer-retry-mock-dark.png` · `AC4-fix1-cart5-void-card-mock-dark.png` (Jameson void card + live ช้าง line) · `AC5-fix1-cart7-footer-back-only-mock-dark.png`. The earlier `AC3-*` / `AC4-*` / `AC5-table-closed-*` shots show the pre-fix layout.
+- Found, not fixed (not in the FIX list):
+  - Cart total counts void lines (cart·5 shot: ฿300 with a ฿180 void line). The CD-14 board's total sums live lines only (`Cart.dc.html` `sum = lines.filter(l => l.live)`).
+  - cart·7 lines stay editable. The board sets `locked: true` for cart·7 (stepper and ✕ disabled).
