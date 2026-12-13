@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 4 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-146-ticketing-public-buy` (worktree `.claude/worktrees/brief-146-3ec590`, see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `63a22a8` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49157657043 (green; e2e skipped by `SKIP_E2E`, see *Gates*)
 
 ## Gates
 | Gate | Command | Exit | Result |
