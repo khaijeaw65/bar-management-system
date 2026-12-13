@@ -91,6 +91,7 @@ export const PERMISSION_CATALOG: ReadonlyArray<{
   },
   { resource: 'shift', label: 'กะ', actions: [{ code: 'shift:manage', label: 'จัดการกะ' }] },
   { resource: 'finance', label: 'การเงิน', actions: [{ code: 'finance:manage', label: 'จัดการค่าใช้จ่ายและกำไร' }] },
+  { resource: 'ticket', label: 'ตั๋ว', actions: [{ code: 'ticket:check_in', label: 'ตรวจตั๋ว' }] },
 ];
 
 export const PermissionCatalogSchema = z.array(

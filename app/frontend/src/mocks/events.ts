@@ -56,6 +56,18 @@ const SEED: SeedRow[] = [
 const bangkok = (local: string) => new Date(`${local}:00+07:00`).toISOString();
 const posterUrlOf = (key: string | null) => (key ? `${mockBucket}${key}` : null);
 
+// Ticket-sale fields (BRIEF-140): none set, the DB default caps, nothing sold or held.
+const NO_SALE = {
+  ticketPrice: null,
+  earlyBirdPrice: null,
+  earlyBirdUntil: null,
+  capacity: null,
+  maxPerOrder: 6,
+  maxPerPhone: 10,
+  ticketsSold: 0,
+  ticketsHeld: 0,
+} satisfies Partial<Event>;
+
 export function eventSeed(): Event[] {
   const categories = categorySeed();
   return SEED.map((row) => {
@@ -78,6 +90,7 @@ export function eventSeed(): Event[] {
       status: row.status ?? "published",
       createdAt: STAMP,
       updatedAt: STAMP,
+      ...NO_SALE,
     };
   });
 }
@@ -279,7 +292,7 @@ function create(input: EventWrite, key: string | null) {
   if (hitsWholeBar(input)) return conflict();
   const id = crypto.randomUUID();
   const fields = fieldsFrom(input, input.posterKey ? ownPoster(id) : null);
-  const created: Event = { ...fields, id, categoryName: null, status: "draft", createdAt: fields.updatedAt };
+  const created: Event = { ...NO_SALE, ...fields, id, categoryName: null, status: "draft", createdAt: fields.updatedAt };
   if (key) createdByKey.set(key, created);
   return json(store(created), 201);
 }

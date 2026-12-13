@@ -1,8 +1,10 @@
 import { ApiErrorDataSchema } from './api-error.js';
 import { ErrorCodeSchema } from './errors.js';
 import {
+  CapacityBelowSoldDataSchema,
   CreateEventCategorySchema,
   EventReportSchema,
+  EventSchema,
   EventReportUnavailableDataSchema,
   EventWriteSchema,
   ReorderVenuePhotosSchema,
@@ -72,9 +74,88 @@ describe('EventWriteSchema', () => {
     ['negative fee', { ...VALID_EVENT, performerFee: '-1' }],
     ['three-decimal fee', { ...VALID_EVENT, performerFee: '1.005' }],
     ['missing key', { ...VALID_EVENT, posterKey: undefined }],
-    ['unknown key', { ...VALID_EVENT, ticketPrice: '100.00' }],
+    ['unknown key', { ...VALID_EVENT, ticketsSold: 0 }],
   ])('refuses %s', (_label, body) => {
     expect(EventWriteSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe('EventWriteSchema sale keys (BRIEF-140 P-4)', () => {
+  const SALE = {
+    ticketPrice: '300.00',
+    earlyBirdPrice: '250',
+    earlyBirdUntil: '2027-01-10T14:00:00.000Z',
+    capacity: 80,
+    maxPerOrder: 6,
+    maxPerPhone: 10,
+  };
+
+  it('takes the form without any sale key, so the current editor keeps working', () => {
+    const parsed = EventWriteSchema.parse(VALID_EVENT);
+    expect(parsed.ticketPrice).toBeUndefined();
+    expect(parsed.maxPerOrder).toBeUndefined();
+  });
+
+  it('takes every sale key, and null for price, early bird and capacity', () => {
+    expect(EventWriteSchema.parse({ ...VALID_EVENT, ...SALE })).toMatchObject(SALE);
+    const cleared = { ticketPrice: null, earlyBirdPrice: null, earlyBirdUntil: null, capacity: null };
+    expect(EventWriteSchema.parse({ ...VALID_EVENT, ...cleared })).toMatchObject(cleared);
+  });
+
+  it.each([
+    ['maxPerOrder', 0, 'ใส่ได้ 1–50 ใบ'],
+    ['maxPerPhone', 51, 'ใส่ได้ 1–50 ใบ'],
+    ['maxPerOrder', 2.5, 'ใส่ได้ 1–50 ใบ'],
+    ['maxPerPhone', null, undefined],
+    ['capacity', 0, 'จำนวนที่นั่งต้องเป็น 1–10000'],
+    ['capacity', 10001, 'จำนวนที่นั่งต้องเป็น 1–10000'],
+    ['ticketPrice', '-1', 'จำนวนเงินต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง'],
+    ['earlyBirdUntil', 'tomorrow', undefined],
+  ])('refuses %s = %s', (key, value, message) => {
+    const result = EventWriteSchema.safeParse({ ...VALID_EVENT, [key]: value });
+    expect(result.success).toBe(false);
+    if (message) expect(result.error?.issues[0]?.message).toBe(message);
+  });
+});
+
+describe('EventSchema sale fields and CapacityBelowSoldDataSchema (BRIEF-140 P-4)', () => {
+  const EVENT = {
+    id: '22222222-2222-4222-8222-222222222222',
+    kind: 'ticketed',
+    categoryId: null,
+    categoryName: null,
+    title: 'Vinyl Night',
+    posterKey: null,
+    posterUrl: null,
+    description: null,
+    startsAt: '2027-01-15T13:00:00.000Z',
+    endsAt: '2027-01-15T18:00:00.000Z',
+    performer: null,
+    performerFee: null,
+    status: 'draft',
+    createdAt: '2027-01-01T00:00:00.000Z',
+    updatedAt: '2027-01-01T00:00:00.000Z',
+    ticketPrice: '300.00',
+    earlyBirdPrice: null,
+    earlyBirdUntil: null,
+    capacity: 72,
+    maxPerOrder: 6,
+    maxPerPhone: 10,
+    ticketsSold: 68,
+    ticketsHeld: 4,
+  };
+
+  it('carries the six sale values and the two counts', () => {
+    expect(EventSchema.parse(EVENT)).toEqual(EVENT);
+    expect(EventSchema.safeParse({ ...EVENT, ticketsHeld: undefined }).success).toBe(false);
+    expect(EventSchema.safeParse({ ...EVENT, ticketsSold: -1 }).success).toBe(false);
+  });
+
+  it('is part of ApiErrorDataSchema with the field, minimum and both counts', () => {
+    const data = { field: 'capacity', minimum: 72, sold: 68, held: 4 };
+    expect(CapacityBelowSoldDataSchema.parse(data)).toEqual(data);
+    expect(ApiErrorDataSchema.safeParse(data).success).toBe(true);
+    expect(CapacityBelowSoldDataSchema.safeParse({ ...data, field: 'title' }).success).toBe(false);
   });
 });
 

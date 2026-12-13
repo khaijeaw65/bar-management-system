@@ -3,26 +3,44 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import type { EventStatus } from '@bar/contracts';
 import type { Repository } from 'typeorm';
-import type { IEventFields, IEventRecord, INewPrivateEvent, IEventWindow } from '../../domain/events.types.js';
+import type {
+  IEventFields,
+  IEventRecord,
+  IEventView,
+  INewPrivateEvent,
+  IEventWindow,
+  ITicketCounts,
+} from '../../domain/events.types.js';
 import { IEventRepository } from '../../domain/ports/event.repository.port.js';
 import { EventEntity } from './event.entity.js';
-import { EVENT_LIST_LIMIT, EVENT_SELECT, toEventRecord, WHOLE_BAR_OVERLAP } from './event.sql.js';
+import {
+  EVENT_LIST_LIMIT,
+  EVENT_SELECT,
+  EVENT_VIEW_SELECT,
+  TICKET_COUNTS,
+  toEventRecord,
+  toEventView,
+  toTicketCounts,
+  WHOLE_BAR_OVERLAP,
+} from './event.sql.js';
 
 @Injectable()
 export class EventTypeormRepository implements IEventRepository {
   public constructor(private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>) {}
 
-  public async list(status: EventStatus | undefined): Promise<IEventRecord[]> {
+  public async list(status: EventStatus | undefined): Promise<IEventView[]> {
     const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(
-      `${EVENT_SELECT} WHERE ($1::varchar IS NULL OR e.status = $1) ORDER BY e.starts_at DESC, e.id DESC LIMIT $2`,
+      `${EVENT_VIEW_SELECT} WHERE ($1::varchar IS NULL OR e.status = $1) ORDER BY e.starts_at DESC, e.id DESC LIMIT $2`,
       [status ?? null, EVENT_LIST_LIMIT],
     );
-    return rows.map((row) => toEventRecord(row));
+    return rows.map((row) => toEventView(row));
   }
 
-  public async findById(id: string): Promise<IEventRecord | null> {
-    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(`${EVENT_SELECT} WHERE e.id = $1`, [id]);
-    return rows[0] ? toEventRecord(rows[0]) : null;
+  public async findById(id: string): Promise<IEventView | null> {
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(`${EVENT_VIEW_SELECT} WHERE e.id = $1`, [
+      id,
+    ]);
+    return rows[0] ? toEventView(rows[0]) : null;
   }
 
   public async lockById(id: string): Promise<IEventRecord | null> {
@@ -95,6 +113,11 @@ export class EventTypeormRepository implements IEventRepository {
     return rows[0]?.conflict === true;
   }
 
+  public async ticketCounts(eventId: string): Promise<ITicketCounts> {
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(TICKET_COUNTS, [eventId]);
+    return toTicketCounts(rows[0]);
+  }
+
   private events(): Repository<EventEntity> {
     return this.txHost.tx.getRepository(EventEntity);
   }
@@ -109,5 +132,11 @@ export class EventTypeormRepository implements IEventRepository {
     row.endsAt = fields.endsAt;
     row.performer = fields.performer;
     row.performerFee = fields.performerFee;
+    row.ticketPrice = fields.ticketPrice;
+    row.earlyBirdPrice = fields.earlyBirdPrice;
+    row.earlyBirdUntil = fields.earlyBirdUntil;
+    row.capacity = fields.capacity;
+    row.maxPerOrder = fields.maxPerOrder;
+    row.maxPerPhone = fields.maxPerPhone;
   }
 }

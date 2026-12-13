@@ -28,6 +28,7 @@ export * from './schemas/reservations.js';
 export * from './schemas/shift.js';
 export * from './schemas/staff.js';
 export * from './schemas/stock.js';
+export * from './schemas/tickets.js';
 export * from './schemas/tables-admin.js';
 export * from './schemas/venue-payment.js';
 export * from './schemas/venue-settings.js';

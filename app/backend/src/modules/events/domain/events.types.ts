@@ -15,7 +15,7 @@ export interface IEventCategoryPatch {
   isActive?: boolean;
 }
 
-export interface IEventRecord {
+export interface IEventRecord extends IEventSaleFields {
   id: string;
   kind: EventKind;
   categoryId: string | null;
@@ -32,8 +32,29 @@ export interface IEventRecord {
   updatedAt: Date;
 }
 
+/** Tickets issued, and seats in unexpired `held` holds — what capacity is checked against (BRIEF-140 P-4). */
+export interface ITicketCounts {
+  sold: number;
+  held: number;
+}
+
+/** An event as GET /events shows it: the row plus its ticket counts. */
+export interface IEventView extends IEventRecord {
+  ticketCounts: ITicketCounts;
+}
+
+/** The ticket-sale settings of a ticketed event (BRIEF-140 P-4); all null / unused on an `open` event. */
+export interface IEventSaleFields {
+  ticketPrice: string | null;
+  earlyBirdPrice: string | null;
+  earlyBirdUntil: Date | null;
+  capacity: number | null;
+  maxPerOrder: number;
+  maxPerPhone: number;
+}
+
 /** The writable fields of an event row (P-5), already checked. */
-export interface IEventFields {
+export interface IEventFields extends IEventSaleFields {
   kind: 'ticketed' | 'open';
   categoryId: string | null;
   title: string;

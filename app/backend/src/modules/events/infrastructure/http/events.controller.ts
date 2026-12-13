@@ -29,6 +29,10 @@ const POSTER_RULE =
   '`posterKey`: a `tmp/…` key from POST /venue-profile/image-upload-url attaches a poster, null removes it, ' +
   'the event\'s current key keeps it, anything else → 400.';
 const PS4_RULE = 'A ticketed event overlapping a confirmed whole-bar booking → 409 RESERVATION_CONFLICT (PS4).';
+const SALE_RULE =
+  'Sale keys (ticketing T①): early bird price and date both set or both null; early bird price below ticketPrice; ' +
+  'earlyBirdUntil before startsAt; maxPerOrder ≤ maxPerPhone; an open event takes no price, early bird or capacity ' +
+  '(absent → saved as null) — each → 400 VALIDATION_ERROR.';
 
 @ApiTags('events')
 @Controller('events')
@@ -57,7 +61,7 @@ export class EventsController {
     summary: 'Create a draft event (ticketed or open)',
     description:
       `${staffAccess('event:manage')} Optional Idempotency-Key (DR-017): a replay returns the same event. ` +
-      `Category must be active. ${POSTER_RULE} ${PS4_RULE}`,
+      `Category must be active. ${POSTER_RULE} ${PS4_RULE} ${SALE_RULE} Absent sale keys = none (caps 6 / 10).`,
   })
   @ApiHeader({ name: 'Idempotency-Key', required: false, schema: zodToOpenApi(UuidSchema) })
   @ApiBody({ schema: zodToOpenApi(EventWriteSchema) })
@@ -77,7 +81,9 @@ export class EventsController {
     summary: 'Edit an event (whole form)',
     description:
       `${staffAccess('event:manage')} A published event stays published; changing its kind → 409 INVALID_STATE_TRANSITION. ` +
-      `Private or cancelled events → 409 INVALID_STATE_TRANSITION. The unchanged category is kept even if deactivated. ${POSTER_RULE} ${PS4_RULE}`,
+      `Private or cancelled events → 409 INVALID_STATE_TRANSITION. The unchanged category is kept even if deactivated. ${POSTER_RULE} ${PS4_RULE} ` +
+      `${SALE_RULE} An absent sale key keeps the stored value. capacity below tickets sold + unexpired held seats → ` +
+      `400 VALIDATION_ERROR with data { field: 'capacity', minimum, sold, held }.`,
   })
   @ApiParam({ name: 'id', schema: zodToOpenApi(UuidSchema) })
   @ApiBody({ schema: zodToOpenApi(EventWriteSchema) })

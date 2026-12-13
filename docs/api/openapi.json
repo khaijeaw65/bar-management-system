@@ -67,7 +67,14 @@
               "NO_OPEN_SHIFT",
               "SHIFT_NOT_CLOSED",
               "SYSTEM_CATEGORY",
-              "EXPENSE_NOT_MANUAL"
+              "EXPENSE_NOT_MANUAL",
+              "SOLD_OUT",
+              "HOLD_LIMIT",
+              "HOLD_EXPIRED_SOLD_OUT",
+              "TICKET_USED",
+              "TICKET_WRONG_EVENT",
+              "TICKET_NOT_FOUND",
+              "SLIP_AMOUNT_MISMATCH"
             ],
             "type": "string"
           },
@@ -606,7 +613,8 @@
                         "event:manage",
                         "reservation:write",
                         "shift:manage",
-                        "finance:manage"
+                        "finance:manage",
+                        "ticket:check_in"
                       ],
                       "type": "string"
                     },
@@ -722,6 +730,95 @@
                 },
                 "required": [
                   "details"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "enum": [
+                      "capacity"
+                    ],
+                    "type": "string"
+                  },
+                  "held": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "minimum": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "sold": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "field",
+                  "minimum",
+                  "sold",
+                  "held"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "per_order",
+                      "per_phone",
+                      "rate"
+                    ],
+                    "type": "string"
+                  },
+                  "remaining": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "remaining"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "available": {
+                    "maximum": 9007199254740991,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "available"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "checkedInAt": {
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "checkedInByName": {
+                    "nullable": true,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "checkedInAt",
+                  "checkedInByName"
                 ],
                 "type": "object"
               }
@@ -4274,6 +4371,12 @@
                       "items": {
                         "additionalProperties": false,
                         "properties": {
+                          "capacity": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "nullable": true,
+                            "type": "integer"
+                          },
                           "categoryId": {
                             "format": "uuid",
                             "nullable": true,
@@ -4293,6 +4396,17 @@
                             "nullable": true,
                             "type": "string"
                           },
+                          "earlyBirdPrice": {
+                            "nullable": true,
+                            "pattern": "^\\d+\\.\\d{2}$",
+                            "type": "string"
+                          },
+                          "earlyBirdUntil": {
+                            "format": "date-time",
+                            "nullable": true,
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                            "type": "string"
+                          },
                           "endsAt": {
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -4310,6 +4424,16 @@
                               "private"
                             ],
                             "type": "string"
+                          },
+                          "maxPerOrder": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "maxPerPhone": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
                           },
                           "performer": {
                             "nullable": true,
@@ -4341,6 +4465,21 @@
                             ],
                             "type": "string"
                           },
+                          "ticketPrice": {
+                            "nullable": true,
+                            "pattern": "^\\d+\\.\\d{2}$",
+                            "type": "string"
+                          },
+                          "ticketsHeld": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
+                          "ticketsSold": {
+                            "maximum": 9007199254740991,
+                            "minimum": 0,
+                            "type": "integer"
+                          },
                           "title": {
                             "type": "string"
                           },
@@ -4365,7 +4504,15 @@
                           "performerFee",
                           "status",
                           "createdAt",
-                          "updatedAt"
+                          "updatedAt",
+                          "ticketPrice",
+                          "earlyBirdPrice",
+                          "earlyBirdUntil",
+                          "capacity",
+                          "maxPerOrder",
+                          "maxPerPhone",
+                          "ticketsSold",
+                          "ticketsHeld"
                         ],
                         "type": "object"
                       },
@@ -4452,7 +4599,7 @@
         ]
       },
       "post": {
-        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Optional Idempotency-Key (DR-017): a replay returns the same event. Category must be active. `posterKey`: a `tmp/…` key from POST /venue-profile/image-upload-url attaches a poster, null removes it, the event's current key keeps it, anything else → 400. A ticketed event overlapping a confirmed whole-bar booking → 409 RESERVATION_CONFLICT (PS4).",
+        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. Optional Idempotency-Key (DR-017): a replay returns the same event. Category must be active. `posterKey`: a `tmp/…` key from POST /venue-profile/image-upload-url attaches a poster, null removes it, the event's current key keeps it, anything else → 400. A ticketed event overlapping a confirmed whole-bar booking → 409 RESERVATION_CONFLICT (PS4). Sale keys (ticketing T①): early bird price and date both set or both null; early bird price below ticketPrice; earlyBirdUntil before startsAt; maxPerOrder ≤ maxPerPhone; an open event takes no price, early bird or capacity (absent → saved as null) — each → 400 VALIDATION_ERROR. Absent sale keys = none (caps 6 / 10).",
         "operationId": "EventsController_create",
         "parameters": [
           {
@@ -4472,6 +4619,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "capacity": {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
                   "categoryId": {
                     "format": "uuid",
                     "nullable": true,
@@ -4481,6 +4634,17 @@
                   "description": {
                     "maxLength": 2000,
                     "nullable": true,
+                    "type": "string"
+                  },
+                  "earlyBirdPrice": {
+                    "nullable": true,
+                    "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                    "type": "string"
+                  },
+                  "earlyBirdUntil": {
+                    "format": "date-time",
+                    "nullable": true,
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                     "type": "string"
                   },
                   "endsAt": {
@@ -4494,6 +4658,16 @@
                       "open"
                     ],
                     "type": "string"
+                  },
+                  "maxPerOrder": {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "maxPerPhone": {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "performer": {
                     "maxLength": 200,
@@ -4514,6 +4688,11 @@
                   "startsAt": {
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "ticketPrice": {
+                    "nullable": true,
+                    "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
                     "type": "string"
                   },
                   "title": {
@@ -4555,6 +4734,12 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "capacity": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "categoryId": {
                           "format": "uuid",
                           "nullable": true,
@@ -4574,6 +4759,17 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "earlyBirdPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "earlyBirdUntil": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
                         "endsAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -4591,6 +4787,16 @@
                             "private"
                           ],
                           "type": "string"
+                        },
+                        "maxPerOrder": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "maxPerPhone": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
                         },
                         "performer": {
                           "nullable": true,
@@ -4622,6 +4828,21 @@
                           ],
                           "type": "string"
                         },
+                        "ticketPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "ticketsHeld": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "ticketsSold": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -4646,7 +4867,15 @@
                         "performerFee",
                         "status",
                         "createdAt",
-                        "updatedAt"
+                        "updatedAt",
+                        "ticketPrice",
+                        "earlyBirdPrice",
+                        "earlyBirdUntil",
+                        "capacity",
+                        "maxPerOrder",
+                        "maxPerPhone",
+                        "ticketsSold",
+                        "ticketsHeld"
                       ],
                       "type": "object"
                     },
@@ -4733,7 +4962,7 @@
     },
     "/api/events/{id}": {
       "patch": {
-        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. A published event stays published; changing its kind → 409 INVALID_STATE_TRANSITION. Private or cancelled events → 409 INVALID_STATE_TRANSITION. The unchanged category is kept even if deactivated. `posterKey`: a `tmp/…` key from POST /venue-profile/image-upload-url attaches a poster, null removes it, the event's current key keeps it, anything else → 400. A ticketed event overlapping a confirmed whole-bar booking → 409 RESERVATION_CONFLICT (PS4).",
+        "description": "Permission: event:manage. Access token from the access_token cookie, or Authorization: Bearer. A published event stays published; changing its kind → 409 INVALID_STATE_TRANSITION. Private or cancelled events → 409 INVALID_STATE_TRANSITION. The unchanged category is kept even if deactivated. `posterKey`: a `tmp/…` key from POST /venue-profile/image-upload-url attaches a poster, null removes it, the event's current key keeps it, anything else → 400. A ticketed event overlapping a confirmed whole-bar booking → 409 RESERVATION_CONFLICT (PS4). Sale keys (ticketing T①): early bird price and date both set or both null; early bird price below ticketPrice; earlyBirdUntil before startsAt; maxPerOrder ≤ maxPerPhone; an open event takes no price, early bird or capacity (absent → saved as null) — each → 400 VALIDATION_ERROR. An absent sale key keeps the stored value. capacity below tickets sold + unexpired held seats → 400 VALIDATION_ERROR with data { field: 'capacity', minimum, sold, held }.",
         "operationId": "EventsController_update",
         "parameters": [
           {
@@ -4753,6 +4982,12 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "capacity": {
+                    "maximum": 10000,
+                    "minimum": 1,
+                    "nullable": true,
+                    "type": "integer"
+                  },
                   "categoryId": {
                     "format": "uuid",
                     "nullable": true,
@@ -4762,6 +4997,17 @@
                   "description": {
                     "maxLength": 2000,
                     "nullable": true,
+                    "type": "string"
+                  },
+                  "earlyBirdPrice": {
+                    "nullable": true,
+                    "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
+                    "type": "string"
+                  },
+                  "earlyBirdUntil": {
+                    "format": "date-time",
+                    "nullable": true,
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
                     "type": "string"
                   },
                   "endsAt": {
@@ -4775,6 +5021,16 @@
                       "open"
                     ],
                     "type": "string"
+                  },
+                  "maxPerOrder": {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
+                  },
+                  "maxPerPhone": {
+                    "maximum": 50,
+                    "minimum": 1,
+                    "type": "integer"
                   },
                   "performer": {
                     "maxLength": 200,
@@ -4795,6 +5051,11 @@
                   "startsAt": {
                     "format": "date-time",
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                    "type": "string"
+                  },
+                  "ticketPrice": {
+                    "nullable": true,
+                    "pattern": "^\\d{1,10}(\\.\\d{1,2})?$",
                     "type": "string"
                   },
                   "title": {
@@ -4836,6 +5097,12 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "capacity": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "categoryId": {
                           "format": "uuid",
                           "nullable": true,
@@ -4855,6 +5122,17 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "earlyBirdPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "earlyBirdUntil": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
                         "endsAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -4872,6 +5150,16 @@
                             "private"
                           ],
                           "type": "string"
+                        },
+                        "maxPerOrder": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "maxPerPhone": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
                         },
                         "performer": {
                           "nullable": true,
@@ -4903,6 +5191,21 @@
                           ],
                           "type": "string"
                         },
+                        "ticketPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "ticketsHeld": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "ticketsSold": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -4927,7 +5230,15 @@
                         "performerFee",
                         "status",
                         "createdAt",
-                        "updatedAt"
+                        "updatedAt",
+                        "ticketPrice",
+                        "earlyBirdPrice",
+                        "earlyBirdUntil",
+                        "capacity",
+                        "maxPerOrder",
+                        "maxPerPhone",
+                        "ticketsSold",
+                        "ticketsHeld"
                       ],
                       "type": "object"
                     },
@@ -5044,6 +5355,12 @@
                     "data": {
                       "additionalProperties": false,
                       "properties": {
+                        "capacity": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "nullable": true,
+                          "type": "integer"
+                        },
                         "categoryId": {
                           "format": "uuid",
                           "nullable": true,
@@ -5063,6 +5380,17 @@
                           "nullable": true,
                           "type": "string"
                         },
+                        "earlyBirdPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "earlyBirdUntil": {
+                          "format": "date-time",
+                          "nullable": true,
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                          "type": "string"
+                        },
                         "endsAt": {
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
@@ -5080,6 +5408,16 @@
                             "private"
                           ],
                           "type": "string"
+                        },
+                        "maxPerOrder": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
+                        },
+                        "maxPerPhone": {
+                          "maximum": 9007199254740991,
+                          "minimum": -9007199254740991,
+                          "type": "integer"
                         },
                         "performer": {
                           "nullable": true,
@@ -5111,6 +5449,21 @@
                           ],
                           "type": "string"
                         },
+                        "ticketPrice": {
+                          "nullable": true,
+                          "pattern": "^\\d+\\.\\d{2}$",
+                          "type": "string"
+                        },
+                        "ticketsHeld": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "ticketsSold": {
+                          "maximum": 9007199254740991,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
                         "title": {
                           "type": "string"
                         },
@@ -5135,7 +5488,15 @@
                         "performerFee",
                         "status",
                         "createdAt",
-                        "updatedAt"
+                        "updatedAt",
+                        "ticketPrice",
+                        "earlyBirdPrice",
+                        "earlyBirdUntil",
+                        "capacity",
+                        "maxPerOrder",
+                        "maxPerPhone",
+                        "ticketsSold",
+                        "ticketsHeld"
                       ],
                       "type": "object"
                     },
@@ -11161,7 +11522,8 @@
                               "event:manage",
                               "reservation:write",
                               "shift:manage",
-                              "finance:manage"
+                              "finance:manage",
+                              "ticket:check_in"
                             ],
                             "type": "string"
                           },
@@ -19649,7 +20011,8 @@
                                     "event:manage",
                                     "reservation:write",
                                     "shift:manage",
-                                    "finance:manage"
+                                    "finance:manage",
+                                    "ticket:check_in"
                                   ],
                                   "type": "string"
                                 },
@@ -20489,7 +20852,8 @@
                                 "event:manage",
                                 "reservation:write",
                                 "shift:manage",
-                                "finance:manage"
+                                "finance:manage",
+                                "ticket:check_in"
                               ],
                               "type": "string"
                             },
@@ -20674,7 +21038,8 @@
                         "event:manage",
                         "reservation:write",
                         "shift:manage",
-                        "finance:manage"
+                        "finance:manage",
+                        "ticket:check_in"
                       ],
                       "type": "string"
                     },
@@ -20747,7 +21112,8 @@
                               "event:manage",
                               "reservation:write",
                               "shift:manage",
-                              "finance:manage"
+                              "finance:manage",
+                              "ticket:check_in"
                             ],
                             "type": "string"
                           },
@@ -21094,7 +21460,8 @@
                               "event:manage",
                               "reservation:write",
                               "shift:manage",
-                              "finance:manage"
+                              "finance:manage",
+                              "ticket:check_in"
                             ],
                             "type": "string"
                           },
@@ -21288,7 +21655,8 @@
                         "event:manage",
                         "reservation:write",
                         "shift:manage",
-                        "finance:manage"
+                        "finance:manage",
+                        "ticket:check_in"
                       ],
                       "type": "string"
                     },
@@ -21351,7 +21719,8 @@
                               "event:manage",
                               "reservation:write",
                               "shift:manage",
-                              "finance:manage"
+                              "finance:manage",
+                              "ticket:check_in"
                             ],
                             "type": "string"
                           },
@@ -36979,7 +37348,8 @@
                                     "event:manage",
                                     "reservation:write",
                                     "shift:manage",
-                                    "finance:manage"
+                                    "finance:manage",
+                                    "ticket:check_in"
                                   ],
                                   "type": "string"
                                 },
@@ -38445,7 +38815,8 @@
                                   "event:manage",
                                   "reservation:write",
                                   "shift:manage",
-                                  "finance:manage"
+                                  "finance:manage",
+                                  "ticket:check_in"
                                 ],
                                 "type": "string"
                               },

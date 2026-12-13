@@ -83,9 +83,12 @@ describe('Events schema migration (e2e, BRIEF-093 AC 1-2)', () => {
     const paymentId = await completedCashPayment();
     const before = await paymentRow(paymentId);
     const eventsCore = registeredMigration('EventsCore1764100000000');
+    // ticket_hold / ticket point at event, so TicketingCore goes down first and comes back last.
+    const ticketingCore = registeredMigration('TicketingCore1764500000000');
     const runner = dataSource.createQueryRunner();
     let venueId: string | undefined;
     try {
+      await ticketingCore.down(runner);
       await eventsCore.down(runner);
       expect(await existingTables()).toEqual([]);
       expect(await bookingColumns()).toEqual([]);
@@ -98,6 +101,7 @@ describe('Events schema migration (e2e, BRIEF-093 AC 1-2)', () => {
       venueId = inserted[0]?.id;
     } finally {
       await eventsCore.up(runner);
+      await ticketingCore.up(runner);
       await runner.release();
     }
 

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventStatus, EventWrite } from '@bar/contracts';
 import { asStorage, FakeStorage } from '../../../../test/fake-storage.js';
-import type { IEventCategory, IEventCategoryPatch, IEventFields, IEventRecord, IEventWindow } from '../domain/events.types.js';
+import type {
+  IEventCategory,
+  IEventCategoryPatch,
+  IEventFields,
+  IEventRecord,
+  IEventView,
+  IEventWindow,
+  ITicketCounts,
+} from '../domain/events.types.js';
 import { IEventCategoryRepository } from '../domain/ports/event-category.repository.port.js';
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
@@ -18,14 +26,18 @@ const TMP_KEY = 'tmp/0c1f6b0a-3e2d-4b7a-9c51-6a0e2f7d3b11.jpg';
 class MemoryEventRepository extends IEventRepository {
   public readonly rows = new Map<string, IEventRecord>();
   public wholeBar: IEventWindow[] = [];
+  public counts: ITicketCounts = { sold: 0, held: 0 };
   public writes = 0;
 
-  public async list(status: EventStatus | undefined): Promise<IEventRecord[]> {
-    return [...this.rows.values()].filter((row) => status === undefined || row.status === status);
+  public async list(status: EventStatus | undefined): Promise<IEventView[]> {
+    return [...this.rows.values()]
+      .filter((row) => status === undefined || row.status === status)
+      .map((row) => ({ ...row, ticketCounts: this.counts }));
   }
 
-  public async findById(id: string): Promise<IEventRecord | null> {
-    return this.rows.get(id) ?? null;
+  public async findById(id: string): Promise<IEventView | null> {
+    const row = this.rows.get(id);
+    return row ? { ...row, ticketCounts: this.counts } : null;
   }
 
   public async lockById(id: string): Promise<IEventRecord | null> {
@@ -69,6 +81,10 @@ class MemoryEventRepository extends IEventRepository {
 
   public async overlapsWholeBarBooking(window: IEventWindow): Promise<boolean> {
     return this.wholeBar.some((booking) => booking.startsAt <= window.endsAt && window.startsAt < booking.endsAt);
+  }
+
+  public async ticketCounts(): Promise<ITicketCounts> {
+    return this.counts;
   }
 
   private record(id: string, fields: IEventFields, status: EventStatus): IEventRecord {
@@ -233,5 +249,59 @@ describe('EventService', () => {
 
   it('answers 404 for an unknown event', async () => {
     await expect(service.publish('nope')).rejects.toMatchObject({ code: 'NOT_FOUND', status: 404 });
+  });
+
+  describe('sale settings (BRIEF-140 P-4)', () => {
+    const SALE = { ticketPrice: '300.00', capacity: 80, maxPerOrder: 6, maxPerPhone: 10 };
+
+    it('creates with the sale values and shows the ticket counts', async () => {
+      events.counts = { sold: 0, held: 0 };
+      await expect(service.create(body({ kind: 'ticketed', ...SALE }))).resolves.toMatchObject({
+        ...SALE,
+        earlyBirdPrice: null,
+        earlyBirdUntil: null,
+        ticketsSold: 0,
+        ticketsHeld: 0,
+      });
+    });
+
+    it('keeps the stored sale values on a PATCH without sale keys', async () => {
+      const created = await service.create(body({ kind: 'ticketed', ...SALE }));
+      await expect(service.update(created.id, body({ kind: 'ticketed', title: 'Renamed' }))).resolves.toMatchObject({
+        title: 'Renamed',
+        ...SALE,
+      });
+    });
+
+    it('refuses seats below sold + held and writes nothing; equal seats save', async () => {
+      const created = await service.create(body({ kind: 'ticketed', ...SALE }));
+      events.counts = { sold: 68, held: 4 };
+      const writes = events.writes;
+      await expect(service.update(created.id, body({ kind: 'ticketed', capacity: 71 }))).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+        errorData: { field: 'capacity', minimum: 72, sold: 68, held: 4 },
+      });
+      expect(events.writes).toBe(writes);
+      await expect(service.update(created.id, body({ kind: 'ticketed', capacity: 72 }))).resolves.toMatchObject({
+        capacity: 72,
+        ticketsSold: 68,
+        ticketsHeld: 4,
+      });
+    });
+
+    it('checks the stored seats too when the body leaves them out', async () => {
+      const created = await service.create(body({ kind: 'ticketed', ...SALE }));
+      events.counts = { sold: 81, held: 0 };
+      await expect(service.update(created.id, body({ kind: 'ticketed' }))).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+      });
+    });
+
+    it('refuses a sale rule on create before anything is written', async () => {
+      await expect(service.create(body({ kind: 'open', ticketPrice: '100.00' }))).rejects.toMatchObject({
+        code: 'VALIDATION_ERROR',
+      });
+      expect(events.rows.size).toBe(0);
+    });
   });
 });

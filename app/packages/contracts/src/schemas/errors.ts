@@ -64,6 +64,13 @@ export const ErrorCodeSchema = z.enum([
   'SHIFT_NOT_CLOSED',
   'SYSTEM_CATEGORY',
   'EXPENSE_NOT_MANUAL',
+  'SOLD_OUT',
+  'HOLD_LIMIT',
+  'HOLD_EXPIRED_SOLD_OUT',
+  'TICKET_USED',
+  'TICKET_WRONG_EVENT',
+  'TICKET_NOT_FOUND',
+  'SLIP_AMOUNT_MISMATCH',
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

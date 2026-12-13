@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EventStatus, WholeBarWrite } from '@bar/contracts';
-import type { IEventRecord, IEventWindow, INewPrivateEvent } from '../domain/events.types.js';
+import type {
+  IEventRecord,
+  IEventView,
+  IEventWindow,
+  INewPrivateEvent,
+  ITicketCounts,
+} from '../domain/events.types.js';
 import type {
   IBookingWindow,
   ILockedReservation,
@@ -205,6 +211,12 @@ class MemoryEventRepository extends IEventRepository {
       status: found.status,
       createdAt: new Date(0),
       updatedAt: new Date(0),
+      ticketPrice: null,
+      earlyBirdPrice: null,
+      earlyBirdUntil: null,
+      capacity: null,
+      maxPerOrder: 6,
+      maxPerPhone: 10,
     };
   }
 
@@ -218,11 +230,15 @@ class MemoryEventRepository extends IEventRepository {
     this.require(id).status = 'cancelled';
   }
 
-  public async list(): Promise<IEventRecord[]> {
+  public async list(): Promise<IEventView[]> {
     throw new Error('not used by whole bar');
   }
 
-  public async findById(): Promise<IEventRecord | null> {
+  public async findById(): Promise<IEventView | null> {
+    throw new Error('not used by whole bar');
+  }
+
+  public async ticketCounts(): Promise<ITicketCounts> {
     throw new Error('not used by whole bar');
   }
 
