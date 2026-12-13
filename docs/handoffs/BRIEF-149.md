@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-149-expenses-other-sources` (worktree `.claude/worktrees/brief-149-b34c94`; see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `1fa16fd` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49134544158 — green; e2e skipped by `SKIP_E2E` (see *Gates*)
 
 ## Gates
 Every command ran through `scripts/field-kit/run.sh` from the worktree root, on the final tree except where a row says otherwise. Logs are in `.field-kit/logs/`. Backend e2e used its own database, `bar_test_brief149`, which was dropped `WITH (FORCE)` before the affected-set run, and its own Redis, `redis149` on `:6449`. The memory note on new-migration branches asks for both.
