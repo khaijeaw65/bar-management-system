@@ -16,11 +16,14 @@
 | Unit | `pnpm --filter @bar/backend test --maxWorkers=50%` | 0 | 161 files, 912 passed |
 | e2e | `pnpm --filter @bar/backend test:e2e test/ticket-slip.e2e-spec.ts test/ticket-slip-concurrency.e2e-spec.ts test/e-ticket.e2e-spec.ts test/slip-ledger.e2e-spec.ts test/ticket-holds.e2e-spec.ts` | 0 | 5 files, 33 passed |
 | OpenAPI | `pnpm --filter @bar/backend openapi:check` | 0 | `docs/api/openapi.json` regenerated and committed in `e8585d9`; no diff after |
+| e2e, widened (CI skips e2e) | `pnpm --filter @bar/backend test:e2e` + the 24 related specs: every `events-*`, `event-report`, `reservation*`, `ticket-holds*`, `tickets-schema`, `slip-ledger`, `payment-slip`, `checkout-deposit`, `phone-purge`, `venue-booking-setting`, `route-permissions`, `openapi`, and this brief's 3 | 0 | 24 files, 164 passed (`.field-kit/logs/gate-e2e-wide.log`) |
 
-All through `scripts/field-kit/run.sh` (logs `.field-kit/logs/gate-*.log`). No `--no-verify`. The full suite is CI's.
+All through `scripts/field-kit/run.sh` (logs `.field-kit/logs/gate-*.log`). No `--no-verify`.
+
+**CI does not run e2e right now.** The repo variable `SKIP_E2E=TRUE` (set 2026-12-12; `ci.yml:80-101` says "TEMP until 2026-12-14") makes CI print "e2e SKIPPED … this green is NOT e2e proof". So the full backend e2e suite has **not** run on this branch anywhere, and brief §5's "CI: the full suite" is not met. To narrow the gap, as BRIEF-141 did, the widened row above ran every spec that touches events, reservations, tickets, slips or the payment slip path, plus `route-permissions` (every route's guard) and `openapi` (the document). Every spec boots `AppModule`, so a wiring break would fail them all. No frontend, mobile or contracts file changed. The full suite should run in CI once `SKIP_E2E` is lifted, before merge.
 
 ## Acceptance lock
-Lock commit `bfe0503` (pushed right after Step 0) · CI run on it: https://github.com/khaijeaw65/bar-management-system/actions/runs/49129238730 (reported `success`; whether its `test:e2e` step ran the new specs was not checked — `gh` hit its API rate limit). Red output, run locally before the lock (`.field-kit/proof/step0-red-slip.log`, untracked):
+Lock commit `bfe0503` (pushed right after Step 0) · CI run on it: https://github.com/khaijeaw65/bar-management-system/actions/runs/49129238730 (green. Its log shows the `E2E skipped notice` step, so CI did not run the red specs on the lock commit; the red evidence is the local run below. Unit: 155 files passed. Checked after S, review Suggest #22). Red output, run locally before the lock (`.field-kit/proof/step0-red-slip.log`, untracked):
 ```text
 × AC 1 … Error: expected 200 "OK", got 404 "Not Found"
 × AC 2 … Error: expected 422 "Unprocessable Entity", got 404 "Not Found"
@@ -48,7 +51,7 @@ Names used (never guessed):
 none (no `Approved-by:` commit; the brief Rev 2 OK is recorded under *Brief check*)
 
 ## Pre-handoff review
-subagent · Sonnet (standard tier; builder is Opus) · reviews.md §5 CODE-1…4 on `git diff origin/main...HEAD` + this draft · 0 Must · 4 Suggest: #9 noted under *Disclosures* (no code change); #8 (an e2e for a hold expiring during the lock wait), #18 (the 404 string and `parseSlip` duplicated in two controllers) and #22 (whether CI's lock run ran the new specs) left open · 2026-12-13
+subagent · Sonnet (standard tier; builder is Opus) · reviews.md §5 CODE-1…4 on `git diff origin/main...HEAD` + this draft · 0 Must · 4 Suggest: #9 noted under *Disclosures* (no code change); #8 (an e2e for a hold expiring during the lock wait), #18 (the 404 string and `parseSlip` duplicated in two controllers) left open; #22 checked after S: CI skipped e2e on the lock commit (*Acceptance lock*) · 2026-12-13
 
 ## Brief check
 pass · 2026-12-13 (execute §1b): `check-brief.sh` passed. Gaps 2, closed in session as brief **Rev 2** after Field's OK in the session ("Apply both"):
