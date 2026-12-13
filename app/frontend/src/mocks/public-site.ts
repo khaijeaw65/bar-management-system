@@ -1,9 +1,14 @@
 import {
+  CreateTicketHoldSchema,
   ReservationRequestWriteSchema,
+  TicketSlipSchema,
+  type PublicETicket,
   type PublicEvent,
   type PublicVenue,
   type ReservationRequestReceipt,
   type ReservationRequestWrite,
+  type TicketHold,
+  type TicketPurchase,
   type VenueHours,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
@@ -23,6 +28,33 @@ const PublicRefusalSchema = z.enum([
 ]);
 export type PublicRefusal = z.infer<typeof PublicRefusalSchema>;
 
+// BRIEF-146 P-10: the three ticket routes as T② / T③ serve them (public-tickets.controller.ts, ticket-errors.ts).
+const TICKET_REFUSALS = {
+  BOT_CHECK_FAILED: [403, "ยืนยันว่าไม่ใช่บอทไม่สำเร็จ ลองใหม่อีกครั้ง"],
+  HOLD_LIMIT: [409, "เกินจำนวนที่ซื้อได้"],
+  RATE_LIMITED: [429, "ส่งคำขอบ่อยเกินไป"],
+  SOLD_OUT: [409, "ตั๋วไม่พอ"],
+  RESERVATION_CONFLICT: [409, "คืนนั้นมีการเหมาร้านแล้ว — ขายตั๋วไม่ได้"],
+  VALIDATION_ERROR: [400, "ข้อมูลการซื้อไม่ถูกต้อง"],
+  HOLD_EXPIRED_SOLD_OUT: [409, "ที่เต็มแล้ว — ออกตั๋วไม่ได้ กรุณาติดต่อร้านเพื่อคืนเงิน"],
+  SLIP_ALREADY_USED: [409, "สลิปนี้ใช้แล้ว"],
+  SLIP_AMOUNT_MISMATCH: [422, "ยอดในสลิปไม่ตรง — ติดต่อร้าน"],
+  SLIP_INVALID: [422, "อ่านสลิปไม่ได้ — สแกนใหม่หรือถ่ายรูป"],
+  SLIP_PENDING: [409, "สลิปกรุงเทพฯ ยังไม่พร้อม — รอ 5 นาทีแล้วสแกนใหม่"],
+  SLIP_SERVICE_UNAVAILABLE: [503, "ตรวจสลิปไม่ได้ชั่วคราว"],
+  SLIP_WRONG_RECEIVER: [422, "โอนเข้าบัญชีอื่น"],
+  SLIP_RECEIVER_UNCLEAR: [422, "ตรวจบัญชีรับไม่ชัด — ยืนยันด้วยตนเอง"],
+  NOT_FOUND: [404, "ไม่พบรายการซื้อตั๋ว"],
+  INTERNAL_ERROR: [500, "Internal server error"],
+} as const;
+
+const TicketRefusalSchema = z.object({
+  code: z.enum(Object.keys(TICKET_REFUSALS) as (keyof typeof TICKET_REFUSALS)[]),
+  data: z.record(z.string(), z.unknown()).optional(),
+  retryAfter: z.number().int().min(1).optional(),
+});
+type TicketRefusal = z.infer<typeof TicketRefusalSchema>;
+
 const PublicSiteControlsSchema = z.object({
   noEvents: z.literal(true).optional(),
   noClosedDates: z.literal(true).optional(),
@@ -34,6 +66,12 @@ const PublicSiteControlsSchema = z.object({
   mixedCaseName: z.literal(true).optional(),
   requestRefusal: PublicRefusalSchema.optional(),
   refusalTimes: z.number().int().min(1).optional(),
+  /** Answers every hold / slip until the control is cleared. */
+  holdRefusal: TicketRefusalSchema.optional(),
+  slipRefusal: TicketRefusalSchema.optional(),
+  eventsFail: z.literal(true).optional(),
+  eventsDelayMs: z.number().int().min(1).optional(),
+  slipDelayMs: z.number().int().min(1).optional(),
 });
 export type PublicSiteControls = z.infer<typeof PublicSiteControlsSchema>;
 
@@ -148,6 +186,7 @@ function takeRefusal(): PublicRefusal | undefined {
 }
 
 export function resetPublicSite(): void {
+  holdsByKey.clear();
   if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
 }
 
@@ -218,17 +257,101 @@ async function request(body: unknown) {
   return created(parsed.data);
 }
 
+// ---------- tickets ----------
+
+/** The guest's link token and tickets of the one mock purchase. */
+export const MOCK_E_TICKET_TOKEN = "A".repeat(43);
+const HOLD_MINUTES = 15;
+const MOCK_QR = "00020101021229370016A000000677010111011300812345678530376454031205802TH6304ABCD";
+const holdsByKey = new Map<string, TicketHold>();
+
+const vinylNight = publicEventsFixture.find((event) => event.id === publicEventId(2));
+if (!vinylNight) throw new Error("the ticketed fixture event is missing");
+
+export const publicETicketFixture: PublicETicket = {
+  event: {
+    id: vinylNight.id,
+    title: vinylNight.title,
+    startsAt: vinylNight.startsAt,
+    endsAt: vinylNight.endsAt,
+    posterUrl: vinylNight.posterUrl,
+  },
+  buyerName: "คุณบี",
+  tickets: [
+    { shortCode: "K7Q2MD", checkedInAt: "2026-12-12T13:14:00.000Z" },
+    { shortCode: "K7Q2ME", checkedInAt: null },
+  ],
+};
+
+function ticketRefused({ code, data, retryAfter }: TicketRefusal) {
+  const [status, message] = TICKET_REFUSALS[code];
+  const headers: Record<string, string> = retryAfter === undefined ? {} : { "Retry-After": String(retryAfter) };
+  return HttpResponse.json({ status, code, message, data: data ?? null }, { status, headers });
+}
+
+function newHold(eventId: string, qty: number, unitPrice: string): TicketHold {
+  return {
+    id: crypto.randomUUID(),
+    eventId,
+    qty,
+    unitPrice,
+    amount: (Number(unitPrice) * qty).toFixed(2),
+    qrPayload: MOCK_QR,
+    expiresAt: new Date(Date.now() + HOLD_MINUTES * 60_000).toISOString(),
+    status: "held",
+  };
+}
+
+/** A replayed Idempotency-Key answers the first hold, before any refusal (the API's order). */
+async function hold(eventId: string, key: string | null, body: unknown) {
+  await delay(POST_DELAY_MS);
+  const parsed = CreateTicketHoldSchema.safeParse(body);
+  if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", parsed.error.issues.slice(0, 1).map((issue) => issue.message));
+  const replay = key === null ? undefined : holdsByKey.get(key);
+  if (replay) return json(replay, 201);
+  const refusal = readControls().holdRefusal;
+  if (refusal) return ticketRefused(refusal);
+  const sale = publicEventsFixture.find((event) => event.id === eventId)?.sale;
+  if (!sale) return json(null, 404, "NOT_FOUND", "ไม่พบอีเวนต์ที่เปิดขายตั๋ว");
+  const created = newHold(eventId, parsed.data.qty, sale.price);
+  if (key !== null) holdsByKey.set(key, created);
+  return json(created, 201);
+}
+
+async function slip(holdId: string, body: unknown) {
+  const controls = readControls();
+  await delay(controls.slipDelayMs ?? POST_DELAY_MS);
+  if (!TicketSlipSchema.safeParse(body).success) return json(null, 400, "VALIDATION_ERROR", "ต้องส่งรูปสลิป");
+  if (controls.slipRefusal) return ticketRefused(controls.slipRefusal);
+  const purchase: TicketPurchase = {
+    holdId,
+    eTicketToken: MOCK_E_TICKET_TOKEN,
+    tickets: publicETicketFixture.tickets.map((ticket) => ({ ...ticket, checkedInAt: null })),
+  };
+  return json(purchase);
+}
+
+async function events() {
+  const controls = readControls();
+  if (controls.eventsDelayMs !== undefined) await delay(controls.eventsDelayMs);
+  if (controls.eventsDown || controls.eventsFail) return json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว");
+  return json(controls.noEvents ? [] : publicEventsFixture);
+}
+
 export const publicSiteHandlers = [
   http.get("*/api/public/venue", () => {
     const controls = readControls();
     if (controls.venueDown) return json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว");
     return json(venue(controls));
   }),
-  http.get("*/api/public/events", () => {
-    const controls = readControls();
-    if (controls.eventsDown) return json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว");
-    return json(controls.noEvents ? [] : publicEventsFixture);
-  }),
+  http.get("*/api/public/events", async () => await events()),
+  http.post("*/api/public/events/:id/holds", async ({ request: req, params }) =>
+    await hold(String(params.id), req.headers.get("idempotency-key"), await req.json()),
+  ),
+  http.post("*/api/public/holds/:id/slip", async ({ request: req, params }) => await slip(String(params.id), await req.json())),
+  http.get("*/api/public/tickets/:token", ({ params }) =>
+    params.token === MOCK_E_TICKET_TOKEN ? json(publicETicketFixture) : json(null, 404, "NOT_FOUND", "ไม่พบตั๋ว"),
+  ),
   http.get("*/api/public/whole-bar-availability", ({ request: req }) => availability(new URL(req.url).searchParams.get("month"))),
   http.post("*/api/public/reservation-requests", async ({ request: req }) => await request(await req.json())),
 ];
