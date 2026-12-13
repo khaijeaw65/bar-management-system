@@ -2,8 +2,13 @@ import { useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CameraView } from 'expo-camera';
 import { Button } from 'heroui-native';
+import { withUniwind } from 'uniwind';
 import { resizeSlipImage } from '../../lib/payments/resize-slip-image';
 import type { SlipMode } from '../../hooks/useSlipScanner';
+
+// CameraView is not a Uniwind component: without the wrapper `className` is dropped and the view collapses to 0×0,
+// which makes takePictureAsync fail with "width and height must be > 0".
+const StyledCameraView = withUniwind(CameraView);
 
 interface SlipCameraProps {
   mode: SlipMode;
@@ -32,7 +37,7 @@ export function SlipCamera({ mode, checking, onModeChange, onPayload, onImage, o
   return (
     <View className="gap-3">
       {photo ? <Text className="text-base text-center text-text-body font-sans-semibold">ถ่ายให้เห็นสลิปทั้งใบ</Text> : null}
-      <CameraView
+      <StyledCameraView
         testID="slip-camera-view"
         ref={camera}
         barcodeScannerSettings={{ barcodeTypes: ['qr'] }}

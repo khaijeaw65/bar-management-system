@@ -49,7 +49,7 @@ Android emulator `Medium_Phone_API_36.1` (dev build, Metro), real backend + ngro
 | Same slip again | ✅ "สลิปนี้ใช้แล้ว", bill stays pending | `AC-slip-duplicate-dark.png`, `AC-slip-duplicate-light.png` |
 | Slip to another account | ✅ "โอนเข้าบัญชีอื่น" (EasySlip account is Field's; receiver there ≠ venue number) | `AC-slip-wrong-account-dark.png` |
 | EasySlip down (invalid key, 401) | ✅ "ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS" | `AC-slip-service-unavailable-dark.png` |
-| `ถ่ายรูปแทน` photo → verify | ❌ capture failed twice on the emulator ("ถ่ายรูปไม่สำเร็จ", nothing uploaded, bill still pending); cause not found in logcat — likely emulator still-capture limit with the webcam. Needs a real phone. | `AC-slip-capture-failed-dark.png` |
+| `ถ่ายรูปแทน` photo → verify | ❌ capture failed twice on the emulator ("ถ่ายรูปไม่สำเร็จ", nothing uploaded, bill still pending); cause found afterwards: `takePicture` rejected with "width and height must be > 0" because `className` never reached `CameraView` (not a Uniwind component → 0×0 view). Fixed with `withUniwind(CameraView)` in `SlipCamera.tsx`; jest green, but not re-run on a device — redo the photo path on the fixed build. | `AC-slip-capture-failed-dark.png` |
 | Light theme for success / wrong-account / provider-down; `LoginView`, `IssueAlert`, `ConnectionBanner` (F4) | not captured | — |
 Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it was replaced by Metee and the backend restarted. One test bill was confirmed manually at the POS by mistake (cashier button), then a new bill was used.
 
