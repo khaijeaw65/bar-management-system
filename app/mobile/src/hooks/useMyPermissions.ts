@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
+import type { PermissionCode } from '@bar/contracts';
 import { getMyPermissions } from '../lib/api/me';
 
 export const PERMISSIONS_KEY = ['me', 'permissions'] as const;
@@ -29,6 +30,15 @@ export function useMyPermissions() {
  * remounts whenever the queue screen switches state, and the screen's own useMyPermissions keeps it fresh.
  */
 export function useCanCreateOrders(): boolean {
+  return useHasPermission('orders:create');
+}
+
+/** `visits:open` for the seat sheet's free tiles (BRIEF-076); a 403 on open refetches this query. */
+export function useCanOpenVisits(): boolean {
+  return useHasPermission('visits:open');
+}
+
+function useHasPermission(code: PermissionCode): boolean {
   const query = useQuery({ queryKey: PERMISSIONS_KEY, queryFn: getMyPermissions, refetchOnMount: false });
-  return query.isSuccess && query.data.permissions.includes('orders:create');
+  return query.isSuccess && query.data.permissions.includes(code);
 }

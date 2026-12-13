@@ -1,0 +1,42 @@
+import { Text, View } from 'react-native';
+import { Button, Dialog } from 'heroui-native';
+import type { JoinOffer } from '../../hooks/useOpenSeat';
+import { formatClock } from '../../lib/utils/format';
+
+export interface JoinDialogProps {
+  offer: JoinOffer | null;
+  onJoin: () => void;
+  onChooseOther: () => void;
+}
+
+/** CD-14 J2·4b / §9: never join a table silently. Rows the server did not send (`openedBy`, `guestLabel`) are left out. */
+export function JoinDialog({ offer, onJoin, onChooseOther }: Readonly<JoinDialogProps>) {
+  const visit = offer?.visit ?? null;
+  const guestLabel = visit?.guestLabel ?? null;
+  return (
+    <Dialog isOpen={offer !== null} onOpenChange={(open) => !open && onChooseOther()}>
+      <Dialog.Portal>
+        <Dialog.Overlay />
+        <Dialog.Content className="gap-3 bg-surface-overlay">
+          <Dialog.Title className="text-lg font-sans-bold text-text-body">{`${offer?.seat.label ?? ''} เพิ่งถูกเปิดไปแล้ว`}</Dialog.Title>
+          <View className="gap-1">
+            {visit?.openedBy ? <Text className="text-sm font-sans text-text-body">{`เปิดโดย ${visit.openedBy.displayName}`}</Text> : null}
+            {visit ? <Text className="text-sm font-sans text-text-body">{`เวลา ${formatClock(visit.openedAt)}`}</Text> : null}
+            {guestLabel ? <Text className="text-sm font-sans text-text-body">{`แขก ${guestLabel}`}</Text> : null}
+          </View>
+          <Dialog.Description className="text-sm font-sans text-text-muted">
+            ถ้าเป็นลูกค้ากลุ่มเดียวกัน ออเดอร์จะเข้าบิลเดียวกัน — ถ้าเป็นคนละกลุ่ม ให้เลือกโต๊ะอื่น
+          </Dialog.Description>
+          <View className="gap-2">
+            <Button testID="join-confirm" variant="primary" className="min-h-11" onPress={onJoin}>
+              <Button.Label className="font-sans-semibold">{guestLabel ? `สั่งเข้าโต๊ะเดิม (กลุ่ม${guestLabel})` : 'สั่งเข้าโต๊ะเดิม'}</Button.Label>
+            </Button>
+            <Button testID="join-other" variant="secondary" className="min-h-11" onPress={onChooseOther}>
+              <Button.Label className="font-sans-semibold">เลือกโต๊ะอื่น</Button.Label>
+            </Button>
+          </View>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog>
+  );
+}
