@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-141-ticketing-hold` (worktree `.claude/worktrees/brief-141-7bdeda` — see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `ee34869` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49126083276 — green; e2e skipped by `SKIP_E2E` (see *Gates*)
 
 ## Gates
 All through `scripts/field-kit/run.sh` from the worktree at `5966666` (`origin/main` @ `36676f1`, unchanged since the seed). After the review fix `5a398e2`, the backend lint · typecheck · unit, the brief's 6 e2e files and `openapi:check` were run again on the final tree, with the same results; logs in `app/backend/.field-kit/logs/` and `.field-kit/logs/`. Backend e2e ran on its own database `bar_test_brief141` (dropped `WITH (FORCE)` before the gate run) and its own Redis (`redis141`, `:6441`), with no dev backend running.
