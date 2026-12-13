@@ -4,11 +4,13 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-075-mobile-order-send` (worktree `.worktrees/BRIEF-075`) |
-| **Status** | Implemented — awaiting audit (fix round 1). Run proof §7 steps 1–5 run on the Android emulator against the real API (step 1 on the web POS board, timed) and in mocks mode. |
+| **Status** | Audit PASS — round 3 re-audit on `da1bc7a1` (0 open Must fix). |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `16b7b2b8` (S, fix round 2) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49097361092
+**Work commit:** `da1bc7a1` (S, fix round 3) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49101064844
+
+**CI on S:** `checks` green · `ci` (gate) red because the `lock` job fails: `check-lock.sh` — `84dcf6c edits docs/briefs/BRIEF-075-mobile-order-send.md without 'Approved-by: <owner> (session)'`. `84dcf6c` is Field's own merge of PR #205 (BRIEF-130) on `main`. It is listed because `7a6e680b` (the main merge, brief = main's version + seed row) makes the brief non-identical to either parent, so the path-limited `git rev-list SEED..HEAD -- <brief>` walks into main's history. Not a content problem (`git diff origin/main -- <brief>` = the seed row Field approved in `7783abb`); the script is kit enforcement, so it needs Field.
 
 
 ## Gates
@@ -144,7 +146,7 @@ Gates: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (54 suite
 - O6 [risk] ✓ fixed (Field chose "fix now"): `editsLocked` also true for the `closed` failure, so cart·7 lines are locked like the board (`0bcf1331`). Proof: `cart-board.test.ts` — red before (`Expected true, Received false`), green now; a `rejected` 4xx still edits. Shot `AC5-fix2-cart7-lines-locked-after-taps-mock-dark.png` (+ and ✕ tapped, still 1 line ฿120.00).
 - Not in the list, not fixed: Suggest #6, #7, #8 · O1–O4 (unchanged).
 
-### Fix round 3 — S = this commit (after the code fix, see below)
+### Fix round 3 — `da1bc7a1` (code fix `cfc7ce1e`)
 Gates: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (54 suites / 266 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
 - #R2-1 [U1] ✓ `CartBar` takes `hasLines` (the route passes `cart.lines.length > 0`) instead of hiding on `count === 0`, so the bar stays while the cart holds any line, void lines included; the live-only total / count are unchanged (O5). Proof: `CartSheet-board.test.tsx` R2-1 case (two void lines → bar present, "ตะกร้า 0 รายการ · ฿0.00", "ลบออก" ×2) — red before (`Unable to find an element with testID: cart-bar`), green now. Device (emulator, mocks `sold_out`, dark): `AC4-fix3-all-void-cart-bar-stays-mock-dark.png` (sheet closed after the all-void send: bar "ตะกร้า 0 รายการ · ฿0.00" + "ดูตะกร้า"), `AC4-fix3-all-void-cart-reopens-mock-dark.png` (reopens to the void card).
 - Not in the list, not fixed: Suggest #6, #7, #8 · O1–O4 (unchanged).
