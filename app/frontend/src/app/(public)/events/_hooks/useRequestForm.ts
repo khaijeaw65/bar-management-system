@@ -42,6 +42,8 @@ export function useRequestForm(scope: RequestScope, venue: PublicVenue, widget: 
   const change = (patch: Partial<RequestValues>) => {
     setValues((current) => ({ ...current, ...patch }));
     setErrors((current) => withoutFields(current, Object.keys(patch)));
+    // A refusal about the picked date no longer applies once the guest picks another one.
+    if ("date" in patch && isDateRefusal(mutation.error)) mutation.reset();
   };
 
   const failed = (error: unknown) => {
@@ -95,6 +97,10 @@ export function useRequestForm(scope: RequestScope, venue: PublicVenue, widget: 
 }
 
 export type RequestForm = ReturnType<typeof useRequestForm>;
+
+function isDateRefusal(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === "RESERVATION_CONFLICT" || error.code === "RESERVATION_NOT_OPEN");
+}
 
 function withoutFields(errors: RequestErrors, fields: string[]): RequestErrors {
   return Object.fromEntries(Object.entries(errors).filter(([field]) => !fields.includes(field)));
