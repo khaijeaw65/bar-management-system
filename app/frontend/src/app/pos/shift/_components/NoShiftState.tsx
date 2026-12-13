@@ -1,13 +1,14 @@
 "use client";
 
-import { Button } from "@heroui/react";
-import { ArrowRight, Clock, Play } from "lucide-react";
+import { Button, buttonVariants } from "@heroui/react";
+import { ArrowRight, Clock, History, Play } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useOpenShift } from "../_hooks/useOpenShift";
 import { elapsedSince, shiftClock } from "../_lib/shift-format";
 import { OpenShiftDialog } from "./OpenShiftDialog";
 
-// open ·1 (no "กะล่าสุด" line or history link, P-6) and ·4 SHIFT_ALREADY_OPEN (AC 3–5).
+// open ·1 (no "กะล่าสุด" line, BRIEF-130 P-6; the history link since BRIEF-133 P-6) and ·4 SHIFT_ALREADY_OPEN (AC 3–5).
 export function NoShiftState({ now }: Readonly<{ now: number }>) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const opening = useOpenShift(() => setDialogOpen(false));
@@ -36,7 +37,15 @@ export function NoShiftState({ now }: Readonly<{ now: number }>) {
           เปิดกะ
         </Button>
       )}
-      {conflict ? <span className="text-small text-text-faint">มีกะเปิดได้ครั้งละหนึ่งกะ</span> : null}
+      {conflict ? (
+        <span className="text-small text-text-faint">มีกะเปิดได้ครั้งละหนึ่งกะ</span>
+      ) : (
+        // A link, not a button: BRIEF-130's locked spec asserts no "ดูประวัติกะ" button (BRIEF-133 P-6).
+        <Link href="/pos/reports/shifts" className={buttonVariants({ variant: "secondary" })}>
+          <History aria-hidden size={16} />
+          ดูประวัติกะ
+        </Link>
+      )}
       {dialogOpen ? (
         <OpenShiftDialog now={now} isPending={opening.isPending} onOpen={opening.open} onClose={() => setDialogOpen(false)} />
       ) : null}

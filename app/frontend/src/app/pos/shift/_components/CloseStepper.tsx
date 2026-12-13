@@ -10,6 +10,7 @@ import { useShiftWrites } from "../_hooks/useShiftWrites";
 import { shiftClock } from "../_lib/shift-format";
 import { confirmLines, STEP_TITLES, stepItems, uncheckedRows, type StepNumber } from "../_lib/steps";
 import { CloseConfirmDialog } from "./CloseConfirmDialog";
+import { ClosedElsewhereBody } from "./ClosedElsewhereBody";
 import { PanelAlert } from "./PanelAlert";
 import { ShiftPageHead } from "./ShiftPageHead";
 import { StepFooter } from "./StepFooter";
@@ -61,7 +62,7 @@ export function CloseStepper({ current, now, closedElsewhere, onClosedElsewhere,
             <small className="text-small text-text-faint">{subs[step]}</small>
           </div>
           {closedElsewhere ? (
-            <PanelAlert status="warning" title="กะนี้ถูกปิดแล้วจากอีกเครื่อง" body="ยอดด้านล่างเป็นยอดก่อนปิด" action="ไปหน้าเปิดกะ" icon={ArrowRight} onAction={() => void onBackToOpen()} />
+            <PanelAlert status="warning" title="กะนี้ถูกปิดแล้วจากอีกเครื่อง" body={<ClosedElsewhereBody />} action="ไปหน้าเปิดกะ" icon={ArrowRight} onAction={() => void onBackToOpen()} />
           ) : null}
           {step === 4 && writes.closeFailed && !closedElsewhere ? (
             <PanelAlert status="danger" title="ปิดกะไม่สำเร็จ — กะยังเปิดอยู่" body="ไม่มีข้อมูลถูกบันทึก ลองอีกครั้ง" action="ลองปิดอีกครั้ง" icon={RotateCw} isPending={writes.isClosing} onAction={() => writes.close(() => undefined)} />

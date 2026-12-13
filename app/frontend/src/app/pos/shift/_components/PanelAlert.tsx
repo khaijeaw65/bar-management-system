@@ -1,10 +1,11 @@
 import { Alert, Button } from "@heroui/react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 interface PanelAlertProps {
   status: "danger" | "warning";
   title: string;
-  body: string;
+  body: ReactNode;
   action: string;
   icon: LucideIcon;
   isPending?: boolean;
