@@ -4,11 +4,28 @@ import { Transactional } from '@nestjs-cls/transactional';
 import type { Event, EventKind, EventListQuery, EventWrite } from '@bar/contracts';
 import { DomainException } from '../../../common/domain-exception.js';
 import { blankToNull } from '../../../common/http/http-input.js';
-import type { IAttachedPhoto, IEventFields, IEventRecord, IScheduledEvent } from '../domain/events.types.js';
+import type {
+  IAttachedPhoto,
+  IEventFields,
+  IEventRecord,
+  IEventSaleFields,
+  IEventView,
+  IScheduledEvent,
+} from '../domain/events.types.js';
 import { IEventCategoryRepository } from '../domain/ports/event-category.repository.port.js';
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { EventPhotoService } from './event-photo.service.js';
+
+// No sale settings yet: the DB defaults for the caps.
+const NO_SALE: IEventSaleFields = {
+  ticketPrice: null,
+  earlyBirdPrice: null,
+  earlyBirdUntil: null,
+  capacity: null,
+  maxPerOrder: 6,
+  maxPerPhone: 10,
+};
 
 /**
  * Event setup (E①, P-5, P-17). S3 work (poster attach / discard / release) runs outside the
@@ -55,7 +72,7 @@ export class EventService {
 
   @Transactional()
   private async insertEvent(id: string, input: EventWrite, photo: IAttachedPhoto | null): Promise<void> {
-    const fields = this.toFields(input, photo?.key ?? null);
+    const fields = this.toFields(input, photo?.key ?? null, NO_SALE);
     await this.verifyCategory(fields.categoryId, null);
     await this.verifyNoWholeBarConflict(fields);
     await this.eventRepository.insert(id, fields);
@@ -66,7 +83,7 @@ export class EventService {
   private async saveEvent(id: string, input: EventWrite, photo: IAttachedPhoto | null): Promise<string | null> {
     const locked = await this.getEditableEvent(id);
     this.verifyKindChange(locked, input.kind);
-    const fields = this.toFields(input, this.photoService.nextKey(input.posterKey, locked.posterKey, photo));
+    const fields = this.toFields(input, this.photoService.nextKey(input.posterKey, locked.posterKey, photo), locked);
     await this.verifyCategory(fields.categoryId, locked.categoryId);
     await this.verifyNoWholeBarConflict(fields);
     await this.eventRepository.update(id, fields);
@@ -134,7 +151,7 @@ export class EventService {
     if (isNewlyPublished) this.logger.log(`event.published eventId=${id}`);
   }
 
-  private toFields(input: EventWrite, posterKey: string | null): IEventFields {
+  private toFields(input: EventWrite, posterKey: string | null, sale: IEventSaleFields): IEventFields {
     return {
       kind: input.kind,
       categoryId: input.categoryId,
@@ -145,6 +162,12 @@ export class EventService {
       endsAt: new Date(input.endsAt),
       performer: blankToNull(input.performer),
       performerFee: input.performerFee,
+      ticketPrice: sale.ticketPrice,
+      earlyBirdPrice: sale.earlyBirdPrice,
+      earlyBirdUntil: sale.earlyBirdUntil,
+      capacity: sale.capacity,
+      maxPerOrder: sale.maxPerOrder,
+      maxPerPhone: sale.maxPerPhone,
     };
   }
 
@@ -154,7 +177,7 @@ export class EventService {
     return await this.present(record);
   }
 
-  private async present(record: IEventRecord): Promise<Event> {
+  private async present(record: IEventView): Promise<Event> {
     return {
       id: record.id,
       kind: record.kind,
@@ -171,6 +194,14 @@ export class EventService {
       status: record.status,
       createdAt: record.createdAt.toISOString(),
       updatedAt: record.updatedAt.toISOString(),
+      ticketPrice: record.ticketPrice,
+      earlyBirdPrice: record.earlyBirdPrice,
+      earlyBirdUntil: record.earlyBirdUntil === null ? null : record.earlyBirdUntil.toISOString(),
+      capacity: record.capacity,
+      maxPerOrder: record.maxPerOrder,
+      maxPerPhone: record.maxPerPhone,
+      ticketsSold: record.ticketCounts.sold,
+      ticketsHeld: record.ticketCounts.held,
     };
   }
 }
