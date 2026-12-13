@@ -49,8 +49,10 @@ Android emulator `Medium_Phone_API_36.1` (dev build, Metro), real backend + ngro
 | Same slip again | ✅ "สลิปนี้ใช้แล้ว", bill stays pending | `AC-slip-duplicate-dark.png`, `AC-slip-duplicate-light.png` |
 | Slip to another account | ✅ "โอนเข้าบัญชีอื่น" (EasySlip account is Field's; receiver there ≠ venue number) | `AC-slip-wrong-account-dark.png` |
 | EasySlip down (invalid key, 401) | ✅ "ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS" | `AC-slip-service-unavailable-dark.png` |
-| `ถ่ายรูปแทน` photo → verify | ❌ capture failed twice on the emulator ("ถ่ายรูปไม่สำเร็จ", nothing uploaded, bill still pending); cause found afterwards: `takePicture` rejected with "width and height must be > 0" because `className` never reached `CameraView` (not a Uniwind component → 0×0 view). Fixed with `withUniwind(CameraView)` in `SlipCamera.tsx`; jest green, but not re-run on a device — redo the photo path on the fixed build. | `AC-slip-capture-failed-dark.png` |
-| Light theme for success / wrong-account / provider-down; `LoginView`, `IssueAlert`, `ConnectionBanner` (F4) | not captured | — |
+| `ถ่ายรูปแทน` photo → verify (real EasySlip) | ⚠️ first run failed (`CameraView` 0×0, fixed in `72220cad`). Re-run on the fixed build in **mock mode**: webcam preview shows, capture succeeds, resized image is sent; real EasySlip + real ฿1 not re-run | `AC-slip-capture-failed-dark.png` (before fix) |
+| Photo path result screens, mock mode, after fix (mock outcomes temporarily forced; edit reverted, not committed) | ✅ provider down · wrong account · success, dark + light | `AC-slip-service-unavailable-photo-dark.png`, `AC-slip-service-unavailable-light.png`, `AC-slip-wrong-account-photo-dark.png`, `AC-slip-wrong-account-light.png`, `AC-slip-success-photo-dark.png`, `AC-slip-success-light.png` |
+| F4 warning recolour: `LoginView`, `IssueAlert` (dark + light) | ✅ | `F4-LoginView-dark/light.png`, `F4-IssueAlert-dark/light.png` |
+| F4 `ConnectionBanner` | not captured — needs the real socket down >3 s (real backend) | — |
 Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it was replaced by Metee and the backend restarted. One test bill was confirmed manually at the POS by mistake (cashier button), then a new bill was used.
 
 ## AC check
@@ -58,7 +60,7 @@ Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it 
 |---|---|---|
 | 1, 2 | ✅ tests | `table-summary-slip.test.tsx`, `pending-parts.test.ts` |
 | 3–7, 9 | ✅ tests | `slip-scanner.test.tsx`, `slip-copy.test.ts`, `resize-slip-image.test.ts` |
-| 8 | ⚠️ partial | emulator proof above; photo path + light-theme screenshots missing → BLOCKED until a real-phone run |
+| 8 | ⚠️ partial | emulator proof above; still open: photo path with real EasySlip, `ConnectionBanner` screenshot → BLOCKED until the final run proof |
 
 ## Disclosures
 - **Compromises:** icons from the board are not drawn (result panels are text + HeroUI Alert); the photo/`ถ่ายรูปสลิป` shutter is a plain Pressable.
