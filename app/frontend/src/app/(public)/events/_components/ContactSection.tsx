@@ -7,7 +7,7 @@ import { HoursCard } from "./HoursCard";
 
 const HEADING_ID = "public-contact-heading";
 const linkClass = "text-text-accent underline";
-const buttonClass = cn(buttonVariants({ variant: "secondary", size: "sm" }), "min-h-11");
+const buttonClass = cn(buttonVariants({ variant: "secondary" }), "min-h-11");
 
 /** "ติดต่อ & เดินทาง": the contact card and the opening hours, in one row on a wide screen (board `PH.contact`). */
 export function ContactSection({ venue, now }: Readonly<{ venue: PublicVenue; now: Date }>) {
@@ -26,11 +26,11 @@ export function ContactSection({ venue, now }: Readonly<{ venue: PublicVenue; no
 
 function ContactCard({ venue }: Readonly<{ venue: PublicVenue }>) {
   const { address, gettingHereNote, phone, lineOaUrl, mapUrl, socials } = venue;
-  const hasSocials = Boolean(socials?.instagram || socials?.facebook);
-  if (!address && !phone && !lineOaUrl && !mapUrl && !hasSocials) return null;
+  const hasRows = Boolean(address || phone || lineOaUrl || socials?.instagram || socials?.facebook);
+  if (!hasRows && !mapUrl) return null;
   return (
     <div className="flex flex-col rounded-card border border-line-hairline bg-surface-card lg:min-w-0 lg:flex-1">
-      <ul className="flex flex-col divide-y divide-line-hairline">
+      <ul className="flex flex-col divide-y divide-line-hairline empty:hidden">
         {address ? (
           <Row icon={<MapPin aria-hidden className="size-5" />}>
             <p className="text-body text-text-body">{address}</p>
