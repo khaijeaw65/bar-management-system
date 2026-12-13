@@ -132,6 +132,13 @@ export const PnlExpenseCategorySchema = z.object({
 });
 export type PnlExpenseCategory = z.infer<typeof PnlExpenseCategorySchema>;
 
+/** Income that is not order revenue (R3): one line per kind with an amount above zero, largest first (BRIEF-149 P-4). */
+export const OtherIncomeLineSchema = z.object({
+  kind: z.enum(['whole_bar_fee', 'forfeited_deposit', 'ticket']),
+  amount: MoneySchema,
+});
+export type OtherIncomeLine = z.infer<typeof OtherIncomeLineSchema>;
+
 /** `loss`, `grossProfit` and `netProfit` can be negative (P-5). */
 export const PnlFiguresSchema = z.object({
   revenue: MoneySchema,
@@ -140,8 +147,8 @@ export const PnlFiguresSchema = z.object({
   waste: MoneySchema,
   loss: SignedMoneySchema,
   grossProfit: SignedMoneySchema,
-  /** `lines` stays empty until the other-income sources ship (F③). */
-  otherIncome: z.object({ total: MoneySchema, lines: z.array(z.unknown()) }),
+  /** `total` = the sum of `lines`. */
+  otherIncome: z.object({ total: MoneySchema, lines: z.array(OtherIncomeLineSchema) }),
   expenses: z.object({ total: MoneySchema, byCategory: z.array(PnlExpenseCategorySchema) }),
   /** Absent on the day view: monthly costs are not prorated. */
   netProfit: SignedMoneySchema.optional(),
