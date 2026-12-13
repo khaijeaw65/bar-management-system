@@ -121,14 +121,14 @@ const headcountInput = (dialog: Locator) => dialog.getByLabel("จำนวน�
 const noteInput = (dialog: Locator) => dialog.getByRole("textbox", { name: "หมายเหตุ", exact: true });
 
 test.describe("AC 2, 17 — nav and permission", () => {
-  test("owner: rail → bookings with both sub-tabs", async ({ page }) => {
+  test("owner: rail → bookings with all sub-tabs", async ({ page }) => {
     await visit(page, "/pos/tables");
     const link = rail(page).getByRole("link", { name: "การจอง" });
     await expect(link).toHaveAttribute("href", "/pos/reservations");
     await link.click();
     await expect(page).toHaveURL(/\/pos\/reservations$/);
     await expect(page.getByRole("heading", { level: 1, name: /^การจอง/ })).toBeVisible();
-    await expect(tabs(page)).toHaveText(["การจอง", "อีเวนต์"]);
+    await expect(tabs(page)).toHaveText(["การจอง", "อีเวนต์", "ตรวจตั๋ว"]);
     await expect(tabs(page).first()).toHaveAttribute("aria-selected", "true");
     await expect(link).toHaveAttribute("aria-current", "page");
     await page.screenshot({ path: `${PROOF}/AC2-bookings-owner.png` });
@@ -139,7 +139,7 @@ test.describe("AC 2, 17 — nav and permission", () => {
     await visit(page, "/pos/tables");
     await rail(page).getByRole("link", { name: "การจอง" }).click();
     await expect(page).toHaveURL(/\/pos\/reservations$/);
-    await expect(tabs(page)).toHaveText(["การจอง"]);
+    await expect(tabs(page)).toHaveText(["การจอง", "ตรวจตั๋ว"]);
     await visit(page, "/pos/reservations/events");
     await expect(page.getByText("บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้")).toBeVisible();
   });
