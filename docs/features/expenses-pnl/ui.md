@@ -9,7 +9,7 @@
 | **Design system** | DS `1791561405-c72e` (The Loft Bar Design System) · web = HeroUI v3 |
 | **Approved by** | Field, 2026-12-11 00:04 (in session, Cowork) on `1796922162-b70a` |
 | **Snapshot** | `design-source/CD-22/` — 34 files, SHA-256 below, taken at version `1796922162-b70a` |
-| **Frontend brief(s)** | BRIEF-134 — ค่าใช้จ่าย · ค่าใช้จ่ายประจำ · หมวด (slice F④) · BRIEF-135 — P&L · กำไรต่อเมนู (F⑤) |
+| **Frontend brief(s)** | BRIEF-134 — ค่าใช้จ่าย · ค่าใช้จ่ายประจำ · หมวด (slice F④) · BRIEF-135 — P&L · กำไรต่อเมนู (slice F⑤ — PG8, PG9 decided there) |
 | **Open for Field** | none — PS1–PS8 answered · PG1–PG3 remain (end of file) |
 
 ## Overview
@@ -99,6 +99,8 @@ No spec file was edited. Recommended option is drawn unless marked.
 | PG5 | J2·3 draws the old ค่าเช่า as "ใช้อยู่" after a change; rec·3 draws "สิ้นสุดแล้ว" right after an end; the API returns `status: ended` as soon as `activeUntil` is set | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-9):** badge and filter follow the API `status`; the span shows the template still counts this month |
 | PG6 | No board draws how the owner reaches the P&L pages from รายงาน | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-7):** a button "กำไรขาดทุน · ค่าใช้จ่าย" beside the รายงาน heading, for `finance:manage` only; it opens `/pos/reports/pnl/expenses` until F⑤ adds `/pos/reports/pnl` |
 | PG7 | rec·12 draws a finance-specific denied page ("ต้องใช้สิทธิ์ จัดการค่าใช้จ่ายและกำไร (finance:manage)") | **Decided (Field, in session, 2026-12-13, BRIEF-134 P-8):** the shared Forbidden screen ("บัญชีนี้ไม่มีสิทธิ์เข้าหน้านี้") through the route rule; no finance copy |
+| PG8 | The board has no frame for the cards, the line-buckets card and the loss card; `/pnl` has no loss split by kind and `otherIncome.lines` is untyped until F③ | **Decided (Field, in session, 2026-12-13, BRIEF-135 P-9):** the cards, buckets card and loss card follow *Behaviour decisions* 1 and the board data (`Screen.dc.html:164-168`); the loss card and the สูญหาย row show the `loss` total with "ดูหน้าสูญหาย ›" to `/pos/stock/loss`, no kind rows; รายได้อื่น shows its total only, its group has no sub-rows until F③ |
+| PG9 | No board draws the "lines without a cost" warning for the `/pnl` fields | **Decided (Field, in session, 2026-12-13, BRIEF-135 P-9):** warning title "<n> รายการไม่มีต้นทุน — ต้นทุนขายอาจต่ำกว่าจริง" with "ดูกำไรต่อเมนู ›" to the items page for the same period; no menu name or amount |
 
 ## Design source snapshot
 
