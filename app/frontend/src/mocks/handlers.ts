@@ -15,6 +15,7 @@ import { resetStaffMock, staffHandlers } from "./staff";
 import { tablesAdminHandlers } from "./tables-admin";
 import { createVoidCompHandlers, type VoidCompStore } from "./void-comp";
 import { resetVenueProfile, venueProfileHandlers, venueProfileMockControls } from "./venue-profile";
+import { financeHandlers, financeMockControls, resetFinance } from "./finance";
 
 export const staffMe = {
   id: "11111111-1111-4111-8111-111111111111",
@@ -278,6 +279,8 @@ export const posMockControls = {
   shift: shiftMockControls,
   // BRIEF-130 P-5: the venue's shiftCloseEnabled flag (default off).
   venue: venueFlagMockControls,
+  // BRIEF-134 §4: the finance list switch; writes() is the same shared log.
+  finance: financeMockControls,
   setRole(role: MockRole) {
     setMockRole(role);
   },
@@ -342,6 +345,7 @@ export function resetFloor(): void {
   venueSettings = { ...initialVenue };
   paymentSettings = { ...initialPaymentSettings };
   resetVenueProfile();
+  resetFinance();
   seedInitialOrders();
 }
 
@@ -719,6 +723,7 @@ export const handlers = [
   ...purchasingHandlers,
   ...eventsHandlers,
   ...venueProfileHandlers,
+  ...financeHandlers,
   ...createMenuHandlers(menuItems, menuCategories),
   http.get("*/api/venue", () => json(currentVenue())),
   http.patch("*/api/venue/settings", async ({ request }) => patchVenue(await request.json())),

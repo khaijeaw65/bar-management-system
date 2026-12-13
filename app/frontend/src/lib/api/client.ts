@@ -185,8 +185,9 @@ export async function apiPut<T>(path: string, body: unknown, schema: z.ZodType<T
   return response.data;
 }
 
-export async function apiDelete<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-  const response = await http.delete<T>(path, { schema });
+/** `body` for the deletes that carry a JSON body, e.g. `{ pin }` (BRIEF-122 R5). */
+export async function apiDelete<T>(path: string, schema: z.ZodType<T>, body?: unknown): Promise<T> {
+  const response = await http.delete<T>(path, { schema, data: body });
   return response.data;
 }
 
