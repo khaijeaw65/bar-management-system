@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-142-ticketing-slip-issue` (worktree `.claude/worktrees/brief-142-298e48`, see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `3739d0f` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49131483120 (green; e2e skipped by `SKIP_E2E`, see *Gates*)
 
 ## Gates
 | Gate | Command | Exit | Result |
