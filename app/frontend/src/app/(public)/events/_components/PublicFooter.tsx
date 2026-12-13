@@ -21,7 +21,12 @@ export function PublicFooter() {
           สำหรับผู้มีอายุ 20 ปีขึ้นไป
         </p>
         {data?.privacyNotice && !onForm ? <PrivacyDialog notice={data.privacyNotice} /> : null}
-        {data ? <p>{data.address ? `© ${data.name} · ${data.address}` : `© ${data.name}`}</p> : null}
+        {data ? (
+          <p>
+            © <span className="uppercase">{data.name}</span>
+            {data.address ? ` · ${data.address}` : null}
+          </p>
+        ) : null}
       </div>
     </footer>
   );

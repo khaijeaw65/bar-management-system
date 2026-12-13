@@ -8,7 +8,7 @@ const HEADING_ID = "public-about-heading";
 export function AboutSection({ aboutText, photos }: Readonly<Pick<PublicVenue, "aboutText" | "photos">>) {
   if (aboutText === null && photos.length === 0) return null;
   return (
-    <section aria-labelledby={HEADING_ID} className="flex flex-col gap-3">
+    <section id="about" aria-labelledby={HEADING_ID} className="flex scroll-mt-20 flex-col gap-3">
       <h2 id={HEADING_ID} className="text-title text-text-body">
         เกี่ยวกับร้าน
       </h2>
