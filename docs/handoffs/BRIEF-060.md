@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
 | **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
-| **Status** | **Implemented** — audit round 4 PASS on `672c7a7`; before ship `main` (BRIEF-074 and later) had changed 3 shared files → merged as a fix commit (`cd91de2`) + one Field-approved locked-test stub (`f72ba7ae`). Gates green on the merge. **Needs a compact re-audit of `672c7a7..S` before ship** |
+| **Status** | **Audit PASS** — round 4 PASS on `672c7a7`; round 5 (compact, `672c7a7..ecd5df0`: `main` merge `cd91de2` + Field-approved locked-test stub `f72ba7ae`) passed with B5 closed by the copy of Field's approval in *Owner approvals* |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
@@ -67,7 +67,7 @@ Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `accept
 | `Approved-by: Field (session)` | `1b79c70` | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
 | `Approved-by: Metee (session)` — decision **delegated by Field** for this item (LINE 2026-12-13 11:29: "Field ให้ metee ตัดสินใจเอง / ส่งอันนี้ได้เลย"; copy `.field-kit/proof/BRIEF-060/B4-line-field-delegates-to-metee.png`, sender name not visible — same as row 4) | — (no code change) | B4 / audit round 2 #4 (a change to an approved design, so outside DR-057's standing table — Field delegated this one): issue sheet = React Native `Modal` + keyboard inset (`useKeyboardInset`) for 060, as 062 shipped; do not wait for BRIEF-074's DR-050 sheet — Metee: "Accept RN Modal" | 2026-12-13 |
-| `Approved-by: Field (e2e-change)` — **Field's approval relayed by Metee in session** ("Field approved", 2026-12-13; no copy of Field's message kept) | `f72ba7ae` | After the `main` merge, 074's `SeatSheet` on the orders screen calls `useRouter()`: add `useRouter: () => ({ push: jest.fn(), back: jest.fn() })` to the `expo-router` mock of the locked `queue-card-tap`, `ticket-detail`, `useStaffRealtime-notices` tests. No assertion / fixture change — same stub 074 gave 059's tests | 2026-12-13 |
+| `Approved-by: Field (e2e-change)` — **Field's approval relayed by Metee in session** ("Field approved", 2026-12-13); copy of Field's LINE message "Approve แก้ได้เลย" (14.55 น.) kept as `.field-kit/proof/BRIEF-060/B5-field-e2e-change.png` (audit round 5 · B5) | `f72ba7ae` | After the `main` merge, 074's `SeatSheet` on the orders screen calls `useRouter()`: add `useRouter: () => ({ push: jest.fn(), back: jest.fn() })` to the `expo-router` mock of the locked `queue-card-tap`, `ticket-detail`, `useStaffRealtime-notices` tests. No assertion / fixture change — same stub 074 gave 059's tests | 2026-12-13 |
 | `Approved-by: Metee (session)` | `48e5e83` + this handoff | Audit round 2 #2: the 8 code-map / §2 deviations in *Deviations from the code map* (DR-057 — file split, naming, in-scope brief deviations) — "Approve all 8" | 2026-12-12 |
 | — (LINE, relayed by Metee; sender name not visible in the screenshot) | `21c710f`, `3f8828a` | B1 AC-10 may run on the emulator · B2 and B3 fixed in this brief | 2026-12-11 18:01 |
 
@@ -197,3 +197,5 @@ Round 4 audit PASS on `672c7a7`. Ship step 1: `main` had changed files shared wi
 - Typecheck was red until this worktree's `@bar/contracts` `dist` and expo-router typed routes were rebuilt (stale vs `main`'s `bookingShowBeforeMin` / `/order` route) — build state, no code
 - Gates on `f72ba7ae`: lint 0 · typecheck 0 · test 0 (41 suites / 211) · export:check 0
 - Not re-run on device: the merge changes no 060 screen behaviour (fonts in the card header / chip only)
+
+Work commit: `ecd5df0` · CI run: https://github.com/khaijeaw65/bar-management-system/actions/runs/49073853223 — **success on attempt 2** (`checks`, `lock`, `ci`). Attempt 1 failed only on `app/frontend` `PoliciesScreen.test.tsx` AC-1 (15 s timeout) — a file from `main`, no frontend diff vs `main` (`main` green on the same tree); mobile 41 / 211 green in both attempts.
