@@ -5,8 +5,8 @@ import type { Payment } from "@bar/contracts";
 import { useState } from "react";
 import { ApiError } from "@/lib/api/errors";
 import { verifySlip } from "@/lib/api/payments";
-import { resizeSlipImage } from "./resize-slip-image";
-import { SLIP_COPY } from "./slip-copy";
+import { resizeSlipImage } from "@/lib/payment/resize-slip-image";
+import { SLIP_COPY } from "@/lib/payment/slip-copy";
 import { useSlipScanner } from "./useSlipScanner";
 
 export function SlipScanner({

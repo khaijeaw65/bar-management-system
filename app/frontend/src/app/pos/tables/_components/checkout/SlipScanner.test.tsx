@@ -9,7 +9,7 @@ import { apiEnvelope } from "@/mocks/handlers";
 import { server } from "@/mocks/node";
 import { PaymentResult } from "./PaymentResult";
 import { SlipScanner } from "./SlipScanner";
-import { SLIP_COPY } from "./slip-copy";
+import { SLIP_COPY } from "@/lib/payment/slip-copy";
 
 const wasmUrls: string[] = [];
 const stops: Array<ReturnType<typeof vi.fn>> = [];
@@ -28,7 +28,7 @@ vi.mock("barcode-detector/ponyfill", () => ({
 
 const frames = { fail: false };
 
-vi.mock("./resize-slip-image", () => ({
+vi.mock("@/lib/payment/resize-slip-image", () => ({
   resizeSlipImage: vi.fn(async () => {
     if (frames.fail) throw new Error("empty frame");
     return "SU1BR0U=";
