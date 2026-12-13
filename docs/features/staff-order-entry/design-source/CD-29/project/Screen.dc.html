@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>CD-29 หน้าจอสแกนสลิป (แอปพนักงาน)</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/theloftbardesignsystem_99bbff/styles.css">
+<script src="/_blob/8e5a1c6daede7e8b311806fb89714ba2"></script>
+<script src="ds/theloftbardesignsystem_99bbff/_ds_bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+.rw{position:relative;border-radius:var(--r-btn);min-width:0}
+.tg{position:absolute;z-index:3;top:-12px;right:-8px;min-width:28px;height:22px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--text-on-accent);font:700 11px/22px var(--font-ui);text-align:center}
+.hint{font:var(--text-small);color:var(--text-faint)}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.cn{position:absolute;width:36px;height:36px;border-color:var(--accent);border-style:solid;border-width:0}
+.prow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;box-sizing:border-box;padding:10px 14px;background:var(--surface-card);border:1px solid var(--line);border-radius:var(--r-card);color:var(--text-body);font:var(--text-body-md);text-align:left}
+</style>
+</helmet>
+<div data-theme="{{theme}}" aria-label="{{a11y}}" style="width: {{w}}px; height: {{h}}px; box-sizing: border-box; position: relative; overflow: hidden; isolation: isolate; background: var(--bg-app); color: var(--text-body); font-family: var(--font-ui); border-radius: 36px">
+
+<sc-if value="{{isSheet}}" hint-placeholder-val="{{ true }}">
+<header style="position: absolute; left: 0; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)"><span style="flex: 1 1 auto; font: var(--text-subhead)">โต๊ะ</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Avatar" name="ต้น" size="sm" status="online"></x-import></header>
+<div style="position: absolute; left: 16px; right: 16px; top: 72px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px"><sc-for list="{{tiles}}" as="t" hint-placeholder-count="9"><div style="height: 84px; box-sizing: border-box; padding: 10px; border-radius: var(--r-card); background: var(--surface-card); border: 1px solid {{t.border}}; display: flex; flex-direction: column; justify-content: space-between"><b style="font: var(--text-subhead)">{{t.code}}</b><span class="hint">{{t.sub}}</span></div></sc-for></div>
+<nav aria-label="แท็บแอป" style="position: absolute; left: 0; right: 0; bottom: 0; height: 64px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface-overlay); border-top: 1px solid var(--line)"><sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: {{t.color}}; font: var(--fw-semibold) 11px/1 var(--font-ui)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="{{t.icon}}" size="sm"></x-import><span>{{t.label}}</span></div></sc-for></nav>
+<div style="position: absolute; inset: 0; z-index: 20; background: var(--scrim)"></div>
+<div role="dialog" aria-label="สรุปโต๊ะ T3" style="position: absolute; z-index: 21; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 20px 24px; border-radius: 20px 20px 0 0; background: var(--surface-overlay); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px">
+<div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line)"></div>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0"><b class="ell" style="flex: 1 1 auto; font: var(--text-title)">{{seat}}</b><sc-if value="{{SH.chip}}" hint-placeholder-val="{{ true }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="warning" size="md" dot="{{yes}}">รอโอน ฿1,240.00</x-import></sc-if></div>
+<span class="hint" style="margin-top: -8px">เปิด 20:14 · 3 ออเดอร์</span>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font: var(--text-label); color: var(--text-muted)">ยังไม่เสิร์ฟ</span><div style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r-btn); background: var(--surface-card)"><span style="flex: 1 1 auto; font: var(--text-body-md)">#0046 · ช้างดราฟต์ ×2</span><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="warning" size="sm">กำลังเตรียม · บีม</x-import></div></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><span style="font: var(--text-label); color: var(--text-muted)">เสิร์ฟแล้ว</span><div style="display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--r-btn); background: var(--surface-card)"><span style="font: var(--text-body-md)">#0044 · โอลด์แฟชั่น, ช้างดราฟต์ ×2</span><span class="hint">เสิร์ฟ 21:22 น.</span></div></div>
+<sc-if value="{{SH.scan}}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 8px"><div class="rw" style="{{rg.scan}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" icon-left="scan-line" block="{{yes}}" loading="{{SH.loading}}">สแกนสลิป</x-import><sc-if value="{{ht.scan}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.scan}}</span></sc-if></div><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="lg" icon-left="plus" block="{{yes}}">สั่งออเดอร์</x-import></div></sc-if>
+<sc-if value="{{SH.orderOnly}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" icon-left="plus" block="{{yes}}">สั่งออเดอร์</x-import></sc-if>
+<span class="hint" style="text-align: center">{{SH.footer}}</span>
+</div>
+<sc-if value="{{SH.picker}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; z-index: 22; background: var(--scrim)"></div><div role="dialog" aria-label="เลือกยอดที่ลูกค้าโอน" style="position: absolute; z-index: 23; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 10px 20px 24px; border-radius: 20px 20px 0 0; background: var(--surface-overlay); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px"><div style="align-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line)"></div><div style="display: flex; flex-direction: column; gap: 4px"><b style="font: var(--text-title)">เลือกยอดที่ลูกค้าโอน</b><span class="hint">{{seat}} · บิลแยก 2 ส่วน · แสดงเฉพาะยอดที่รอโอน · แตะยอดที่ตรงกับสลิป</span></div><sc-for list="{{parts}}" as="pt" hint-placeholder-count="2"><div class="rw" style="{{pt.ring}}"><button type="button" class="prow"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="qr-code"></x-import><span style="flex: 1 1 auto">{{pt.label}}</span><b style="font: var(--text-price); color: var(--text-accent)">{{pt.amount}}</b><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="chevron-right" size="sm"></x-import></button><sc-if value="{{pt.hasTag}}" hint-placeholder-val="{{ false }}"><span class="tg">{{pt.tag}}</span></sc-if></div></sc-for><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="lg" block="{{yes}}">ยกเลิก</x-import></div></sc-if>
+</sc-if>
+
+<sc-if value="{{isScan}}" hint-placeholder-val="{{ false }}">
+<header style="position: absolute; left: 0; right: 0; top: 0; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: var(--bg-sunken); border-bottom: 1px solid var(--line-hairline)"><div style="margin-left: -8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.IconButton" icon="chevron-left" label="ย้อนกลับ" disabled="{{C.lockBack}}"></x-import></div><span class="ell" style="flex: 1 1 auto; font: var(--text-subhead)">สแกนสลิป — {{seat}}</span></header>
+<div style="position: absolute; left: 0; right: 0; top: 56px; height: 60px; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 10px; background: var(--surface-card); border-bottom: 1px solid var(--line-hairline)"><span style="font: var(--text-label); color: {{C.stripColor}}">{{C.stripLabel}}</span><sc-if value="{{C.split}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="neutral" size="sm">ส่วนที่ 1/2</x-import></sc-if><b style="margin-left: auto; font: var(--text-price); color: {{C.amountColor}}">{{C.amount}}</b></div>
+
+<sc-if value="{{C.cam}}" hint-placeholder-val="{{ true }}"><div aria-label="กล้องสแกนสลิป" style="position: absolute; left: 0; right: 0; top: 116px; bottom: {{C.camBottom}}px; background: var(--clay-1000); overflow: hidden">
+<div aria-hidden="true" style="position: absolute; left: 50%; top: 46%; width: 172px; height: 300px; margin: -150px 0 0 -86px; border-radius: 18px; background: var(--clay-850); opacity: {{C.phoneOp}}; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 30px; box-sizing: border-box"><div style="width: 110px; height: 10px; border-radius: 5px; background: var(--clay-700)"></div><div style="width: 80px; height: 10px; border-radius: 5px; background: var(--clay-700)"></div><div style="width: 96px; height: 96px; margin-top: 12px; border-radius: 6px; background: var(--clay-100); display: flex; align-items: center; justify-content: center; color: var(--clay-1000)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="qr-code" size="lg"></x-import></div><div style="width: 120px; height: 10px; margin-top: 10px; border-radius: 5px; background: var(--clay-700)"></div><div style="width: 70px; height: 10px; border-radius: 5px; background: var(--clay-700)"></div></div>
+<sc-if value="{{C.starting}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--clay-100)"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Spinner" size="{{n32}}" label="กำลังเปิดกล้อง"></x-import><span style="font: var(--text-body-md)">กำลังเปิดกล้อง…</span></div></sc-if>
+<sc-if value="{{C.frame}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; left: 50%; top: 46%; width: {{C.fw}}px; height: {{C.fh}}px; margin-left: {{C.fml}}px; margin-top: {{C.fmt}}px"><div class="cn" style="left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; border-top-left-radius: 14px; border-color: {{C.fc}}"></div><div class="cn" style="right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; border-top-right-radius: 14px; border-color: {{C.fc}}"></div><div class="cn" style="left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; border-bottom-left-radius: 14px; border-color: {{C.fc}}"></div><div class="cn" style="right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; border-bottom-right-radius: 14px; border-color: {{C.fc}}"></div></div></sc-if>
+<sc-if value="{{C.hint}}" hint-placeholder-val="{{ true }}"><div style="position: absolute; left: 16px; right: 16px; bottom: 20px; display: flex; justify-content: center"><span style="padding: 8px 14px; border-radius: 999px; background: var(--scrim); color: var(--clay-100); font: var(--text-body-md); text-align: center">{{C.hintText}}</span></div></sc-if>
+<sc-if value="{{C.dim}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; inset: 0; background: var(--scrim)"></div></sc-if>
+<sc-if value="{{C.checking}}" hint-placeholder-val="{{ false }}"><div role="status" style="position: absolute; left: 24px; right: 24px; top: 50%; transform: translateY(-50%); box-sizing: border-box; padding: 24px 20px; border-radius: var(--r-card-lg); background: var(--surface-overlay); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; {{zoom}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Badge" tone="success" size="sm" dot="{{yes}}">{{C.readText}}</x-import><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Spinner" size="{{n32}}" label="กำลังตรวจสลิป"></x-import><b style="font: var(--text-title)">กำลังตรวจสลิป…</b><span style="font: var(--text-body-md); color: var(--text-muted)">ตรวจกับธนาคาร — รอสักครู่ อย่าออกจากหน้านี้</span></div></sc-if>
+</div></sc-if>
+
+<sc-if value="{{C.barQr}}" hint-placeholder-val="{{ true }}"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; box-sizing: border-box; padding: 20px 16px 48px; background: var(--surface-overlay); border-top: 1px solid var(--line)"><div class="rw" style="{{rg.photoAlt}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="lg" icon-left="camera" block="{{yes}}" disabled="{{C.barOff}}">ถ่ายรูปแทน</x-import><sc-if value="{{ht.photoAlt}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.photoAlt}}</span></sc-if></div></div></sc-if>
+
+<sc-if value="{{C.barPhoto}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; box-sizing: border-box; padding: 12px 16px 28px; background: var(--surface-overlay); border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr); align-items: center; gap: 8px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="secondary" size="md" icon-left="qr-code" disabled="{{C.barOff}}">สแกน QR แทน</x-import><div class="rw" style="justify-self: center; border-radius: 999px; {{rg.shutter}}"><button type="button" aria-label="ถ่ายรูปสลิป" style="width: 72px; height: 72px; border-radius: 999px; border: 4px solid var(--text-body); background: none; padding: 4px; box-sizing: border-box; opacity: {{C.shutterOp}}"><span style="display: block; width: 100%; height: 100%; border-radius: 999px; background: var(--accent)"></span></button><sc-if value="{{ht.shutter}}" hint-placeholder-val="{{ false }}"><span class="tg" style="right: -14px; top: -6px">{{tg.shutter}}</span></sc-if></div><span></span></div></sc-if>
+
+<sc-if value="{{C.alert}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; right: 0; bottom: 0; box-sizing: border-box; padding: 16px 16px 32px; background: var(--surface-overlay); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; gap: 12px; {{zoom}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Alert" tone="{{A.tone}}" title="{{A.title}}">{{A.body}}</x-import><div class="rw" style="{{rg.rescan}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" icon-left="{{A.icon}}" block="{{yes}}">{{A.primary}}</x-import><sc-if value="{{ht.rescan}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.rescan}}</span></sc-if></div><div class="rw" style="{{rg.photoAlt2}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="{{A.secVariant}}" size="lg" icon-left="{{A.secIcon}}" block="{{yes}}">{{A.secondary}}</x-import><sc-if value="{{ht.photoAlt2}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.photoAlt2}}</span></sc-if></div></div></sc-if>
+
+<sc-if value="{{C.panel}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; right: 0; top: 116px; bottom: 0; box-sizing: border-box; padding: 32px 24px 32px; display: flex; flex-direction: column; gap: 16px; {{zoom}}"><div style="flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center"><div style="width: 80px; height: 80px; border-radius: 999px; background: {{P.bg}}; color: {{P.fg}}; display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Icon" name="{{P.icon}}" size="lg"></x-import></div><b style="font: var(--text-heading); text-wrap: balance">{{P.title}}</b><span style="font: var(--text-body-md); color: var(--text-muted); max-width: 300px">{{P.body}}</span><sc-if value="{{P.hasNote}}" hint-placeholder-val="{{ false }}"><span class="hint" style="max-width: 300px">{{P.note}}</span></sc-if></div><sc-if value="{{P.hasPrimary}}" hint-placeholder-val="{{ true }}"><div class="rw" style="{{rg.primary}}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="primary" size="lg" icon-left="{{P.pIcon}}" block="{{yes}}">{{P.primary}}</x-import><sc-if value="{{ht.primary}}" hint-placeholder-val="{{ false }}"><span class="tg">{{tg.primary}}</span></sc-if></div></sc-if><sc-if value="{{P.hasSecondary}}" hint-placeholder-val="{{ false }}"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Button" variant="{{P.sVariant}}" size="lg" icon-left="{{P.sIcon}}" block="{{yes}}">{{P.secondary}}</x-import></sc-if></div></sc-if>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}"><div style="position: absolute; z-index: 30; left: 12px; right: 12px; top: 64px"><x-import component-from-global-scope="TheLoftBarDesignSystem_99bbff.Toast" tone="{{toast.tone}}" title="{{toast.title}}" action="{{toast.action}}" duration="{{zero}}">{{toast.body}}</x-import></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"screen":{"editor":"enum","options":["sheet","scan"],"default":"scan"},"state":{"editor":"text","default":"qr"},"ring":{"editor":"text","default":""},"variant":{"editor":"text","default":""},"w":{"editor":"int","default":390},"h":{"editor":"int","default":844},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const p = this.props;
+    const S = p.screen ?? 'scan', st = p.state ?? 'qr', v = String(p.variant ?? '');
+    const w = p.w ?? 390, h = p.h ?? 844;
+    const long = v.includes('long'), large = v.includes('large');
+    const R0 = {};
+    String(p.ring ?? '').split(',').filter(Boolean).forEach((x) => { const i = x.lastIndexOf(':'); R0[x.slice(0, i)] = x.slice(i + 1); });
+    const RING = 'outline: 3px solid var(--accent); outline-offset: 3px;';
+    const rg = {}, tg = {}, ht = {};
+    ['scan', 'photoAlt', 'photoAlt2', 'shutter', 'rescan', 'primary', 'part'].forEach((k) => { rg[k] = R0[k] ? RING : ''; tg[k] = R0[k] || ''; ht[k] = !!R0[k]; });
+    const NOACT = null;
+    const seat = long ? 'C12 · กลุ่มคุณมิ้นท์และเพื่อนร่วมงานแผนกบัญชี' : 'T3 · คุณเอ';
+
+    // ---- summary sheet (CD-08 tables·3 + U1) ----
+    const pending = ['pending', 'picker', 'loading'].includes(st);
+    const SH = {
+      chip: pending || st === 'noPerm',
+      scan: pending,
+      orderOnly: !pending,
+      loading: st === 'loading',
+      picker: st === 'picker',
+      footer: pending ? 'ยืนยันเองและปิดโต๊ะทำที่ POS' : 'ชำระเงินและปิดโต๊ะทำที่ POS'
+    };
+    const parts = [ { label: 'ส่วนที่ 1/2', amount: '฿620.00' }, { label: 'ส่วนที่ 2/2', amount: '฿620.00' } ].map((x, i) => ({ ...x, ring: i === 0 && R0.part ? RING : '', hasTag: i === 0 && !!R0.part, tag: R0.part || '' }));
+    const tiles = [ ['T1', 'ว่าง', 0], ['T2', 'มีแขก', 0], ['T3', 'รอโอน', 1], ['T4', 'ว่าง', 0], ['C1', 'มีแขก', 0], ['C2', 'มีแขก', 0], ['C3', 'ว่าง', 0], ['C4', 'มีแขก', 0], ['C5', 'ว่าง', 0] ].map((t) => ({ code: t[0], sub: t[1], border: t[2] ? 'var(--warning)' : 'var(--line)' }));
+    const tabs = [ { label: 'ออเดอร์', icon: 'receipt-text', color: 'var(--text-muted)' }, { label: 'โต๊ะ', icon: 'grid-2x2', color: 'var(--text-accent)' }, { label: 'กะของฉัน', icon: 'calendar-clock', color: 'var(--text-muted)' }, { label: 'อื่นๆ', icon: 'ellipsis', color: 'var(--text-muted)' } ];
+
+    // ---- scanner ----
+    const split = st === 'split' || st === 'splitSuccess';
+    const paid = st === 'success' || st === 'splitSuccess';
+    const photoStates = ['photo', 'checkingPhoto', 'captureFail'];
+    const isPhoto = photoStates.includes(st);
+    const liveStates = ['qr', 'photo', 'split'];
+    const frozen = ['checkingQr', 'checkingPhoto', 'invalid', 'pendingSlip', 'captureFail', 'network'];
+    const alertStates = ['invalid', 'pendingSlip', 'captureFail', 'network'];
+    const cam0 = st === 'starting' || liveStates.includes(st) || frozen.includes(st);
+    const cam = cam0;
+    const checking = st === 'checkingQr' || st === 'checkingPhoto';
+    const read = st === 'checkingQr' || st === 'invalid' || st === 'pendingSlip';
+    const C = {
+      split, amount: split ? '฿620.00' : '฿1,240.00',
+      stripLabel: paid ? 'ชำระแล้ว' : 'ยอดที่ต้องโอน', stripColor: paid ? 'var(--success-fg)' : 'var(--text-muted)', amountColor: paid ? 'var(--success-fg)' : 'var(--text-accent)',
+      lockBack: checking,
+      cam, starting: st === 'starting',
+      frame: st !== 'starting' && cam,
+      fw: isPhoto ? 216 : 240, fh: isPhoto ? 360 : 240, fml: isPhoto ? -108 : -120, fmt: isPhoto ? -180 : -140,
+      fc: read ? 'var(--success)' : 'var(--accent)',
+      phoneOp: st === 'starting' ? 0 : 1,
+      hint: liveStates.includes(st), hintText: isPhoto ? 'ถ่ายให้เห็นสลิปทั้งใบ' : 'ส่องกล้องที่ QR บนสลิป',
+      dim: frozen.includes(st), checking,
+      readText: st === 'checkingPhoto' ? 'ส่งรูปสลิปแล้ว' : 'อ่าน QR แล้ว',
+      barQr: (st === 'starting' || st === 'qr' || st === 'split' || st === 'checkingQr'),
+      barPhoto: st === 'photo' || st === 'checkingPhoto',
+      barOff: st === 'starting' || checking, shutterOp: checking ? 0.4 : 1,
+      alert: alertStates.includes(st),
+      camBottom: alertStates.includes(st) ? 0 : 120,
+      panel: !cam
+    };
+    const AL = {
+      invalid: { tone: 'warning', title: 'อ่านสลิปไม่ได้ — สแกนใหม่หรือถ่ายรูป', body: 'ให้ลูกค้าเปิดสลิปให้เห็น QR ชัด ๆ แล้วสแกนอีกครั้ง หรือถ่ายรูปทั้งใบ', primary: 'สแกนใหม่', icon: 'scan-line', secondary: 'ถ่ายรูปแทน', secIcon: 'camera', secVariant: 'secondary' },
+      pendingSlip: { tone: 'info', title: 'สลิปยังไม่พร้อม — รอ 5 นาทีแล้วสแกนใหม่', body: 'ธนาคารยังไม่ส่งข้อมูลสลิปนี้ · บิลยังรอโอนอยู่', primary: 'สแกนใหม่', icon: 'scan-line', secondary: 'กลับไปที่โต๊ะ', secIcon: 'arrow-left', secVariant: 'ghost' },
+      captureFail: { tone: 'danger', title: 'ถ่ายรูปไม่สำเร็จ — ลองใหม่หรือยืนยันที่ POS', body: 'ยังไม่ได้ส่งรูป · บิลยังรอโอนอยู่', primary: 'ลองใหม่', icon: 'camera', secondary: 'กลับไปที่โต๊ะ', secIcon: 'arrow-left', secVariant: 'ghost' },
+      network: { tone: 'danger', title: 'ตรวจสลิปไม่สำเร็จ ลองอีกครั้ง', body: 'ส่งสลิปเดิมซ้ำได้ — ไม่ยืนยันซ้ำ', primary: 'ลองอีกครั้ง', icon: 'rotate-cw', secondary: 'กลับไปที่โต๊ะ', secIcon: 'arrow-left', secVariant: 'ghost' }
+    };
+    const A = AL[st] || AL.invalid;
+    const TONE = {
+      success: ['var(--success-bg)', 'var(--success-fg)'], danger: ['var(--danger-bg)', 'var(--danger-fg)'],
+      warning: ['var(--warning-bg)', 'var(--warning-fg)'], info: ['var(--info-bg)', 'var(--info-fg)'], neutral: ['var(--surface-raised)', 'var(--text-muted)']
+    };
+    const back = { primary: 'กลับไปที่โต๊ะ', pIcon: 'arrow-left' };
+    const PN = {
+      success: { tone: 'success', icon: 'circle-check', title: 'ยืนยันสลิปแล้ว · ฿1,240.00', body: 'T3 · ชำระแล้ว — ปิดโต๊ะที่ POS', ...back },
+      splitSuccess: { tone: 'success', icon: 'circle-check', title: 'ยืนยันสลิปแล้ว · ฿620.00', body: 'ส่วนที่ 1/2 ชำระแล้ว · T3 ยังรอโอน ฿620.00 (ส่วนที่ 2/2)', note: 'สแกนส่วนที่เหลือได้จากสรุปโต๊ะเมื่อลูกค้าโอน', ...back },
+      used: { tone: 'danger', icon: 'copy-x', title: 'สลิปนี้ใช้แล้ว', body: 'แจ้งแคชเชียร์ที่ POS', note: 'บิลยังรอโอน — ไม่มีการยืนยันบนโทรศัพท์', ...back },
+      receiver: { tone: 'danger', icon: 'circle-x', title: 'โอนเข้าบัญชีอื่น', body: 'แจ้งแคชเชียร์ที่ POS', note: 'บิลยังรอโอน — ไม่มีการยืนยันบนโทรศัพท์', ...back },
+      short: { tone: 'danger', icon: 'circle-minus', title: 'ยอดในสลิปน้อยกว่าบิล', body: 'แจ้งแคชเชียร์ที่ POS', note: 'บิลยังรอโอน — ไม่มีการยืนยันบนโทรศัพท์', ...back },
+      unclear: { tone: 'warning', icon: 'triangle-alert', title: 'ตรวจบัญชีรับไม่ชัด — ยืนยันที่ POS', body: 'แคชเชียร์ตรวจสลิปและยืนยันเองที่ POS', note: 'บิลยังรอโอน — ไม่มีการยืนยันบนโทรศัพท์', ...back },
+      service: { tone: 'warning', icon: 'cloud-off', title: 'ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS', body: 'ระบบตรวจสลิปของธนาคารไม่ตอบ · แคชเชียร์ยืนยันเองที่ POS', note: 'บิลยังรอโอน — ไม่มีการยืนยันบนโทรศัพท์', ...back },
+      gone: { tone: 'info', icon: 'info', title: 'รายการนี้ชำระแล้วหรือถูกยกเลิก — ดูที่ POS', body: 'อาจมีคนยืนยันหรือยกเลิกที่ POS ไปก่อน', note: 'โหลดรายการโต๊ะใหม่แล้ว', ...back },
+      forbidden: { tone: 'danger', icon: 'shield-x', title: 'บัญชีนี้ไม่มีสิทธิ์รับชำระ', body: 'ต้องใช้สิทธิ์ เปิดบิลชำระเงิน (payments:create)', note: 'ให้ผู้จัดการตรวจสิทธิ์ หรือให้แคชเชียร์ยืนยันที่ POS', ...back },
+      denied: { tone: 'neutral', icon: 'camera-off', title: 'ไม่ได้รับสิทธิ์ใช้กล้อง', body: 'เปิดสิทธิ์กล้องให้แอปในการตั้งค่า แล้วกลับมาที่หน้านี้', note: 'หรือยืนยันที่ POS', primary: 'เปิดการตั้งค่า', pIcon: 'settings', secondary: 'กลับไปที่โต๊ะ', sIcon: 'arrow-left', sVariant: 'ghost' }
+    };
+    const pn = PN[st] || PN.success;
+    const tc = TONE[pn.tone] || TONE.neutral;
+    const P = {
+      icon: pn.icon, bg: tc[0], fg: tc[1], title: pn.title, body: pn.body, hasNote: !!pn.note, note: pn.note || '',
+      hasPrimary: true, primary: pn.primary, pIcon: pn.pIcon,
+      hasSecondary: !!pn.secondary, secondary: pn.secondary || '', sIcon: pn.sIcon || 'arrow-left', sVariant: pn.sVariant || 'ghost'
+    };
+
+    const T = { noParts: { tone: 'warning', title: 'ไม่มียอดรอโอน — สร้าง QR ที่ POS', body: 'อัปเดตรายการโต๊ะแล้ว', action: NOACT } };
+    const toast = S === 'sheet' ? T[st] : null;
+    return {
+      theme: p.theme ?? 'dark', w, h, a11y: 'CD-29 ' + S + ' · ' + st, yes: true, zero: 0, n32: 32, rg, tg, ht,
+      isSheet: S === 'sheet', isScan: S === 'scan', seat,
+      SH, parts, tiles, tabs, C, A, P,
+      zoom: large ? 'zoom: 1.3;' : '',
+      hasToast: !!toast, toast: toast || { tone: 'info', title: '', body: '', action: NOACT }
+    };
+  }
+}
+</script>
+</body>
+</html>
