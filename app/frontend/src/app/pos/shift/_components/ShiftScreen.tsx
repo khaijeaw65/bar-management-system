@@ -20,7 +20,9 @@ export function ShiftScreen() {
   const [frozen, setFrozen] = useState<CurrentShift | null>(null);
   const shift = useCurrentShift(frozen === null);
 
+  // The cache still holds the pre-close shift: clear it first so the stale stepper never shows again.
   const backToOpen = async () => {
+    client.setQueryData(CURRENT_SHIFT_KEY, null);
     setFrozen(null);
     await client.invalidateQueries({ queryKey: CURRENT_SHIFT_KEY });
   };

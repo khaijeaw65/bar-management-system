@@ -1,4 +1,4 @@
-import { Button } from "@heroui/react";
+import { Button, Skeleton } from "@heroui/react";
 import { CircleCheck, RotateCw, Send } from "lucide-react";
 import type { Restock } from "../_hooks/useRestock";
 import { InfoLine } from "./InfoLine";
@@ -31,6 +31,7 @@ export function StepRestock({ restock, isSending, isLocked, onSend }: Readonly<S
       </div>
     );
   }
+  if (restock.items.isPending) return <Skeleton aria-label="กำลังโหลดรายการสต็อก" className="h-24 w-full rounded-btn" />;
   const { rows, summary } = restock;
   return (
     <div className="flex flex-col gap-3">
