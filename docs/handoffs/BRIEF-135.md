@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 4 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-135-finance-pnl-web` (worktree `.worktrees/BRIEF-135`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `23873923d595ae90b8b72225636ceb8f8a096b09` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49108722503 — green after one rerun of the failed job. The first attempt failed in `app/mobile` `src/__tests__/app/tables.test.tsx` (timeout "Unable to find an element with testID: seat-call-T2"); this branch changes no file under `app/mobile`, and the frontend's 138 test files passed in both attempts. e2e is skipped in CI until 2026-12-14.
 
 ## Gates
 | Gate | Command | Exit | Result |
