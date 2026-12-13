@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Pending |
+| **Status** | Approved |
 | **Raised by** | kj (Claude Code, executor) · 2026-12-14 |
 | **Brief / Feature** | `BRIEF-150` · `docs/features/events-reservations/design.md` *Slices* W2, W3 |
 | **Category** | Brief deviation (acceptance lock) |
@@ -61,6 +61,6 @@ none. The rule "lock commit = test files only" (`docs/rules/workflow.md` 3.3 ste
 ---
 
 ## Decision — Field only
-**Decision:** <Approved: A · Rejected · Approved with change: …>
-**Why:** <one line>
-**Date:** YYYY-MM-DD
+**Decision:** Approved: A — re-cut the BRIEF-150 branch once: the `playwright.config.ts` line in its own commit before a test-only lock, every other commit replayed unchanged on `origin/main`, force-push to the brief branch only.
+**Why:** keeps CI's lock check fully on for BRIEF-150 and changes no file content (as DR-052).
+**Date:** 2026-12-14 · recorded by the executor (Claude Code) on Field's explicit choice in session ("A: re-cut once")
