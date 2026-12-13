@@ -38,6 +38,15 @@ describe('AuthGate (AC-1, AC-2)', () => {
     });
   });
 
+  it('BRIEF-060 B3: no session on ticket detail (outside the tabs) → /login', async () => {
+    mockSegments = ['ticket', '[ticketId]'];
+    await render(<AuthGate />);
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith('/login');
+    });
+  });
+
   it('redirects to /(tabs)/orders when session exists and user is on login', async () => {
     mockSegments = ['login'];
     await signIn({ delayMs: 0 });

@@ -1,8 +1,9 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { Alert, Button, Skeleton } from 'heroui-native';
-import type { TableSummary } from '@bar/contracts';
+import type { TableSummary, Ticket } from '@bar/contracts';
 import { useVisitTickets } from '../../hooks/useTables';
 import { TABLES_COPY } from '../../lib/tables/copy';
+import { openTicketDetail } from '../../lib/tickets/open-detail';
 import { SummarySections } from './SummarySections';
 
 export interface TableSummarySheetProps {
@@ -11,7 +12,7 @@ export interface TableSummarySheetProps {
   onClose: () => void;
 }
 
-function SheetContent({ visitId }: Readonly<{ visitId: string }>) {
+function SheetContent({ visitId, onOpen }: Readonly<{ visitId: string; onOpen: (ticket: Ticket) => void }>) {
   const { data, isLoading, isError, refetch } = useVisitTickets(visitId);
   if (isLoading) {
     return (
@@ -37,7 +38,7 @@ function SheetContent({ visitId }: Readonly<{ visitId: string }>) {
       </View>
     );
   }
-  return <SummarySections tickets={data.items} />;
+  return <SummarySections tickets={data.items} onOpen={onOpen} />;
 }
 
 /**
@@ -46,6 +47,11 @@ function SheetContent({ visitId }: Readonly<{ visitId: string }>) {
  */
 export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetProps>) {
   const visit = seat?.currentVisit ?? null;
+  // Close first: the sheet is an RN Modal, so pushing first would leave it over the detail (H8).
+  const openDetail = (ticket: Ticket) => {
+    onClose();
+    openTicketDetail(ticket);
+  };
   return (
     // RN `Modal`, as BRIEF-060: HeroUI Native's BottomSheet needs @gorhom/bottom-sheet, not installed.
     <Modal visible={visit !== null} transparent animationType="slide" onRequestClose={onClose}>
@@ -57,7 +63,7 @@ export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetP
           <Text className="text-lg font-bold text-text-body font-sans">{`โต๊ะ ${seat.label}`}</Text>
           {visit.guestLabel ? <Text className="text-sm text-text-muted font-sans">{visit.guestLabel}</Text> : null}
           <ScrollView className="mt-3" contentContainerClassName="pb-4">
-            <SheetContent visitId={visit.id} />
+            <SheetContent visitId={visit.id} onOpen={openDetail} />
           </ScrollView>
           <Text className="text-xs text-text-faint font-sans text-center pt-2">{TABLES_COPY.posNote}</Text>
         </View>

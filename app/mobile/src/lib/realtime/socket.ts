@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import {
+  MENU_AVAILABILITY_CHANGED,
   ORDER_CREATED,
   TABLE_STAFF_CALLED,
   TABLE_STAFF_CALL_CLEARED,
@@ -19,6 +20,8 @@ export type TableEventName = (typeof TABLE_EVENTS)[number];
 export interface StaffEventHandlers {
   onOrderCreated: (payload: unknown) => void;
   onTicketStatusChanged: (payload: unknown) => void;
+  /** Sold out / back in stock — a sold-out may have auto-cancelled waiting lines (DR-014 #3). */
+  onMenuAvailabilityChanged?: (payload: unknown) => void;
   onTableEvent: (event: TableEventName, payload: unknown) => void;
   /** A connect that follows a drop — the cache may have missed events. */
   onReconnect: () => void;
@@ -74,6 +77,9 @@ function wire(live: Socket): void {
   live.on(ORDER_CREATED, (payload: unknown) => handlerSets.forEach((h) => h.onOrderCreated(payload)));
   live.on(TICKET_STATUS_CHANGED, (payload: unknown) =>
     handlerSets.forEach((h) => h.onTicketStatusChanged(payload)),
+  );
+  live.on(MENU_AVAILABILITY_CHANGED, (payload: unknown) =>
+    handlerSets.forEach((h) => h.onMenuAvailabilityChanged?.(payload)),
   );
   TABLE_EVENTS.forEach((event) =>
     live.on(event, (payload: unknown) => handlerSets.forEach((h) => h.onTableEvent(event, payload))),
