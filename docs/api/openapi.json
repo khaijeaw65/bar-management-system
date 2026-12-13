@@ -19762,6 +19762,680 @@
         ]
       }
     },
+    "/api/pnl": {
+      "get": {
+        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. period=day|month|year holding date. The day view has no netProfit; the year view adds months. While the period is running, previous covers the same span of the one before. A missing or unknown period, or a date that is not YYYY-MM-DD → 400 VALIDATION_ERROR.",
+        "operationId": "PnlController_summary",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "enum": [
+                "day",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "current": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "buckets": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "compLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "returnedLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "soldLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "wasteLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "soldLines",
+                                "compLines",
+                                "wasteLines",
+                                "returnedLines"
+                              ],
+                              "type": "object"
+                            },
+                            "comps": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "costSold": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "expenses": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "byCategory": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "categoryId": {
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "type": "string"
+                                      },
+                                      "deleted": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "categoryId",
+                                      "name",
+                                      "deleted",
+                                      "amount"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "pattern": "^\\d+\\.\\d{2}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "byCategory"
+                              ],
+                              "type": "object"
+                            },
+                            "grossProfit": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "linesWithoutCost": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "loss": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "netProfit": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "otherIncome": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "lines": {
+                                  "items": {},
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "pattern": "^\\d+\\.\\d{2}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "lines"
+                              ],
+                              "type": "object"
+                            },
+                            "revenue": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "waste": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "revenue",
+                            "costSold",
+                            "comps",
+                            "waste",
+                            "loss",
+                            "grossProfit",
+                            "otherIncome",
+                            "expenses",
+                            "buckets",
+                            "linesWithoutCost"
+                          ],
+                          "type": "object"
+                        },
+                        "from": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        },
+                        "months": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "grossProfit": {
+                                "pattern": "^-?\\d+\\.\\d{2}$",
+                                "type": "string"
+                              },
+                              "month": {
+                                "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+                                "type": "string"
+                              },
+                              "netProfit": {
+                                "pattern": "^-?\\d+\\.\\d{2}$",
+                                "type": "string"
+                              },
+                              "revenue": {
+                                "pattern": "^\\d+\\.\\d{2}$",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "month",
+                              "revenue",
+                              "grossProfit",
+                              "netProfit"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "partial": {
+                          "type": "boolean"
+                        },
+                        "period": {
+                          "enum": [
+                            "day",
+                            "month",
+                            "year"
+                          ],
+                          "type": "string"
+                        },
+                        "previous": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "buckets": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "compLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "returnedLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "soldLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                },
+                                "wasteLines": {
+                                  "maximum": 9007199254740991,
+                                  "minimum": -9007199254740991,
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "soldLines",
+                                "compLines",
+                                "wasteLines",
+                                "returnedLines"
+                              ],
+                              "type": "object"
+                            },
+                            "comps": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "costSold": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "expenses": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "byCategory": {
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "categoryId": {
+                                        "format": "uuid",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                                        "type": "string"
+                                      },
+                                      "deleted": {
+                                        "type": "boolean"
+                                      },
+                                      "name": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "categoryId",
+                                      "name",
+                                      "deleted",
+                                      "amount"
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "pattern": "^\\d+\\.\\d{2}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "byCategory"
+                              ],
+                              "type": "object"
+                            },
+                            "from": {
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                              "type": "string"
+                            },
+                            "grossProfit": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "linesWithoutCost": {
+                              "maximum": 9007199254740991,
+                              "minimum": -9007199254740991,
+                              "type": "integer"
+                            },
+                            "loss": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "netProfit": {
+                              "pattern": "^-?\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "otherIncome": {
+                              "additionalProperties": false,
+                              "properties": {
+                                "lines": {
+                                  "items": {},
+                                  "type": "array"
+                                },
+                                "total": {
+                                  "pattern": "^\\d+\\.\\d{2}$",
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "total",
+                                "lines"
+                              ],
+                              "type": "object"
+                            },
+                            "revenue": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            },
+                            "to": {
+                              "format": "date",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                              "type": "string"
+                            },
+                            "waste": {
+                              "pattern": "^\\d+\\.\\d{2}$",
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "revenue",
+                            "costSold",
+                            "comps",
+                            "waste",
+                            "loss",
+                            "grossProfit",
+                            "otherIncome",
+                            "expenses",
+                            "buckets",
+                            "linesWithoutCost",
+                            "from",
+                            "to"
+                          ],
+                          "type": "object"
+                        },
+                        "to": {
+                          "format": "date",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "period",
+                        "from",
+                        "to",
+                        "partial",
+                        "current",
+                        "previous"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Profit and loss of a business day, month or year, beside the period before",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
+    "/api/pnl/items": {
+      "get": {
+        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. Items with a sold line, charge items never. Best profit first; an item with no recipe has no cost and comes last. A missing or unknown period, or a date that is not YYYY-MM-DD → 400 VALIDATION_ERROR.",
+        "operationId": "PnlController_items",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period",
+            "required": true,
+            "schema": {
+              "enum": [
+                "day",
+                "month",
+                "year"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "cost": {
+                            "nullable": true,
+                            "pattern": "^\\d+\\.\\d{2}$",
+                            "type": "string"
+                          },
+                          "costPerUnit": {
+                            "nullable": true,
+                            "pattern": "^\\d+\\.\\d{2}$",
+                            "type": "string"
+                          },
+                          "hasRecipe": {
+                            "type": "boolean"
+                          },
+                          "marginPct": {
+                            "nullable": true,
+                            "pattern": "^-?\\d+\\.\\d$",
+                            "type": "string"
+                          },
+                          "menuItemId": {
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "profit": {
+                            "nullable": true,
+                            "pattern": "^-?\\d+\\.\\d{2}$",
+                            "type": "string"
+                          },
+                          "quantity": {
+                            "maximum": 9007199254740991,
+                            "minimum": -9007199254740991,
+                            "type": "integer"
+                          },
+                          "revenue": {
+                            "pattern": "^\\d+\\.\\d{2}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "menuItemId",
+                          "name",
+                          "quantity",
+                          "revenue",
+                          "cost",
+                          "profit",
+                          "marginPct",
+                          "costPerUnit",
+                          "hasRecipe"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Resource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          }
+        },
+        "summary": "Margin per menu item sold in a period",
+        "tags": [
+          "finance"
+        ]
+      }
+    },
     "/api/policies": {
       "get": {
         "description": "Permission: staff:manage. Access token from the access_token cookie, or Authorization: Bearer. `usage`: groups and people it is attached to; `people` = distinct staff reached.",

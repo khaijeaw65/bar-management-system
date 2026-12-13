@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MoneySchema, UuidSchema } from './common.js';
+import { SignedMoneySchema } from './stock.js';
 
 /* Expenses, recurring costs and their categories (features/expenses-pnl P2 · PS2–PS6 · BRIEF-122 P-5). */
 
@@ -114,3 +115,82 @@ export const RecurringExpenseListQuerySchema = z.strictObject({
   active: z.literal('true').optional(),
 });
 export type RecurringExpenseListQuery = z.infer<typeof RecurringExpenseListQuerySchema>;
+
+/* ---------- P&L (BRIEF-131 P-1 … P-10) ---------- */
+
+export const PnlPeriodSchema = z.enum(['day', 'month', 'year']);
+export type PnlPeriod = z.infer<typeof PnlPeriodSchema>;
+
+export const PnlQuerySchema = z.strictObject({ period: PnlPeriodSchema, date: FinanceDateSchema });
+export type PnlQuery = z.infer<typeof PnlQuerySchema>;
+
+export const PnlExpenseCategorySchema = z.object({
+  categoryId: UuidSchema,
+  name: z.string(),
+  deleted: z.boolean(),
+  amount: MoneySchema,
+});
+export type PnlExpenseCategory = z.infer<typeof PnlExpenseCategorySchema>;
+
+/** `loss`, `grossProfit` and `netProfit` can be negative (P-5). */
+export const PnlFiguresSchema = z.object({
+  revenue: MoneySchema,
+  costSold: MoneySchema,
+  comps: MoneySchema,
+  waste: MoneySchema,
+  loss: SignedMoneySchema,
+  grossProfit: SignedMoneySchema,
+  /** `lines` stays empty until the other-income sources ship (F③). */
+  otherIncome: z.object({ total: MoneySchema, lines: z.array(z.unknown()) }),
+  expenses: z.object({ total: MoneySchema, byCategory: z.array(PnlExpenseCategorySchema) }),
+  /** Absent on the day view: monthly costs are not prorated. */
+  netProfit: SignedMoneySchema.optional(),
+  buckets: z.object({
+    soldLines: z.number().int(),
+    compLines: z.number().int(),
+    wasteLines: z.number().int(),
+    returnedLines: z.number().int(),
+  }),
+  linesWithoutCost: z.number().int(),
+});
+export type PnlFigures = z.infer<typeof PnlFiguresSchema>;
+
+export const PnlMonthSchema = z.object({
+  month: FinanceMonthSchema,
+  revenue: MoneySchema,
+  grossProfit: SignedMoneySchema,
+  netProfit: SignedMoneySchema,
+});
+export type PnlMonth = z.infer<typeof PnlMonthSchema>;
+
+export const PnlSchema = z.object({
+  period: PnlPeriodSchema,
+  from: FinanceDateSchema,
+  to: FinanceDateSchema,
+  /** True while today's business date is inside the period. */
+  partial: z.boolean(),
+  current: PnlFiguresSchema,
+  previous: PnlFiguresSchema.extend({ from: FinanceDateSchema, to: FinanceDateSchema }),
+  /** Year view only. */
+  months: z.array(PnlMonthSchema).optional(),
+});
+export type Pnl = z.infer<typeof PnlSchema>;
+
+export const PnlItemSchema = z.object({
+  menuItemId: UuidSchema,
+  name: z.string(),
+  quantity: z.number().int(),
+  revenue: MoneySchema,
+  cost: MoneySchema.nullable(),
+  profit: SignedMoneySchema.nullable(),
+  marginPct: z
+    .string()
+    .regex(/^-?\d+\.\d$/)
+    .nullable(),
+  costPerUnit: MoneySchema.nullable(),
+  hasRecipe: z.boolean(),
+});
+export type PnlItem = z.infer<typeof PnlItemSchema>;
+
+export const PnlItemListSchema = z.array(PnlItemSchema);
+export type PnlItemList = z.infer<typeof PnlItemListSchema>;
