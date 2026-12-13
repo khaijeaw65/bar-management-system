@@ -57,6 +57,7 @@ const TRIGGERED_TABLES = [
   'expense_category',
   'expense',
   'recurring_expense',
+  'ticket_hold',
 ];
 
 describe('Database-owned updated_at (e2e, DR-023)', () => {
@@ -239,9 +240,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const ShiftOpenTabCount = migrations.find((registered) => registered.name === 'ShiftOpenTabCount1764400000000');
     assert(ShiftOpenTabCount, 'ShiftOpenTabCount1764400000000 is registered in migrations.ts');
     const shiftOpenTabCount = new ShiftOpenTabCount();
+    const TicketingCore = migrations.find((registered) => registered.name === 'TicketingCore1764500000000');
+    assert(TicketingCore, 'TicketingCore1764500000000 is registered in migrations.ts');
+    const ticketingCore = new TicketingCore();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await ticketingCore.down(runner); // ticket_hold's trigger depends on the function; ticket points at event
       await shiftOpenTabCount.down(runner); // ShiftCore.up recreates shift without the column, so it goes first
       await financeCore.down(runner); // the finance triggers depend on the function too
       await shiftCore.down(runner); // the shift triggers depend on the function too
@@ -271,6 +276,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await shiftCore.up(runner);
       await financeCore.up(runner);
       await shiftOpenTabCount.up(runner);
+      await ticketingCore.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();
