@@ -46,3 +46,17 @@ Read from the main checkout (on `main`) by ref: `git diff origin/main...8e1e369`
 
 ## Recommendation
 **PASS.** DEFECT-030 is fixed: every public page opens under the board's header with the nav (phone sheet at 390), and contact and opening hours share one row with a no-hours state; the locked BRIEF-150 spec stays green with the one approved line.
+
+## Re-audit — 2026-12-14 · `320ab2a` · round 1
+Auditor: Cowork (Claude app — separate tool from the builder; assigned by the brief header). Scope (`audit.md` §4): only the fix round — the merge of `main` (BRIEF-146, `bef3754`) in `a12798e` and the handoff `320ab2a`; code that passed round 1 is not re-opened.
+
+| Row | Result | Evidence |
+|---|---|---|
+| Merge resolution | pass | `git show a12798e --cc -- app/frontend/src/mocks/public-site.ts`: both sides kept — this brief's `noHours` / `noHoursNull` / `mixedCaseName` controls, `VenueHours` import and venue handler, and BRIEF-146's ticket types, `holdRefusal` / `slipRefusal` / `eventsFail` / delay controls and hold / slip / e-ticket handlers; no hand edit elsewhere (`PublicFooter.tsx`, `public-site.test.ts` merged clean, both rules present) |
+| T2 | pass | `git diff c072238 320ab2a` on the locked specs = still only the approved `public-site.spec.ts:173`; `public-site-header.spec.ts` unchanged |
+| New interaction | pass | BRIEF-146's ticket pages render under this header with no nav item current (P-2: any other path → none); `ticket-buy.spec.ts` green unchanged (the Dry Run hand-off risk did not materialise); `RP-ticket-page-header-1280.png` listed |
+| Gates | pass | re-run at `a12798e`: lint 0, unit 883 passed, e2e `public-site-header` + `public-site` + `ticket-buy` 65 passed, lock and bans pass; typecheck 0 with the 19.3.0 link — DR-069 (PR 233, the `@types/react` pin) has since merged to `main` (`bdc8387`), closing round-1 *Outside* #1 |
+| Main since | pass | `origin/main` moved past the merge base (`bef3754` → `bdc8387`: DR-069, root dependency files only); `comm` of those files with this branch's diff is empty — no overlap, no second merge needed (workflow §3.4) |
+| D2 | pass | the fix round is in the handoff with the owner's OK for resolving ("Yes, resolve it"), gates, run proof replay and callers |
+
+**Re-audit result: PASS.** Round-1 *Outside* #1 (fresh-install typecheck) is resolved on `main` by DR-069; the rest of round 1 stands.

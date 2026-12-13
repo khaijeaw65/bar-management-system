@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 2 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-152-public-header-contact-row` — worktree **`.claude/worktrees/brief-152-923a12`**, not `.worktrees/BRIEF-152` (see *Disclosures*). Proof files and logs are under that worktree's `.field-kit/`. |
-| **Status** | Implemented — awaiting compact re-audit (merge with `main` after Audit PASS, round 1 below) |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -119,3 +119,5 @@ Screenshots (real API): `.field-kit/proof/RP-public-home-1280.png` (header, row,
 - Gates re-run at `a12798e`: lint 0 · unit 156 files, 883 passed · e2e `public-site-header` + `public-site` + `ticket-buy` 65 passed · lock and bans pass · typecheck 0 with the `@types/react` link at 19.3.0, as in *Gates* (the fix is PR 233, not merged) · no backend file differs from `main`.
 - Run proof replayed on the merged code (`.field-kit/proof/runproof.txt`), plus `.field-kit/proof/RP-ticket-page-header-1280.png` (unknown event id → "ไม่พบหน้านี้" under the header). Cover upload not attempted (known bucket CORS refusal). Stack removed.
 - Caller tests: the mock is shared by the public unit and e2e tests, all re-run above.
+
+**Work commit (round 1):** `320ab2a` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49161915025 (green; e2e skipped by `SKIP_E2E`)
