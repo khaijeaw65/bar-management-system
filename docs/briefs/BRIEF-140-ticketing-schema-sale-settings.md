@@ -44,7 +44,7 @@ The database gets the two ticket tables, door staff get the `ticket:check_in` pe
 **AC changes, Rev 2**
 | AC | Was | Now | Cause | Reason |
 |---|---|---|---|---|
-| 7 | `GET /api/events` **and `GET /api/events/:id`** | `GET /api/events` only | No `GET /events/:id` route exists (`events.controller.ts` has `GET /events` and `GET /events/:id/report` only), and §4 says "no route change" — found at Step 5 when the case answered 404 | Field chose option A in session, 2026-12-13: drop the detail half; one event's body with the sale fields and counts is already proven by the `POST` / `PATCH` 200 bodies (AC 3, AC 5). No new endpoint. Lesson `BRIEF-140-L1` |
+| 7 | `GET /api/events` **and `GET /api/events/:id`** | `GET /api/events` only | No `GET /events/:id` route exists (`events.controller.ts` has `GET /events` and `GET /events/:id/report` only), and §4 says "no route change" — found at Step 5 when the case answered 404 | Field chose option A in session, 2026-12-13: drop the detail half; one event's body with the sale fields and counts is already proven by the `POST` / `PATCH` 200 bodies (AC 3, AC 5). No new endpoint. Lesson `BRIEF-140-L-1` |
 
 ## 4. Code map
 | File | Owns |
