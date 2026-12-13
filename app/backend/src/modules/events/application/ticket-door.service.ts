@@ -1,5 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import type { TicketCheckInResult, TicketSearchList, TicketSearchQuery, TicketSearchRow } from '@bar/contracts';
+import type {
+  TicketCheckInResult,
+  TicketDoorSummary,
+  TicketDoorSummaryQuery,
+  TicketSearchList,
+  TicketSearchQuery,
+  TicketSearchRow,
+} from '@bar/contracts';
 import { DomainException } from '../../../common/domain-exception.js';
 import { ITicketRepository } from '../domain/ports/ticket.repository.port.js';
 import type {
@@ -39,6 +46,13 @@ export class TicketDoorService {
     return rows.map((row) => this.toSearchRow(row));
   }
 
+  /** BRIEF-151 P-1: the door counter, under the same door window as search (Q9). */
+  public async summary(query: TicketDoorSummaryQuery): Promise<TicketDoorSummary> {
+    await this.verifyDoorWindow(query.eventId);
+    const counts = await this.ticketRepository.doorSummary(query.eventId);
+    return { sold: counts.sold, checkedIn: counts.checkedIn };
+  }
+
   private async findTicket(command: ITicketCheckInCommand): Promise<IDoorTicket> {
     const ticket = await this.ticketRepository.findDoorTicket(command.eventId, command.code);
     if (ticket) return ticket;
@@ -48,7 +62,8 @@ export class TicketDoorService {
   private async refuseMissingTicket(command: ITicketCheckInCommand): Promise<DomainException> {
     const otherEvent = await this.ticketRepository.findOtherEvent(command.eventId, command.code);
     this.logCheckIn(command.eventId, otherEvent ? 'wrong_event' : 'not_found');
-    return otherEvent ? ticketWrongEvent() : ticketNotFound();
+    if (!otherEvent) return ticketNotFound();
+    return ticketWrongEvent({ eventTitle: otherEvent.title, startsAt: otherEvent.startsAt.toISOString() });
   }
 
   /** I-1: the update is the only write; when it changes nothing, someone already checked this ticket in. */

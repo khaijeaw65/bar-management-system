@@ -138,7 +138,7 @@ describe('TicketDoorService.checkIn', () => {
 
     expect(error.code).toBe('TICKET_WRONG_EVENT');
     expect(error.getStatus()).toBe(409);
-    expect(error.errorData).toBeNull();
+    expect(error.errorData).toEqual({ eventTitle: 'Jazz Night', startsAt: AT.toISOString() });
     expect(writesOf(door.calls)).toEqual([]);
     expect(logs).toEqual([`ticket.check_in eventId=${EVENT_ID} result=wrong_event`]);
   });
@@ -205,5 +205,27 @@ describe('TicketDoorService.search', () => {
     expect(error.code).toBe('NOT_FOUND');
     expect(error.getStatus()).toBe(404);
     expect(door.calls).not.toContain('search');
+  });
+});
+
+describe('TicketDoorService.summary', () => {
+  it('answers the counts of an event inside the door window', async () => {
+    const door = harness({ counts: { sold: 80, checkedIn: 73 } });
+
+    const summary = await door.service.summary({ eventId: EVENT_ID });
+
+    expect(summary).toEqual({ sold: 80, checkedIn: 73 });
+    expect(door.calls).toEqual(['isWithinDoorWindow', 'doorSummary']);
+  });
+
+  it('answers 404 NOT_FOUND for an event outside the door window, without counting', async () => {
+    const door = harness({ isWithinWindow: false });
+
+    const error = await refusal(() => door.service.summary({ eventId: EVENT_ID }));
+
+    expect(error.code).toBe('NOT_FOUND');
+    expect(error.getStatus()).toBe(404);
+    expect(error.message).toBe('ไม่พบอีเวนต์');
+    expect(door.calls).not.toContain('doorSummary');
   });
 });
