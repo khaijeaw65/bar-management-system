@@ -26,9 +26,16 @@ export function statusBadge(event: Event, now: number): Badge {
   return { label: "เผยแพร่แล้ว", tone: "success" };
 }
 
+/** BRIEF-145 P-5: price and seats sold, for a ticketed event that has both set. */
+function ticketPart({ kind, ticketPrice, capacity, ticketsSold }: Event): string | null {
+  if (kind !== "ticketed" || ticketPrice === null || capacity === null) return null;
+  return `ตั๋ว ${formatTHB(ticketPrice)} · ขายแล้ว ${ticketsSold} / ${capacity}`;
+}
+
 export function subLine(event: Event): string {
   if (event.kind === "private") return "มาจากการจองเหมาร้าน · แก้ที่การจอง";
   const parts = [
+    ticketPart(event),
     event.performerFee === null ? null : `ค่านักดนตรี ${formatTHB(event.performerFee)}`,
     event.posterKey === null ? "ไม่มีโปสเตอร์ — ใช้สีหมวด" : null,
   ];
