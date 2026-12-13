@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-134-finance-expenses-web` (worktree `.worktrees/BRIEF-134`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
@@ -100,3 +100,11 @@ Live stack, no MSW: throwaway DB `bar_proof_134` on the infra Postgres (created 
   - `app/frontend/src/app/pos/reports/pnl/_components/*`, `_hooks/*`, `_lib/*` beyond `PnlSubNav.tsx` / `sub-nav.ts` / `FinancePinDialog.tsx` — shared by the three pages (Builder's choice: file split inside the `pnl/` folder).
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** `docs/features/expenses-pnl/ui.md` — *Frontend brief(s)* row, *Design gaps* PG6, PG7. No env keys, no migrations. The lessons BRIEF-134-L-1 … L-5 sit in `docs/lessons.md` in the main checkout (uncommitted) — they reach `main` through the docs-branch line, not this branch.
+
+### Fix round 1 — d9fc528
+- Implementer: kj (Claude Code · Opus 5.5)
+- `#2 [D2] ✓` before: the *Gates* row "e2e (full)" said "Not run locally" (and CI skips e2e) → `pnpm --filter @bar/frontend test:e2e` run once through `run.sh --heavy` at `bfa2d16`: 396 passed / 5 failed (`fe-e2e-full.log`). The 5 are outside this brief's specs and all timed out on a first-visit route compile under load; alone 5 / 5 passed and their spec files in full 84 / 84 passed (`fe-e2e-rerun5.log`, `fe-e2e-rerun5-files.log`). Row updated in `d9fc528`.
+- `#1 [U2] ✓` (Suggest) `.field-kit/proof/AC8-category-menu.png` retaken from the MSW dev build (`next dev` :3110, clock 10 ธ.ค. 2569) after the menu's enter animation finished — เปลี่ยนชื่อ · ปิดใช้ · ลบหมวด legible. Throwaway script, not committed; :3110 stopped.
+- Found, not fixed (outside the FIX list): none.
+- CI on `d9fc528`: green — https://github.com/khaijeaw65/bar-management-system/actions/runs/49095388798 (still `SKIP_E2E`).
+- Gates re-run: no runtime file changed this round (docs only), so lint / typecheck / unit / run proof stand from S `bfa2d16`; the full web e2e above is this round's run. Caller tests: n/a.
