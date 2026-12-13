@@ -10,6 +10,7 @@ import {
   TicketCodeSchema,
   TicketHoldSchema,
   TicketPurchaseSchema,
+  TicketReportSchema,
   TicketSearchListSchema,
   TicketSearchQuerySchema,
   TicketSlipSchema,
@@ -126,6 +127,38 @@ describe('Door shapes', () => {
     expect(TicketSearchQuerySchema.safeParse({ eventId: EVENT_ID, q: 'a' }).success).toBe(false);
     const rows = [{ shortCode: 'AB7K2M', buyerName: 'แนน', phoneLast4: '5678', checkedInAt: null }];
     expect(TicketSearchListSchema.parse(rows)).toEqual(rows);
+  });
+});
+
+describe('Owner report (BRIEF-143 P-5)', () => {
+  const report = {
+    eventId: EVENT_ID,
+    capacity: 80,
+    sold: 80,
+    checkedIn: 73,
+    notArrived: 7,
+    revenue: '22500.00',
+    revenueByPrice: [
+      { unitPrice: '250.00', qty: 30 },
+      { unitPrice: '300.00', qty: 50 },
+    ],
+    buyers: [{ buyerName: 'คุณบี', phoneLast4: null, qty: 2, paidAt: AT, earlyBird: true, checkedIn: 1 }],
+    holds: { total: 43, paid: 32, paidSeats: 80, paidLate: 2, expiredUnpaid: 10, rejectedLate: 1 },
+  };
+
+  it('parses the report with money as strings and a purged phone as null', () => {
+    expect(TicketReportSchema.parse(report)).toEqual(report);
+    expect(TicketReportSchema.parse({ ...report, capacity: null }).capacity).toBeNull();
+  });
+
+  it('refuses money as a number and a buyer row without its paid time', () => {
+    expect(TicketReportSchema.safeParse({ ...report, revenue: 22500 }).success).toBe(false);
+    const buyer = { buyerName: 'คุณบี', phoneLast4: '4421', qty: 2, earlyBird: false, checkedIn: 0 };
+    expect(TicketReportSchema.safeParse({ ...report, buyers: [buyer] }).success).toBe(false);
+  });
+
+  it('carries no full phone field on a buyer row', () => {
+    expect(Object.keys(TicketReportSchema.shape.buyers.element.shape)).not.toContain('buyerPhone');
   });
 });
 

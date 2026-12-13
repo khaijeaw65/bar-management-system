@@ -123,3 +123,40 @@ export type TicketSearchRow = z.infer<typeof TicketSearchRowSchema>;
 
 export const TicketSearchListSchema = z.array(TicketSearchRowSchema);
 export type TicketSearchList = z.infer<typeof TicketSearchListSchema>;
+
+/* ---------- Owner report (GET /events/:id/tickets/report) ---------- */
+
+/**
+ * BRIEF-143 P-5: sold vs checked in, ticket income, buyers and the hold / slip summary.
+ * `revenueByPrice`: paid seats per price, ascending ("30 early bird × ฿250.00 + 50 × ฿300.00").
+ * `buyers`: paid holds, paidAt desc; phone last 4 only, null once purged (PS7); `earlyBird` = consent before
+ * `early_bird_until`. `holds.paidLate` = slip after expiry; `rejectedLate` = a late slip on a full event (BRIEF-142 P-3.4).
+ */
+export const TicketReportSchema = z.object({
+  eventId: UuidSchema,
+  capacity: z.number().int().nullable(),
+  sold: z.number().int(),
+  checkedIn: z.number().int(),
+  notArrived: z.number().int(),
+  revenue: MoneySchema,
+  revenueByPrice: z.array(z.object({ unitPrice: MoneySchema, qty: z.number().int() })),
+  buyers: z.array(
+    z.object({
+      buyerName: z.string(),
+      phoneLast4: z.string().nullable(),
+      qty: z.number().int(),
+      paidAt: IsoDateTimeSchema,
+      earlyBird: z.boolean(),
+      checkedIn: z.number().int(),
+    }),
+  ),
+  holds: z.object({
+    total: z.number().int(),
+    paid: z.number().int(),
+    paidSeats: z.number().int(),
+    paidLate: z.number().int(),
+    expiredUnpaid: z.number().int(),
+    rejectedLate: z.number().int(),
+  }),
+});
+export type TicketReport = z.infer<typeof TicketReportSchema>;
