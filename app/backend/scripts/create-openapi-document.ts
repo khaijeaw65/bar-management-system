@@ -90,6 +90,9 @@ import { PublicTicketsController } from '../dist/modules/events/infrastructure/h
 import { TicketHoldService } from '../dist/modules/events/application/ticket-hold.service.js';
 import { TicketSlipService } from '../dist/modules/events/application/ticket-slip.service.js';
 import { ETicketService } from '../dist/modules/events/application/e-ticket.service.js';
+import { TicketDoorService } from '../dist/modules/events/application/ticket-door.service.js';
+import { TicketReportService } from '../dist/modules/events/application/ticket-report.service.js';
+import { TicketDoorController } from '../dist/modules/events/infrastructure/http/ticket-door.controller.js';
 import { ReservationPaymentsController } from '../dist/modules/events/infrastructure/http/reservation-payments.controller.js';
 import { ReservationsController } from '../dist/modules/events/infrastructure/http/reservations.controller.js';
 import { WholeBarReservationsController } from '../dist/modules/events/infrastructure/http/whole-bar-reservations.controller.js';
@@ -164,6 +167,7 @@ const documentedControllers = [
   PublicController,
   PublicRequestsController,
   PublicTicketsController,
+  TicketDoorController,
   WholeBarReservationsController,
   ReservationsController,
   ReservationPaymentsController,
@@ -233,6 +237,8 @@ export async function createOpenApiDocument(): Promise<OpenAPIObject> {
       { provide: TicketHoldService, useValue: {} },
       { provide: TicketSlipService, useValue: {} },
       { provide: ETicketService, useValue: {} },
+      { provide: TicketDoorService, useValue: {} },
+      { provide: TicketReportService, useValue: {} },
       { provide: ReservationService, useValue: {} },
       { provide: ReservationConfirmService, useValue: {} },
       { provide: ReservationPaymentService, useValue: {} },
