@@ -10,6 +10,8 @@ import { MenuList } from '../../components/order-entry/MenuList';
 import { ItemSheet } from '../../components/order-entry/ItemSheet';
 import { CartBar } from '../../components/order-entry/CartBar';
 import { CartSheet } from '../../components/order-entry/CartSheet';
+import { DiscardCartDialog } from '../../components/order-entry/DiscardCartDialog';
+import { sendAlertCopy } from '../../lib/order/send-copy';
 
 /**
  * CD-14 J1: menu for one visit. The seat label rides in the route (`?seat=T3`) — no extra request.
@@ -24,14 +26,21 @@ export default function OrderMenuScreen() {
   const keyboardOpen = useKeyboardVisible();
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
   const seatLabel = seat ?? null;
+  const { cart } = entry;
+  // Explicit target, not router.back(): BRIEF-076 adds an entry from the Tables tab.
+  const clearAndGoToQueue = () => {
+    cart.dispatch({ type: 'reset' });
+    router.dismissTo('/(tabs)/orders');
+  };
   return (
     <View className="flex-1 bg-bg-app pt-12">
       <OrderHeader seatLabel={seatLabel} onBack={router.back} />
       <MenuList menu={menu} cartCounts={entry.counts} onPickItem={setPicked} />
       <CartBar
-        count={entry.cart.summary.count}
-        total={entry.cart.summary.total}
+        count={cart.summary.count}
+        total={cart.summary.total}
         hidden={keyboardOpen}
         onOpen={() => setCartOpen(true)}
       />
@@ -47,11 +56,26 @@ export default function OrderMenuScreen() {
       <CartSheet
         isOpen={cartOpen}
         seatLabel={seatLabel}
-        lines={entry.cart.lines}
-        total={entry.cart.summary.total}
-        onQuantity={entry.cart.setQuantity}
-        onRemove={entry.cart.remove}
+        lines={cart.lines}
+        total={cart.summary.total}
+        locked={cart.locked}
+        canSend={cart.sendable}
+        isPending={entry.place.isPending}
+        alert={sendAlertCopy(cart.state)}
+        onQuantity={cart.setQuantity}
+        onRemove={cart.remove}
+        onSend={entry.place.send}
+        onBackToQueue={clearAndGoToQueue}
+        onDiscard={() => setDiscardOpen(true)}
         onClose={() => setCartOpen(false)}
+      />
+      <DiscardCartDialog
+        isOpen={discardOpen}
+        onStay={() => setDiscardOpen(false)}
+        onDiscard={() => {
+          setDiscardOpen(false);
+          clearAndGoToQueue();
+        }}
       />
     </View>
   );

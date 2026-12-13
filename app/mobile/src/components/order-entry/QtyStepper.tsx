@@ -6,10 +6,12 @@ export interface QtyStepperProps {
   onChange: (value: number) => void;
   size: 'md' | 'lg';
   testID?: string;
+  /** Both buttons off (cart locked while sending — BRIEF-075 C5). */
+  isDisabled?: boolean;
 }
 
 /** Custom stepper (HeroUI Native 1.0.10 has no NumberField — brief Builder's choice): two Buttons + text, 1–99. */
-export function QtyStepper({ value, onChange, size, testID }: Readonly<QtyStepperProps>) {
+export function QtyStepper({ value, onChange, size, testID, isDisabled = false }: Readonly<QtyStepperProps>) {
   const box = size === 'lg' ? 'min-h-13 min-w-13' : 'min-h-11 min-w-11';
   return (
     <View testID={testID} className="flex-row items-center gap-2">
@@ -17,7 +19,7 @@ export function QtyStepper({ value, onChange, size, testID }: Readonly<QtySteppe
         isIconOnly
         variant="secondary"
         accessibilityLabel="ลดจำนวน"
-        isDisabled={value <= 1}
+        isDisabled={isDisabled || value <= 1}
         className={box}
         onPress={() => onChange(value - 1)}
       >
@@ -35,7 +37,7 @@ export function QtyStepper({ value, onChange, size, testID }: Readonly<QtySteppe
         isIconOnly
         variant="secondary"
         accessibilityLabel="เพิ่มจำนวน"
-        isDisabled={value >= 99}
+        isDisabled={isDisabled || value >= 99}
         className={box}
         onPress={() => onChange(value + 1)}
       >

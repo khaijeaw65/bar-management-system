@@ -2,16 +2,20 @@ import { Text, View } from 'react-native';
 import { Button } from 'heroui-native';
 import { lineTotal, type CartLine } from '../../lib/order/cart';
 import { formatMoney } from '../../lib/order/money';
+import { voidLineLabel } from '../../lib/order/send-copy';
 import { QtyStepper } from './QtyStepper';
+import { ToneChip } from './ToneChip';
 
 export interface CartLineRowProps {
   line: CartLine;
   onQuantity: (id: string, quantity: number) => void;
   onRemove: (id: string) => void;
+  /** Cart locked while sending / after an ambiguous failure (C5). */
+  locked: boolean;
 }
 
-/** CD-14 cart·1 line: name · variant, modifiers, "สั่งโดย {name}", note, stepper, price, ✕. */
-export function CartLineRow({ line, onQuantity, onRemove }: Readonly<CartLineRowProps>) {
+/** CD-14 cart·1 line: name · variant, modifiers, "สั่งโดย {name}", note, stepper, price, ✕; void line cart·5 / ·9. */
+export function CartLineRow({ line, onQuantity, onRemove, locked }: Readonly<CartLineRowProps>) {
   return (
     <View testID={`cart-line-${line.id}`} className="py-3 gap-2 border-b border-line-hairline">
       <View className="flex-row items-start gap-2">
@@ -20,6 +24,8 @@ export function CartLineRow({ line, onQuantity, onRemove }: Readonly<CartLineRow
             numberOfLines={2}
             className="text-base font-sans-semibold text-text-body"
           >{`${line.itemName} · ${line.variantName}`}</Text>
+          {line.unavailable && <ToneChip label={voidLineLabel(line.unavailable)} tone="void" />}
+          {line.itemType === 'charge' && <ToneChip label="ค่าบริการ" tone="neutral" />}
           {line.modifierNames.length > 0 && (
             <Text className="text-sm font-sans text-text-muted">{line.modifierNames.join(', ')}</Text>
           )}
@@ -33,6 +39,7 @@ export function CartLineRow({ line, onQuantity, onRemove }: Readonly<CartLineRow
           variant="ghost"
           accessibilityLabel={`ลบ ${line.itemName}`}
           testID={`cart-remove-${line.id}`}
+          isDisabled={locked}
           className="min-h-11 min-w-11"
           onPress={() => onRemove(line.id)}
         >
@@ -44,6 +51,7 @@ export function CartLineRow({ line, onQuantity, onRemove }: Readonly<CartLineRow
           testID={`cart-qty-${line.id}`}
           size="md"
           value={line.quantity}
+          isDisabled={locked || line.unavailable !== null}
           onChange={(qty) => onQuantity(line.id, qty)}
         />
         <Text className="text-base font-sans-bold text-text-body tabular-nums">{formatMoney(lineTotal(line))}</Text>
