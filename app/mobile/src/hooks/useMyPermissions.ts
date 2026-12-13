@@ -42,10 +42,6 @@ export function useCanOpenVisits(): boolean {
   return useHasPermission('visits:open');
 }
 
-export function useCanReadVisits(): boolean {
-  return useHasPermission('visits:read');
-}
-
 function useHasPermission(code: PermissionCode): boolean {
   const query = useQuery({ queryKey: PERMISSIONS_KEY, queryFn: getMyPermissions, refetchOnMount: false });
   return query.isSuccess && query.data.permissions.includes(code);

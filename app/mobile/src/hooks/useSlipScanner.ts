@@ -5,6 +5,7 @@ import { ApiError } from '../lib/api/client';
 import { verifySlip } from '../lib/api/payments';
 import { getVisit } from '../lib/api/visits';
 import { CAPTURE_FAILED, slipOutcomeForCode, type SlipOutcome } from '../lib/payments/slip-copy';
+import { PERMISSIONS_KEY } from './useMyPermissions';
 import { TABLES_KEY } from './useTables';
 import { visitKey } from './useVisit';
 
@@ -16,16 +17,14 @@ export type SlipPhase =
   | { kind: 'result'; outcome: SlipOutcome }
   | { kind: 'done'; part: Payment };
 
-/** The part, if the server already confirmed it by slip (the 200 was lost on the way back — F5 / Q-409). */
+/**
+ * The part, if the server already confirmed it by slip (the 200 was lost on the way back — F5 / Q-409).
+ * A failed re-read rejects: the caller shows the network row, never a guess.
+ */
 async function confirmedBySlip(visitId: string, paymentId: string): Promise<Payment | null> {
-  try {
-    const visit = await getVisit(visitId);
-    const part = visit.payments.flatMap((attempt) => attempt.parts).find((item) => item.id === paymentId);
-    return part?.status === 'completed' && part.confirmedVia === 'slip_verify' ? part : null;
-  } catch {
-    // the re-read failed too: show the "already paid or cancelled — see the POS" row, never a guess
-    return null;
-  }
+  const visit = await getVisit(visitId);
+  const part = visit.payments.flatMap((attempt) => attempt.parts).find((item) => item.id === paymentId);
+  return part?.status === 'completed' && part.confirmedVia === 'slip_verify' ? part : null;
 }
 
 /**
@@ -41,9 +40,29 @@ export function useSlipScanner(paymentId: string, visitId: string) {
   const [mode, setMode] = useState<SlipMode>('qr');
 
   const finish = (part: Payment) => {
+    lastBody.current = null;
     void queryClient.invalidateQueries({ queryKey: visitKey(visitId) });
     void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
     setPhase({ kind: 'done', part });
+  };
+
+  const show = (code: string) => {
+    const outcome = slipOutcomeForCode(code);
+    if (outcome.refetchTables) void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
+    if (outcome.refetchPermissions) void queryClient.invalidateQueries({ queryKey: PERMISSIONS_KEY });
+    setPhase({ kind: 'result', outcome });
+  };
+
+  // Q-409: re-read once; a failed re-read is the network row, whose "ลองอีกครั้ง" resends the same body.
+  const settleLostResponse = async () => {
+    let recovered: Payment | null;
+    try {
+      recovered = await confirmedBySlip(visitId, paymentId);
+    } catch {
+      return show('NETWORK_ERROR');
+    }
+    if (recovered) return finish(recovered);
+    show('INVALID_STATE_TRANSITION');
   };
 
   const send = async (body: SlipBody) => {
@@ -57,16 +76,14 @@ export function useSlipScanner(paymentId: string, visitId: string) {
       setPhase({ kind: 'result', outcome: slipOutcomeForCode('INVALID_STATE_TRANSITION') });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : 'NETWORK_ERROR';
-      const recovered = code === 'INVALID_STATE_TRANSITION' ? await confirmedBySlip(visitId, paymentId) : null;
-      if (recovered) return finish(recovered);
-      const outcome = slipOutcomeForCode(code);
-      if (outcome.refetchTables) void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
-      setPhase({ kind: 'result', outcome });
+      if (code === 'INVALID_STATE_TRANSITION') return settleLostResponse();
+      show(code);
     }
   };
 
   const release = () => {
     lock.current = false;
+    lastBody.current = null;
     setPhase({ kind: 'scanning' });
   };
   const retry = () => {
