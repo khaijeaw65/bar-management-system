@@ -147,14 +147,14 @@ Canvas https://claude.ai/artifact/TCRW4m8HZHz3cc2dt6ZFnp (slug `d425e2cf-9842-42
 | Action | API (status) | Permission | Success → UI | Failure reason → UI | Recovery | Data kept | Idempotency |
 |---|---|---|---|---|---|---|---|
 | open summary sheet (pending) | `GET /visits/:id` (available) → pending PromptPay parts (U4) | `visits:read` | chip "รอโอน ฿{sum of pending PromptPay parts}" | network → chip "รอโอน" without amount | the tap loads again | — | n/a |
-| tap สแกนสลิป | uses the parts loaded on open; not loaded → `GET /visits/:id` first (button spinner) | `visits:read` · button shown only with `payments:create` | 1 part → scanner · 2+ → entry·3 · 0 → entry·4 Toast + tables refetch | network → Toast "โหลดยอดไม่สำเร็จ — ลองอีกครั้ง" | tap again | sheet stays open | n/a |
+| tap สแกนสลิป | uses the parts loaded on open; not loaded → `GET /visits/:id` first (button spinner) | `visits:read` · button shown only with `payments:create` | 1 part → scanner · 2+ → entry·3 · 0 → entry·4 inline Alert in the sheet + tables refetch | network → inline Alert "โหลดยอดไม่สำเร็จ — ลองอีกครั้ง" | tap again | sheet stays open | n/a |
 | pick a part | client | — | scanner for that part (scanner·8 header) | — | — | — | n/a |
 | open scanner | OS camera permission | — | scanner·2 | denied → scanner·4 ("เปิดการตั้งค่า" → `Linking.openSettings()`; returning to the app re-checks permission) | settings / back | part | n/a |
 | QR read | `POST /payments/:id/verify-slip { payload }` (available, BRIEF-025) | `payments:create` | `200 completed` → scanner·7 | see rejection rows | per row | part | first read locks the scanner; one call per read; the slip `transRef` is UNIQUE on the server |
 | ถ่ายรูปแทน → shutter | `takePictureAsync()` → resize 1280 px / JPEG 0.8 → `verify-slip { image }` (available) | `payments:create` | `200 completed` → scanner·7 | capture / resize fails → rejections·10 (no request) · server rows as below | ลองใหม่ | part | same as QR |
 | `SLIP_INVALID` · `VALIDATION_ERROR` | `422` / `400` | | | rejections·1 Alert over paused camera: "อ่านสลิปไม่ได้ — สแกนใหม่หรือถ่ายรูป" · [สแกนใหม่] [ถ่ายรูปแทน] | rescan / photo | part | — |
-| `SLIP_PENDING` | `422` | | | rejections·2 Alert: "สลิปยังไม่พร้อม — รอ 5 นาทีแล้วสแกนใหม่" · [สแกนใหม่] · ghost [กลับไปที่โต๊ะ] | rescan later | part | — |
-| `SLIP_ALREADY_USED` · `SLIP_WRONG_RECEIVER` · `SLIP_AMOUNT_SHORT` | `422` | | | rejections·3 / ·4 / ·5 result panel, danger: title + "แจ้งแคชเชียร์ที่ POS" · [กลับไปที่โต๊ะ] | cashier decides at the POS | — | — |
+| `SLIP_PENDING` | `409` | | | rejections·2 Alert: "สลิปยังไม่พร้อม — รอ 5 นาทีแล้วสแกนใหม่" · [สแกนใหม่] · ghost [กลับไปที่โต๊ะ] | rescan later | part | — |
+| `SLIP_ALREADY_USED` · `SLIP_WRONG_RECEIVER` · `SLIP_AMOUNT_SHORT` | `409` / `422` / `422` | | | rejections·3 / ·4 / ·5 result panel, danger: title + "แจ้งแคชเชียร์ที่ POS" · [กลับไปที่โต๊ะ] | cashier decides at the POS | — | — |
 | `SLIP_RECEIVER_UNCLEAR` · `SLIP_SERVICE_UNAVAILABLE` | `422` / `503` | | | rejections·6 / ·7 result panel, warning: "ตรวจบัญชีรับไม่ชัด — ยืนยันที่ POS" · "ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS" · [กลับไปที่โต๊ะ] | POS manual confirm (DR-027) | — | — |
 | `409 INVALID_STATE_TRANSITION` · `404` | | | | rejections·8 info: "รายการนี้ชำระแล้วหรือถูกยกเลิก — ดูที่ POS" · [กลับไปที่โต๊ะ] + tables refetch | — | — | — |
 | `403` | | | | rejections·9: "บัญชีนี้ไม่มีสิทธิ์รับชำระ" + "ต้องใช้สิทธิ์ เปิดบิลชำระเงิน (`payments:create`)" · [กลับไปที่โต๊ะ] + permissions refetch | manager | — | — |
@@ -199,7 +199,7 @@ Round 2 (`1796997282-3677`): F1 F2 F4 F5 F7 pass, no new Must. Build notes (not 
 | IconButton (back) | `Button` icon-only, `accessibilityLabel` "ย้อนกลับ" | disabled while checking (U3) |
 | Badge (chip "รอโอน …", "อ่าน QR แล้ว", "ส่วนที่ 1/2") | `Chip` | |
 | Alert (rescan panel) | `Alert` | over the paused camera |
-| Toast ("ไม่มียอดรอโอน …") | `Toast` | top, sheet open |
+| Alert ("ไม่มียอดรอโอน …", "โหลดยอดไม่สำเร็จ …") | `Alert` inline above the sheet buttons | sheet open — a HeroUI Toast renders under the RN `Modal` (BRIEF-077 F9) |
 | Spinner | `Spinner` | 32 in checking / starting |
 | Summary sheet · part picker | `BottomSheet` | 062 sheet, edited |
 | Camera area · scan frame · shutter | `expo-camera` `CameraView` + small views in `src/app/slip/[paymentId].tsx` | no new shared component |
