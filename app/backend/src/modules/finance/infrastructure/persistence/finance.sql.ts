@@ -88,7 +88,7 @@ export function toRecurring(row: Record<string, unknown>): IRecurringExpense {
   };
 }
 
-function readFlag(value: unknown): boolean {
+export function readFlag(value: unknown): boolean {
   if (typeof value !== 'boolean') throw new Error('row is missing a boolean');
   return value;
 }
