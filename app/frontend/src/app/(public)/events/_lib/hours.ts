@@ -1,7 +1,7 @@
 import type { VenueHours, VenueHoursDay } from "@bar/contracts";
-import { bangkokMoment, pick, WEEKDAYS_FULL } from "./bangkok";
+import { bangkokMoment, pick, WEEKDAYS_FULL, WEEKDAYS_SHORT } from "./bangkok";
 
-// P-2: the hero's open-now line and the hours card, from the venue's weekly hours at the Bangkok clock.
+// P-2 (BRIEF-150), BRIEF-152 P-5 / P-6: the hero's open-now line and the hours card, from the venue's weekly hours at the Bangkok clock.
 // A close at or before the open means after midnight: 02:00 belongs to the evening before.
 
 /** Sunday first, as `Date.getUTCDay()`. */
@@ -31,6 +31,18 @@ function nextOpenLine(hours: VenueHours, weekday: number): string | null {
     if (!day.closed) return `ปิดอยู่ · เปิด${pick(WEEKDAYS_FULL, weekday + ahead)} ${day.open}`;
   }
   return null;
+}
+
+/** The hours when the week has an open day to list; a venue that set none has nothing to show. */
+export function listedHours(hours: VenueHours | null): VenueHours | null {
+  return hours !== null && DAY_KEYS.some((key) => !hours[key].closed) ? hours : null;
+}
+
+/** "วันนี้ พฤ. 18:00 – 02:00" — the Bangkok calendar day, the same day the hours card marks. */
+export function todayLine(hours: VenueHours, now: Date): string {
+  const { weekday } = bangkokMoment(now);
+  const day = dayAt(hours, weekday);
+  return day.closed ? "วันนี้ปิด" : `วันนี้ ${pick(WEEKDAYS_SHORT, weekday)} ${day.open} – ${day.close}`;
 }
 
 export interface HoursRow {

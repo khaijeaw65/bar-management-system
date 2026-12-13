@@ -4,6 +4,7 @@ import {
   type PublicVenue,
   type ReservationRequestReceipt,
   type ReservationRequestWrite,
+  type VenueHours,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { z } from "zod";
@@ -27,6 +28,10 @@ const PublicSiteControlsSchema = z.object({
   noClosedDates: z.literal(true).optional(),
   venueDown: z.literal(true).optional(),
   eventsDown: z.literal(true).optional(),
+  // BRIEF-152 P-8: the venue with every day closed, with no hours at all, and with a mixed-case name.
+  noHours: z.literal(true).optional(),
+  noHoursNull: z.literal(true).optional(),
+  mixedCaseName: z.literal(true).optional(),
   requestRefusal: PublicRefusalSchema.optional(),
   refusalTimes: z.number().int().min(1).optional(),
 });
@@ -70,6 +75,9 @@ export const publicVenueFixture: PublicVenue = {
   photos: Array.from({ length: 8 }, (_, index) => ({ id: photoId(index + 1), url: `/mock/public-photo-${(index % 6) + 1}.jpg` })),
   bookingHorizonMonths: 6,
 };
+
+const shut = { open: "18:00", close: "02:00", closed: true };
+const closedWeek: VenueHours = { mon: shut, tue: shut, wed: shut, thu: shut, fri: shut, sat: shut, sun: shut };
 
 export const publicEventsFixture: PublicEvent[] = [
   {
@@ -143,6 +151,13 @@ export function resetPublicSite(): void {
   if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STORAGE_KEY);
 }
 
+/** The venue as the controls shape it. */
+function venue({ noHours, noHoursNull, mixedCaseName }: PublicSiteControls): PublicVenue {
+  const named = mixedCaseName ? { ...publicVenueFixture, name: "The Loft Bar" } : publicVenueFixture;
+  if (noHoursNull) return { ...named, hours: null };
+  return noHours ? { ...named, hours: closedWeek } : named;
+}
+
 // ---------- rules ----------
 
 // Own helper: importing handlers.ts's json() would make an import cycle (inventory.ts note).
@@ -204,9 +219,11 @@ async function request(body: unknown) {
 }
 
 export const publicSiteHandlers = [
-  http.get("*/api/public/venue", () =>
-    readControls().venueDown ? json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว") : json(publicVenueFixture),
-  ),
+  http.get("*/api/public/venue", () => {
+    const controls = readControls();
+    if (controls.venueDown) return json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว");
+    return json(venue(controls));
+  }),
   http.get("*/api/public/events", () => {
     const controls = readControls();
     if (controls.eventsDown) return json(null, 503, "SERVICE_UNAVAILABLE", "ระบบไม่พร้อมให้บริการชั่วคราว");

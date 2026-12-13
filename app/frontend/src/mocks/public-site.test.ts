@@ -46,6 +46,18 @@ describe("reads", () => {
     await expect(getPublicEvents()).resolves.toEqual([]);
   });
 
+  it("noHours, noHoursNull and mixedCaseName change the venue and keep it on contract", async () => {
+    preset({ noHours: true });
+    const week = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    await expect(getPublicVenue()).resolves.toMatchObject({
+      hours: Object.fromEntries(week.map((weekday) => [weekday, { closed: true }])),
+    });
+    preset({ noHoursNull: true });
+    await expect(getPublicVenue()).resolves.toMatchObject({ hours: null, name: "THE LOFT BAR" });
+    preset({ mixedCaseName: true });
+    await expect(getPublicVenue()).resolves.toMatchObject({ name: "The Loft Bar", hours: publicVenueFixture.hours });
+  });
+
   it("venueDown and eventsDown answer 503 until cleared", async () => {
     preset({ venueDown: true, eventsDown: true });
     expect((await refusal(getPublicVenue())).status).toBe(503);
