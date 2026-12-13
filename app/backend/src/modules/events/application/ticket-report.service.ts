@@ -17,8 +17,8 @@ export class TicketReportService {
     const counts = await this.ticketReportQueries.ticketCounts(event.id);
     const holds = await this.ticketReportQueries.holdSummary(event.id);
     const revenueByPrice = await this.ticketReportQueries.revenueByPrice(event.id);
-    // Each paid hold carries at least one ticket, so `sold` bounds the buyer rows without ever cutting one.
-    const buyers = await this.ticketReportQueries.buyers(event.id, counts.sold);
+    // The paid-hold count is the exact number of buyer rows, so the bound never cuts one (NEST-44).
+    const buyers = await this.ticketReportQueries.buyers(event.id, holds.paid);
     return this.buildReport(event, counts, { holds, revenueByPrice, buyers });
   }
 

@@ -42,10 +42,10 @@ export class TicketDoorService {
   private async findTicket(command: ITicketCheckInCommand): Promise<IDoorTicket> {
     const ticket = await this.ticketRepository.findDoorTicket(command.eventId, command.code);
     if (ticket) return ticket;
-    throw await this.buildMissingTicketError(command);
+    throw await this.refuseMissingTicket(command);
   }
 
-  private async buildMissingTicketError(command: ITicketCheckInCommand): Promise<DomainException> {
+  private async refuseMissingTicket(command: ITicketCheckInCommand): Promise<DomainException> {
     const isInOtherEvent = await this.ticketRepository.existsInOtherEvent(command.eventId, command.code);
     this.logCheckIn(command.eventId, isInOtherEvent ? 'wrong_event' : 'not_found');
     return isInOtherEvent ? ticketWrongEvent() : ticketNotFound();
@@ -55,11 +55,11 @@ export class TicketDoorService {
   private async claimTicket(ticket: IDoorTicket, command: ITicketCheckInCommand): Promise<Date> {
     const checkedInAt = await this.ticketRepository.markCheckedIn(ticket.id, command.staffId);
     if (checkedInAt) return checkedInAt;
-    throw await this.buildUsedError(ticket, command.eventId);
+    throw await this.refuseUsedTicket(ticket, command.eventId);
   }
 
   /** P-2: a retry after a lost response gets this too, with the caller's own name (accepted — the screen shows it). */
-  private async buildUsedError(ticket: IDoorTicket, eventId: string): Promise<DomainException> {
+  private async refuseUsedTicket(ticket: IDoorTicket, eventId: string): Promise<DomainException> {
     const record = await this.ticketRepository.findCheckIn(ticket.id);
     this.logCheckIn(eventId, 'used');
     return ticketUsed({ checkedInAt: record.checkedInAt.toISOString(), checkedInByName: record.checkedInByName });

@@ -56,12 +56,12 @@ describe('TicketReportService', () => {
     });
   });
 
-  it('bounds the buyer rows by the tickets sold', async () => {
+  it('bounds the buyer rows by the paid holds', async () => {
     const report = harness({ id: 'e2', capacity: 80 });
 
     await report.service.report('e2');
 
-    expect(report.buyerLimits).toEqual([80]);
+    expect(report.buyerLimits).toEqual([32]);
   });
 
   it('answers 404 NOT_FOUND for an unknown or non-ticketed event', async () => {
