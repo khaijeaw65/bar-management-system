@@ -236,9 +236,13 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
     const FinanceCore = migrations.find((registered) => registered.name === 'FinanceCore1764300000000');
     assert(FinanceCore, 'FinanceCore1764300000000 is registered in migrations.ts');
     const financeCore = new FinanceCore();
+    const ShiftOpenTabCount = migrations.find((registered) => registered.name === 'ShiftOpenTabCount1764400000000');
+    assert(ShiftOpenTabCount, 'ShiftOpenTabCount1764400000000 is registered in migrations.ts');
+    const shiftOpenTabCount = new ShiftOpenTabCount();
     const runner = dataSource.createQueryRunner();
     try {
       // guest_session's trigger depends on the function, so it goes first and comes back last.
+      await shiftOpenTabCount.down(runner); // ShiftCore.up recreates shift without the column, so it goes first
       await financeCore.down(runner); // the finance triggers depend on the function too
       await shiftCore.down(runner); // the shift triggers depend on the function too
       await eventsCore.down(runner); // the events triggers depend on the function too
@@ -266,6 +270,7 @@ describe('Database-owned updated_at (e2e, DR-023)', () => {
       await eventsCore.up(runner);
       await shiftCore.up(runner);
       await financeCore.up(runner);
+      await shiftOpenTabCount.up(runner);
       expect(await triggerCount()).toBe(TRIGGERED_TABLES.length);
     } finally {
       await runner.release();

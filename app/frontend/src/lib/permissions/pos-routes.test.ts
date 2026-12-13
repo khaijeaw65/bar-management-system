@@ -20,6 +20,10 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/reports/pnl")).toEqual(["finance:manage"]);
   expect(permissionsForPath("/pos/reports/pnl/expenses")).toEqual(["finance:manage"]);
   expect(permissionsForPath("/pos/reports/pnlx")).toEqual(["reports:read"]);
+  // BRIEF-133 P-2: the history and the summary are shift:manage, ahead of the reports rule.
+  expect(permissionsForPath("/pos/reports/shifts")).toEqual(["shift:manage"]);
+  expect(permissionsForPath("/pos/reports/shifts/5e000000-0000-4000-8000-000000000009")).toEqual(["shift:manage"]);
+  expect(permissionsForPath("/pos/reports/shiftsx")).toEqual(["reports:read"]);
   expect(permissionsForPath("/pos/shift")).toEqual(["shift:manage"]);
   expect(permissionsForPath("/pos/shiftx")).toBeNull();
   expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);

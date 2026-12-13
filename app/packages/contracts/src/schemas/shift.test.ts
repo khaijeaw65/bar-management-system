@@ -5,6 +5,8 @@ import {
   RestockChecklistBodySchema,
   RestockChecklistResultSchema,
   ShiftAlreadyOpenDataSchema,
+  ShiftDetailSchema,
+  ShiftListItemSchema,
   ShiftListQuerySchema,
 } from './shift.js';
 
@@ -124,4 +126,25 @@ describe('RestockChecklistResultSchema', () => {
   function ids(): string[] {
     return ['6f1f3a0e-6b1c-4a52-9a43-0c5b8d1e2f01'];
   }
+});
+
+describe('openTabCount (DR-065)', () => {
+  const SUMMARY = { transferVerified: '0.00', transferManual: '0.00', cash: '0.00', total: '0.00', manualCount: 0, manualUnchecked: 0 };
+  const CLOSED = { ...SHIFT, closedAt: '2026-12-09T19:10:00.000Z', closedByName: 'บีม', status: 'closed' };
+
+  it('ShiftDetail carries a top-level count: a whole number or null', () => {
+    const detail = (openTabCount: unknown) => ({ shift: CLOSED, summary: SUMMARY, handConfirmed: [], openTabCount });
+    expect(ShiftDetailSchema.parse(detail(2)).openTabCount).toBe(2);
+    expect(ShiftDetailSchema.parse(detail(0)).openTabCount).toBe(0);
+    expect(ShiftDetailSchema.parse(detail(null)).openTabCount).toBeNull();
+    expect(ShiftDetailSchema.safeParse(detail(-1)).success).toBe(false);
+    expect(ShiftDetailSchema.safeParse(detail(1.5)).success).toBe(false);
+    expect(ShiftDetailSchema.safeParse({ shift: CLOSED, summary: SUMMARY, handConfirmed: [] }).success).toBe(false);
+  });
+
+  it('ShiftListItem carries the count flat, beside summary', () => {
+    expect(ShiftListItemSchema.parse({ ...CLOSED, summary: SUMMARY, openTabCount: 2 }).openTabCount).toBe(2);
+    expect(ShiftListItemSchema.parse({ ...SHIFT, summary: SUMMARY, openTabCount: null }).openTabCount).toBeNull();
+    expect(ShiftListItemSchema.safeParse({ ...CLOSED, summary: SUMMARY }).success).toBe(false);
+  });
 });

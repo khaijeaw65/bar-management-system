@@ -73,14 +73,18 @@ export const CurrentShiftSchema = z.object({
 });
 export type CurrentShift = z.infer<typeof CurrentShiftSchema>;
 
+/** Live visits at close (DR-065); null while the shift is open or for a shift closed before the column existed. */
+const OpenTabCountSchema = z.number().int().min(0).nullable();
+
 export const ShiftDetailSchema = z.object({
   shift: ShiftSchema,
   summary: ShiftSummarySchema,
   handConfirmed: z.array(HandConfirmedItemSchema),
+  openTabCount: OpenTabCountSchema,
 });
 export type ShiftDetail = z.infer<typeof ShiftDetailSchema>;
 
-export const ShiftListItemSchema = ShiftSchema.extend({ summary: ShiftSummarySchema });
+export const ShiftListItemSchema = ShiftSchema.extend({ summary: ShiftSummarySchema, openTabCount: OpenTabCountSchema });
 export type ShiftListItem = z.infer<typeof ShiftListItemSchema>;
 
 export const ShiftListSchema = z.object({ items: z.array(ShiftListItemSchema) });

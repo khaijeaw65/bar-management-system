@@ -65,7 +65,8 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
 ## Contracts (approved — P1–P3 rev 2, Field, in session, 2026-12-09)
 
 - **P1 schema** (`trg_<table>_updated_at` on mutable tables, DR-023):
-  - `shift (id, business_date, opened_by, opened_at, closed_by NULL, closed_at NULL, total_transfer_verified NUMERIC(12,2) NULL, total_transfer_manual NUMERIC(12,2) NULL, total_cash NUMERIC(12,2) NULL, manual_count INT NULL, manual_unchecked INT NULL, reviewed_by NULL, reviewed_at NULL, note NULL, audit columns)` + partial unique index `WHERE closed_at IS NULL` (I-1). Totals are the snapshot at close (I-2). Dropped from the schema file: `opening_float`, `counted_cash`, `expected_cash`.
+  - `shift (id, business_date, opened_by, opened_at, closed_by NULL, closed_at NULL, total_transfer_verified NUMERIC(12,2) NULL, total_transfer_manual NUMERIC(12,2) NULL, total_cash NUMERIC(12,2) NULL, manual_count INT NULL, manual_unchecked INT NULL, open_tab_count INT NULL, reviewed_by NULL, reviewed_at NULL, note NULL, audit columns)` + partial unique index `WHERE closed_at IS NULL` (I-1). Totals are the snapshot at close (I-2). Dropped from the schema file: `opening_float`, `counted_cash`, `expected_cash`.
+  - `shift.open_tab_count` — live visits counted inside the close transaction, written once, never updated; NULL while open or for a shift closed before the column (DR-065 Approved A, Field, 2026-12-13 — BRIEF-133). `ShiftDetail` (top level) and `ShiftListItem` (flat) carry `openTabCount: number | null`.
   - `shift_payment_check (id, shift_id, payment_id, checked_by, checked_at, note NULL, deleted_at NULL, deleted_by NULL, audit columns)` + partial unique index `(shift_id, payment_id) WHERE deleted_at IS NULL` + `trg_shift_payment_check_updated_at` — ticks for hand-confirmed transfers; un-tick = soft delete (DR-059).
   - `venue.shift_close_enabled BOOLEAN NOT NULL DEFAULT FALSE` (keep, DR-014 #7).
   - No change to `payment` (S4). No `shift_cash_entry` (S5).
@@ -98,11 +99,13 @@ Transaction boundary: steps 6–8. A payment completing after `closed_at` falls 
 | `modules/shift/infrastructure/http/shifts.controller.ts` | the 8 routes, `shift:manage` each — built BRIEF-117 · `POST current/restock-checklist` — built BRIEF-128 |
 | `modules/inventory/application/restock-request.service.ts` | stock port `requestRestock({ itemIds, note })`: active items locked in id order, open requests skipped (`alreadyRequested`) — built BRIEF-128 |
 | `modules/payment/application/payment-window.query.ts` | payments with `paid_at` in a window, any status (exported by `PaymentModule`) — built BRIEF-117 |
-| `modules/venue/application/visit.service.ts` `listLive()` | open tabs for the close — built BRIEF-117 |
+| `modules/venue/application/visit.service.ts` `listLive()` | open tabs for the close — built BRIEF-117; its length is stored as `shift.open_tab_count` at close (DR-065) — BRIEF-133 |
+| `migrations/1764400000000-ShiftOpenTabCount.ts` · `common/persistence/row-values.ts` `readOptionalInt` | `shift.open_tab_count INT NULL` (DR-065) and its nullable reader — built BRIEF-133 |
 | `migrations/1764200000000-ShiftCore.ts` | `shift`, `shift_payment_check` (DR-059), indexes, triggers, `shift:manage` seed — built BRIEF-117 |
 | `contracts/src/schemas/shift.ts` | DTOs — built BRIEF-117 |
 | `app/frontend/src/app/pos/shift/**` | open dialog / sheet + close stepper ①–④ (`_lib/steps.ts` position-based step states, ④ / confirm lines) — built BRIEF-130 |
-| `app/frontend/src/lib/api/shifts.ts` · `mocks/shift.ts` · `mocks/shift-fixture.ts` | the shift API client (`["shift", "current"]`) and its MSW mock — built BRIEF-130 |
+| `app/frontend/src/lib/api/shifts.ts` · `mocks/shift.ts` · `mocks/shift-fixture.ts` | the shift API client (`["shift", "current"]`) and its MSW mock — built BRIEF-130 · `getShifts` / `getShift` / `reviewShift` (`["shift", "list", from, to]`, `["shift", "detail", id]`) and the history fixture — built BRIEF-133 |
+| `app/frontend/src/app/pos/reports/shifts/**` · `app/pos/reports/_components/ShiftHistoryLink.tsx` | รายงาน › ประวัติกะ: history (7 / 30 / 90 วัน, chips), closed summary, review dialog / sheet; `pos-routes.ts` `/pos/reports/shifts` → `shift:manage` — built BRIEF-133 |
 | `app/frontend/src/app/pos/_components/PosRail.tsx` · `lib/permissions/pos-routes.ts` | rail กะ: `shift:manage` and `GET /venue` `shiftCloseEnabled` (read only by a `shift:manage` holder) — built BRIEF-130 |
 | `contracts/src/schemas/menu.ts` `VenueSettingsSchema.shiftCloseEnabled` · `modules/venue/application/venue-settings.service.ts` | the venue flag, read-only on `GET /venue`; `seed:venue` turns it on — built BRIEF-130 |
 
@@ -143,7 +146,7 @@ One flow + one surface each; ≤ 1 hard flag; S① carries the shared spec to `m
 | S① ✓ built (BRIEF-117) | Open → check → close → review: P1 migration (`shift`, `shift_payment_check`, I-1 partial unique index — new tables only; `venue.shift_close_enabled` already migrated), P3 permission seed, `POST /shifts`, `GET /shifts/current` (summary by method + open tabs + hand-confirmed list PS2), check / un-check (PS3), close (snapshot I-2), review (PS5), `GET /shifts` / `:id`, payment-module port "payments in a time window", `contracts/shift.ts` | backend + contracts | concurrency/tx (I-1 open, I-2 close snapshot — reads money, never writes it) | R1–R6 · Flow 1–4, 6 · Decisions S1 S2 S4 · P1 · P2 (except restock-checklist) · PS1 PS2 PS3 PS5 PS8 · I-1 I-2 · flow steps 6–8 + transaction boundary | — |
 | S② ✓ built (BRIEF-128) | Low-stock checklist: `POST /shifts/current/restock-checklist`, stock port `requestRestock` (`alreadyRequested`, PS4), `shift:manage` read of `GET /inventory/items?status=low` | backend | none | R7 · Flow 5 · Decision S6 · PS4 PS7 · stock design Code map row `restock-request.service.ts` | S① · BRIEF-087 merged (inventory module overlap) |
 | S③ ✓ built (BRIEF-130) | Web POS: open shift + close stepper ①–④ | web | none (UI `screens`) | boards `open · POS`, `close · POS stepper`, `close (ต่อ)`, `journey-1`, `phone · 390` ① ② ④ + confirm sheet | S① S② |
-| S④ | Web back office: closed summary + review + history (phone first) | web | none (UI `screens`) | boards `closed · หลังร้าน`, `journey-2`, `phone · 390` closed summary / history · PS8 | S① |
+| S④ ✓ built (BRIEF-133) | Web back office: closed summary + review + history (phone first); the close stores the carried-over table count (DR-065) | web | none (UI `screens`) | boards `closed · หลังร้าน`, `journey-2`, `phone · 390` closed summary / history · PS8 | S① |
 
 ## Not applicable
 

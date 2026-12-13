@@ -1,6 +1,6 @@
 -- ============================================================
 -- Bar Management System — Initial Schema
--- Generated: 2026-09-13  |  Updated: 2026-12-11  |  18 domains, 79 tables
+-- Generated: 2026-09-13  |  Updated: 2026-12-13  |  18 domains, 79 tables
 -- 2026-12-10: re-scope modules folded in from the approved feature designs (DR-031 / DR-032 / DR-033,
 --   rev 2 specs 2026-12-09, DR-039, DR-041). Tables or columns marked "PROPOSED" come from a design.md
 --   whose P1 is not approved yet — the brief that builds them must get Field's OK on the exact columns first.
@@ -751,6 +751,7 @@ CREATE TABLE shift (
   total_cash               NUMERIC(12,2),
   manual_count             INT,                           -- number of hand-confirmed transfers
   manual_unchecked         INT,                           -- of those, not ticked as checked at close
+  open_tab_count           INT,                           -- live visits at close (DR-065); NULL = closed before the column
   reviewed_by              UUID REFERENCES staff_user(id),
   reviewed_at              TIMESTAMPTZ,
   note                     TEXT,

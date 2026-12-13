@@ -320,6 +320,7 @@ describe('Shifts (e2e, BRIEF-117)', () => {
             checked: null,
           },
         ],
+        openTabCount: 2,
       });
       const [row] = await dataSource.query(
         `SELECT total_transfer_verified, total_transfer_manual, total_cash, manual_count, manual_unchecked, closed_by, closed_at

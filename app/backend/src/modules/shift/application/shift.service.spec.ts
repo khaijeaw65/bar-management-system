@@ -91,7 +91,7 @@ class MemoryShifts extends IShiftRepository {
 
   public async close(close: IShiftClose): Promise<void> {
     this.calls.push('close');
-    this.replace(close.shiftId, { closedAt: close.closedAt, closedByName: 'บีม', totals: close.totals });
+    this.replace(close.shiftId, { closedAt: close.closedAt, closedByName: 'บีม', totals: close.totals, openTabCount: close.openTabCount });
   }
 
   public async review(review: IShiftReview): Promise<void> {
@@ -154,6 +154,7 @@ function record(overrides: Partial<IShiftRecord>): IShiftRecord {
     reviewedByName: null,
     note: null,
     totals: null,
+    openTabCount: null,
     ...overrides,
   };
 }
@@ -203,8 +204,11 @@ describe('shift services', () => {
       audits.push(input);
     };
     const visits: VisitService = Object.create(VisitService.prototype);
-    visits.listLive = async () => [{ id: 'v-1', seatLabel: 'C4', openedAt: new Date('2026-12-09T11:30:00.000Z') }];
-    shiftService = new ShiftService(shifts, summary, venues, clock);
+    visits.listLive = async () => {
+      shifts.calls.push('listLive');
+      return [{ id: 'v-1', seatLabel: 'C4', openedAt: new Date('2026-12-09T11:30:00.000Z') }];
+    };
+    shiftService = new ShiftService(shifts, summary, venues, visits, clock);
     checkService = new ShiftCheckService(shifts, summary, auditLog, clock);
     readService = new ShiftReadService(shifts, summary, visits, clock);
   });
@@ -247,7 +251,10 @@ describe('shift services', () => {
       const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
 
       const closed = await shiftService.close(MANAGER);
-      expect(shifts.calls).toEqual(['lockOpen', 'liveChecks', 'close']);
+      // DR-065: the live visits are read after the lock and stored with the totals in the one close write.
+      expect(shifts.calls).toEqual(['lockOpen', 'liveChecks', 'listLive', 'close']);
+      expect(closed.openTabCount).toBe(1);
+      expect(shifts.shifts[0]?.openTabCount).toBe(1);
       expect(window.reads).toBe(1);
       expect(closed.summary).toEqual({
         transferVerified: '0.00',
@@ -368,23 +375,24 @@ describe('shift services', () => {
 
     it('detail of a closed shift: snapshot summary; a list that disagrees logs snapshot_drift', async () => {
       const totals = { transferVerified: '0.00', transferManual: '600.00', cash: '0.00', manualCount: 1, manualUnchecked: 1 };
-      shifts.shifts = [record({ closedAt: clock.now(), totals })];
+      shifts.shifts = [record({ closedAt: clock.now(), totals, openTabCount: 2 })];
       window.rows = [manual('m-1'), manual('m-late')];
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       const detail = await readService.detail('shift-1');
       expect(detail.summary.transferManual).toBe('600.00');
       expect(detail.handConfirmed).toHaveLength(2);
+      expect(detail.openTabCount).toBe(2);
       expect(warn).toHaveBeenCalledWith('shift.snapshot_drift shiftId=shift-1');
     });
 
     it('list: snapshots for closed shifts and one live read for the open one', async () => {
       const totals = { transferVerified: '0.00', transferManual: '0.00', cash: '80.00', manualCount: 0, manualUnchecked: 0 };
-      shifts.shifts = [record({ id: 'old', closedAt: OPENED_AT, totals }), record({ id: 'now' })];
+      shifts.shifts = [record({ id: 'old', closedAt: OPENED_AT, totals, openTabCount: 0 }), record({ id: 'now' })];
       window.rows = [manual('c-1', { confirmedVia: 'cash', amount: '50.00' })];
       const list = await readService.list({ from: '2026-12-01', to: '2026-12-31' });
-      expect(list.items.map((item) => [item.id, item.summary.cash])).toEqual([
-        ['now', '50.00'],
-        ['old', '80.00'],
+      expect(list.items.map((item) => [item.id, item.summary.cash, item.openTabCount])).toEqual([
+        ['now', '50.00', null],
+        ['old', '80.00', 0],
       ]);
       expect(window.reads).toBe(1);
     });

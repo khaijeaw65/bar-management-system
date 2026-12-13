@@ -80,6 +80,7 @@ export class ShiftTypeormRepository implements IShiftRepository {
     entity.totalCash = close.totals.cash;
     entity.manualCount = close.totals.manualCount;
     entity.manualUnchecked = close.totals.manualUnchecked;
+    entity.openTabCount = close.openTabCount;
     await this.shifts.save(entity);
   }
 

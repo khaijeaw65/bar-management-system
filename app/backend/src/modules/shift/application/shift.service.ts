@@ -5,6 +5,7 @@ import { businessDate } from '../../../common/business-date.js';
 import { Clock } from '../../../common/clock.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import { VenueSettingsService } from '../../venue/application/venue-settings.service.js';
+import { VisitService } from '../../venue/application/visit.service.js';
 import { IShiftRepository } from '../domain/ports/shift.repository.port.js';
 import { ShiftAlreadyOpenError } from '../domain/shift.errors.js';
 import type { IShiftRecord } from '../domain/shift.types.js';
@@ -25,6 +26,7 @@ export class ShiftService {
     private readonly shiftRepository: IShiftRepository,
     private readonly shiftSummaryQuery: ShiftSummaryQuery,
     private readonly venueSettingsService: VenueSettingsService,
+    private readonly visitService: VisitService,
     private readonly clock: Clock,
   ) {}
 
@@ -88,7 +90,9 @@ export class ShiftService {
     const shift = await this.lockOpenShift();
     const now = this.clock.now();
     const money = await this.shiftSummaryQuery.snapshot(shift.id, { start: shift.windowStart, end: now });
-    await this.shiftRepository.close({ shiftId: shift.id, closedBy: staffId, closedAt: now, totals: money.totals });
+    // DR-065 (P-1): the live visits committed when this read runs — a display count; the shift lock does not cover visit.
+    const openTabCount = (await this.visitService.listLive()).length;
+    await this.shiftRepository.close({ shiftId: shift.id, closedBy: staffId, closedAt: now, totals: money.totals, openTabCount });
     const closed = this.requireShift(await this.shiftRepository.findById(shift.id));
     return { detail: this.toClosedDetail(closed, money), unclassifiedIds: money.unclassifiedIds };
   }
@@ -136,7 +140,12 @@ export class ShiftService {
   }
 
   private toClosedDetail(shift: IShiftRecord, money: IShiftMoney): ShiftDetail {
-    return { shift: toShift(shift), summary: summaryOf(money.totals), handConfirmed: money.handConfirmed };
+    return {
+      shift: toShift(shift),
+      summary: summaryOf(money.totals),
+      handConfirmed: money.handConfirmed,
+      openTabCount: shift.openTabCount,
+    };
   }
 
   /** Ids and amounts only, never notes (P-9). Written after commit (P-5). */

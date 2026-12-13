@@ -23,6 +23,7 @@ function shift(openedAt: string, businessDate: string): IShiftRecord {
     reviewedByName: null,
     note: null,
     totals: null,
+    openTabCount: null,
   };
 }
 

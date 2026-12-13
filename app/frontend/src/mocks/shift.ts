@@ -1,4 +1,11 @@
-import { OpenShiftBodySchema, RestockChecklistBodySchema, type CurrentShift, type HandConfirmedItem } from "@bar/contracts";
+import {
+  OpenShiftBodySchema,
+  RestockChecklistBodySchema,
+  ReviewShiftBodySchema,
+  type CurrentShift,
+  type HandConfirmedItem,
+  type ShiftListItem,
+} from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { businessToday } from "@/lib/utils/business-date";
 import { logWrite, mockWrites } from "./inventory";
@@ -7,6 +14,8 @@ import {
   fixtureCurrent,
   fixtureInventory,
   freshCurrent,
+  historyDetail,
+  historyFixture,
   type ShiftMockKind,
 } from "./shift-fixture";
 
@@ -100,6 +109,7 @@ function close() {
     shift: { ...current.shift, status: "closed", closedAt, closedByName: "Beam" },
     summary: current.summary,
     handConfirmed: current.handConfirmed,
+    openTabCount: current.openTabs.length,
   });
 }
 
@@ -112,6 +122,7 @@ async function readBody(request: Request): Promise<unknown> {
 
 export function resetShiftMock(): void {
   live = undefined;
+  history = undefined;
   if (typeof sessionStorage === "undefined") return;
   sessionStorage.removeItem(SHIFT_STORAGE);
   sessionStorage.removeItem(VENUE_STORAGE);
@@ -129,9 +140,55 @@ export const shiftMockControls = {
     const kept = [...readKinds()].filter((kind) => kind !== value.kind && !(isState && kind.startsWith("state-")));
     sessionStorage.setItem(SHIFT_STORAGE, JSON.stringify([...kept.map((kind) => ({ kind })), value]));
     live = undefined;
+    history = undefined;
   },
   writes: () => mockWrites(),
 };
+
+// ---------- BRIEF-133 P-5: history, closed summary, review ----------
+
+let history: ReturnType<typeof historyFixture> | undefined;
+
+function historyState(): ReturnType<typeof historyFixture> {
+  history ??= historyFixture();
+  return history;
+}
+
+function listShifts(url: URL) {
+  const kinds = readKinds();
+  if (kinds.has("historyError")) return failed();
+  if (kinds.has("historyEmpty")) return json({ items: [] });
+  const from = url.searchParams.get("from");
+  const to = url.searchParams.get("to");
+  if (from === null || to === null) return json(null, 400, "VALIDATION_ERROR", "ข้อมูลไม่ถูกต้อง");
+  const items = historyState()
+    .map((entry) => entry.item)
+    .filter((item) => item.businessDate >= from && item.businessDate <= to);
+  return json({ items });
+}
+
+function shiftDetail(id: string) {
+  const kinds = readKinds();
+  if (kinds.has("detailError")) return failed();
+  const entry = historyState().find((row) => row.item.id === id);
+  if (kinds.has("detailNotFound") || !entry) return json(null, 404, "NOT_FOUND", "ไม่พบกะ");
+  return json(historyDetail(entry));
+}
+
+/** First review wins (S① P-8); the note replaces the shift note when sent. */
+function review(id: string, note: string | undefined) {
+  const kinds = readKinds();
+  if (kinds.has("reviewError")) return failed();
+  const entry = historyState().find((row) => row.item.id === id);
+  if (!entry) return json(null, 404, "NOT_FOUND", "ไม่พบกะ");
+  if (kinds.has("reviewNotClosed") || entry.item.closedAt === null) return json(null, 409, "SHIFT_NOT_CLOSED", "ยังไม่ปิดกะนี้ ตรวจทานไม่ได้");
+  if (entry.item.reviewedAt === null) {
+    const reviewed: ShiftListItem = { ...entry.item, reviewedAt: new Date().toISOString(), reviewedByName: "เจ้าของร้าน", note: note ?? entry.item.note };
+    history = historyState().map((row) => (row.item.id === id ? { ...row, item: reviewed } : row));
+  }
+  const { shift } = historyDetail(historyState().find((row) => row.item.id === id) ?? entry);
+  return json(shift);
+}
 
 export const venueFlagMockControls = {
   set(value: { shiftCloseEnabled: boolean }) {
@@ -182,6 +239,21 @@ export const shiftHandlers = [
     await readBody(request);
     await pause();
     return close();
+  }),
+  http.get("*/api/shifts", async ({ request }) => {
+    logWrite(request, null);
+    await pause();
+    return listShifts(new URL(request.url));
+  }),
+  http.get("*/api/shifts/:id", async ({ params }) => {
+    await pause();
+    return shiftDetail(String(params.id));
+  }),
+  http.post("*/api/shifts/:id/review", async ({ request, params }) => {
+    const parsed = ReviewShiftBodySchema.safeParse(await readBody(request));
+    await pause();
+    if (!parsed.success) return json(null, 400, "VALIDATION_ERROR", parsed.error.issues.map((issue) => issue.message).join(", "));
+    return review(String(params.id), parsed.data.note);
   }),
   // P-5: while the mock shift is open, ③ reads these items instead of the shared stock seed.
   http.get("*/api/inventory/items", () => {

@@ -1,7 +1,7 @@
 import { PERMISSION_CODES, type PermissionCode } from "@bar/contracts";
 import { http, HttpResponse } from "msw";
 
-export type MockRole = "owner" | "manager" | "staff" | "menu_writer" | "no_toggle" | "no_finance";
+export type MockRole = "owner" | "manager" | "staff" | "menu_writer" | "no_toggle" | "no_finance" | "reports_reader";
 
 const STAFF_CODES: readonly PermissionCode[] = [
   "menu:read",
@@ -32,6 +32,8 @@ export const ROLE_CODES: Record<MockRole, readonly PermissionCode[]> = {
   no_toggle: [...STAFF_CODES.filter((code) => code !== "menu:toggle_availability"), "inventory:open_container"],
   // BRIEF-134 §4: every code but finance:manage (AC 10).
   no_finance: PERMISSION_CODES.filter((code) => code !== "finance:manage"),
+  // BRIEF-133 AC 4: reads reports but holds no shift:manage (no ประวัติกะ link, Forbidden on the history).
+  reports_reader: [...STAFF_CODES, "reports:read"],
 };
 
 const ROLE_GROUP: Record<MockRole, string> = {
@@ -41,6 +43,7 @@ const ROLE_GROUP: Record<MockRole, string> = {
   menu_writer: "ดูแลเมนู",
   no_toggle: "พนักงาน",
   no_finance: "ผู้จัดการ",
+  reports_reader: "ดูรายงาน",
 };
 
 // Kept in sessionStorage so a Playwright test can pick a role and then open a page by URL (a reload restarts the worker).
@@ -48,7 +51,8 @@ const STORAGE_KEY = "pos-mock-role";
 
 function currentRole(): MockRole {
   const stored = typeof sessionStorage === "undefined" ? null : sessionStorage.getItem(STORAGE_KEY);
-  return stored === "manager" || stored === "staff" || stored === "menu_writer" || stored === "no_toggle" || stored === "no_finance" ? stored : "owner";
+  const roles: readonly MockRole[] = ["manager", "staff", "menu_writer", "no_toggle", "no_finance", "reports_reader"];
+  return roles.find((role) => role === stored) ?? "owner";
 }
 
 /** The mock enforces the same codes the permission endpoint reports, like the server does. */

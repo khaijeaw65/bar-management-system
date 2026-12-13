@@ -2,6 +2,7 @@ import { money } from '../../../../common/money.js';
 import {
   readDate,
   readOptionalDate,
+  readOptionalInt,
   readOptionalText,
   readText,
 } from '../../../../common/persistence/row-values.js';
@@ -26,6 +27,7 @@ export function toShiftRecord(row: Record<string, unknown>): IShiftRecord {
     reviewedByName: readOptionalText(row.reviewed_by_name),
     note: readOptionalText(row.note),
     totals: toTotals(row),
+    openTabCount: readOptionalInt(row.open_tab_count),
   };
 }
 

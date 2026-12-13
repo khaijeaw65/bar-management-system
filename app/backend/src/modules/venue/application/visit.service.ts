@@ -97,7 +97,7 @@ export class VisitService {
     return this.isLiveVisit(locked.state);
   }
 
-  /** Open tabs for the shift close (BRIEF-117 P-7): read only, never stored. */
+  /** Open tabs: read at `GET /shifts/current`; its length is stored at close (DR-065). */
   public async listLive(): Promise<ILiveVisitRecord[]> {
     return await this.visitRepository.listLive();
   }
