@@ -59,3 +59,48 @@ export const PURCHASE_BY_TOKEN_HASH = `
     JOIN ticket_hold h ON h.id = t.hold_id
     JOIN event e ON e.id = t.event_id
    WHERE t.code_hash = $1`;
+
+// Door (BRIEF-143). One conditional UPDATE is the only write of a check-in (P-2, I-1).
+
+/** P-2 / P-3: the ticket of this event with this code, with its hold's buyer and size. */
+export const DOOR_TICKET = `
+  SELECT t.id, t.hold_id, t.short_code, h.buyer_name, h.qty
+    FROM ticket t
+    JOIN ticket_hold h ON h.id = t.hold_id
+   WHERE t.event_id = $1 AND t.short_code = $2`;
+
+/** P-2: only asked when this event has no such code — tells "wrong event" from "not found". */
+export const CODE_IN_OTHER_EVENT = `
+  SELECT EXISTS (SELECT 1 FROM ticket WHERE short_code = $2 AND event_id <> $1) AS found`;
+
+/** P-2 (I-1): two devices race here; the row lock makes the second see `checked_in_at` set and change nothing. */
+export const CHECK_IN = `
+  UPDATE ticket SET checked_in_at = now(), checked_in_by = $2
+   WHERE id = $1 AND checked_in_at IS NULL
+  RETURNING checked_in_at`;
+
+/** P-2: safe to read after a 0-row update because nothing ever sets `checked_in_at` back to NULL (no undo). */
+export const CHECK_IN_RECORD = `
+  SELECT t.checked_in_at, s.display_name
+    FROM ticket t
+    LEFT JOIN staff_user s ON s.id = t.checked_in_by
+   WHERE t.id = $1`;
+
+/** Q9: search only while the night is on — an event that ended 12 h ago or more is out of reach. */
+export const IN_DOOR_WINDOW = `
+  SELECT EXISTS (SELECT 1 FROM event WHERE id = $1 AND ends_at > now() - interval '12 hours') AS found`;
+
+/**
+ * P-4: $2 is the escaped name pattern (wildcards literal, `\\` the escape); $3 the digits of q, set only for 4 or
+ * more — a suffix of the phone's digits. Byte order, so the order does not move with the database collation.
+ */
+export const SEARCH_TICKETS = `
+  SELECT t.short_code, h.buyer_name, right(regexp_replace(h.buyer_phone, '\\D', '', 'g'), 4) AS phone_last4,
+         t.checked_in_at
+    FROM ticket t
+    JOIN ticket_hold h ON h.id = t.hold_id
+   WHERE t.event_id = $1
+     AND (h.buyer_name ILIKE '%' || $2 || '%' ESCAPE '\\'
+          OR ($3::text IS NOT NULL AND regexp_replace(h.buyer_phone, '\\D', '', 'g') LIKE '%' || $3::text))
+   ORDER BY h.buyer_name COLLATE "C", t.short_code COLLATE "C"
+   LIMIT 50`;

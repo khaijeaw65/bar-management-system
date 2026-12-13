@@ -157,3 +157,92 @@ export interface IETicketPurchase {
   buyerName: string;
   tickets: ITicketRecord[];
 }
+
+/* ---------- Door + report (ticketing T④, BRIEF-143) ---------- */
+
+/** A staff check-in as the controller hands it over (P-1): the code is already upper-cased by the contract. */
+export interface ITicketCheckInCommand {
+  eventId: string;
+  code: string;
+  staffId: string;
+}
+
+/** The ticket found by `(event_id, short_code)` with its hold's buyer and size (P-2, P-3). */
+export interface IDoorTicket {
+  id: string;
+  holdId: string;
+  shortCode: string;
+  buyerName: string;
+  holdQty: number;
+}
+
+/** Who already checked a ticket in, read after the conditional update changed no row (P-2). */
+export interface ITicketCheckInRecord {
+  checkedInAt: Date;
+  checkedInByName: string | null;
+}
+
+/** P-3: "ใช้ได้ · คุณบี · ใบที่ position / holdQty" and the purchase's other unused codes. */
+export interface ITicketCheckInResult {
+  shortCode: string;
+  buyerName: string;
+  position: number;
+  holdQty: number;
+  checkedInAt: Date;
+  otherUnused: string[];
+}
+
+/** P-6: the `result=` of the `ticket.check_in` log line. */
+export type TicketCheckInLogResult = 'ok' | 'used' | 'wrong_event' | 'not_found';
+
+/** P-4: the name pattern is already escaped; `phoneDigits` is set only when q has 4 or more digits. */
+export interface ITicketSearchFilter {
+  eventId: string;
+  namePattern: string;
+  phoneDigits: string | null;
+}
+
+/** P-4: one row, phone last 4 only (PS7) — null once purged. */
+export interface ITicketSearchRow {
+  shortCode: string;
+  buyerName: string;
+  phoneLast4: string | null;
+  checkedInAt: Date | null;
+}
+
+/** P-5: the event the report is about — ticketed only. */
+export interface ITicketReportEvent {
+  id: string;
+  capacity: number | null;
+}
+
+export interface ITicketCounts {
+  sold: number;
+  checkedIn: number;
+}
+
+/** P-5: hold and slip summary plus the ticket income (sum of paid holds' `amount`). */
+export interface ITicketHoldSummary {
+  revenue: string;
+  total: number;
+  paid: number;
+  paidSeats: number;
+  paidLate: number;
+  expiredUnpaid: number;
+  rejectedLate: number;
+}
+
+export interface ITicketPriceGroup {
+  unitPrice: string;
+  qty: number;
+}
+
+/** P-5: one paid hold; `earlyBird` = consent before the event's `early_bird_until`. */
+export interface ITicketBuyer {
+  buyerName: string;
+  phoneLast4: string | null;
+  qty: number;
+  paidAt: Date;
+  earlyBird: boolean;
+  checkedIn: number;
+}

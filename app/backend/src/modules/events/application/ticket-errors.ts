@@ -1,3 +1,4 @@
+import type { TicketUsedData } from '@bar/contracts';
 import type { AuditFieldChange } from '../../../common/audit/audit-log.types.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import type { HoldLimitReason } from '../domain/tickets.types.js';
@@ -68,4 +69,21 @@ export function buildSlipPaidAuditFields(transRef: string, slipAmount: string): 
     transRef: { from: null, to: transRef },
     slipAmount: { from: null, to: slipAmount },
   };
+}
+
+// The door answers (BRIEF-143 P-2; copy from ticketing ui.md *Messages*).
+
+/** P-2: already checked in — the first time and the staff who did it (I-1). */
+export function ticketUsed(data: TicketUsedData): DomainException {
+  return new DomainException('TICKET_USED', 'ตั๋วนี้เข้างานไปแล้ว', 409, data);
+}
+
+/** P-2: the code exists, but in another event. */
+export function ticketWrongEvent(): DomainException {
+  return new DomainException('TICKET_WRONG_EVENT', 'ตั๋วของงานอื่น', 409);
+}
+
+/** PS4: the code exists in no event. */
+export function ticketNotFound(): DomainException {
+  return new DomainException('TICKET_NOT_FOUND', 'ไม่พบรหัสนี้', 404);
 }
