@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Sonnet; step 0a/0/1 by Antigravity) · **Brief revision** 7 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-077-mobile-slip-verify` (worktree `.worktrees/BRIEF-077`) |
-| **Status** | BLOCKED — run proof (AC 8) not run: needs a physical Android phone, a dev build, and two real ฿1 transfers |
+| **Status** | BLOCKED — AC 8 run proof partial: scan success, duplicate slip, wrong account and provider-down proven on the Android emulator with real ฿1 transfers; the `ถ่ายรูปแทน` (photo) path failed on the emulator and is not proven |
 
 ## Gates
 | Gate | Command | Exit | Result |
@@ -23,6 +23,8 @@ Lock commit `e3def074` (pushed after Step 0). Later locked-file changes are list
 | Approved-by: Metee (session) | `4945a4d5` | `@types/node ^24` devDependency + `tsconfig` `types: ["node","jest"]` (TypeScript 6 includes no `@types` by default; the locked `slip-copy.test.ts` uses `node:fs`) | 2026-12-14 |
 | Approved-by: Metee (e2e-change) | `6de78d61` | `slip-scanner.test.tsx`: `await render` / `await fireEvent.press` (RNTL v14 is async — un-awaited press left later tests unrendered), `beforeEach` resets; `resize-slip-image.test.ts`: import order (lint) | 2026-12-14 |
 
+| Approved-by: Metee (session) | — (no commit) | Run proof on the Android emulator instead of a physical phone (DR-064, inside `app/mobile/**`) | 2026-12-14 |
+
 ## Builder's choices
 | Item | Chosen | Why |
 |---|---|---|
@@ -39,14 +41,24 @@ none
 `docs/rules/mobile.md` limits; TypeScript 6 `types` default (to make `@types/node` visible).
 
 ## Run proof
-**Not run.** Mock-mode only (`EXPO_PUBLIC_USE_MOCKS=1` has `verifyMockSlip` + `setMockSlipOutcome`). Still to do on a phone: POS creates a PromptPay QR for T3 → real ฿1 transfer → scan → POS shows "ยืนยันสลิปแล้ว" within ~2 s; scan the same slip again → "สลิปนี้ใช้แล้ว"; second ฿1 confirmed with "ถ่ายรูปแทน". Screenshots dark + light per screen AC into `.field-kit/proof/`; screenshots of `LoginView`, `IssueAlert`, `ConnectionBanner` (F4: warning colours restyled).
+Android emulator `Medium_Phone_API_36.1` (dev build, Metro), real backend + ngrok, EasySlip live (`EASYSLIP_API_KEY` from `.env`, not printed), venue PromptPay set only in the local dev DB and removed afterwards. T3 bill ฿1.00 created on the POS, paid by real ฿1 transfers made by Metee.
+| Case | Result | Screenshot (`.field-kit/proof/`, untracked) |
+|---|---|---|
+| Chip "รอโอน ฿1.00" + "สแกนสลิป" | ✅ | `AC1-table-summary-pending-dark.png` |
+| Scan slip QR → verified | ✅ phone "ยืนยันสลิปแล้ว · ฿1.00"; POS "ชำระครบแล้ว ฿0.00"; DB `confirmed_via=slip_verify` | `AC-slip-success-dark.png` |
+| Same slip again | ✅ "สลิปนี้ใช้แล้ว", bill stays pending | `AC-slip-duplicate-dark.png`, `AC-slip-duplicate-light.png` |
+| Slip to another account | ✅ "โอนเข้าบัญชีอื่น" (EasySlip account is Field's; receiver there ≠ venue number) | `AC-slip-wrong-account-dark.png` |
+| EasySlip down (invalid key, 401) | ✅ "ตรวจสลิปไม่ได้ชั่วคราว — ยืนยันที่ POS" | `AC-slip-service-unavailable-dark.png` |
+| `ถ่ายรูปแทน` photo → verify | ❌ capture failed twice on the emulator ("ถ่ายรูปไม่สำเร็จ", nothing uploaded, bill still pending); cause not found in logcat — likely emulator still-capture limit with the webcam. Needs a real phone. | `AC-slip-capture-failed-dark.png` |
+| Light theme for success / wrong-account / provider-down; `LoginView`, `IssueAlert`, `ConnectionBanner` (F4) | not captured | — |
+Notes: the first EasySlip key in `.env` was invalid (401 `INVALID_API_KEY`); it was replaced by Metee and the backend restarted. One test bill was confirmed manually at the POS by mistake (cashier button), then a new bill was used.
 
 ## AC check
 | AC | Met? | Evidence |
 |---|---|---|
 | 1, 2 | ✅ tests | `table-summary-slip.test.tsx`, `pending-parts.test.ts` |
 | 3–7, 9 | ✅ tests | `slip-scanner.test.tsx`, `slip-copy.test.ts`, `resize-slip-image.test.ts` |
-| 8 | ❌ not run | real device + real ฿1 transfers; screenshots for screen ACs also missing → BLOCKED |
+| 8 | ⚠️ partial | emulator proof above; photo path + light-theme screenshots missing → BLOCKED until a real-phone run |
 
 ## Disclosures
 - **Compromises:** icons from the board are not drawn (result panels are text + HeroUI Alert); the photo/`ถ่ายรูปสลิป` shutter is a plain Pressable.
