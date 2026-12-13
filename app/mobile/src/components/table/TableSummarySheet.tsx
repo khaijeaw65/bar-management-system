@@ -74,7 +74,7 @@ export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetP
             <SheetContent visitId={visit.id} onOpen={openDetail} />
           </ScrollView>
           {canOrder && (
-            <Button testID="summary-order" variant="primary" className="min-h-11 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
+            <Button testID="summary-order" variant="primary" size="lg" className="min-h-13 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
               <Button.Label className="font-sans-semibold">สั่งออเดอร์</Button.Label>
             </Button>
           )}
