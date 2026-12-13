@@ -3,7 +3,7 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { BottomSheet } from 'heroui-native';
 import type { CartLine } from '../../lib/order/cart';
 import type { SendAlertCopy } from '../../lib/order/send-copy';
-import { CartFooter } from './CartFooter';
+import { CartFooter, type CartFooterMode } from './CartFooter';
 import { CartLineRow } from './CartLineRow';
 import { SendAlert } from './SendAlert';
 
@@ -22,6 +22,11 @@ export interface CartSheetProps {
   onBackToQueue: () => void;
   onDiscard: () => void;
   onClose: () => void;
+}
+
+function footerMode(alert: SendAlertCopy | null): CartFooterMode {
+  if (alert?.action?.kind === 'retry') return 'retry';
+  return alert?.action?.kind === 'back' ? 'closed' : 'send';
 }
 
 /** CD-14 cart·1–11. Lines arrive newest-first; data comes in as props (HeroUI portal sits above the providers). */
@@ -43,7 +48,7 @@ export function CartSheet(props: Readonly<CartSheetProps>) {
               <BottomSheet.Title className="text-lg font-sans-bold text-text-body pb-2">
                 {seatLabel ? `ตะกร้า · ${seatLabel}` : 'ตะกร้า'}
               </BottomSheet.Title>
-              {alert && <SendAlert copy={alert} onBackToQueue={props.onBackToQueue} />}
+              {alert && <SendAlert copy={alert} />}
               <ScrollView className="flex-1">
                 {lines.map((line) => (
                   <CartLineRow key={line.id} line={line} locked={locked} onQuantity={onQuantity} onRemove={onRemove} />
@@ -52,9 +57,10 @@ export function CartSheet(props: Readonly<CartSheetProps>) {
               <CartFooter
                 total={props.total}
                 canSend={props.canSend}
+                mode={footerMode(alert)}
                 isPending={props.isPending}
-                isRetry={alert?.action?.kind === 'retry'}
                 onSend={onSend}
+                onBackToQueue={props.onBackToQueue}
                 onDiscard={props.onDiscard}
               />
             </View>

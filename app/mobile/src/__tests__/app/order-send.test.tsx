@@ -172,7 +172,7 @@ describe('send the order (BRIEF-075 AC-1, AC-3, AC-4, AC-5, AC-10)', () => {
 
     expect(await screen.findByText('โต๊ะนี้ถูกปิดแล้ว')).toBeTruthy();
     expect(screen.getByText('ออเดอร์ไม่ถูกส่ง เลือกโต๊ะใหม่จากคิวออเดอร์')).toBeTruthy();
-    expect(screen.getByTestId('cart-send')).toBeDisabled();
+    expect(screen.queryByTestId('cart-send')).toBeNull();
 
     await fireEvent.press(screen.getByText('กลับไปคิวออเดอร์'));
     expect(mockRouter.dismissTo).toHaveBeenCalledWith('/(tabs)/orders');

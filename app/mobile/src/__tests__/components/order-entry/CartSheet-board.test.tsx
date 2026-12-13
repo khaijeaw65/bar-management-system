@@ -55,6 +55,20 @@ describe('cart sheet follows the CD-14 board (BRIEF-075 audit round 1 #3, #4)', 
     await waitFor(() => expect(placeSpy).toHaveBeenCalledTimes(2));
   });
 
+  it('cart·7: the footer holds only "กลับไปคิวออเดอร์"; the alert has no button', async () => {
+    placeSpy.mockRejectedValueOnce(new ApiError(409, 'INVALID_STATE_TRANSITION', 'สถานะโต๊ะไม่ถูกต้อง'));
+    await renderOrderScreen();
+    await fillT3Cart();
+    await openCart();
+    await pressSend();
+
+    const alert = await screen.findByTestId('send-alert');
+    expect(within(alert).queryByText('กลับไปคิวออเดอร์')).toBeNull();
+    expect(within(screen.getByTestId('cart-back-to-queue')).getByText('กลับไปคิวออเดอร์')).toBeTruthy();
+    expect(screen.queryByTestId('cart-send')).toBeNull();
+    expect(screen.queryByTestId('cart-discard')).toBeNull();
+  });
+
   it('cart·5: a void line has the struck price, "ลบออก" and no stepper; a live line keeps its stepper', async () => {
     placeSpy.mockRejectedValueOnce(
       new ApiError(409, 'ITEM_UNAVAILABLE', 'รายการนี้หมดหรือยังไม่เปิดขาย', {
