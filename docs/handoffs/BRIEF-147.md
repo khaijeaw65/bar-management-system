@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Sonnet 5.5) · **Brief revision** 4 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-147-ticketing-pos-door-report` (worktree `.claude/worktrees/brief-147-b510d8`, made by the app — not `.worktrees/BRIEF-147`) |
-| **Status** | Implemented — awaiting audit · **CI does not run e2e right now** (see *Gates*) |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `14fcb90` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49158356175 (green on `lock` and `checks`; backend and web e2e **skipped** by `SKIP_E2E`, see *Gates*)
 
 ## Gates
 | Gate | Command | Exit | Result |
