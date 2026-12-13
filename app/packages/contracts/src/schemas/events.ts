@@ -7,6 +7,10 @@ import { SignedMoneySchema } from './stock.js';
 const MoneyInputSchema = z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, 'จำนวนเงินต้องเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง');
 const ImageKeySchema = z.string().min(1, 'รูปไม่ถูกต้อง').max(500, 'รูปไม่ถูกต้อง');
 const UrlInputSchema = z.url('ลิงก์ไม่ถูกต้อง').max(500, 'ลิงก์ยาวเกิน 500 ตัวอักษร');
+const SALE_CAP_MESSAGE = 'ใส่ได้ 1–50 ใบ';
+const SaleCapSchema = z.number().int(SALE_CAP_MESSAGE).min(1, SALE_CAP_MESSAGE).max(50, SALE_CAP_MESSAGE);
+const CAPACITY_MESSAGE = 'จำนวนที่นั่งต้องเป็น 1–10000';
+const CapacitySchema = z.number().int(CAPACITY_MESSAGE).min(1, CAPACITY_MESSAGE).max(10000, CAPACITY_MESSAGE);
 const ClockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'เวลาต้องเป็นรูปแบบ HH:MM');
 
 // `kind` drives behaviour (R19): `private` rows come only from a confirmed whole-bar booking (E④).
@@ -45,7 +49,11 @@ export type UpdateEventCategory = z.infer<typeof UpdateEventCategorySchema>;
 
 /* ---------- Events (P-5) ---------- */
 
-/** The whole form, for create and PATCH alike. */
+/**
+ * The whole form, for create and PATCH alike. The sale keys (BRIEF-140 P-4) are optional: absent on PATCH
+ * keeps the stored value, absent on create means none (caps: the DB defaults 6 / 10). The cross-field sale
+ * rules need the stored row, so the server checks them on the merged values.
+ */
 export const EventWriteSchema = z
   .strictObject({
     kind: WritableEventKindSchema,
@@ -58,6 +66,12 @@ export const EventWriteSchema = z
     endsAt: IsoDateTimeSchema,
     performer: z.string().trim().max(200, 'ชื่อศิลปินยาวเกิน 200 ตัวอักษร').nullable(),
     performerFee: MoneyInputSchema.nullable(),
+    ticketPrice: MoneyInputSchema.nullable().optional(),
+    earlyBirdPrice: MoneyInputSchema.nullable().optional(),
+    earlyBirdUntil: IsoDateTimeSchema.nullable().optional(),
+    capacity: CapacitySchema.nullable().optional(),
+    maxPerOrder: SaleCapSchema.optional(),
+    maxPerPhone: SaleCapSchema.optional(),
   })
   .refine((event) => Date.parse(event.endsAt) > Date.parse(event.startsAt), {
     message: 'เวลาจบต้องหลังเวลาเริ่ม',
@@ -81,8 +95,26 @@ export const EventSchema = z.object({
   status: EventStatusSchema,
   createdAt: IsoDateTimeSchema,
   updatedAt: IsoDateTimeSchema,
+  ticketPrice: MoneySchema.nullable(),
+  earlyBirdPrice: MoneySchema.nullable(),
+  earlyBirdUntil: IsoDateTimeSchema.nullable(),
+  capacity: z.number().int().nullable(),
+  maxPerOrder: z.number().int(),
+  maxPerPhone: z.number().int(),
+  // Tickets issued, and seats in unexpired `held` holds (T3: no expiry job).
+  ticketsSold: z.number().int().min(0),
+  ticketsHeld: z.number().int().min(0),
 });
 export type Event = z.infer<typeof EventSchema>;
+
+/** VALIDATION_ERROR when seats would drop below tickets sold + seats held right now (BRIEF-140 P-4). */
+export const CapacityBelowSoldDataSchema = z.object({
+  field: z.literal('capacity'),
+  minimum: z.number().int().min(0),
+  sold: z.number().int().min(0),
+  held: z.number().int().min(0),
+});
+export type CapacityBelowSoldData = z.infer<typeof CapacityBelowSoldDataSchema>;
 
 export const EventListSchema = z.array(EventSchema);
 export type EventList = z.infer<typeof EventListSchema>;
