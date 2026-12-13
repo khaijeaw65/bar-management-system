@@ -1,9 +1,10 @@
 import type { Event } from "@bar/contracts";
-import { canReport, isEditable, kindBadge, statusBadge, subLine } from "../_lib/row";
+import { canReport, canTicketReport, isEditable, kindBadge, statusBadge, subLine } from "../_lib/row";
 import { formatWhen } from "../_lib/when";
 import { EditButton } from "./EditButton";
 import { EventBadge } from "./EventBadge";
 import { ReportButton } from "./ReportButton";
+import { TicketReportButton } from "./TicketReportButton";
 
 // cms·19: the same rows as cards on a phone.
 export function EventCards({ events, now, onEdit }: Readonly<{ events: Event[]; now: number; onEdit: (event: Event) => void }>) {
@@ -18,6 +19,7 @@ export function EventCards({ events, now, onEdit }: Readonly<{ events: Event[]; 
               <div className="text-small break-words text-text-muted">{subLine(event)}</div>
             </div>
             {canReport(event, now) ? <ReportButton event={event} /> : null}
+            {canTicketReport(event) ? <TicketReportButton event={event} /> : null}
             {isEditable(event, now) ? <EditButton event={event} onEdit={onEdit} /> : null}
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
