@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
 | **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
-| **Status** | **BLOCKED (B4 — Field)** — audit round 2: #1, #2, #3 fixed (`48e5e83`), #2 deviations approved by Metee in session, #5 CI recorded; **#4 waits on Field's decision on the issue sheet** (RN `Modal` as 062, or 074's DR-050 sheet). Gates green, keyboard proof retaken on device |
+| **Status** | **Implemented** — audit rounds 1–3 items fixed or decided: #1–#3 fixed (`48e5e83`), #2 deviations approved by Metee in session, #4 B4 decided by Field (relayed by Metee, 2026-12-13: accept the RN `Modal`), #5 CI recorded. Gates green, keyboard proof on device |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
@@ -20,7 +20,7 @@
 ## Blockers
 1. ~~059 not merged~~ — **resolved**: 059 merged (#158); `origin/main` merged into this branch twice (`49ae4df`, `8ec041d` with 062). Conflicts with 062 resolved by keeping both sides (one `formatClock`, one `TicketStatusChip`, both socket handlers) — Rev 4 H7 then confirmed reuse of 062's helpers.
 2. ~~§7 run proof~~ — **done** 2026-12-12 17:33–17:50 after BRIEF-074 released the shared emulator (*Run proof*).
-4. **B4 (audit round 2 #4) — Field decides:** issue sheet = RN `Modal` (Rev 1 fallback, as 062 shipped) or wait for BRIEF-074's DR-050 sheet. DR-057: a change to an approved design stays with Field. Not decided by the executor or Metee.
+4. ~~B4 (audit round 2 #4)~~ — **decided** 2026-12-13: Field accepts the RN `Modal` + keyboard inset for 060 (as 062 shipped); relayed by Metee in session (*Owner approvals*). No code change.
 3. ~~Read-only footer without a screenshot~~ — **done** 2026-12-12 18:10–18:15 with Metee's approval ("Do the IAM change"): temporary policy + group, owner moved and restored (*Dev-DB changes*).
 
 ## Gates (Rev 4 code, `e81f802`)
@@ -66,6 +66,7 @@ Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `accept
 | `Approved-by: Field (session)` | `1b79c70` | Code was built on Rev 1 before Rev 3 was seeded: fix to Rev 4 on this branch; audit round-1 fixes stand only where they do not conflict with Rev 4; next audit is full, against Rev 4 | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
+| Field decision, **relayed by Metee in session** (not Field in this session; no copy of Field's message in `.field-kit/proof/`) | — (no code change) | B4 / audit round 2 #4: issue sheet = React Native `Modal` + keyboard inset (`useKeyboardInset`) for 060, as 062 shipped; do not wait for BRIEF-074's DR-050 sheet — Metee: "Accept RN Modal" | 2026-12-13 |
 | `Approved-by: Metee (session)` | `48e5e83` + this handoff | Audit round 2 #2: the 8 code-map / §2 deviations in *Deviations from the code map* (DR-057 — file split, naming, in-scope brief deviations) — "Approve all 8" | 2026-12-12 |
 | — (LINE, relayed by Metee; sender name not visible in the screenshot) | `21c710f`, `3f8828a` | B1 AC-10 may run on the emulator · B2 and B3 fixed in this brief | 2026-12-11 18:01 |
 
@@ -86,7 +87,7 @@ Moved to the brief's wording in round 2 (`48e5e83`): detail footer uses `TicketA
 ## Builder's choices
 | Item | Chosen | Why |
 |---|---|---|
-| Issue sheet | React Native `Modal` (slide); keyboard inset from the keyboard event (round 2) — **pending Field B4** | HeroUI Native 1.0.10 `BottomSheet` needs `@gorhom/bottom-sheet` (not installed); 074's sheet is not on `main`. No package added |
+| Issue sheet | React Native `Modal` (slide); keyboard inset from the keyboard event (round 2) — **Field accepted (B4, 2026-12-13, relayed by Metee)** | HeroUI Native 1.0.10 `BottomSheet` needs `@gorhom/bottom-sheet` (not installed); 074's sheet is not on `main`. No package added |
 | Report reason | none preselected; submit disabled until one is chosen | no wrong reason from a stray tap |
 | R12 call site | private `usePosFixedNotices` inside `useStaffRealtime`; every queue success moves the baseline, the phone's own `setQueryData` (`action.manual`) never notifies | otherwise "แก้แล้ว ทำต่อ" on an escalated ticket would announce "POS แก้ … แล้ว" on the same phone |
 | Sold-out payload | `MenuAvailabilityChangedPayloadSchema.safeParse`; failure → refetch only; one Toast per `autoVoided` entry | brief §2 |
@@ -180,3 +181,9 @@ Rev 1: `65df358` … `b507b83` · round 1: `49ae4df` merge main · `21c710f` B2 
 - Gates on `48e5e83`: lint 0 · typecheck 0 · test 0 (31 suites / 171) · export:check 0
 - Not touched: S1 (Suggest — locked set needs `Approved-by: Field (e2e-change)`), O1–O3 (Field)
 - Dev changes this round: backend :3011 restarted with `PGHOST=192.168.1.190` (was .181, IP changed); mock Metro :8085 + `adb reverse 8085` started and removed; app back on :8081 (signed out — *Found, not fixed* 8); night mode yes → no → yes
+
+### Fix round 3 — 2026-12-13 · S = this commit
+- #4 [D2] ✓ Field's B4 decision recorded in *Owner approvals* (accept RN `Modal` + keyboard inset; relayed by Metee in session — the record says so; a direct Field confirmation would close it the same way as O2). Code already follows it: no change
+- #5 [D2] ✓ round-2 S `054413f` → CI https://github.com/khaijeaw65/bar-management-system/actions/runs/48994742758 success (`checks`, `lock`, `ci`). This S's run is appended below after the push
+- No code change this round; gates unchanged since `48e5e83` (lint 0 · typecheck 0 · test 0 — 31 / 171 · export:check 0)
+- Not touched: S1 (Suggest), O1–O3, O6 (Field)
