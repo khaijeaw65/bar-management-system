@@ -18,7 +18,7 @@ A fresh `pnpm install --frozen-lockfile` can leave the web app failing typecheck
 Reproduced on 2026-12-14 by delaying one project's read in a scratch copy of pnpm: with `app/frontend` listed last, the install links 19.2.18 and typecheck fails; with `app/mobile` listed last, it links 19.3.0 and passes. Nine ordinary installs on this machine all linked 19.3.0; the BRIEF-152 worktree linked 19.2.18.
 
 ## Options
-All four were tried in scratch copies; web, mobile and backend typecheck passed in each. Unit tests were not run.
+All four were tried in scratch copies; web, mobile and backend typecheck passed in each. Unit tests were run for Option A only (contracts, backend, web and mobile all passed, after a frozen install; web typecheck also passed with either project read order).
 
 ### Option A — Force every package to `@types/react` 19.3.0
 Add to the root `package.json`: `"pnpm": { "overrides": { "@types/react": "19.3.0" } }` and regenerate the lockfile.
