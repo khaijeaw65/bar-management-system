@@ -157,7 +157,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | T⑤ | Web public: buy + pay + e-ticket | web | none (UI `screens`) | board `buy + pay` (all states) · Assumed (Turnstile key) | T③ · events W2 |
 | T⑥ | Web POS: door fallback (code / search) + report | web | none (UI `screens`) | board `door (POS · สำรอง) + report` | T④ |
 | T⑦ | Staff app: door scan + typed code (adds `expo-camera` under DR-042 unless H⑨ did) | mobile | none | boards `door · app (390)`, `journey-2-app` | T④ |
-| T⑧ | Web: ขายตั๋ว section in the event editor (max per order / phone, seats below sold) | web | none (UI `screens`) | CD-20/cms "editor ticketed" + "seats below sold + holds" | T① · events W1 |
+| T⑧ ✅ built (BRIEF-145) | Web: ขายตั๋ว section in the event editor (max per order / phone, seats below sold) | web | none (UI `screens`) | CD-20/cms "editor ticketed" + "seats below sold + holds" | T① · events W1 |
 
 ## Not applicable
 

@@ -199,7 +199,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 
 | # | Slice | Owner | Read list seeds (ui.md boards) | Depends on |
 |---|---|---|---|---|
-| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields wait for T⑧) · W1b built — BRIEF-112 | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
+| W1 | Back office CMS: events / editor / categories + ตั้งค่า › หน้าเว็บร้าน — **W1a built — BRIEF-111** (events, editor, categories; ticket fields built in T⑧ — BRIEF-145) · W1b built — BRIEF-112 | KJ | CD-20/cms (not report) · 1024 / 390 | E① |
 | W2 | Public one-page site (hero, events, gallery, contact, 20+ footer) | Metee (KJ if busy) | CD-20/public home + 390 · no events | E① |
 | W3 | Public request forms (table + whole-bar calendar) + Turnstile widget | Metee (KJ if busy) | CD-20/public form states · calendar · 390 | E③ W2 |
 | W4 | POS bookings: list + 5-min warning timers + floor tiles + new / edit / extend / cancel + arrive · **built — BRIEF-116** | KJ | CD-21/bookings · journey-5 · pos · 390 | E② |
