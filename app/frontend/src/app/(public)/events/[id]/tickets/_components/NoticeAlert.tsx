@@ -11,6 +11,7 @@ interface NoticeAlertProps {
 export function NoticeAlert({ notice, children }: Readonly<NoticeAlertProps>) {
   return (
     <Alert status={notice.status} role="alert">
+      <Alert.Indicator />
       <Alert.Content>
         <Alert.Title>{notice.title}</Alert.Title>
         {notice.body ? <Alert.Description>{notice.body}</Alert.Description> : null}
