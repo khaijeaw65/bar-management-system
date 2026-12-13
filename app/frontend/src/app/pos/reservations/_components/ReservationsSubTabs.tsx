@@ -5,10 +5,17 @@ import { Tabs } from "@heroui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { usePermissions } from "@/lib/permissions/usePermissions";
 
-const TABS: ReadonlyArray<{ id: string; label: string; href: "/pos/reservations" | "/pos/reservations/events"; code: PermissionCode }> = [
+type TabHref = "/pos/reservations" | "/pos/reservations/events" | "/pos/reservations/door";
+
+const TABS: ReadonlyArray<{ id: string; label: string; href: TabHref; code: PermissionCode }> = [
   { id: "bookings", label: "การจอง", href: "/pos/reservations", code: "reservation:write" },
   { id: "events", label: "อีเวนต์", href: "/pos/reservations/events", code: "event:manage" },
+  { id: "door", label: "ตรวจตั๋ว", href: "/pos/reservations/door", code: "ticket:check_in" },
 ];
+
+/** The tab whose path the page is under; the bookings tab for the section's own page. */
+const selectedTab = (pathname: string) =>
+  TABS.findLast((tab) => pathname.startsWith(tab.href))?.id ?? "bookings";
 
 // BRIEF-116 P-1: each tab shows only to people who may open it; selected by pathname. Client navigation keeps the page state.
 export function ReservationsSubTabs() {
@@ -16,7 +23,7 @@ export function ReservationsSubTabs() {
   const router = useRouter();
   const { can } = usePermissions();
   const tabs = TABS.filter((tab) => can(tab.code));
-  const selected = pathname.startsWith("/pos/reservations/events") ? "events" : "bookings";
+  const selected = selectedTab(pathname);
   if (tabs.length === 0) return null;
 
   return (

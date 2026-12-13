@@ -8,6 +8,8 @@ import {
   TicketCheckInResultSchema,
   TicketCheckInSchema,
   TicketCodeSchema,
+  TicketDoorSummaryQuerySchema,
+  TicketDoorSummarySchema,
   TicketHoldSchema,
   TicketPurchaseSchema,
   TicketReportSchema,
@@ -15,6 +17,7 @@ import {
   TicketSearchQuerySchema,
   TicketSlipSchema,
   TicketUsedDataSchema,
+  TicketWrongEventDataSchema,
 } from './tickets.js';
 import { VerifySlipSchema } from './payments.js';
 
@@ -128,6 +131,14 @@ describe('Door shapes', () => {
     const rows = [{ shortCode: 'AB7K2M', buyerName: 'แนน', phoneLast4: '5678', checkedInAt: null }];
     expect(TicketSearchListSchema.parse(rows)).toEqual(rows);
   });
+
+  it('asks the door summary by event id and answers two counts of 0 or more (DR-068)', () => {
+    expect(TicketDoorSummaryQuerySchema.parse({ eventId: EVENT_ID })).toEqual({ eventId: EVENT_ID });
+    expect(TicketDoorSummaryQuerySchema.safeParse({ eventId: 'abc' }).success).toBe(false);
+    expect(TicketDoorSummarySchema.parse({ sold: 80, checkedIn: 73 })).toEqual({ sold: 80, checkedIn: 73 });
+    expect(TicketDoorSummarySchema.safeParse({ sold: -1, checkedIn: 0 }).success).toBe(false);
+    expect(TicketDoorSummarySchema.safeParse({ sold: 1.5, checkedIn: 0 }).success).toBe(false);
+  });
 });
 
 describe('Owner report (BRIEF-143 P-5)', () => {
@@ -167,9 +178,16 @@ describe('Ticketing error data in ApiErrorDataSchema', () => {
     ['HOLD_LIMIT', HoldLimitDataSchema, { reason: 'per_phone', remaining: 3 }],
     ['SOLD_OUT', SoldOutDataSchema, { available: 0 }],
     ['TICKET_USED', TicketUsedDataSchema, { checkedInAt: AT, checkedInByName: 'แนน' }],
+    ['TICKET_WRONG_EVENT', TicketWrongEventDataSchema, { eventTitle: 'Vinyl Night vol.2', startsAt: AT }],
   ])('%s data parses on its own and in the envelope union', (_code, schema, data) => {
     expect(schema.parse(data)).toEqual(data);
     expect(ApiErrorDataSchema.safeParse(data).success).toBe(true);
+  });
+
+  it('keeps every TICKET_WRONG_EVENT field through the envelope union', () => {
+    const data = { eventTitle: 'Vinyl Night vol.2', startsAt: AT };
+    expect(ApiErrorDataSchema.parse(data)).toEqual(data);
+    expect(TicketWrongEventDataSchema.safeParse({ eventTitle: 'Vinyl Night vol.2', startsAt: 'tomorrow' }).success).toBe(false);
   });
 
   it('refuses an unknown hold-limit reason and a negative count', () => {

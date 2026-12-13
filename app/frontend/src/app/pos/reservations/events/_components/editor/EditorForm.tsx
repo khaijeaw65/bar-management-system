@@ -3,9 +3,10 @@ import { CategoryField } from "./CategoryField";
 import { EditorTextField } from "./EditorTextField";
 import { EventPosterField } from "./EventPosterField";
 import { KindField } from "./KindField";
+import { TicketSaleFields } from "./TicketSaleFields";
 import { WhenFields } from "./WhenFields";
 
-// cms·3: the fields in the board's order.
+// cms·3 / ·4: the fields in the board's order.
 export function EditorForm({ editor, onManageCategories }: Readonly<{ editor: EventEditorState; onManageCategories: () => void }>) {
   const { draft, errors, update, upload } = editor;
 
@@ -25,6 +26,7 @@ export function EditorForm({ editor, onManageCategories }: Readonly<{ editor: Ev
         error={errors.fee}
         onChange={(fee) => update({ fee })}
       />
+      {draft.kind === "ticketed" ? <TicketSaleFields editor={editor} /> : null}
       <EventPosterField
         poster={draft.poster}
         upload={upload.state}

@@ -222,6 +222,9 @@
  * Shadows, z-index, and --num stay plain variables (shadow-(--shadow-card), z-(--z-sticky)).
  */
 @theme inline {
+  /* BRIEF-147 (CD-23 report): the side card widens from 320 to 400 px at 1100 px. */
+  --breakpoint-wide: 68.75rem;
+
   --font-sans: var(--font-noto-sans-thai), "Sarabun", system-ui, sans-serif;
 
   --color-bg-app: var(--bg-app);

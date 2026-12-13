@@ -21,12 +21,20 @@ if [[ -n "$(git -C "$REPO_ROOT" status --porcelain)" ]]; then
   echo "push-web.sh: uncommitted or untracked files are not in the image — building HEAD $sha" >&2
 fi
 
+# Turnstile site key (public, baked into the bundle): env var first, else app/frontend/.env.local.
+site_key="${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}"
+if [[ -z "$site_key" && -f "$REPO_ROOT/app/frontend/.env.local" ]]; then
+  site_key="$(sed -n 's/^NEXT_PUBLIC_TURNSTILE_SITE_KEY=//p' "$REPO_ROOT/app/frontend/.env.local" | head -n 1)"
+fi
+[[ -n "$site_key" ]] || echo "push-web.sh: NEXT_PUBLIC_TURNSTILE_SITE_KEY is empty — public forms will show the bot-check-unavailable text" >&2
+
 aws ecr get-login-password | docker login --username AWS --password-stdin "$registry"
 
 git -C "$REPO_ROOT" archive --format=tar HEAD |
   docker build --platform linux/arm64 -f infra/docker/web.Dockerfile \
     --build-arg "NEXT_PUBLIC_API_URL=https://api.$DOMAIN_NAME/api" \
     --build-arg "NEXT_PUBLIC_DEMO_LOGIN=enabled" \
+    --build-arg "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$site_key" \
     -t "$repo_url:$sha" -t "$repo_url:dev" -
 
 docker push "$repo_url:$sha"

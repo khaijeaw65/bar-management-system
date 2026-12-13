@@ -69,9 +69,17 @@ export const DOOR_TICKET = `
     JOIN ticket_hold h ON h.id = t.hold_id
    WHERE t.event_id = $1 AND t.short_code = $2`;
 
-/** P-2: only asked when this event has no such code — tells "wrong event" from "not found". */
-export const CODE_IN_OTHER_EVENT = `
-  SELECT EXISTS (SELECT 1 FROM ticket WHERE short_code = $2 AND event_id <> $1) AS found`;
+/**
+ * P-2: only asked when this event has no such code — tells "wrong event" from "not found". BRIEF-151 P-2: names the
+ * other event that starts last (the one the guest most likely means); the id breaks a tie so the answer is stable.
+ */
+export const OTHER_EVENT_OF_CODE = `
+  SELECT e.title, e.starts_at
+    FROM ticket t
+    JOIN event e ON e.id = t.event_id
+   WHERE t.short_code = $2 AND t.event_id <> $1
+   ORDER BY e.starts_at DESC, e.id DESC
+   LIMIT 1`;
 
 /** P-2 (I-1): two devices race here; the row lock makes the second see `checked_in_at` set and change nothing. */
 export const CHECK_IN = `
@@ -89,6 +97,12 @@ export const CHECK_IN_RECORD = `
 /** Q9: search only while the night is on — an event that ended 12 h ago or more is out of reach. */
 export const IN_DOOR_WINDOW = `
   SELECT EXISTS (SELECT 1 FROM event WHERE id = $1 AND ends_at > now() - interval '12 hours') AS found`;
+
+/** BRIEF-151 P-1: the door counter, asked only after the door window check. */
+export const DOOR_SUMMARY = `
+  SELECT count(*)::int AS sold, count(*) FILTER (WHERE checked_in_at IS NOT NULL)::int AS checked_in
+    FROM ticket
+   WHERE event_id = $1`;
 
 /**
  * P-4: $2 is the escaped name pattern (wildcards literal, `\\` the escape); $3 the digits of q, set only for 4 or

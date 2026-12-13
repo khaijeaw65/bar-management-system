@@ -1,5 +1,5 @@
 import { AuthMeSchema } from "@bar/contracts";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, expect, test } from "vitest";
 import { z } from "zod";
 import { apiEnvelope, staffMe } from "@/mocks/handlers";
@@ -176,4 +176,44 @@ test("a guest 401 never triggers the staff refresh and tells every screen the se
   stop();
   expect(refreshed).toBe(0);
   expect(gone).toEqual(["expired"]);
+});
+
+// BRIEF-150 AC 16 (P-12): the 429 wait reaches the screen.
+function limited(headers: Record<string, string>) {
+  return HttpResponse.json(apiEnvelope(null, 429, "RATE_LIMITED", "ส่งคำขอบ่อยเกินไป"), { status: 429, headers });
+}
+
+test("a 429 with Retry-After: 120 carries retryAfterSeconds 120", async () => {
+  server.use(http.post("*/api/public/reservation-requests", () => limited({ "Retry-After": "120" })));
+
+  await expect(apiPost("/public/reservation-requests", {}, okSchema)).rejects.toMatchObject({
+    status: 429,
+    code: "RATE_LIMITED",
+    retryAfterSeconds: 120,
+  });
+});
+
+test("a 429 without Retry-After, or with a date, carries retryAfterSeconds null", async () => {
+  server.use(http.post("*/api/public/reservation-requests", () => limited({})));
+  await expect(apiPost("/public/reservation-requests", {}, okSchema)).rejects.toMatchObject({ retryAfterSeconds: null });
+
+  server.use(
+    http.post("*/api/public/reservation-requests", () => limited({ "Retry-After": "Wed, 21 Oct 2026 07:28:00 GMT" })),
+  );
+  await expect(apiPost("/public/reservation-requests", {}, okSchema)).rejects.toMatchObject({ retryAfterSeconds: null });
+});
+
+test("apiPost with a timeout gives up and reports a network error", async () => {
+  server.use(
+    http.post("*/api/public/reservation-requests", async () => {
+      await delay(500);
+      return HttpResponse.json(apiEnvelope({ ok: true }));
+    }),
+  );
+
+  await expect(apiPost("/public/reservation-requests", {}, okSchema, { timeout: 50 })).rejects.toMatchObject({
+    status: 0,
+    code: "NETWORK_ERROR",
+    retryAfterSeconds: null,
+  });
 });

@@ -16,11 +16,12 @@ resource "aws_secretsmanager_secret" "app" {
 resource "aws_secretsmanager_secret_version" "app" {
   secret_id = aws_secretsmanager_secret.app.id
   secret_string = jsonencode({
-    JWT_ACCESS_SECRET   = random_password.jwt_access.result
-    LINE_CHANNEL_ID     = var.line_channel_id
-    LINE_CHANNEL_SECRET = var.line_channel_secret
-    EASYSLIP_API_KEY    = var.easyslip_api_key
-    EXPO_ACCESS_TOKEN   = var.expo_access_token
-    DEV_OWNER_LINE_SUBS = var.dev_owner_line_subs
+    JWT_ACCESS_SECRET    = random_password.jwt_access.result
+    LINE_CHANNEL_ID      = var.line_channel_id
+    LINE_CHANNEL_SECRET  = var.line_channel_secret
+    EASYSLIP_API_KEY     = var.easyslip_api_key
+    TURNSTILE_SECRET_KEY = var.turnstile_secret_key
+    EXPO_ACCESS_TOKEN    = var.expo_access_token
+    DEV_OWNER_LINE_SUBS  = var.dev_owner_line_subs
   })
 }

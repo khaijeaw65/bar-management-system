@@ -117,7 +117,10 @@ describe('Ticket door check-in and search (e2e, BRIEF-143 AC 1-7, 10)', () => {
 
     expect(response.body.code).toBe('TICKET_WRONG_EVENT');
     expect(response.body.message).toBe('ตั๋วของงานอื่น');
-    expect(response.body.data).toBeNull();
+    // BRIEF-151 P-4 (DR-068): the error names the other event.
+    const eventRows: Array<{ starts_at: Date }> = await dataSource.query(`SELECT starts_at FROM event WHERE id = $1`, [eventF]);
+    assert(eventRows[0], 'event F exists');
+    expect(response.body.data).toEqual({ eventTitle: 'Jazz Night', startsAt: eventRows[0].starts_at.toISOString() });
     const row = await ticketRow(eventF, 'Q6R7S8');
     expect(row.checked_in_at).toBeNull();
   });

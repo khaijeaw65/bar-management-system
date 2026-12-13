@@ -2,7 +2,9 @@ import type {
   IDoorTicket,
   IETicketPurchase,
   INewTicket,
+  IOtherEvent,
   ITicketCheckInRecord,
+  ITicketCounts,
   ITicketRecord,
   ITicketSearchFilter,
   ITicketSearchRow,
@@ -22,14 +24,16 @@ export abstract class ITicketRepository {
   public abstract findPurchaseByTokenHash(codeHash: string): Promise<IETicketPurchase | null>;
   /** BRIEF-143 P-2: the ticket of this event with this code, with its hold's buyer and qty, or null. */
   public abstract findDoorTicket(eventId: string, shortCode: string): Promise<IDoorTicket | null>;
-  /** BRIEF-143 P-2: whether another event has a ticket with this code. */
-  public abstract existsInOtherEvent(eventId: string, shortCode: string): Promise<boolean>;
+  /** BRIEF-151 P-2: the other event with the latest `starts_at` holding a ticket with this code, or null. */
+  public abstract findOtherEvent(eventId: string, shortCode: string): Promise<IOtherEvent | null>;
   /** BRIEF-143 P-2 (I-1): the only write — sets the check-in when still unused; null when another call got there first. */
   public abstract markCheckedIn(ticketId: string, staffId: string): Promise<Date | null>;
   /** BRIEF-143 P-2: the stored check-in time and the checking staff's name (null when that staff row is gone). */
   public abstract findCheckIn(ticketId: string): Promise<ITicketCheckInRecord>;
   /** BRIEF-143 P-4 / Q9: the event exists and ended less than 12 h ago (or has not ended). */
   public abstract isWithinDoorWindow(eventId: string): Promise<boolean>;
+  /** BRIEF-151 P-1: tickets of the event, and how many are checked in. */
+  public abstract doorSummary(eventId: string): Promise<ITicketCounts>;
   /** BRIEF-143 P-4: at most 50 rows, by buyer name then code. */
   public abstract search(filter: ITicketSearchFilter): Promise<ITicketSearchRow[]>;
 }

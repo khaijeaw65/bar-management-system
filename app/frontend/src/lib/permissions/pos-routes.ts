@@ -25,6 +25,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   // BRIEF-116 P-1: events first (first match wins); the bookings page opens for either code, so the rail link shows
   // for both — an event:manage-only holder is sent on to อีเวนต์ by the page.
   { pattern: /^\/pos\/reservations\/events(\/|$)/, needs: ["event:manage"] },
+  // BRIEF-147 P-2: the door is its own permission, ahead of the bookings rule.
+  { pattern: /^\/pos\/reservations\/door(\/|$)/, needs: ["ticket:check_in"] },
   { pattern: /^\/pos\/reservations\/?$/, needs: ["reservation:write", "event:manage"] },
   // Tables administration (BRIEF-069, CD-13)
   { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: ["tables:manage"] },

@@ -107,6 +107,13 @@ export const TicketUsedDataSchema = z.object({
 });
 export type TicketUsedData = z.infer<typeof TicketUsedDataSchema>;
 
+/** TICKET_WRONG_EVENT (409, DR-068): the latest other event holding the code — "Vinyl Night vol.2 · ส. 14 พ.ย. 2569". */
+export const TicketWrongEventDataSchema = z.object({
+  eventTitle: z.string(),
+  startsAt: IsoDateTimeSchema,
+});
+export type TicketWrongEventData = z.infer<typeof TicketWrongEventDataSchema>;
+
 export const TicketSearchQuerySchema = z.object({
   eventId: UuidSchema,
   q: z.string().trim().min(2).max(50),
@@ -123,6 +130,18 @@ export type TicketSearchRow = z.infer<typeof TicketSearchRowSchema>;
 
 export const TicketSearchListSchema = z.array(TicketSearchRowSchema);
 export type TicketSearchList = z.infer<typeof TicketSearchListSchema>;
+
+/** DR-068: the door counter "เข้างาน / ขาย 72 / 80" (GET /tickets/door-summary). */
+export const TicketDoorSummaryQuerySchema = z.object({
+  eventId: UuidSchema,
+});
+export type TicketDoorSummaryQuery = z.infer<typeof TicketDoorSummaryQuerySchema>;
+
+export const TicketDoorSummarySchema = z.object({
+  sold: z.number().int().nonnegative(),
+  checkedIn: z.number().int().nonnegative(),
+});
+export type TicketDoorSummary = z.infer<typeof TicketDoorSummarySchema>;
 
 /* ---------- Owner report (GET /events/:id/tickets/report) ---------- */
 

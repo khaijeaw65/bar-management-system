@@ -28,6 +28,8 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/shiftx")).toBeNull();
   expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/reservations/events/7f2c/report")).toEqual(["event:manage"]);
+  expect(permissionsForPath("/pos/reservations/door")).toEqual(["ticket:check_in"]);
+  expect(permissionsForPath("/pos/reservations/events/7f2c/tickets")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/reservations")).toEqual(["reservation:write", "event:manage"]);
   expect(permissionsForPath("/pos/settings")).toEqual(["venue:update"]);
   expect(permissionsForPath("/pos/settings/tables")).toEqual(["tables:manage"]);

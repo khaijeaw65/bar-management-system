@@ -38,6 +38,7 @@ export_inputs() {
   export_secret LINE_CHANNEL_SECRET line_channel_secret required
   export_secret DEV_OWNER_LINE_SUBS dev_owner_line_subs required
   export_secret EASYSLIP_API_KEY easyslip_api_key optional
+  export_secret TURNSTILE_SECRET_KEY turnstile_secret_key optional
   export_secret EXPO_ACCESS_TOKEN expo_access_token optional
 }
 

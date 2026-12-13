@@ -33,6 +33,12 @@ variable "easyslip_api_key" {
   sensitive   = true
 }
 
+variable "turnstile_secret_key" {
+  description = "May be empty: public request and ticket forms then answer 403 BOT_CHECK_FAILED (fail closed, DR-040)."
+  type        = string
+  sensitive   = true
+}
+
 variable "expo_access_token" {
   description = "May be empty: only needed with Expo enhanced push security."
   type        = string

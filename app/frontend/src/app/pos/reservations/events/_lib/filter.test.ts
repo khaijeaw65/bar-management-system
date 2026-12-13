@@ -58,7 +58,7 @@ describe("event rows (P-3)", () => {
     expect(subLine(named("Acoustic Thursday — Fon & Pete"))).toBe("ค่านักดนตรี ฿2,500.00");
     expect(subLine(named("ดูบอลคืนดึก"))).toBe("ไม่มีโปสเตอร์ — ใช้สีหมวด");
     expect(subLine({ ...named("ดูบอลคืนดึก"), performerFee: "1500.00" })).toBe("ค่านักดนตรี ฿1,500.00 · ไม่มีโปสเตอร์ — ใช้สีหมวด");
-    expect(subLine(named("Vinyl Night vol.3"))).toBe("");
+    expect(subLine(named("Vinyl Night vol.3"))).toBe("ตั๋ว ฿300.00 · ขายแล้ว 68 / 80");
     expect(subLine(named("งานวันเกิดคุณจี (เหมาร้าน)"))).toBe("มาจากการจองเหมาร้าน · แก้ที่การจอง");
   });
 

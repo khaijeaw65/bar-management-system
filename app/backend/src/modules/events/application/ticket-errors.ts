@@ -1,4 +1,4 @@
-import type { TicketUsedData } from '@bar/contracts';
+import type { TicketUsedData, TicketWrongEventData } from '@bar/contracts';
 import type { AuditFieldChange } from '../../../common/audit/audit-log.types.js';
 import { DomainException } from '../../../common/domain-exception.js';
 import type { HoldLimitReason } from '../domain/tickets.types.js';
@@ -78,9 +78,9 @@ export function ticketUsed(data: TicketUsedData): DomainException {
   return new DomainException('TICKET_USED', 'ตั๋วนี้เข้างานไปแล้ว', 409, data);
 }
 
-/** P-2: the code exists, but in another event. */
-export function ticketWrongEvent(): DomainException {
-  return new DomainException('TICKET_WRONG_EVENT', 'ตั๋วของงานอื่น', 409);
+/** P-2: the code exists, but in another event — BRIEF-151 P-2 (DR-068): named, so the screen can say which. */
+export function ticketWrongEvent(data: TicketWrongEventData): DomainException {
+  return new DomainException('TICKET_WRONG_EVENT', 'ตั๋วของงานอื่น', 409, data);
 }
 
 /** PS4: the code exists in no event. */
