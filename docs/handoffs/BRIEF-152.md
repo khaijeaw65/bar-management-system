@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code) · **Brief revision** 2 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-152-public-header-contact-row` — worktree **`.claude/worktrees/brief-152-923a12`**, not `.worktrees/BRIEF-152` (see *Disclosures*). Proof files and logs are under that worktree's `.field-kit/`. |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `8e1e369` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49157748576 (green; e2e skipped by `SKIP_E2E`)
 
 ## Gates
 | Gate | Command | Exit | Result |
