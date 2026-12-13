@@ -96,6 +96,59 @@ describe('Phone purge job (e2e, BRIEF-101 AC 10-11)', () => {
     expect(schedulers[0]?.template?.opts).toMatchObject({ attempts: 3 });
   });
 
+  it('BRIEF-141 AC 15: also clears ticket buyer phones past their purge date; reservation phones purge as before', async () => {
+    const eventId = await seedEvent();
+    const dueHold = await seedHold(eventId, '0810000141', -1);
+    const futureHold = await seedHold(eventId, '0810000142', 1);
+    const dueReservation = await seed({ status: 'requested', source: 'guest', phone: '0800000005', purgeInDays: -1, staffId: null });
+    const messages = captureLogs();
+
+    const { PhonePurgeProcessor } = await import('../src/modules/events/infrastructure/queue/phone-purge.processor.js');
+    await app.get(PhonePurgeProcessor).process(new Job(queue, 'purge', {}));
+
+    expect(await holdPhoneOf(dueHold)).toBeNull();
+    expect(await holdPhoneOf(futureHold)).toBe('0810000142');
+    expect(await phoneOf(dueReservation)).toBeNull();
+    expect(messages.some((message) => message.includes('reservation.phones_purged count=1'))).toBe(true);
+    for (const digits of ['0810000141', '0810000142', '0800000005']) {
+      expect(messages.filter((message) => message.includes(digits))).toEqual([]);
+    }
+  });
+
+  async function seedEvent(): Promise<string> {
+    const startsAt = new Date(Date.now() - 31 * DAY_MS);
+    const inserted: Array<{ id: string }> = await dataSource.query(
+      `INSERT INTO event (kind, title, starts_at, ends_at, status, ticket_price, capacity)
+       VALUES ('ticketed', 'Past night', $1, $2, 'published', 300.00, 80) RETURNING id`,
+      [startsAt, new Date(startsAt.getTime() + 5 * 60 * 60 * 1000)],
+    );
+    const id = inserted[0]?.id;
+    if (!id) throw new Error('event insert failed');
+    return id;
+  }
+
+  async function seedHold(eventId: string, phone: string, purgeInDays: number): Promise<string> {
+    const inserted: Array<{ id: string }> = await dataSource.query(
+      `INSERT INTO ticket_hold
+         (event_id, buyer_name, buyer_phone, consent_at, qty, unit_price, amount, qr_payload, expires_at, status, phone_purge_at)
+       VALUES ($1, 'ผู้ซื้อ', $2, now(), 1, 300.00, 300.00, 'x', now() + interval '10 minutes', 'paid', $3) RETURNING id`,
+      [eventId, phone, new Date(Date.now() + purgeInDays * DAY_MS)],
+    );
+    const id = inserted[0]?.id;
+    if (!id) throw new Error('ticket_hold insert failed');
+    return id;
+  }
+
+  async function holdPhoneOf(id: string): Promise<string | null> {
+    const rows: Array<{ buyer_phone: string | null }> = await dataSource.query(
+      `SELECT buyer_phone FROM ticket_hold WHERE id = $1`,
+      [id],
+    );
+    const row = rows[0];
+    if (!row) throw new Error('ticket_hold missing');
+    return row.buyer_phone;
+  }
+
   async function bootApp(): Promise<INestApplication> {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     const created = moduleRef.createNestApplication();
