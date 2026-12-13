@@ -6410,7 +6410,7 @@
     },
     "/api/expenses": {
       "get": {
-        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. Exactly one of month / categoryId, else 400. month: manual rows dated in it plus one row per recurring template that counts in it (dated the 1st). categoryId: that category’s manual rows, every month. Newest incurredOn first, manual before recurring.",
+        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. Exactly one of month / categoryId, else 400. month: manual rows dated in it, one row per recurring template that counts in it (dated the 1st), and the read-only receipt expense lines, published events’ performer fees and payroll rows on its business days, later days included; at most 500 rows. categoryId: that category’s manual rows, every month. Newest incurredOn first, then manual, recurring, receipt, event, payroll.",
         "operationId": "ExpensesController_list",
         "parameters": [
           {
@@ -20127,7 +20127,7 @@
     },
     "/api/pnl": {
       "get": {
-        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. period=day|month|year holding date. The day view has no netProfit; the year view adds months. While the period is running, previous covers the same span of the one before. A missing or unknown period, or a date that is not YYYY-MM-DD → 400 VALIDATION_ERROR.",
+        "description": "Permission: finance:manage. Access token from the access_token cookie, or Authorization: Bearer. period=day|month|year holding date. The day view has no netProfit; the year view adds months. While the period is running, previous covers the same span of the one before. otherIncome has one line per kind (whole_bar_fee, forfeited_deposit, ticket), largest first. Receipt lines, performer fees, payroll rows and other income dated after today do not count yet. A missing or unknown period, or a date that is not YYYY-MM-DD → 400 VALIDATION_ERROR.",
         "operationId": "PnlController_summary",
         "parameters": [
           {
@@ -20278,7 +20278,28 @@
                               "additionalProperties": false,
                               "properties": {
                                 "lines": {
-                                  "items": {},
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "whole_bar_fee",
+                                          "forfeited_deposit",
+                                          "ticket"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "amount"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "type": "array"
                                 },
                                 "total": {
@@ -20475,7 +20496,28 @@
                               "additionalProperties": false,
                               "properties": {
                                 "lines": {
-                                  "items": {},
+                                  "items": {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "amount": {
+                                        "pattern": "^\\d+\\.\\d{2}$",
+                                        "type": "string"
+                                      },
+                                      "kind": {
+                                        "enum": [
+                                          "whole_bar_fee",
+                                          "forfeited_deposit",
+                                          "ticket"
+                                        ],
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "amount"
+                                    ],
+                                    "type": "object"
+                                  },
                                   "type": "array"
                                 },
                                 "total": {
