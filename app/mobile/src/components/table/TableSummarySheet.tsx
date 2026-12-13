@@ -8,6 +8,7 @@ import { TABLES_COPY } from '../../lib/tables/copy';
 import { openTicketDetail } from '../../lib/tickets/open-detail';
 import { SummarySections } from './SummarySections';
 import { SummaryPaymentActions } from './SummaryPaymentActions';
+import { SummaryPaymentChip } from './SummaryPaymentChip';
 
 export interface TableSummarySheetProps {
   /** The tapped busy seat; null = closed. */
@@ -63,24 +64,36 @@ export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetP
     router.push(`/order/${visitId}?seat=${encodeURIComponent(label)}`);
   };
   return (
-    // RN `Modal`, as BRIEF-060: HeroUI Native's BottomSheet needs @gorhom/bottom-sheet, not installed.
+    // RN `Modal`, as BRIEF-060, by choice: @gorhom/bottom-sheet is installed (package.json), but the sheet stays a
+    // Modal so its Alerts, picker and buttons share one native window.
     <Modal visible={visit !== null} transparent animationType="slide" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
       <Pressable testID="summary-scrim" accessibilityLabel="ปิด" className="absolute inset-0 bg-bg-sunken opacity-70" onPress={onClose} />
       {seat && visit && (
         <View testID="table-summary" className="bg-surface-overlay rounded-t-xl px-4 pt-3 pb-7 max-h-[80%]">
           <View className="self-center w-9 h-1 rounded-full bg-line-strong mb-3" />
-          <Text className="text-lg font-bold text-text-body font-sans">{`โต๊ะ ${seat.label}`}</Text>
+          <View className="flex-row items-center gap-2.5">
+            <Text className="flex-1 text-lg font-bold text-text-body font-sans" numberOfLines={1}>{`โต๊ะ ${seat.label}`}</Text>
+            {visit.paymentPending && <SummaryPaymentChip visitId={visit.id} />}
+          </View>
           {visit.guestLabel ? <Text className="text-sm text-text-muted font-sans">{visit.guestLabel}</Text> : null}
           <ScrollView className="mt-3" contentContainerClassName="pb-4">
-            {visit.paymentPending && <SummaryPaymentActions seat={seat} onClose={onClose} />}
             <SheetContent visitId={visit.id} onOpen={openDetail} />
           </ScrollView>
-          {canOrder && (
-            <Button testID="summary-order" variant={visit.paymentPending && canCreatePayment ? 'secondary' : 'primary'} size="lg" className="min-h-13 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
-              <Button.Label className="font-sans-semibold">สั่งออเดอร์</Button.Label>
-            </Button>
-          )}
+          <View testID="summary-actions" className="gap-2 mt-2">
+            {visit.paymentPending && <SummaryPaymentActions seat={seat} onClose={onClose} />}
+            {canOrder && (
+              <Button
+                testID="summary-order"
+                variant={visit.paymentPending && canCreatePayment ? 'secondary' : 'primary'}
+                size="lg"
+                className="min-h-13 rounded-xl"
+                onPress={() => orderHere(visit.id, seat.label)}
+              >
+                <Button.Label className="font-sans-semibold">สั่งออเดอร์</Button.Label>
+              </Button>
+            )}
+          </View>
           <Text className="text-xs text-text-faint font-sans text-center pt-2">{visit.paymentPending && canCreatePayment ? TABLES_COPY.posNotePending : TABLES_COPY.posNote}</Text>
         </View>
       )}
