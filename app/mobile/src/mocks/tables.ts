@@ -190,7 +190,7 @@ export async function getMockVisit(visitId: string): Promise<VisitDetail> {
       mode: 'merge' as const,
       total: '1240.00',
       parts: [{
-        id: 'p0000001-0000-4000-8000-000000000001', attemptId: 'f0000001-0000-4000-8000-000000000001', visitId,
+        id: 'c1000001-0000-4000-8000-000000000001', attemptId: 'f0000001-0000-4000-8000-000000000001', visitId,
         partNo: 1, partCount: 1, amount: '1240.00', method: 'promptpay' as const, status: 'pending' as const,
         confirmedVia: null, slipTransRef: null, slipAmount: null, statusReason: null, statusNote: null,
         qrPayload: '000201010211', expiresAt: null, paidAt: null, createdBy: null, updatedBy: null,
