@@ -92,6 +92,8 @@ let pending: CustomerPendingPayment | null = null;
 let expireNextCreate = false;
 // BRIEF-114 P-10: toggle ช้างดราฟต์ to out_of_stock for AC 11.
 let stockOut = false;
+// BRIEF-137 P-9: the visit holds a paid booking deposit, so a guest self-pay is refused (deposit-checkout.ts:114-116).
+let needsCashier = false;
 
 const STORE = "customer-mock";
 
@@ -120,6 +122,7 @@ export function resetCustomer(): void {
   paidThrough = 0;
   pending = null;
   stockOut = false;
+  needsCashier = false;
   if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STORE);
 }
 
@@ -221,6 +224,10 @@ export const customerMockControls = {
   stock(options: { stockOut: boolean }): void {
     stockOut = options.stockOut;
   },
+  // BRIEF-137 P-9: every POST /customer/payments answers DEPOSIT_NEEDS_CASHIER until resetCustomer.
+  needsCashier(): void {
+    needsCashier = true;
+  },
 };
 
 interface OrderBody {
@@ -251,6 +258,7 @@ export const customerHandlers = [
   http.post("*/api/customer/payments", () => {
     if (remainingOf() <= 0) return envelope(null, 409, "NOTHING_TO_PAY", "ไม่มียอดที่ต้องชำระ");
     if (pending) return envelope(null, 409, "PAYMENT_IN_FLIGHT", "มีการชำระเงินที่ยังไม่จบ");
+    if (needsCashier) return envelope(null, 409, "DEPOSIT_NEEDS_CASHIER", "มีมัดจำ — เรียกพนักงานเพื่อชำระ");
     const created = pendingPayment(true);
     pending = expireNextCreate ? null : created;
     expireNextCreate = false;
