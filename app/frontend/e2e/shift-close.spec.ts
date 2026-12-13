@@ -95,7 +95,7 @@ const shiftLink = (page: Page) => rail(page).getByRole("link", { name: "กะ",
 const toast = (page: Page, title: string) => page.getByRole("alertdialog", { name: title, exact: true });
 const steps = (page: Page) => page.getByRole("navigation", { name: "ขั้นตอนปิดกะ" });
 const stepButton = (page: Page, n: number) => steps(page).getByRole("button", { name: new RegExp(`^ขั้น ${n} · `) });
-const stepTitle = (page: Page, title: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${title}`) });
+const stepTitle = (page: Page, title: string) => page.getByRole("heading", { level: 2, name: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) });
 const footerButton = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const openDialog = (page: Page) => page.getByRole("dialog", { name: "เปิดกะ" });
 const closeDialog = (page: Page) => page.getByRole("dialog", { name: "ปิดกะ" });
