@@ -9,7 +9,7 @@ import { cancelPayment, createPayment, getPayment, markPaymentPaid } from "@/lib
 import { getVisit } from "@/lib/api/visits";
 import { generateUuid } from "@/lib/utils/uuid";
 import { bootPhase, checkoutPhase } from "./checkout-phase";
-import { actingPart, depositView, emptyRefund, paymentBody } from "./deposit";
+import { actingPart, closedToast, depositView, emptyRefund, hasChange, paymentBody, refundNoteError, type RefundForm, type RefundMethod } from "./deposit";
 import { cashShort, pendingPayment, readAttempt } from "./payment";
 import { usePaymentStatus } from "./usePaymentStatus";
 
@@ -98,8 +98,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
   }
 
   const create = useMutation({
-    mutationFn: (input: { body: CreatePayment; key: string }) => createPayment(visitId, input.body, input.key),
-    onSuccess: (attempt: PaymentAttempt) => {
+    mutationFn: (input: { body: CreatePayment; key: string; closing: string | null }) => createPayment(visitId, input.body, input.key),
+    onSuccess: (attempt: PaymentAttempt, input) => {
       const part = actingPart(attempt);
       keyRef.current = null;
       if (!part) {
@@ -110,6 +110,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
       client.setQueryData(["payments", part.id], part);
       setFault(null);
       if (part.status === "completed") {
+        // P-7: a bill the deposit covered closes here, so say what happened to the deposit.
+        if (input.closing) toast.success(input.closing);
         void refresh().then(() => onDoneRef.current());
         return;
       }
@@ -118,6 +120,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
       dispatch({ type: "pending", payment: part });
     },
     onError: (error) => {
+      // P-7: the key only retries the identical body after a network fault; any server answer ends it.
+      if (faultOf(error) !== "network") keyRef.current = null;
       if (showConflict(error)) return;
       setFault(faultOf(error));
       dispatch({ type: "to-choose" });
@@ -161,18 +165,31 @@ export function useCheckout(visitId: string, onDone: () => void) {
     },
   });
 
-  function runCreate(method: PaymentMethod, key: string) {
+  function runCreate(method: PaymentMethod, key: string, refund: RefundForm = emptyRefund) {
     busy.current = true;
-    const body = paymentBody(deposit, method, emptyRefund);
-    create.mutate({ body, key }, { onSettled: () => { busy.current = false; } });
+    const body = paymentBody(deposit, method, refund);
+    const closing = deposit?.covers ? closedToast(deposit) : null;
+    create.mutate({ body, key, closing }, { onSettled: () => { busy.current = false; } });
   }
 
   function submit() {
     if (phase.name !== "choose" || busy.current || !visit.data) return;
-    const due = deposit ? deposit.rest : visit.data.bill.remaining;
-    if (phase.method === "cash" && cashShort(phase.received, due)) return;
+    if (deposit?.covers) {
+      const error = hasChange(deposit) ? refundNoteError(phase.refund.note) : null;
+      if (error) {
+        dispatch({ type: "refund-error", error });
+        return;
+      }
+    } else if (phase.method === "cash" && cashShort(phase.received, deposit ? deposit.rest : visit.data.bill.remaining)) return;
     setFault(null);
-    runCreate(phase.method, keyForAttempt());
+    runCreate(phase.method, keyForAttempt(), phase.refund);
+  }
+
+  /** P-7: a changed refund is a changed body, which an old key would turn into IDEMPOTENCY_KEY_REUSED. */
+  function editRefund(action: { type: "refund-method"; method: RefundMethod } | { type: "refund-note"; note: string }) {
+    if (phase.name !== "choose") return;
+    keyRef.current = null;
+    dispatch(action);
   }
 
   function newQr() {
@@ -202,6 +219,8 @@ export function useCheckout(visitId: string, onDone: () => void) {
       dispatch({ type: "method", method });
     },
     setReceived: (value: string) => dispatch({ type: "received", value }),
+    setRefundMethod: (method: RefundMethod) => editRefund({ type: "refund-method", method }),
+    setRefundNote: (note: string) => editRefund({ type: "refund-note", note }),
     submit,
     newQr,
     cancelQr: () => {

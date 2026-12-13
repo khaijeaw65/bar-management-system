@@ -16,18 +16,7 @@ function CheckoutBody({ checkout, onClose }: Readonly<{ checkout: CheckoutContro
   if (phase.name === "boot" || !visit) return <p>กำลังโหลด</p>;
   if (phase.name === "choose") {
     return (
-      <CheckoutChoose
-        visit={visit}
-        deposit={checkout.deposit}
-        method={phase.method}
-        received={phase.received}
-        fault={checkout.fault}
-        pending={checkout.pending}
-        onMethod={checkout.setMethod}
-        onReceived={checkout.setReceived}
-        onSubmit={checkout.submit}
-        onClose={onClose}
-      />
+      <CheckoutChoose visit={visit} deposit={checkout.deposit} phase={phase} checkout={checkout} onClose={onClose} />
     );
   }
   if (phase.name === "pending" || phase.name === "expired") {
