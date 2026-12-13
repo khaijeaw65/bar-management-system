@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-133-shift-back-office-review` (worktree `.worktrees/BRIEF-133`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `2a08fe5` (fix round 1; round 0 S was `980c4a0`, CI green run 49110283562) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49111350942 — green (e2e jobs skipped while `SKIP_E2E=TRUE`; e2e results above are from this machine)
 
 ## Blockers
 None open. Resolved in session (Field, 2026-12-13):
@@ -114,7 +116,7 @@ Live stack: throwaway DB `bar_proof_133` (created → `migration:run` → `seed:
 - **Living docs updated / env keys / migrations to run:** `design.md` (P1 DR-065 line, S④ built, Code map) and `ui.md` (frontend brief, PG3) in `8a272f1`; `docs/schema.sql` + `docs/erd.html` in `8775d85`; `docs/api/openapi.json` in `291a462`. Deploy (P-8): run the migration `ops` task before `redeploy.sh api`.
 - **Session note:** one stray `pnpm install` ran in the main checkout (a failed command did not keep its `cd`); it only re-applied main's lockfile, no tracked file changed.
 
-### Fix round 1
+### Fix round 1 — `2a08fe5`
 - Implementer: kj (Claude Code · Opus 5.5)
 - `#1 [U2] ✓` reproduced: `AC4-reports-history-link-1280.png` shows the history page (the spec takes it after the click, `shift-history.spec.ts:135`), not the link on รายงาน → proof: a throwaway Playwright script (not committed) on the mocked dev build at :3133, owner role, clock 2026-12-10 09:20 Bangkok, opened `/pos/reports` and found the ประวัติกะ link (`href` `/pos/reports/shifts`) beside "กำไรขาดทุน · ค่าใช้จ่าย" → `.field-kit/proof/AC4-reports-history-link-owner-1280.png`; *AC check* row 4 points at it with a caption that matches the image. The locked spec is unchanged; :3133 stopped.
 - Found, not fixed (outside the FIX list): the audit's *Outside the checklist* #1 — at 1280 the reviewed sub-line "โดย เจ้าของ 9 ธ.ค." truncates in the history row and the "ตรวจทานแล้ว" badge wraps to two lines (visible in `AC4-reports-history-link-1280.png` / `AC5-shift-history-1280.png`); left for the owner.
