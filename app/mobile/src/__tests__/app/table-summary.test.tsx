@@ -7,6 +7,7 @@ import TablesScreen from '../../app/(tabs)/tables';
 import { apiClient } from '../../lib/api/client';
 import { formatClock } from '../../lib/utils';
 import { getFreshMockTables, resetMockTables } from '../../mocks/tables';
+import { resetMockPermissions, setMockPermissions } from '../../mocks/permissions';
 import { getFreshMockTickets, minutesAgo, resetMockTickets } from '../../mocks/tickets';
 
 function renderScreen() {
@@ -44,6 +45,7 @@ describe('Table summary sheet (AC-6)', () => {
   afterEach(() => {
     cleanup();
     process.env.EXPO_PUBLIC_USE_MOCKS = originalEnv;
+    resetMockPermissions();
     jest.restoreAllMocks();
   });
 
@@ -63,6 +65,7 @@ describe('Table summary sheet (AC-6)', () => {
   });
 
   it('no close / pay / void / สั่งออเดอร์ control exists in the sheet', async () => {
+    setMockPermissions(['orders:read', 'tables:read']); // no orders:create (BRIEF-076 D4)
     await renderScreen();
     await waitFor(() => expect(screen.getByTestId('seat-tile-T1')).toBeTruthy());
     fireEvent.press(screen.getByTestId('seat-tile-T1'));
