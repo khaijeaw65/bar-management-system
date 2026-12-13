@@ -8,7 +8,7 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `0ec08735` (S, fix round 1) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49096020124
+**Work commit:** `16b7b2b8` (S, fix round 2) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49097361092
 
 
 ## Gates
@@ -137,9 +137,14 @@ Main merged first: `7a6e680b` (origin/main `691c752c` — BRIEF-060, DR-064, BRI
   - Cart total counts void lines (cart·5 shot: ฿300 with a ฿180 void line). The CD-14 board's total sums live lines only (`Cart.dc.html` `sum = lines.filter(l => l.live)`).
   - cart·7 lines stay editable. The board sets `locked: true` for cart·7 (stepper and ✕ disabled).
 
-### Fix round 2 — S = this commit (after `0bcf1331`)
+### Fix round 2 — `16b7b2b8` (code fix `0bcf1331`)
 Gates: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (54 suites / 265 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
 - #R1-1 [P1] ✓ *Owner approvals* row for `7a6e680b` (`Approved-by: Metee (session)`; brief main's version + seed row, `orders.ts` / `mocks/orders.ts` add/add kept both sides).
 - O5 [risk] ✓ fixed (Field chose "fix now"): `cartSummary` sums live lines only, so the cart·5 / ·9 total and the cart-bar count exclude void lines as on the CD-14 board (`0bcf1331`). Proof: `cart-board.test.ts` — red before (`Expected 240.00`, got 420.00 incl. the void line), green now; the locked cart tests stay green. Shot `AC4-fix2-cart5-total-live-lines-only-mock-dark.png` (Jameson ฿180.00 live + struck ฿120.00 void → รวม ฿180.00).
 - O6 [risk] ✓ fixed (Field chose "fix now"): `editsLocked` also true for the `closed` failure, so cart·7 lines are locked like the board (`0bcf1331`). Proof: `cart-board.test.ts` — red before (`Expected true, Received false`), green now; a `rejected` 4xx still edits. Shot `AC5-fix2-cart7-lines-locked-after-taps-mock-dark.png` (+ and ✕ tapped, still 1 line ฿120.00).
+- Not in the list, not fixed: Suggest #6, #7, #8 · O1–O4 (unchanged).
+
+### Fix round 3 — S = this commit (after the code fix, see below)
+Gates: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (54 suites / 266 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
+- #R2-1 [U1] ✓ `CartBar` takes `hasLines` (the route passes `cart.lines.length > 0`) instead of hiding on `count === 0`, so the bar stays while the cart holds any line, void lines included; the live-only total / count are unchanged (O5). Proof: `CartSheet-board.test.tsx` R2-1 case (two void lines → bar present, "ตะกร้า 0 รายการ · ฿0.00", "ลบออก" ×2) — red before (`Unable to find an element with testID: cart-bar`), green now. Device (emulator, mocks `sold_out`, dark): `AC4-fix3-all-void-cart-bar-stays-mock-dark.png` (sheet closed after the all-void send: bar "ตะกร้า 0 รายการ · ฿0.00" + "ดูตะกร้า"), `AC4-fix3-all-void-cart-reopens-mock-dark.png` (reopens to the void card).
 - Not in the list, not fixed: Suggest #6, #7, #8 · O1–O4 (unchanged).
