@@ -5,7 +5,7 @@
 | **Owner** | Field · **Implementer** kj (Claude Code) · **Auditor** Cowork |
 | **Type** | Feature |
 | **Link** | `Feature: ticketing` → [requirements](../features/ticketing/requirements.md) R2 R3 · [design](../features/ticketing/design.md) *Slices* T① |
-| **Status** | Ready · **Revision** 1 |
+| **Status** | Ready · **Revision** 2 |
 | **Depends on** | events E① — BRIEF-093 (merged, `event.max_per_order` / `max_per_phone` exist: `1764100000000-EventsCore.ts:207-208`) · **Unblocks** T② (BRIEF-141), T④ (BRIEF-143), T⑧ (BRIEF-145) |
 | **Sections on** | `e2e` `runproof` `guard` |
 | **UI** | none |
@@ -38,8 +38,13 @@ The database gets the two ticket tables, door staff get the `ticket:check_in` pe
 | 4 | Owner `PATCH /api/events/:id` (whole form as today) **without** any sale key on an event that has sale values | 200; stored sale values unchanged (absent key = keep, P-4) |
 | 5 | Owner `PATCH` with `capacity 60` on a ticketed event with 68 `ticket` rows and unexpired `held` holds totalling 4 seats (plus 1 expired hold of 3 and 1 `rejected` hold of 2) | 400 `VALIDATION_ERROR`, message `ต้องไม่น้อยกว่า 72 (ขายแล้ว 68 + ถือที่อยู่ 4)`, `data { field: 'capacity', minimum: 72, sold: 68, held: 4 }`; nothing saved · same with `capacity 72` → 200 |
 | 6 | A create / edit body breaks a P-4 rule (early bird price without date or the reverse; early bird price ≥ price; early bird date not before `startsAt`; `maxPerOrder` > `maxPerPhone`; caps 0 or 51; capacity 0; `open` event with a price / capacity / early bird) | 400 `VALIDATION_ERROR`, nothing written |
-| 7 | `GET /api/events` and `GET /api/events/:id` on the AC 5 event | each event carries the sale fields, `ticketsSold 68`, `ticketsHeld 4`; an `open` event carries `null` price / early bird / capacity, its stored caps, and `0` / `0` |
+| 7 | `GET /api/events` with the AC 5 event | the event carries the sale fields, `ticketsSold 68`, `ticketsHeld 4`; an `open` event carries `null` price / early bird / capacity, its stored caps, and `0` / `0` |
 | 8 | `@bar/contracts` builds | `tickets.ts` exports every P-5 schema; the P-3 codes parse in `ErrorCodeSchema`; `PERMISSION_CODES` has 30 entries |
+
+**AC changes, Rev 2**
+| AC | Was | Now | Cause | Reason |
+|---|---|---|---|---|
+| 7 | `GET /api/events` **and `GET /api/events/:id`** | `GET /api/events` only | No `GET /events/:id` route exists (`events.controller.ts` has `GET /events` and `GET /events/:id/report` only), and §4 says "no route change" — found at Step 5 when the case answered 404 | Field chose option A in session, 2026-12-13: drop the detail half; one event's body with the sale fields and counts is already proven by the `POST` / `PATCH` 200 bodies (AC 3, AC 5). No new endpoint. Lesson `BRIEF-140-L1` |
 
 ## 4. Code map
 | File | Owns |
@@ -109,7 +114,7 @@ Executor writes the 2 new specs and the P-6 edits at Step 0, runs them red, and 
 | 4 | the AC 3 event | `PATCH` whole form with no sale keys, `title 'Vinyl Night vol.4 (แก้)'` | 200; title changed; six sale values unchanged | same |
 | 5 | the AC 3 event + the SQL fixture above | `PATCH` `capacity 60` · then `capacity 72` | 400 `VALIDATION_ERROR` with the exact message and `data` · 200 `capacity 72` | same |
 | 6 | Owner · for the `PATCH` half a **fresh** ticketed event with every sale field null (so nothing stored fills a gap) | 9 bodies on `POST` and the same on `PATCH`: early bird price only · date only · `earlyBirdPrice '300.00'` with price `'300.00'` · `earlyBirdUntil` = `startsAt` · `maxPerOrder 11, maxPerPhone 10` · `maxPerOrder 0` · `maxPerPhone 51` · `capacity 0` · kind `open` with `ticketPrice '100.00'` | 400 `VALIDATION_ERROR` each; `event` row count / patched row unchanged | same |
-| 7 | AC 5 event (capacity 72) · one `open` event | `GET /api/events` · `GET /api/events/:id` | sale fields as stored, `ticketsSold 68`, `ticketsHeld 4` · open: `ticketPrice null`, `earlyBirdPrice null`, `earlyBirdUntil null`, `capacity null`, `maxPerOrder 6`, `maxPerPhone 10`, `0` / `0` | same |
+| 7 | AC 5 event (capacity 72) · one `open` event | `GET /api/events` | sale fields as stored, `ticketsSold 68`, `ticketsHeld 4` · open: `ticketPrice null`, `earlyBirdPrice null`, `earlyBirdUntil null`, `capacity null`, `maxPerOrder 6`, `maxPerPhone 10`, `0` / `0` | same |
 
 AC 8 is proven by `tickets.test.ts` / `permissions.test.ts` (unit, Step 1), not e2e. Cases already true before the build: none (no tables, no permission, no sale keys — `strictObject` refuses them). `iam-seed` and `updated-at-trigger` go red on the missing permission / trigger.
 
@@ -126,14 +131,14 @@ END=$(node -pe 'new Date(Date.now() + 10 * 864e5 + 5 * 36e5).toISOString()')
 EB=$(node -pe 'new Date(Date.now() + 5 * 864e5).toISOString()')
 EV=$(curl -s -b /tmp/j -H 'content-type: application/json' -d "{\"kind\":\"ticketed\",\"categoryId\":null,\"title\":\"Vinyl Night vol.4\",\"posterKey\":null,\"description\":null,\"startsAt\":\"$START\",\"endsAt\":\"$END\",\"performer\":\"DJ Mod\",\"performerFee\":null,\"ticketPrice\":\"300.00\",\"earlyBirdPrice\":\"250.00\",\"earlyBirdUntil\":\"$EB\",\"capacity\":80,\"maxPerOrder\":6,\"maxPerPhone\":10}" localhost:3011/api/events | node -pe 'JSON.parse(require("fs").readFileSync(0)).data.id')
 test -n "$EV"
-curl -s -b /tmp/j "localhost:3011/api/events/$EV"
+curl -s -b /tmp/j localhost:3011/api/events | node -pe "JSON.stringify(JSON.parse(require('fs').readFileSync(0)).data.find((e) => e.id === '$EV'))"
 curl -s -b /tmp/j -X PATCH -H 'content-type: application/json' -d "{\"kind\":\"ticketed\",\"categoryId\":null,\"title\":\"Vinyl Night vol.4\",\"posterKey\":null,\"description\":null,\"startsAt\":\"$START\",\"endsAt\":\"$END\",\"performer\":\"DJ Mod\",\"performerFee\":null,\"maxPerOrder\":11}" "localhost:3011/api/events/$EV"
 curl -s -c /tmp/s -H 'content-type: application/json' -d '{"role":"staff"}' localhost:3011/api/auth/demo-login
 curl -s -b /tmp/s localhost:3011/api/me/permissions
 ```
 | Command | Expected |
 |---|---|
-| `GET /events/:id` | `ticketPrice "300.00"`, `capacity 80`, `ticketsSold 0`, `ticketsHeld 0` |
+| `GET /events` (the `$EV` row) | `ticketPrice "300.00"`, `capacity 80`, `ticketsSold 0`, `ticketsHeld 0` |
 | `PATCH` `maxPerOrder 11` | 400 `VALIDATION_ERROR` (11 > stored `maxPerPhone 10`) |
 | staff `GET /me/permissions` | lists `ticket:check_in` (demo roles: `DemoLoginRoleSchema` `auth.ts:42`) |
 
@@ -222,3 +227,4 @@ All nine answered with the recommended option — Field, in session, 2026-12-13 
 |---|---|---|
 | 1 | 2026-12-13 | Initial draft (Cowork, from design.md *Slices* T①); numbered 140 after BRIEF-139 was taken; Dry Run recorded, 9 gaps closed |
 | 1 | 2026-12-13 | **Ready** — Field, in session, 2026-12-13 ("OK on all recommendations"): Q1 `HOLD_LIMIT` 409 · Q2 sale rules · Q3 `SLIP_AMOUNT_MISMATCH` 422 · Q4 check-in body `{ eventId, code }` · Q5 one token per ticket · Q6 public sale info via DR · Q7 accepted for now, DR after the demo · Q8 accepted · Q9 door search limited to recent events; every item marked *proposed* (P-2 resource label `ตั๋ว`, P-5 shapes, P-6 locked e2e edits) |
+| 2 | 2026-12-13 | Build gap at Step 5 — AC 7, §6 row AC 7 and §7 run proof read the list instead of a `GET /events/:id` route that does not exist (*AC changes, Rev 2*); locked e2e change `baed8c2` · Source: Field, session, 2026-12-13 (option A) |
