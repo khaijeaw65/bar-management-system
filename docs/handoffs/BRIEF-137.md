@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 4 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-137-pos-checkout-deposit` (worktree `.worktrees/BRIEF-137`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `3b4f879` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49111061677 — green (full suite).
 
 ## Gates
 All through `scripts/field-kit/run.sh` (e2e with `--heavy`) on `500bede`, the tree the rebuilt branch carries unchanged at `c7260f4` (`git diff 500bede c7260f4` is empty — see *Disclosures*, branch rebuild). `origin/main` moved during the build (BRIEF-075 mobile, the check-lock fix); merged before the gates, no shared file touched. No backend, contract or schema file changed — the backend, contracts, OpenAPI and mobile jobs are CI's.
