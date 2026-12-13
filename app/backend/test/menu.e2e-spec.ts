@@ -141,6 +141,7 @@ describe('Menu and venue read (e2e)', () => {
       counterQrEnabled: false,
       lossThresholdPct: '10.00',
       bookingShowBeforeMin: 60,
+      depositPerHead: null,
       shiftCloseEnabled: true,
     });
     expect(JSON.stringify(response.body)).not.toMatch(/promptpay|payment/i);

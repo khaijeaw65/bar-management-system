@@ -15,10 +15,15 @@ export interface ArriveSeat {
   label: string;
 }
 
+/** BRIEF-129 P-6: a W4 dialog opened from the whole-bar dialog's overlap list, shown in its place. */
+export type InnerAction = { kind: "cancel"; row: Reservation } | { kind: "edit"; row: Reservation };
+
 export type OpenAction =
   | { kind: "edit"; row: Reservation }
   | { kind: "cancel"; row: Reservation }
-  | { kind: "arrive"; row: Reservation; seats: ArriveSeat[]; seatId: string; error: string | null };
+  | { kind: "arrive"; row: Reservation; seats: ArriveSeat[]; seatId: string; error: string | null }
+  | { kind: "confirm"; row: Reservation }
+  | { kind: "wholeBar"; row: Reservation; inner: InnerAction | null };
 
 const isCode = (error: unknown, code: string) => error instanceof ApiError && error.code === code;
 
@@ -26,7 +31,9 @@ const isCode = (error: unknown, code: string) => error instanceof ApiError && er
 export function useBookingActions() {
   const client = useQueryClient();
   const [open, setOpen] = useState<OpenAction | null>(null);
-  const close = () => setOpen(null);
+  /** Closes the dialog on screen; a cancel / edit opened from the whole-bar dialog returns to it (P-6). */
+  const close = () => setOpen((current) => (current?.kind === "wholeBar" && current.inner ? { ...current, inner: null } : null));
+  const closeAll = () => setOpen(null);
   const refetch = () => void client.invalidateQueries({ queryKey: RESERVATIONS_KEY });
 
   /** P-10 / P-6: 403 is toasted by the app; a row changed elsewhere refetches; anything else shows its message. */
@@ -85,6 +92,7 @@ export function useBookingActions() {
   return {
     open,
     close,
+    closeAll,
     busy: arrive.isPending || extend.isPending || cancel.isPending,
     startArrive,
     chooseSeat: (seatId: string) => setOpen((current) => (current?.kind === "arrive" ? { ...current, seatId, error: null } : current)),
@@ -92,7 +100,11 @@ export function useBookingActions() {
     extend: (row: Reservation, minutes: ReservationExtend["minutes"]) => extend.mutate({ row, minutes }),
     startEdit: (row: Reservation) => setOpen({ kind: "edit", row }),
     startCancel: (row: Reservation) => setOpen({ kind: "cancel", row }),
-    confirmCancel: (row: Reservation) => cancel.mutate(row),
+    /** `onDone` runs only when the cancel succeeds (P-6: the whole-bar dialog records it). */
+    confirmCancel: (row: Reservation, onDone?: () => void) => cancel.mutate(row, { onSuccess: onDone }),
+    startConfirm: (row: Reservation) => setOpen({ kind: "confirm", row }),
+    startWholeBar: (row: Reservation) => setOpen({ kind: "wholeBar", row, inner: null }),
+    openInner: (inner: InnerAction) => setOpen((current) => (current?.kind === "wholeBar" ? { ...current, inner } : current)),
   };
 }
 

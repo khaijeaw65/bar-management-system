@@ -5,8 +5,15 @@ import { Button, Modal } from "@heroui/react";
 import type { BookingActions } from "@/hooks/useBookingActions";
 import { formatTHB } from "@/lib/utils/format";
 
+interface CancelDialogProps {
+  row: Reservation;
+  actions: BookingActions;
+  /** BRIEF-129 P-6: called when the cancel succeeds (the whole-bar dialog records it). */
+  onDone?: () => void;
+}
+
 // bk ·23 (staff variant for everyone in W4, P-5): no kind choice; a paid deposit gets the PS1 note.
-export function CancelDialog({ row, actions }: Readonly<{ row: Reservation; actions: BookingActions }>) {
+export function CancelDialog({ row, actions, onDone }: Readonly<CancelDialogProps>) {
   const paid = row.depositStatus === "paid" && row.depositAmount !== null ? row.depositAmount : null;
 
   return (
@@ -21,7 +28,7 @@ export function CancelDialog({ row, actions }: Readonly<{ row: Reservation; acti
           ) : null}
           <div className="flex gap-2">
             <Button variant="secondary" className="min-h-11 flex-1" onPress={actions.close}>ไม่ยกเลิก</Button>
-            <Button variant="danger" className="min-h-11 flex-1" isDisabled={actions.busy} onPress={() => actions.confirmCancel(row)}>
+            <Button variant="danger" className="min-h-11 flex-1" isDisabled={actions.busy} onPress={() => actions.confirmCancel(row, onDone)}>
               ยกเลิกการจอง
             </Button>
           </div>

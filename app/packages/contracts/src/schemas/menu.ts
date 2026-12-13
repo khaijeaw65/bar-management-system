@@ -103,6 +103,8 @@ export const VenueSettingsSchema = z.object({
   lossThresholdPct: z.string().regex(/^\d{1,3}\.\d{2}$/),
   // DR-058: read-only here for the staff POS; written only through PUT /venue-profile.
   bookingShowBeforeMin: z.number().int(),
+  // DR-063: the staff confirm dialog's deposit default (null = not set); written only through PUT /venue-profile.
+  depositPerHead: MoneySchema.nullable(),
   // BRIEF-130 P-1: read-only here; the toggle (PG1) is a later back-office screen, so it is not in UpdateVenueSettingsSchema.
   shiftCloseEnabled: z.boolean(),
 });

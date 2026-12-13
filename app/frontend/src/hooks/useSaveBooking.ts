@@ -18,7 +18,8 @@ const send = ({ id, body, idempotencyKey }: SaveBookingRequest): Promise<Reserva
   id === null ? createReservation(body, idempotencyKey) : updateReservation(id, body);
 
 // AC 6, 8: a new booking or the whole form of an edited one; P-10: a 403 is toasted by the app already.
-export function useSaveBooking(onClose: () => void, onRefused: (error: unknown) => void) {
+// BRIEF-129 P-6: `onDone` runs on success only, after the dialog closed (the whole-bar dialog records the move).
+export function useSaveBooking(onClose: () => void, onRefused: (error: unknown) => void, onDone?: () => void) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: send,
@@ -26,6 +27,7 @@ export function useSaveBooking(onClose: () => void, onRefused: (error: unknown) 
       void client.invalidateQueries({ queryKey: RESERVATIONS_KEY });
       toast.success(request.id === null ? `จองแล้ว · ${saved.guestName} ${formatInstantClock(saved.startsAt)}` : "บันทึกแล้ว");
       onClose();
+      onDone?.();
     },
     onError: (error) => {
       if (!isPermissionDenied(error)) onRefused(error);

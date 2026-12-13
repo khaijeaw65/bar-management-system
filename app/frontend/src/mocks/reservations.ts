@@ -1,7 +1,11 @@
 import {
+  ConfirmSeatRequestSchema,
+  ConfirmWholeBarSchema,
   ReservationArriveSchema,
   ReservationExtendSchema,
   ReservationSeatsWriteSchema,
+  type ConfirmSeatRequest,
+  type ConfirmWholeBar,
   type Reservation,
   type ReservationSeatsWrite,
   type TableSummary,
@@ -18,7 +22,13 @@ export type ReservationsControl =
   | { kind: "arriveSeatInUse" }
   | { kind: "refuseExtend" }
   | { kind: "arriveElsewhere"; id: string }
-  | { kind: "extraSoonAt2025" };
+  | { kind: "extraSoonAt2025" }
+  // BRIEF-129 §6
+  | { kind: "w5" }
+  | { kind: "requestTakenElsewhere"; id: string }
+  | { kind: "ticketedOn2612" }
+  | { kind: "overlapLate" }
+  | { kind: "refuseConfirmRelease" };
 
 const STORAGE_KEY = "pos-mock-reservations";
 const LIST_DELAY_MS = 3000;
@@ -118,6 +128,35 @@ const EXTRA: SeedRow[] = [
   { n: 12, guest: "คุณเอ็ม", head: 2, status: "booked", start: "2026-12-10T20:30", release: "2026-12-10T22:00", seats: ["T6"] },
 ];
 
+// BRIEF-129 §6 control w5: two table bookings on the night of คุณเอช's whole-bar request, and two more requests.
+const W5_P: SeedRow = {
+  n: 13,
+  guest: "คุณพี",
+  head: 4,
+  status: "booked",
+  start: "2026-12-26T19:30",
+  release: "2026-12-26T21:00",
+  seats: ["T4"],
+  deposit: { amount: "400.00", status: "paid" },
+};
+const W5: SeedRow[] = [
+  W5_P,
+  { n: 14, guest: "คุณคิว", head: 2, status: "booked", start: "2026-12-26T21:00", release: "2026-12-26T22:30", seats: ["C1", "C2"] },
+  { n: 15, guest: "คุณยู", head: 4, status: "requested", start: "2026-12-19T20:00", source: "guest", phone: "081-444-5555", note: "ขอนั่งใกล้เวที" },
+  {
+    n: 16,
+    guest: "คุณวี",
+    head: 40,
+    status: "requested",
+    start: "2026-12-19T18:00",
+    end: "2026-12-19T23:00",
+    source: "guest",
+    wholeBar: true,
+    phone: "081-666-7777",
+    note: "งานวันเกิด",
+  },
+];
+
 function fromSeed(row: SeedRow): Reservation {
   return {
     id: reservationId(row.n),
@@ -142,8 +181,8 @@ function fromSeed(row: SeedRow): Reservation {
   };
 }
 
-export function reservationSeed(extra = false): Reservation[] {
-  return [...SEED, ...(extra ? EXTRA : [])].map(fromSeed);
+export function reservationSeed(extra = false, w5 = false): Reservation[] {
+  return [...SEED, ...(extra ? EXTRA : []), ...(w5 ? W5 : [])].map(fromSeed);
 }
 
 function readControls(): ReservationsControl[] | null {
@@ -170,7 +209,7 @@ let nextVisit = 100;
 let seats: TableSummary[] | null = null;
 const createdByKey = new Map<string, Reservation>();
 
-const rowState = () => (rows ??= reservationSeed(has("extraSoonAt2025")));
+const rowState = () => (rows ??= reservationSeed(has("extraSoonAt2025"), has("w5")));
 
 function seatState(): TableSummary[] {
   seats ??= SEATS.map(({ n, label, kind }) => ({
@@ -199,6 +238,10 @@ export const reservationsMockControls = {
   control(value: ReservationsControl) {
     if (value.kind === "arriveElsewhere") {
       store({ ...find(value.id), status: "arrived", visitId: visitId(99) });
+      return;
+    }
+    if (value.kind === "requestTakenElsewhere") {
+      takeElsewhere(find(value.id));
       return;
     }
     const kept = (readControls() ?? []).filter((entry) => entry.kind !== value.kind);
@@ -310,13 +353,106 @@ function extend(row: Reservation, minutes: number) {
   return json(store({ ...row, releaseAt: new Date(next).toISOString() }));
 }
 
+// BRIEF-129 P-9: confirm / decline, copied from reservations.controller.ts, whole-bar-reservations.controller.ts and
+// reservation-errors.ts. Windows as reservation.sql.ts BOOKING_WINDOW: seats [start, release ?? start], whole bar [start, end].
+type Window = [number, number];
+
+const TAKEN_LENGTH_MS = 90 * 60_000;
+const MAX_RELEASE_MS = 12 * HOUR_MS;
+const RELEASE_TOO_LATE = "ขยายเวลาปล่อยโต๊ะได้ไม่เกิน 12 ชั่วโมงหลังเวลาจอง";
+
+function windowOf(row: Reservation): Window {
+  const start = Date.parse(row.startsAt);
+  const end = row.scope === "whole_bar" ? row.endsAt : row.releaseAt;
+  return [start, end === null ? start : Date.parse(end)];
+}
+
+const meets = (a: Window, b: Window) => a[0] <= b[1] && b[0] <= a[1];
+const blocks = (row: Reservation) => row.status === "booked" || row.status === "arrived";
+const nightOf = (row: Reservation) => new Date(Date.parse(row.startsAt) + 7 * HOUR_MS).toISOString().slice(0, 10);
+
+/** requestTakenElsewhere: another device confirmed it on T6, release 90 minutes after the start, no deposit. */
+function takeElsewhere(row: Reservation): void {
+  const releaseAt = new Date(Date.parse(row.startsAt) + TAKEN_LENGTH_MS).toISOString();
+  store({ ...row, status: "booked", seats: [seatRef("T6")], releaseAt, depositStatus: null, depositAmount: null });
+}
+
+/** A one-shot control: answers true once, then it is cleared. */
+function takeControl(kind: ReservationsControl["kind"]): boolean {
+  const controls = readControls() ?? [];
+  if (!controls.some((entry) => entry.kind === kind)) return false;
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(controls.filter((entry) => entry.kind !== kind)));
+  return true;
+}
+
+function payment(amount: string) {
+  return Number(amount) > 0 ? { amount, status: "pending" as const } : { amount: null, status: null };
+}
+
+function confirmRefusal(row: Reservation, body: ConfirmSeatRequest) {
+  if (row.scope === "whole_bar") return wholeBarRoute();
+  if (row.status !== "requested") return notOpen();
+  if (takeControl("refuseConfirmRelease")) return invalid(RELEASE_TOO_LATE);
+  const start = Date.parse(row.startsAt);
+  const release = body.releaseAt === null ? start : Date.parse(body.releaseAt);
+  if (body.releaseAt !== null && release <= start) return invalid("เวลาปล่อยโต๊ะต้องหลังเวลาจอง");
+  if (release - start > MAX_RELEASE_MS) return invalid(RELEASE_TOO_LATE);
+  const known = new Set(seatState().map((entry) => entry.id));
+  if (body.tableSeatIds.some((id) => !known.has(id))) return invalid("ไม่พบโต๊ะ หรือโต๊ะนี้ปิดใช้แล้ว");
+  const takenNight = rowState().some((other) => other.scope === "whole_bar" && blocks(other) && meets(windowOf(other), [start, release]));
+  return takenNight ? json(null, 409, "RESERVATION_CONFLICT", "ช่วงเวลานี้มีการเหมาร้านแล้ว") : null;
+}
+
+function confirmSeats(row: Reservation, body: ConfirmSeatRequest) {
+  const refused = confirmRefusal(row, body);
+  if (refused) return refused;
+  const deposit = payment(body.depositAmount);
+  return json(
+    store({
+      ...row,
+      status: "booked",
+      releaseAt: body.releaseAt === null ? null : new Date(body.releaseAt).toISOString(),
+      seats: seatState().filter((entry) => body.tableSeatIds.includes(entry.id)).map(({ id, label }) => ({ id, label })),
+      depositAmount: deposit.amount,
+      depositStatus: deposit.status,
+    }),
+  );
+}
+
+/** NIGHT_RULE: bookings in the way (a whole bar lists no seats), or none for the ticketed event of 26 ธ.ค. */
+function nightRefusal(row: Reservation) {
+  const lateBooking = reservationId(W5_P.n);
+  if (nightOf(row) === "2026-12-26" && has("overlapLate") && !byId(lateBooking)) store(fromSeed(W5_P));
+  const overlapping = rowState()
+    .filter((other) => other.id !== row.id && blocks(other) && meets(windowOf(other), windowOf(row)))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .map((other) => ({ id: other.id, guestName: other.guestName, startsAt: other.startsAt, seats: other.seats.map((seat) => seat.label) }));
+  const ticketed = nightOf(row) === "2026-12-26" && has("ticketedOn2612");
+  if (overlapping.length === 0 && !ticketed) return null;
+  return json({ overlapping }, 409, "RESERVATION_CONFLICT", "ช่วงเวลานี้มีการจองหรืออีเวนต์อยู่แล้ว");
+}
+
+function confirmWholeBar(row: Reservation, body: ConfirmWholeBar) {
+  if (row.scope !== "whole_bar") return notFound();
+  if (row.status !== "requested") return notOpen();
+  const refused = nightRefusal(row);
+  if (refused) return refused;
+  const deposit = payment(body.depositAmount);
+  const fee = payment(body.feeAmount);
+  return json(
+    store({ ...row, status: "booked", depositAmount: deposit.amount, depositStatus: deposit.status, feeAmount: fee.amount, feeStatus: fee.status }),
+  );
+}
+
 async function readJson(request: Request): Promise<unknown> {
   const body: unknown = await request.json();
   logWrite(request, body);
   return body;
 }
 
-const byId = (id: unknown) => rowState().find((entry) => entry.id === String(id));
+function byId(id: unknown): Reservation | undefined {
+  return rowState().find((entry) => entry.id === String(id));
+}
 
 export const reservationsHandlers = [
   // The bookings seat layout (§6): only when a spec turns it on; otherwise the floor mock in handlers.ts answers.
@@ -358,6 +494,24 @@ export const reservationsHandlers = [
     const row = byId(params.id);
     if (!row) return notFound();
     return rowRefusal(row) ?? json(store({ ...row, status: "cancelled" }));
+  }),
+  http.post("*/api/reservations/:id/confirm", async ({ request, params }) => {
+    const parsed = ConfirmSeatRequestSchema.safeParse(await readJson(request));
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    const row = byId(params.id);
+    return row ? confirmSeats(row, parsed.data) : notFound();
+  }),
+  http.post("*/api/reservations/:id/decline", async ({ request, params }) => {
+    await readJson(request);
+    const row = byId(params.id);
+    if (!row) return notFound();
+    return row.status === "requested" ? json(store({ ...row, status: "declined" })) : notOpen();
+  }),
+  http.post("*/api/reservations/whole-bar/:id/confirm", async ({ request, params }) => {
+    const parsed = ConfirmWholeBarSchema.safeParse(await readJson(request));
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    const row = byId(params.id);
+    return row ? confirmWholeBar(row, parsed.data) : notFound();
   }),
   http.post("*/api/reservations/:id/arrive", async ({ request, params }) => {
     const parsed = ReservationArriveSchema.safeParse(await readJson(request));

@@ -69,6 +69,16 @@ export function depositText(row: Reservation): string {
   return `มัดจำ ฿${shortBaht(row.depositAmount)} ${DEPOSIT_WORD[row.depositStatus]}`;
 }
 
+/**
+ * BRIEF-129 P-2: the one deposit text for every row kind (table, cards, drawer). A seat request shows the venue's
+ * starting deposit (per head × headcount, DR-063), a whole-bar request "—" (the owner sets the amount on confirm).
+ */
+export function rowDepositText(row: Reservation, perHead: string | null): string {
+  if (row.status !== "requested") return depositText(row);
+  if (row.scope === "whole_bar") return "—";
+  return perHead === null ? "ไม่เก็บมัดจำ" : `ค่าเริ่ม ฿${shortBaht((Number(perHead) * row.headcount).toFixed(2))}`;
+}
+
 export type ChipTone = "info" | "success" | "warning";
 
 export function statusChip(row: Reservation): { label: string; tone: ChipTone } {

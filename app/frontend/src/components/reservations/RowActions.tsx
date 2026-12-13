@@ -8,6 +8,7 @@ import { formatInstantClock } from "@/lib/utils/business-date";
 import { warningOf } from "@/lib/reservations/warning";
 import { cn } from "@/lib/utils/cn";
 import { ActionMenu } from "./ActionMenu";
+import { RequestAction } from "./RequestAction";
 
 const EXTEND = [15, 30, 60] as const;
 
@@ -23,8 +24,10 @@ function arriveSeats(row: Reservation, tables: TableSummary[]) {
   return row.scope === "whole_bar" ? tables.map((seat) => ({ id: seat.id, label: seat.label })) : row.seats;
 }
 
-// P-5: booked seat rows [ลูกค้ามาแล้ว] · [ขยายเวลา ▾] · [⋯]; late swaps the variants; booked whole bar arrive only; others none.
+// P-5: booked seat rows [ลูกค้ามาแล้ว] · [ขยายเวลา ▾] · [⋯]; late swaps the variants; booked whole bar arrive only;
+// requests their confirm action (BRIEF-129 P-2); others none.
 export function RowActions({ row, now, tables, actions, align = "end" }: Readonly<RowActionsProps>) {
+  if (row.status === "requested") return <RequestAction row={row} actions={actions} align={align} />;
   if (row.status !== "booked") return null;
   const late = warningOf(row, now) === "late";
   const from = Date.parse(row.releaseAt ?? row.startsAt);

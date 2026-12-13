@@ -62,6 +62,7 @@ const kitchenVenue = {
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
   bookingShowBeforeMin: 60,
+  depositPerHead: null,
   shiftCloseEnabled: false,
 };
 

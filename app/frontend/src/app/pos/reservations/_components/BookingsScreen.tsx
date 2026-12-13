@@ -13,7 +13,7 @@ import { useReservations } from "@/hooks/useReservations";
 import { useTables } from "@/hooks/useStaffCalls";
 import type { BookingRange } from "@/lib/reservations/range";
 import type { BookingFilter } from "@/lib/reservations/rows";
-import { dayTitle } from "../_lib/day";
+import { dayTitle } from "@/lib/reservations/day";
 import { BookingsBody } from "./BookingsBody";
 import { BookingsToolbar } from "./BookingsToolbar";
 

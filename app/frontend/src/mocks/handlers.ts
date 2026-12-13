@@ -1,4 +1,4 @@
-import type { MenuItem, Order, OrderLine, Payment, PaymentAttempt, PaymentMethod, PlaceOrderRequest, StaffCall, TableSummary, Ticket, Visit, VisitDetail } from "@bar/contracts";
+import type { MenuItem, Order, OrderLine, Payment, PaymentAttempt, PaymentMethod, PlaceOrderRequest, StaffCall, TableSummary, Ticket, VenueSettings, Visit, VisitDetail } from "@bar/contracts";
 import { UpdateVenuePaymentSettingsSchema, UpdateVenueSettingsSchema } from "@bar/contracts";
 import { http, HttpResponse } from "msw";
 import { fromSatang, scaleMoney, sumMoney, toSatang } from "@/lib/utils/money";
@@ -437,7 +437,7 @@ function remember(visit: Visit): void {
   );
 }
 
-const initialVenue = {
+const initialVenue: VenueSettings = {
   name: "The Loft",
   slug: "the-loft",
   kitchenDisplayEnabled: false,
@@ -445,6 +445,8 @@ const initialVenue = {
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
   bookingShowBeforeMin: 60,
+  // BRIEF-129 §6: the confirm dialog's default ฿100 a head (DR-063).
+  depositPerHead: "100.00",
   shiftCloseEnabled: false,
 };
 let venueSettings = { ...initialVenue };
