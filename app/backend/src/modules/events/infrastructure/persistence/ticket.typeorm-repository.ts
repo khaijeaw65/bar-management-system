@@ -7,7 +7,9 @@ import type {
   IDoorTicket,
   IETicketPurchase,
   INewTicket,
+  IOtherEvent,
   ITicketCheckInRecord,
+  ITicketCounts,
   ITicketRecord,
   ITicketSearchFilter,
   ITicketSearchRow,
@@ -16,11 +18,12 @@ import type {
 import {
   CHECK_IN,
   CHECK_IN_RECORD,
-  CODE_IN_OTHER_EVENT,
+  DOOR_SUMMARY,
   DOOR_TICKET,
   EXISTING_CODES,
   IN_DOOR_WINDOW,
   INSERT_TICKETS,
+  OTHER_EVENT_OF_CODE,
   PURCHASE_BY_TOKEN_HASH,
   ROTATE_TOKENS,
   SEARCH_TICKETS,
@@ -74,9 +77,10 @@ export class TicketTypeormRepository implements ITicketRepository {
     return rows[0] ? this.toDoorTicket(rows[0]) : null;
   }
 
-  public async existsInOtherEvent(eventId: string, shortCode: string): Promise<boolean> {
-    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(CODE_IN_OTHER_EVENT, [eventId, shortCode]);
-    return rows[0]?.found === true;
+  public async findOtherEvent(eventId: string, shortCode: string): Promise<IOtherEvent | null> {
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(OTHER_EVENT_OF_CODE, [eventId, shortCode]);
+    const row = rows[0];
+    return row ? { title: readText(row.title), startsAt: readDate(row.starts_at) } : null;
   }
 
   public async markCheckedIn(ticketId: string, staffId: string): Promise<Date | null> {
@@ -95,6 +99,13 @@ export class TicketTypeormRepository implements ITicketRepository {
   public async isWithinDoorWindow(eventId: string): Promise<boolean> {
     const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(IN_DOOR_WINDOW, [eventId]);
     return rows[0]?.found === true;
+  }
+
+  public async doorSummary(eventId: string): Promise<ITicketCounts> {
+    const rows: Array<Record<string, unknown>> = await this.txHost.tx.query(DOOR_SUMMARY, [eventId]);
+    const row = rows[0];
+    if (!row) throw new Error('count(*) answered no row');
+    return { sold: this.readInt(row.sold), checkedIn: this.readInt(row.checked_in) };
   }
 
   public async search(filter: ITicketSearchFilter): Promise<ITicketSearchRow[]> {

@@ -46,9 +46,9 @@ export class TicketDoorService {
   }
 
   private async refuseMissingTicket(command: ITicketCheckInCommand): Promise<DomainException> {
-    const isInOtherEvent = await this.ticketRepository.existsInOtherEvent(command.eventId, command.code);
-    this.logCheckIn(command.eventId, isInOtherEvent ? 'wrong_event' : 'not_found');
-    return isInOtherEvent ? ticketWrongEvent() : ticketNotFound();
+    const otherEvent = await this.ticketRepository.findOtherEvent(command.eventId, command.code);
+    this.logCheckIn(command.eventId, otherEvent ? 'wrong_event' : 'not_found');
+    return otherEvent ? ticketWrongEvent() : ticketNotFound();
   }
 
   /** I-1: the update is the only write; when it changes nothing, someone already checked this ticket in. */

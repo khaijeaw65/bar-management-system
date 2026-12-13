@@ -1,7 +1,14 @@
 import { Logger } from '@nestjs/common';
 import { DomainException } from '../../../common/domain-exception.js';
 import type { ITicketRepository } from '../domain/ports/ticket.repository.port.js';
-import type { IDoorTicket, ITicketRecord, ITicketSearchFilter, ITicketSearchRow } from '../domain/tickets.types.js';
+import type {
+  IDoorTicket,
+  IOtherEvent,
+  ITicketCounts,
+  ITicketRecord,
+  ITicketSearchFilter,
+  ITicketSearchRow,
+} from '../domain/tickets.types.js';
 import { TicketDoorService } from './ticket-door.service.js';
 
 const EVENT_ID = 'e1';
@@ -10,11 +17,12 @@ const AT = new Date('2027-01-15T13:14:00.000Z');
 
 interface IDoorScript {
   ticket?: IDoorTicket | null;
-  inOtherEvent?: boolean;
+  otherEvent?: IOtherEvent | null;
   claimedAt?: Date | null;
   purchase?: ITicketRecord[];
   isWithinWindow?: boolean;
   rows?: ITicketSearchRow[];
+  counts?: ITicketCounts;
 }
 
 interface IDoorHarness {
@@ -39,11 +47,12 @@ function harness(script: IDoorScript = {}): IDoorHarness {
     ticketsOfHold: async () =>
       record('ticketsOfHold', script.purchase ?? [{ id: 't2', shortCode: 'K7Q2MD', checkedInAt: AT }]),
     findDoorTicket: async () => record('findDoorTicket', script.ticket === undefined ? TICKET : script.ticket),
-    existsInOtherEvent: async () => record('existsInOtherEvent', script.inOtherEvent ?? false),
+    findOtherEvent: async () => record('findOtherEvent', script.otherEvent ?? null),
     markCheckedIn: async (ticketId, staffId) =>
       record(`markCheckedIn:${ticketId}:${staffId}`, script.claimedAt === undefined ? AT : script.claimedAt),
     findCheckIn: async () => record('findCheckIn', { checkedInAt: AT, checkedInByName: 'แนน' }),
     isWithinDoorWindow: async () => record('isWithinDoorWindow', script.isWithinWindow ?? true),
+    doorSummary: async () => record('doorSummary', script.counts ?? { sold: 0, checkedIn: 0 }),
     search: async (filter) => {
       filters.push(filter);
       return record('search', script.rows ?? []);
@@ -123,7 +132,7 @@ describe('TicketDoorService.checkIn', () => {
   });
 
   it('answers TICKET_WRONG_EVENT when only another event has the code, without writing', async () => {
-    const door = harness({ ticket: null, inOtherEvent: true });
+    const door = harness({ ticket: null, otherEvent: { title: 'Jazz Night', startsAt: AT } });
 
     const error = await refusal(() => door.service.checkIn(COMMAND));
 
@@ -135,7 +144,7 @@ describe('TicketDoorService.checkIn', () => {
   });
 
   it('answers TICKET_NOT_FOUND when no event has the code, without writing', async () => {
-    const door = harness({ ticket: null, inOtherEvent: false });
+    const door = harness({ ticket: null, otherEvent: null });
 
     const error = await refusal(() => door.service.checkIn(COMMAND));
 

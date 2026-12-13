@@ -182,6 +182,12 @@ export interface ITicketCheckInRecord {
   checkedInByName: string | null;
 }
 
+/** DR-068: the latest other event holding a code, named on TICKET_WRONG_EVENT. */
+export interface IOtherEvent {
+  title: string;
+  startsAt: Date;
+}
+
 /** P-6: the `result=` of the `ticket.check_in` log line. */
 export type TicketCheckInLogResult = 'ok' | 'used' | 'wrong_event' | 'not_found';
 
