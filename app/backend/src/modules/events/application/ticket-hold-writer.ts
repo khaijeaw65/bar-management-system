@@ -72,9 +72,10 @@ export class TicketHoldWriter {
   }
 
   private async saveHold(event: IOnSaleEvent, request: ITicketHoldRequest, now: Date): Promise<ITicketHold> {
-    const amount = holdAmount(unitPriceAt(event, now), request.qty);
+    const draft: IHoldDraft = { event, request, now, unitPrice: unitPriceAt(event, now) };
+    const amount = holdAmount(draft.unitPrice, request.qty);
     const qrPayload = await this.promptPayQr.payloadFor(amount);
-    return await this.ticketHoldRepository.insert(this.buildHold({ event, request, now }, amount, qrPayload));
+    return await this.ticketHoldRepository.insert(this.buildHold(draft, amount, qrPayload));
   }
 
   private buildHold(context: IHoldDraft, amount: string, qrPayload: string): INewTicketHold {
@@ -84,7 +85,7 @@ export class TicketHoldWriter {
       buyerPhone: context.request.buyerPhone,
       consentAt: context.now,
       qty: context.request.qty,
-      unitPrice: unitPriceAt(context.event, context.now),
+      unitPrice: context.unitPrice,
       amount,
       qrPayload,
       expiresAt: holdExpiresAt(context.now),

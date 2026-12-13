@@ -1,6 +1,10 @@
 // Ticket hold SQL (BRIEF-141). The seat counts live in event.sql.ts (BRIEF-140) and are read after the event lock.
 
-/** P-3.4: `paid` holds plus `held` holds not expired at the writer's "now" ($3), for one normalised phone. */
+/**
+ * P-3.4: `paid` holds plus `held` holds not expired at the writer's "now" ($3), for one normalised phone.
+ * $3 is the writer's Clock read (P-3: one now for every rule of the hold); the seat count (BRIEF-140's
+ * `heldCount`) uses Postgres `now()` — the same transaction's start, milliseconds apart on one host.
+ */
 export const PHONE_USE = `
   SELECT COALESCE(sum(qty), 0)::int AS used FROM ticket_hold
    WHERE event_id = $1 AND buyer_phone = $2
