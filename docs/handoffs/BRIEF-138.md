@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-138-expenses-pnl-qa-pass` (worktree `.worktrees/BRIEF-138`) |
-| **Status** | Implemented |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `6f163b2` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49113504107 (green on attempt 2). Attempt 1 failed in `@bar/mobile` `src/__tests__/app/tables.test.tsx:99` ("AC-2: loading skeleton, then the grid": the grid had already loaded when the test looked for the skeleton). That's a timing flake: this branch changes only docs, the test passed on `main` `0657a6e`, and the re-run of the failed job passed.
 
 ## Gates
 | Gate | Command | Exit | Result |
