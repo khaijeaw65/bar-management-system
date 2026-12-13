@@ -1,4 +1,6 @@
-// BRIEF-133 Step 6 stub: the route exists so typed routes resolve; Step 7 builds the history.
+import { ShiftHistory } from "./_components/ShiftHistory";
+
+// BRIEF-133: รายงาน › ประวัติกะ — closed shifts and their review state (shift:manage, P-2).
 export default function ShiftHistoryPage() {
-  return <h1 className="text-title">ประวัติกะ</h1>;
+  return <ShiftHistory />;
 }
