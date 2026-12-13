@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 1 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-143-ticketing-door-report` (worktree `.claude/worktrees/brief-143-2cbb55`, see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `8e826c8` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49135830163 (green; e2e skipped by `SKIP_E2E`, see *Gates*)
 
 ## Gates
 | Gate | Command | Exit | Result |
