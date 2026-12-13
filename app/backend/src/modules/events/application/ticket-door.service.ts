@@ -49,8 +49,7 @@ export class TicketDoorService {
   /** BRIEF-151 P-1: the door counter, under the same door window as search (Q9). */
   public async summary(query: TicketDoorSummaryQuery): Promise<TicketDoorSummary> {
     await this.verifyDoorWindow(query.eventId);
-    const counts = await this.ticketRepository.doorSummary(query.eventId);
-    return { sold: counts.sold, checkedIn: counts.checkedIn };
+    return await this.ticketRepository.doorSummary(query.eventId);
   }
 
   private async findTicket(command: ITicketCheckInCommand): Promise<IDoorTicket> {
