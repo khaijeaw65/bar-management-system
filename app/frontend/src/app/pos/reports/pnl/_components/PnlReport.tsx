@@ -12,7 +12,7 @@ export function PnlReport({ pnl, time }: Readonly<{ pnl: Pnl; time: string }>) {
     <>
       <PnlHero pnl={pnl} time={time} />
       <PnlCards pnl={pnl} />
-      {pnl.period === "year" ? <YearChart pnl={pnl} /> : null}
+      {pnl.period === "year" && pnl.months ? <YearChart pnl={pnl} months={pnl.months} /> : null}
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <Statement key={`${pnl.period}:${pnl.from}`} pnl={pnl} time={time} />

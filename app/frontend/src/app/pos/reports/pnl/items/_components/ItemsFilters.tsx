@@ -25,7 +25,7 @@ export function ItemsFilters({ items, filter, sort, onFilter, onSort }: Readonly
           const pressed = chip.key === filter;
           return (
             <Button key={chip.key} size="sm" variant={pressed ? "primary" : "secondary"} aria-pressed={pressed} onPress={() => onFilter(chip.key)}>
-              {chip.label}
+              {chip.label}{" "}
               <span className="text-small tabular-nums opacity-80">{items.filter(chip.matches).length}</span>
             </Button>
           );
