@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-136-pos-deposit-fee` (worktree `.worktrees/BRIEF-136`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `9ee6532` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49093196538 — green (full suite).
 
 ## Gates
 All through `scripts/field-kit/run.sh` (e2e with `--heavy`) on `f54a202` (last code commit `6348e07`; `f54a202` is the `design.md` sync). `origin/main` had not moved since the seed (691c752), so no merge. No backend, contract or schema file changed — the backend, contracts, OpenAPI and mobile jobs are CI's (full suite on every push).
