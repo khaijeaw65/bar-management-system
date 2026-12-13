@@ -47,6 +47,11 @@ export function canReport(event: Event, now: number): boolean {
   return event.status === "published" && Date.parse(event.startsAt) <= now;
 }
 
+/** BRIEF-147 P-8: a published ticketed event has a ticket report, at any time. */
+export function canTicketReport(event: Event): boolean {
+  return event.kind === "ticketed" && event.status === "published";
+}
+
 /** Private and cancelled rows are the API's to refuse; an ended event is history. */
 export function isEditable(event: Event, now: number): boolean {
   return event.kind !== "private" && event.status !== "cancelled" && !hasEnded(event, now);

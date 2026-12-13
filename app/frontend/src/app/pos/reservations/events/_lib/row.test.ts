@@ -1,7 +1,7 @@
 import type { Event } from "@bar/contracts";
 import { describe, expect, it } from "vitest";
 import { eventSeed } from "@/mocks/events";
-import { canReport, subLine } from "./row";
+import { canReport, canTicketReport, subLine } from "./row";
 
 const NOW = Date.parse("2026-12-10T22:00:00+07:00");
 const published: Event = { ...eventSeed()[0]!, status: "published", startsAt: "2026-12-04T14:00:00.000Z" };
@@ -38,5 +38,19 @@ describe("subLine ticket part (BRIEF-145 P-5)", () => {
     expect(subLine({ ...ticketed, ticketPrice: null })).toBe("ไม่มีโปสเตอร์ — ใช้สีหมวด");
     expect(subLine({ ...ticketed, capacity: null })).toBe("ไม่มีโปสเตอร์ — ใช้สีหมวด");
     expect(subLine({ ...ticketed, kind: "open" })).toBe("ไม่มีโปสเตอร์ — ใช้สีหมวด");
+  });
+});
+
+describe("canTicketReport (BRIEF-147 P-8)", () => {
+  it("is true for a published ticketed event, before or after its start", () => {
+    expect(canTicketReport({ ...published, kind: "ticketed" })).toBe(true);
+    expect(canTicketReport({ ...published, kind: "ticketed", startsAt: "2027-01-01T13:00:00.000Z" })).toBe(true);
+  });
+
+  it("is false for another kind, a draft or a cancelled event", () => {
+    expect(canTicketReport({ ...published, kind: "open" })).toBe(false);
+    expect(canTicketReport({ ...published, kind: "private" })).toBe(false);
+    expect(canTicketReport({ ...published, kind: "ticketed", status: "draft" })).toBe(false);
+    expect(canTicketReport({ ...published, kind: "ticketed", status: "cancelled" })).toBe(false);
   });
 });

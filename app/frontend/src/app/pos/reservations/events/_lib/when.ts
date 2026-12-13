@@ -33,6 +33,11 @@ export function formatDay(iso: string): string {
   return `${WEEKDAYS[local.getUTCDay()]} ${dayMonth.format(local)}`;
 }
 
+/** "10 ธ.ค." — no weekday. */
+export function formatDayMonth(iso: string): string {
+  return dayMonth.format(new Date(wallClock(iso)));
+}
+
 /** "พฤ. 10 ธ.ค. 21:00" */
 export function formatWhen(iso: string): string {
   return `${formatDay(iso)} ${wallClock(iso).slice(11, 16)}`;
