@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
-| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
+| **Decisions** | Field wrote the brief and first design · from Ready, Metee decides everything on this brief inside `app/mobile/**` / `app/frontend/**` — dependencies, design, scope / AC, brief edits, locked-e2e changes — with `Approved-by: Metee (session \| e2e-change \| decision)` and an *Owner approvals* row (DR-064) · Field keeps backend, contracts, schema, server-side auth / payment, architecture, FRD scope and the merge |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · decision = **DR-027 (Approved B)** — scan or photo, the mobile brief decides; server rules = BRIEF-025 (merged #94); copy source `docs/design/CD-03-handoff.md` slip·1–8 until the staff-app slip board exists (§9 F2) · Backlog: none — DR-027 "slip scan on the POS tablet **and** the staff app (S1)" |
 | **Status** | Draft · **Revision** 6 — Dry Run walked 2026-12-13; waits for BRIEF-076 to merge (Field: keep AC1 per CD-29 U1), then Ready |
@@ -222,7 +222,7 @@ Walked by a fresh subagent (only the brief + `main` @ `bd755201`), 2026-12-13, w
 4. `EXPO_PUBLIC_API_URL` = his ngrok domain; Android dev build on a **physical phone** (camera).
 5. After the run: remove his PromptPay number from the local venue if he shares the DB with anyone (run proofs restore what they change).
 
-## Open questions (Field · in-design items: Metee, DR-057)
+## Open questions (Metee decides on this brief — DR-064; Field items: backend / contracts / schema / FRD scope)
 - ~~**Q1 — Photo fallback?**~~ **Resolved 2026-12-11:** yes — camera capture, resized on device (§9 F1).
 - ~~**Q2 — Design?**~~ **Resolved 2026-12-11:** draw a staff-app slip board first (§9 F2) — `/new-feature staff-order-entry` Stage 3.
 - ~~**Q3 — Feature folder?**~~ **Resolved 2026-11-15:** covered by `features/staff-order-entry/` R8 (DR-027).
@@ -240,3 +240,4 @@ Walked by a fresh subagent (only the brief + `main` @ `bd755201`), 2026-12-13, w
 | 5 | 2026-12-11 | CD-29 rev 1 approved (header UI row + §6 rows written by the CD session) · stale Status / Depends-on / §8 / check C refreshed · F4 tokens: D1 feedback colours + `--scrim` from the snapshot, D2 radii mapped to `rounded-xl` / `rounded-2xl` (Field), D3 two camera tokens (Field). Still Draft: waits for BRIEF-062, then the Dry Run. |
 | 5 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
 | 6 | 2026-12-13 | Dry Run (fresh subagent + BR-10 money): held-part filter `qrPayload !== null`, CD-29 copy as the only source, dispatch on `code`, never show server messages, U1 / U4 built in 062's `Modal` sheet, 15 s timeout, resize bound, post-success invalidation, no logging of slips, Android back lock, install before the lock (step 0a), code map + Read list fixed, run-proof setup for Metee's local stack. Field 2026-12-13: wait for BRIEF-076 (AC1 kept); Ready later, build after 075 → 076. Q-409 → F5 (Field). |
+| 6 | 2026-12-13 | Decisions row: Metee owns this brief from Ready (DR-064, replaces DR-057). No scope / AC change. |

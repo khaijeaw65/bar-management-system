@@ -18,18 +18,28 @@ const STATUS_MAP: Record<TicketStatus, StatusMeta> = {
   cancelled: { label: 'ยกเลิก', bgClass: 'bg-status-void-bg', textClass: 'text-status-void-fg' },
 };
 
-/** "กำลังเตรียม · บีม" — the acceptor's name rides on the accepted chip (R14). */
-function chipLabel(ticket: Ticket): string {
+/** "กำลังเตรียม · บีม" — the acceptor's name rides on the accepted chip (R14). Also read by the card's screen-reader label. */
+export function statusLabel(ticket: Pick<Ticket, 'status' | 'acceptedBy'>): string {
   const base = STATUS_MAP[ticket.status].label;
   return ticket.status === 'accepted' && ticket.acceptedBy ? `${base} · ${ticket.acceptedBy.displayName}` : base;
 }
 
-/** Ticket status chip — same labels on the queue card and the table summary (CD-00 §2). */
-export function TicketStatusChip({ ticket }: Readonly<{ ticket: Ticket }>) {
+export interface TicketStatusChipProps {
+  ticket: Pick<Ticket, 'id' | 'status' | 'acceptedBy'>;
+  /** Defaults to `ticket-status-<id>` (queue card, table summary). */
+  testID?: string;
+  /** Detail uses the large chip (CD-08 detail header). */
+  size?: 'sm' | 'lg';
+}
+
+/** Ticket status chip, same labels as the web (CD-00 §2). */
+export function TicketStatusChip({ ticket, testID = `ticket-status-${ticket.id}`, size = 'sm' }: Readonly<TicketStatusChipProps>) {
   const meta = STATUS_MAP[ticket.status];
+  const pad = size === 'lg' ? 'px-3 py-1' : 'px-2 py-0.5';
+  const text = size === 'lg' ? 'text-sm' : 'text-xs';
   return (
-    <Chip testID={`ticket-status-${ticket.id}`} className={`px-2 py-0.5 rounded-full ${meta.bgClass}`}>
-      <Chip.Label className={`text-xs font-sans-semibold ${meta.textClass}`}>{chipLabel(ticket)}</Chip.Label>
+    <Chip testID={testID} className={`${pad} rounded-full ${meta.bgClass}`}>
+      <Chip.Label className={`${text} font-sans-semibold ${meta.textClass}`}>{statusLabel(ticket)}</Chip.Label>
     </Chip>
   );
 }

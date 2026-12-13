@@ -71,8 +71,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Affected lint, typecheck, test
-        run: pnpm turbo run lint typecheck test --filter="...[origin/main]"
+      - name: Affected lint, typecheck
+        run: pnpm turbo run lint typecheck --filter="...[origin/main]"
+
+      - name: Affected test (one package at a time)
+        run: pnpm turbo run test --filter="...[origin/main]" --concurrency=1
 
       # TEMP until 2026-12-14: e2e skipped via repo variable SKIP_E2E=true.
       # Re-enable: delete the variable. Remove these steps only via a Field decision.

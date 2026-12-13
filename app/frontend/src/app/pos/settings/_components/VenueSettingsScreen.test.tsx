@@ -83,7 +83,7 @@ async function setCutoffHour(user: ReturnType<typeof userEvent.setup>, hour: str
 }
 
 test("saves only the changed name and cut-off in one PATCH, then shows the Toast (AC-5)", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const bodies = bodiesOf("/venue/settings");
   renderScreen();
 
@@ -99,7 +99,7 @@ test("saves only the changed name and cut-off in one PATCH, then shows the Toast
 });
 
 test("shows an empty name under the field and blocks the save (AC-5)", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const bodies = bodiesOf("/venue/settings");
   renderScreen();
 
@@ -116,7 +116,7 @@ test("shows a server 400 in the form alert", async () => {
       HttpResponse.json(apiEnvelope(null, 400, "VALIDATION_ERROR", ["ชื่อร้านซ้ำ"]), { status: 400 }),
     ),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
 
   await user.click(await screen.findByRole("switch", { name: /จอครัว/ }));
@@ -126,7 +126,7 @@ test("shows a server 400 in the form alert", async () => {
 });
 
 test("asks before leaving with unsaved changes (AC-5)", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
 
   await user.click(await screen.findByRole("switch", { name: /QR ที่เคาน์เตอร์/ }));
@@ -142,7 +142,7 @@ test("asks before leaving with unsaved changes (AC-5)", async () => {
 });
 
 test("an untouched form follows a refresh from another tab: not dirty, nothing to save", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const client = renderScreen();
   const kitchen = await screen.findByRole("switch", { name: /จอครัว/ });
   expect(kitchen).not.toBeChecked();
@@ -156,7 +156,7 @@ test("an untouched form follows a refresh from another tab: not dirty, nothing t
 });
 
 test("a refresh keeps the user's edit and takes the server value for the rest", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const bodies = bodiesOf("/venue/settings");
   const client = renderScreen();
   const name = await screen.findByRole("textbox", { name: "ชื่อร้าน" });
@@ -180,7 +180,7 @@ test("changes the PromptPay account and shows the new mask (AC-6)", async () => 
       ),
     ),
   );
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   const bodies = bodiesOf("/venue/payment-settings");
   renderScreen();
 
@@ -194,7 +194,7 @@ test("changes the PromptPay account and shows the new mask (AC-6)", async () => 
 });
 
 test("keeps the account and shows the in-flight alert while a QR is pending (AC-6)", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
 
   await user.click(await screen.findByRole("button", { name: "เปลี่ยนบัญชี" }));
@@ -215,7 +215,7 @@ test("shows Gateway as disabled with เร็วๆ นี้ (AC-7)", async ()
 });
 
 test("DEF-10 / AC-5: toggling QR ที่เคาน์เตอร์ toggles state reliably and enables บันทึก button", async () => {
-  const user = userEvent.setup();
+  const user = userEvent.setup({ delay: null });
   renderScreen();
 
   const switchEl = await screen.findByRole("switch", { name: /QR ที่เคาน์เตอร์/ });

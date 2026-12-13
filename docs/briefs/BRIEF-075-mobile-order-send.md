@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Owner** | Field · **Implementer** methee (<tool>, executor agent — DR-030) · **Auditor** Cowork (fallback Codex) |
-| **Decisions** | Field owns the Guard triggers · Metee decides in-design deviations on this brief (DR-057) and records them with `Approved-by: Metee (session)` |
+| **Decisions** | Field wrote the brief and first design · from Ready, Metee decides everything on this brief inside `app/mobile/**` / `app/frontend/**` — dependencies, design, scope / AC, brief edits, locked-e2e changes — with `Approved-by: Metee (session \| e2e-change \| decision)` and an *Owner approvals* row (DR-064) · Field keeps backend, contracts, schema, server-side auth / payment, architecture, FRD scope and the merge |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design `docs/design/CD-14-handoff.md` rev 5 (cart·1–11, §4 "Send order" row; leave board replaced by C2 — `ui.md` is the current source) · Backlog: none — DR-009 "take order S1" · demo "phone order → POS live" |
 | **Status** | Ready · **Revision** 5 |
@@ -139,7 +139,7 @@ CD-14 rev 5 cart·3–11 + leave copy (now the discard dialog, C2); void tone to
 
 ## 9. Guard — unlocks and pre-decided items
 - **Unlocked protected files:**
-  - **U1** `app/mobile/src/__tests__/app/order-menu.test.tsx:129-141` (BRIEF-074 lock): the charge row moves from the "opens nothing" list to a positive case (charge items are orderable, C1). Field approves the exact diff in session at Step 0 → commit with `Approved-by: Field (e2e-change)`.
+  - **U1** `app/mobile/src/__tests__/app/order-menu.test.tsx:129-141` (BRIEF-074 lock): the charge row moves from the "opens nothing" list to a positive case (charge items are orderable, C1). Metee approves the exact diff (DR-064) → commit with `Approved-by: Metee (e2e-change)`; the audit checks it.
 - **Pre-decided:**
   - **C1** Charge-item name asked inside the item sheet. Source: Field, in session, 2026-12-11.
   - **C2** Header back keeps the cart, no dialog; discard only from "ทิ้งตะกร้า" with the CD-14 leave copy. Source: Field, in session, 2026-12-11.
@@ -179,7 +179,7 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (C5–C7, U1, co
 | # | Step | Done when | AC |
 |---|---|---|---|
 | 0a | Setup commit: `randomUUID` in the `expo-crypto` mock (`jest.setup.js`) | tests still green | — |
-| 0 | Write §6 tests (new files + U1 diff shown to Field), run red, commit `test(BRIEF-075): acceptance (red)` | red + locked; U1 with `Approved-by: Field (e2e-change)` | — |
+| 0 | Write §6 tests (new files + the U1 diff), run red, commit `test(BRIEF-075): acceptance (red)` | red + locked; U1 with `Approved-by: Metee (e2e-change)` | — |
 | 1 | `client.ts` `ApiError.data` | unit green | 4 |
 | 2 | `cart.ts` + `cart-store.tsx`: key, lock, void, closed / forbidden, `markUnavailable`, `reset` | unit green | 2–5 |
 | 3 | `lib/api/orders.ts` + `mocks/orders.ts` + mock permissions | unit green | 8, 9 |
@@ -188,7 +188,7 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (C5–C7, U1, co
 | 6 | `OrderFabGate` ×3, filter store + `useQueueFilter`, own-order skip in `useStaffRealtime`, navigation | component green | 1, 5, 9 |
 | 7 | Run proof (§7) | all gates green | all |
 
-## Open questions (Field · in-design items: Metee, DR-057)
+## Open questions (Metee decides on this brief — DR-064; Field items: backend / contracts / schema / FRD scope)
 - none — Q1, Q-lock, Q-leave resolved (Rev 4); C5–C6 decided 2026-12-13.
 
 ## Changelog
@@ -201,4 +201,5 @@ Reviewed: subagent · standard · BR gaps 25 found · 25 closed (C5–C7, U1, co
 | 4 | 2026-12-12 | Decisions row: in-design deviations delegated to Metee (DR-057). No scope / AC change. |
 | 5 | 2026-12-13 | Dry Run (fresh subagent) on `main` with 074 merged: 25 gaps closed — C5 edit lock after ambiguous failures (Field), C6 copy (Field), C7 leave mid-send, U1 unlock of 074's charge-row test, race-free own-order Toast via `createdBy.staffId`, key lifecycle with a pure reducer, 15 s send timeout, consume-once filter store, queue invalidation after 201, three FAB mounts, charge orderable in `menu-list` / `MenuRow`, `randomUUID` mock before the lock, new test files only, curl replay in the run proof, AC 10, code map + Read list updated, depends-on all merged. |
 | 5 | 2026-12-13 | **Ready** — Field, in session ("ready"), 2026-12-13; C7 and U1 approved with it. |
+| 5 | 2026-12-13 | Decisions row: Metee owns this brief from Ready (DR-064, replaces DR-057). No scope / AC change. |
 | 5 | 2026-12-13 | Seeded on the brief branch from main c34ec4a (brief reached main before the worktree existed) — no scope or AC change. |
