@@ -75,6 +75,19 @@ describe('PublicRateLimit', () => {
     expect(local.windows).toEqual([86_400]);
   });
 
+  it('allows 5 holds per phone per hour under its own key, +66 and 0 sharing one bucket (BRIEF-141 P-2)', async () => {
+    const fifth = fakeRedis(counting(5, 3600));
+    expect(await new PublicRateLimit(fifth.service).hitHoldPhone('081-234-5678')).toEqual({ allowed: true });
+    const sixth = fakeRedis(counting(6, 1200));
+    expect(await new PublicRateLimit(sixth.service).hitHoldPhone('+66 81 234 5678')).toEqual({
+      allowed: false,
+      retryAfterSeconds: 1200,
+    });
+    expect(fifth.keys).toEqual([`public:hold:phone:${sha('0812345678')}`]);
+    expect(sixth.keys).toEqual(fifth.keys);
+    expect(fifth.windows).toEqual([3600]);
+  });
+
   it('reports at least 1 second when the key has no TTL left', async () => {
     const expiring = fakeRedis(counting(200, -2));
     expect(await new PublicRateLimit(expiring.service).hitGet('203.0.113.1')).toEqual({ allowed: false, retryAfterSeconds: 1 });

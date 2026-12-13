@@ -35,6 +35,13 @@ export interface ITicketHoldCommand {
   idempotencyKey: string | null;
 }
 
+/** The locked event, the request and the writer's one "now" — what a new hold row is built from. */
+export interface IHoldDraft {
+  event: IOnSaleEvent;
+  request: ITicketHoldRequest;
+  now: Date;
+}
+
 /** The row the writer stores (P-3.8). */
 export interface INewTicketHold {
   eventId: string;
