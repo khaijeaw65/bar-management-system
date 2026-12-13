@@ -21,5 +21,6 @@
 | INV-14 | Only one open shift per venue | [shift-cash-close](shift-cash-close/requirements.md) I-1 | `shift` · `uq_shift_one_open` · `POST /shifts` · test `shift.e2e-spec.ts` |
 | INV-15 | A closed shift's summary never changes | [shift-cash-close](shift-cash-close/requirements.md) I-2 | `shift` snapshot columns (incl. `open_tab_count`, DR-065) · `POST /shifts/current/close` · any path that edits a completed `payment` · tests `shift.e2e-spec.ts`, `shift-open-tab-count.e2e-spec.ts` |
 | INV-16 | A cost is counted once: each order line is in exactly one P&L bucket, and stock purchases are never an expense | [expenses-pnl](expenses-pnl/requirements.md) I-1 | `order_item.cancel_*` · `inventory_transaction` · `GET /pnl` · test `finance-pnl.e2e-spec.ts` |
+| INV-17 | Tickets sold + unexpired holds never exceed event capacity | [ticketing](ticketing/requirements.md) I-2 | `ticket_hold`, `ticket`, `event.capacity` · `POST /public/events/:id/holds` · `PATCH /events/:id` capacity |
 
 Planned features list their invariants in their own `requirements.md`; each gets a row here once its `design.md` names the enforcing test or constraint and it ships.
