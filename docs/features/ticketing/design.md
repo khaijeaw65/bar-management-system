@@ -109,9 +109,9 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 | File | Owns |
 |---|---|
 | `app/packages/contracts/src/schemas/tickets.ts` | shared ticket shapes: code, hold, purchase, e-ticket, check-in, search, error data (T①, BRIEF-140 P-5) |
-| `modules/events/application/ticket-hold.service.ts` + `ticket-hold-writer.ts` (holds, built split per NEST-70 / NEST-71 — BRIEF-141) · `ticket.service.ts` | holds (checks outside the transaction · the transaction), slip → issue, check-in, report |
+| `modules/events/application/ticket-hold.service.ts` + `ticket-hold-writer.ts` (holds, built split per NEST-70 / NEST-71 — BRIEF-141) · `ticket-slip.service.ts` + `ticket-issue-writer.ts` (+ `ticket-hold-settler.ts`, `ticket-issuer.ts`, `ticket-codes.ts`) and `e-ticket.service.ts` (slip → issue and the e-ticket page, built split per NEST-71 — BRIEF-142) · check-in and report: T④ | holds (checks outside the transaction · the transaction), slip → issue, check-in, report |
 | `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter (shared with reservation requests, DR-040) |
-| `modules/payment/domain/ports/slip-ledger.port.ts` (`ISlipLedger`, built by events E⑤ / BRIEF-089; T③ adds it to `PaymentModule` exports) | insert `used_slip` in the caller's transaction; primary-key violation → `SLIP_ALREADY_USED` (I-3, DR-041) |
+| `modules/payment/domain/ports/slip-ledger.port.ts` (`ISlipLedger`, built and exported from `PaymentModule` by events E⑤ / BRIEF-089; used by T③) | insert `used_slip` in the caller's transaction; primary-key violation → `SLIP_ALREADY_USED` (I-3, DR-041) |
 | `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + e-ticket |
 | `app/frontend/src/app/pos/events/door/**` | door check-in fallback (code / search) |
 | `app/mobile/app/(staff)/door/**` (exact route set by the brief) | door scan (QR → code) + typed-code fallback; same endpoint |
@@ -129,7 +129,7 @@ Packages: none on npm for Turnstile (HTTPS call + script tag) — DR-040 · `exp
 | I | Enforced by |
 |---|---|
 | I-1 | `UPDATE ticket SET checked_in_at … WHERE checked_in_at IS NULL` returning 0 rows → `TICKET_USED` — e2e: second check-in fails |
-| I-2 | capacity check under `SELECT … FOR UPDATE` on the event, counting `expires_at > now()` holds — e2e: parallel holds never exceed capacity |
+| I-2 | capacity check under `SELECT … FOR UPDATE` on the event, counting `expires_at > now()` holds — e2e: parallel holds never exceed capacity · late slip re-check — e2e `ticket-slip-concurrency.e2e-spec.ts` |
 | I-3 | `used_slip` primary key, inserted inside the issuing transaction (DR-041) — e2e: a slip used on a bill is rejected for a ticket |
 
 ## Observability
@@ -152,7 +152,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 |---|---|---|---|---|---|
 | T① ✅ built (BRIEF-140) | Schema + sale settings: migration (`ticket_hold`, `ticket` — `event.max_per_order` / `max_per_phone` are created by events E①, Field, in session, 2026-12-11), `ticket:check_in` seed, `PATCH /events/:id` sale fields + seats ≥ sold + unexpired holds, `contracts/tickets.ts` | backend + contracts | none (new tables only) | P1 · Permission · sale-settings line (CD-23 F5, CD-20 F7) · R3 caps | events E① |
 | T② ✅ built (BRIEF-141) | Hold: `POST /public/events/:id/holds` (Turnstile reuse, rate limit, caps → `HOLD_LIMIT` reason PS2, `SOLD_OUT { available }` PS6, whole-bar check), I-2 lock, consent + `phone_purge_at` + purge job extended to `ticket_hold` | backend | concurrency/tx + personal data — **accepted oversize** | R1 R2 R3 R5 · Flow 1 · flow steps 1–6 + transaction boundary · I-2 · PS1 PS2 PS6 · events PS4 · DR-040 *Locks* | T① · events E③ |
-| T③ | Slip → issue: `POST /public/holds/:id/slip` (verify outside the transaction, `used_slip` insert, late slip re-checks capacity, amount mismatch PS3, `HOLD_EXPIRED_SOLD_OUT`), code hash + 6-char code (alphabet R1), `GET /public/tickets/:token` | backend | money + concurrency/tx — **accepted oversize** | R1 R2 R6 · Flow 2 · flow steps 7–9 · Decisions T1 T3 · Rules (hash only, no `payment` row) · I-2 I-3 · PS3 · code alphabet | T② · events E⑤ |
+| T③ ✅ built (BRIEF-142) | Slip → issue: `POST /public/holds/:id/slip` (verify outside the transaction, `used_slip` insert, late slip re-checks capacity, amount mismatch PS3, `HOLD_EXPIRED_SOLD_OUT`), code hash + 6-char code (alphabet R1), `GET /public/tickets/:token` | backend | money + concurrency/tx — **accepted oversize** | R1 R2 R6 · Flow 2 · flow steps 7–9 · Decisions T1 T3 · Rules (hash only, no `payment` row) · I-2 I-3 · PS3 · code alphabet | T② · events E⑤ |
 | T④ | Door + report: `POST /tickets/check-in` (I-1 conditional update, `otherUnused[]` PS5, `TICKET_NOT_FOUND` PS4), `GET /tickets/search`, `GET /events/:id/tickets/report` (PS7, phone last 4) | backend | concurrency/tx (I-1) | R4 · Flow 3–4 · Decision T4 · flow step 10 · I-1 · PS4 PS5 PS7 | T① |
 | T⑤ | Web public: buy + pay + e-ticket | web | none (UI `screens`) | board `buy + pay` (all states) · Assumed (Turnstile key) | T③ · events W2 |
 | T⑥ | Web POS: door fallback (code / search) + report | web | none (UI `screens`) | board `door (POS · สำรอง) + report` | T④ |
