@@ -4,6 +4,8 @@ import { Button, Chip, cn } from 'heroui-native';
 import { SheetTextInput } from '../ui/sheet-inputs';
 
 export interface NamePickerProps {
+  /** "คิดกับใคร?" for a charge item (C1); defaults to "สั่งโดย". */
+  label?: string;
   /** Names already used in this visit's cart — they live only in the cart (brief §2). */
   names: string[];
   value: string | null;
@@ -61,7 +63,7 @@ function NewNameInput({ value, onChange, onCommit }: Readonly<NewNameInputProps>
 }
 
 /** "สั่งโดย" chips + "+ ชื่อใหม่"; tapping the chosen name again clears it. */
-export function NamePicker({ names, value, onChange }: Readonly<NamePickerProps>) {
+export function NamePicker({ label = 'สั่งโดย', names, value, onChange }: Readonly<NamePickerProps>) {
   const [draftName, setDraftName] = useState<string | null>(null);
   const shown = value && !names.includes(value) ? [...names, value] : names;
   const commit = () => {
@@ -72,7 +74,7 @@ export function NamePicker({ names, value, onChange }: Readonly<NamePickerProps>
   };
   return (
     <View className="gap-2">
-      <Text className="text-sm font-sans-semibold text-text-muted">สั่งโดย</Text>
+      <Text className="text-sm font-sans-semibold text-text-muted">{label}</Text>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

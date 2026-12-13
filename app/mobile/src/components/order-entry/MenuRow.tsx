@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
-import { Chip, cn } from 'heroui-native';
+import { cn } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
+import { ToneChip } from './ToneChip';
 import { hasOptions, isOrderable, priceLabel, unavailableLabel } from '../../lib/order/menu-list';
 
 export interface MenuRowProps {
@@ -8,26 +9,6 @@ export interface MenuRowProps {
   /** Quantity of this item already in the cart — the row badge (CD-14 J1 E4). */
   inCart: number;
   onPress: (item: MenuItem) => void;
-}
-
-function RowChip({ label, tone }: Readonly<{ label: string; tone: 'neutral' | 'void' }>) {
-  return (
-    <Chip
-      size="sm"
-      className={cn(
-        'rounded-full border px-2',
-        tone === 'void'
-          ? 'bg-status-void-bg border-status-void-border'
-          : 'bg-status-neutral-bg border-status-neutral-border',
-      )}
-    >
-      <Chip.Label
-        className={cn('text-xs font-sans', tone === 'void' ? 'text-status-void-fg' : 'text-status-neutral-fg')}
-      >
-        {label}
-      </Chip.Label>
-    </Chip>
-  );
 }
 
 /** CD-14 §7 menu row: 2-line name, price right; unavailable rows muted and not tappable (AC-5). */
@@ -51,9 +32,9 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
           {item.name}
         </Text>
         <View className="flex-row flex-wrap gap-1">
-          {unavailable && <RowChip label={unavailable} tone="void" />}
-          {item.itemType === 'charge' && <RowChip label="ค่าบริการ" tone="neutral" />}
-          {hasOptions(item) && <RowChip label="มีตัวเลือก" tone="neutral" />}
+          {unavailable && <ToneChip label={unavailable} tone="void" />}
+          {item.itemType === 'charge' && <ToneChip label="ค่าบริการ" tone="neutral" />}
+          {hasOptions(item) && <ToneChip label="มีตัวเลือก" tone="neutral" />}
         </View>
       </View>
       {inCart > 0 && (

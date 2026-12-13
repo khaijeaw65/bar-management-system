@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { BottomSheet, Button } from 'heroui-native';
+import { BottomSheet, FieldError } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
 import type { NewCartLine } from '../../lib/order/cart';
 import {
@@ -13,12 +13,11 @@ import {
   toggleOption,
   toNewCartLine,
 } from '../../lib/order/item-draft';
-import { formatMoney } from '../../lib/order/money';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
 import { SheetScrollView, SheetTextInput, type SheetScrollViewRef } from '../ui/sheet-inputs';
+import { ItemFooter } from './ItemFooter';
 import { NamePicker } from './NamePicker';
 import { OptionGroup } from './OptionGroup';
-import { QtyStepper } from './QtyStepper';
 import { VariantPicker } from './VariantPicker';
 
 export interface ItemSheetProps {
@@ -31,31 +30,6 @@ export interface ItemSheetProps {
 
 type ItemFormProps = Omit<ItemSheetProps, 'item' | 'onClose'> & { item: MenuItem };
 
-interface ItemFooterProps {
-  quantity: number;
-  total: string;
-  onQuantity: (quantity: number) => void;
-  onAdd: () => void;
-}
-
-/** Sticky footer (item-sheet·1): qty stepper + add button with the live line total. */
-function ItemFooter({ quantity, total, onQuantity, onAdd }: Readonly<ItemFooterProps>) {
-  return (
-    <View className="flex-row items-center gap-3 px-4 pt-3 pb-8 border-t border-line-hairline">
-      <QtyStepper testID="item-qty" size="md" value={quantity} onChange={onQuantity} />
-      <Button testID="item-add" size="lg" className="flex-1 min-h-13 px-3 bg-accent" onPress={onAdd}>
-        {/*
-          One line at 360 px (B6 O5c): md stepper + text-sm leave the label ~180 dp, so it shrinks only
-          slightly. minimumFontScale is iOS-only — Android shrinks as far as needed, hence the room.
-        */}
-        <Button.Label numberOfLines={1} adjustsFontSizeToFit className="text-sm font-sans-bold text-text-on-accent">
-          {`เพิ่มลงตะกร้า · ${formatMoney(total)}`}
-        </Button.Label>
-      </Button>
-    </View>
-  );
-}
-
 /** Draft state lives here, keyed by item id, so each opened item starts from a fresh draft. */
 function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   const [draft, setDraft] = useState(() => createItemDraft(item));
@@ -67,6 +41,8 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
   useEffect(() => {
     if (keyboardVisible) scrollRef.current?.scrollToEnd({ animated: true });
   }, [keyboardVisible]);
+  // C1: a charge is billed to someone — the name comes first, the error shows at once (CD-14 cart·2).
+  const nameMissing = item.itemType === 'charge' && draft.orderedByName === null;
   const add = () => {
     const line = toNewCartLine(item, draft);
     if (line) onAdd(line);
@@ -91,10 +67,12 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
           />
         ))}
         <NamePicker
+          label={item.itemType === 'charge' ? 'คิดกับใคร?' : undefined}
           names={names}
           value={draft.orderedByName}
           onChange={(name) => setDraft({ ...draft, orderedByName: name })}
         />
+        {nameMissing && <FieldError isInvalid>ค่าบริการต้องระบุชื่อลูกค้า</FieldError>}
         <SheetTextInput
           value={draft.notes}
           onChangeText={(notes) => setDraft({ ...draft, notes })}
@@ -106,6 +84,7 @@ function ItemForm({ item, names, onAdd }: Readonly<ItemFormProps>) {
       <ItemFooter
         quantity={draft.quantity}
         total={draftTotal(item, draft)}
+        isDisabled={nameMissing}
         onQuantity={(qty) => setDraft(setDraftQuantity(draft, qty))}
         onAdd={add}
       />

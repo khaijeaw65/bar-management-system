@@ -23,3 +23,12 @@ export function useMyPermissions() {
   const canReadTables = query.data?.permissions.includes('tables:read') === true;
   return { ...query, canUpdateStatus, canReadTables };
 }
+
+/**
+ * `orders:create` for the "+ ออเดอร์" gate (BRIEF-075). Reads the same query without refetching on mount: the gate
+ * remounts whenever the queue screen switches state, and the screen's own useMyPermissions keeps it fresh.
+ */
+export function useCanCreateOrders(): boolean {
+  const query = useQuery({ queryKey: PERMISSIONS_KEY, queryFn: getMyPermissions, refetchOnMount: false });
+  return query.isSuccess && query.data.permissions.includes('orders:create');
+}
