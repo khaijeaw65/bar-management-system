@@ -14,8 +14,10 @@ export interface FinanceMonth {
   current: string | null;
   /** The month the pages share (P-2): `?month=`, else the current month. */
   month: string | null;
-  /** Only an explicit `?month=` — what the sub-nav links carry. */
+  /** Only an explicit month — `?month=`, or the month of `?date=` (P-8) — what the sub-nav links carry. */
   chosen: string | null;
+  /** The raw `period=…&date=…` of the URL, when it has one — what P&L and กำไรต่อเมนู hand to each other. */
+  periodQuery: string | null;
   setMonth: (month: string) => void;
 }
 
@@ -27,13 +29,17 @@ export function useFinanceMonth(): FinanceMonth {
   const today = venue.data ? businessToday(new Date(), venue.data.businessDayCutoff) : null;
   const current = today === null ? null : today.slice(0, 7);
   const asked = params.get("month");
-  const chosen = asked !== null && isMonth(asked) ? asked : null;
+  const period = params.get("period");
+  const date = params.get("date");
+  const hasPeriod = period !== null && date !== null && isMonth(date.slice(0, 7));
+  const chosen = asked !== null && isMonth(asked) ? asked : hasPeriod ? date.slice(0, 7) : null;
 
   return {
     today,
     current,
     month: chosen ?? current,
     chosen,
+    periodQuery: hasPeriod ? `period=${period}&date=${date}` : null,
     setMonth: (month) => router.replace(`${pathname}?month=${month}` as Route),
   };
 }

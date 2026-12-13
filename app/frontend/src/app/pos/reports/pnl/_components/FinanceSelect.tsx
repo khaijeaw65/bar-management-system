@@ -9,11 +9,13 @@ interface FinanceSelectProps {
   error?: string | null;
   placeholder?: string;
   className?: string;
+  /** The label stays for screen readers only (the period picker). */
+  hideLabel?: boolean;
   onChange: (value: string) => void;
 }
 
 /** A labelled single Select (SeatSelect.tsx pattern): month, category and first-month pickers. */
-export function FinanceSelect({ label, value, options, error, placeholder, className, onChange }: Readonly<FinanceSelectProps>) {
+export function FinanceSelect({ label, value, options, error, placeholder, className, hideLabel, onChange }: Readonly<FinanceSelectProps>) {
   return (
     <Select
       className={className}
@@ -22,7 +24,7 @@ export function FinanceSelect({ label, value, options, error, placeholder, class
       isInvalid={Boolean(error)}
       onSelectionChange={(key) => key !== null && onChange(String(key))}
     >
-      <Label>{label}</Label>
+      <Label className={hideLabel ? "sr-only" : undefined}>{label}</Label>
       <Select.Trigger>
         <Select.Value />
         <Select.Indicator />

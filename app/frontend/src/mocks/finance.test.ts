@@ -9,6 +9,8 @@ import {
   endRecurringExpense,
   getExpenseCategories,
   getExpenses,
+  getPnl,
+  getPnlItems,
   getRecurringExpenses,
   updateExpense,
   updateExpenseCategory,
@@ -86,5 +88,63 @@ describe("finance mocks (BRIEF-134 P-3)", () => {
     const repair = (await getExpenses({ month: "2026-11" })).find((row) => row.label === "ซ่อมเครื่องทำน้ำแข็ง");
     expect(repair).toMatchObject({ categoryName: "ค่าซ่อม", categoryDeleted: true });
     expect((await getRecurringExpenses()).map((row) => row.name)).not.toContain("ดูแลเครื่องทำน้ำแข็ง");
+  });
+});
+
+// BRIEF-135 P-5 / P-6: the board's constants through the real client, so a drifting fixture fails its Zod parse.
+describe("P&L mocks (BRIEF-135)", () => {
+  it("พ.ย. 2569: the board's figures, the span before is ต.ค. 2569", async () => {
+    const pnl = await getPnl({ period: "month", date: "2026-11-01" });
+    expect([pnl.from, pnl.to, pnl.partial, pnl.previous.from, pnl.previous.to]).toEqual(["2026-11-01", "2026-11-30", false, "2026-10-01", "2026-10-31"]);
+    expect(pnl.current).toMatchObject({ revenue: "412000.00", grossProfit: "267000.00", netProfit: "61500.00" });
+    expect(pnl.current.otherIncome).toEqual({ total: "40000.00", lines: [] });
+    expect(pnl.current.expenses.total).toBe("245500.00");
+    expect(pnl.previous).toMatchObject({ revenue: "389500.00", netProfit: "56900.00" });
+    expect(pnl.current.expenses.byCategory.map((row) => row.name)).toEqual([
+      "ค่าแรง", "ค่าเช่า", "ค่านักดนตรี", "ค่าน้ำค่าไฟ", "อื่นๆ", "วัตถุดิบไม่นับสต็อก", "ค่าซ่อม",
+    ]);
+    expect(pnl.months).toBeUndefined();
+  });
+
+  it("the running month, today and the running year compare as far as today", async () => {
+    const month = await getPnl({ period: "month", date: "2026-12-01" });
+    expect([month.partial, month.previous.from, month.previous.to, month.current.netProfit]).toEqual([true, "2026-11-01", "2026-11-10", "51010.00"]);
+    const today = await getPnl({ period: "day", date: "2026-12-10" });
+    expect([today.partial, today.previous.from, today.current.grossProfit, today.current.netProfit]).toEqual([true, "2026-12-03", "6220.00", undefined]);
+    const day = await getPnl({ period: "day", date: "2026-12-09" });
+    expect([day.partial, day.current.grossProfit, day.previous.grossProfit]).toEqual([false, "9290.00", "8380.00"]);
+    const year = await getPnl({ period: "year", date: "2026-01-01" });
+    expect([year.partial, year.previous.from, year.previous.to]).toEqual([true, "2025-01-01", "2025-12-10"]);
+    expect(year.months?.map((entry) => entry.netProfit)).toHaveLength(12);
+    expect(year.months?.reduce((sum, entry) => sum + Number(entry.netProfit), 0)).toBe(585_510);
+    expect(year.current.netProfit).toBe("585510.00");
+  });
+
+  it("any other period is all zero; the switches reach the screens", async () => {
+    const other = await getPnl({ period: "month", date: "2026-10-01" });
+    expect([other.current.revenue, other.current.expenses.total, other.current.otherIncome.total]).toEqual(["0.00", "0.00", "0.00"]);
+    financeMockControls.control({ kind: "pnlMode", mode: "noRecipe" });
+    expect((await getPnl({ period: "month", date: "2026-11-01" })).current.linesWithoutCost).toBe(1);
+    financeMockControls.control({ kind: "pnlMode", mode: "empty" });
+    expect((await getPnl({ period: "month", date: "2026-11-01" })).current.revenue).toBe("0.00");
+    financeMockControls.control({ kind: "pnlMode", mode: "error" });
+    await expect(getPnl({ period: "month", date: "2026-11-01" })).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("items: the 7 board rows in API order, scaled for other periods, no-recipe last", async () => {
+    const rows = await getPnlItems({ period: "month", date: "2026-11-01" });
+    expect(rows.map((row) => row.name)).toEqual([
+      "Jameson Highball", "Jim Beam Highball", "Aperol Spritz", "Old Fashioned (Bulleit)", "Negroni", "ซิงห์ (ขวด)", "หมูยอทอด",
+    ]);
+    expect(rows[0]).toMatchObject({ quantity: 420, revenue: "92400.00", costPerUnit: "63.80", profit: "65604.00", marginPct: "71.0" });
+    expect(rows[6]).toMatchObject({ revenue: "13500.00", cost: null, profit: null, marginPct: null, costPerUnit: null, hasRecipe: false });
+    expect((await getPnlItems({ period: "day", date: "2026-12-10" }))[0]).toMatchObject({ quantity: 17, revenue: "3740.00" });
+    expect((await getPnlItems({ period: "month", date: "2026-12-01" }))[0]?.quantity).toBe(139);
+    expect((await getPnlItems({ period: "year", date: "2026-01-01" }))[0]).toMatchObject({ quantity: 4620, revenue: "1016400.00" });
+    expect(await getPnlItems({ period: "month", date: "2026-10-01" })).toEqual([]);
+    financeMockControls.control({ kind: "itemsMode", mode: "long" });
+    expect((await getPnlItems({ period: "month", date: "2026-11-01" }))[5]?.name).toBe("ซิงห์ ขวดใหญ่ 620 ml (ขายเป็นขวด เสิร์ฟพร้อมน้ำแข็งและแก้ว)");
+    financeMockControls.control({ kind: "itemsMode", mode: "empty" });
+    expect(await getPnlItems({ period: "month", date: "2026-11-01" })).toEqual([]);
   });
 });

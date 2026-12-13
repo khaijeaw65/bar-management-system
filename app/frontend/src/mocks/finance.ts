@@ -3,6 +3,7 @@ import {
   CreateRecurringExpenseSchema,
   ExpenseWriteSchema,
   FinancePinSchema,
+  PnlQuerySchema,
   RecurringExpenseListQuerySchema,
   UpdateExpenseCategorySchema,
   type ExpenseCategory,
@@ -10,32 +11,42 @@ import {
   type ExpenseSource,
   type RecurringExpense,
 } from "@bar/contracts";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { businessToday } from "@/lib/utils/business-date";
 import { categorySeed, expenseSeed, templateSeed, type StoredCategory, type StoredExpense, type StoredTemplate } from "./finance-fixture";
+import { pnlFor, pnlItemsFor } from "./finance-pnl-fixture";
 import { logWrite, mockWrites } from "./inventory";
 
 // BRIEF-134 §4: the F① routes (BRIEF-122) on the P-3 fixture. Only PIN 1234 passes (R5).
 const MOCK_PIN = "1234";
 
-type FinanceControl = { kind: "listMode"; mode: "empty" | "error" | null };
+type FinanceControl =
+  | { kind: "listMode"; mode: "empty" | "error" | null }
+  | { kind: "pnlMode"; mode: "loading" | "empty" | "error" | "noRecipe" | null }
+  | { kind: "itemsMode"; mode: "empty" | "long" | null };
 
 let categories = categorySeed();
 let expenses = expenseSeed();
 let templates = templateSeed();
 let listMode: "empty" | "error" | null = null;
+let pnlMode: "loading" | "empty" | "error" | "noRecipe" | null = null;
+let itemsMode: "empty" | "long" | null = null;
 
 export function resetFinance(): void {
   categories = categorySeed();
   expenses = expenseSeed();
   templates = templateSeed();
   listMode = null;
+  pnlMode = null;
+  itemsMode = null;
 }
 
 /** e2e handle (window.__posMock.finance): the list switch and read-back of the shared write log. */
 export const financeMockControls = {
   control(value: FinanceControl) {
     if (value.kind === "listMode") listMode = value.mode;
+    if (value.kind === "pnlMode") pnlMode = value.mode;
+    if (value.kind === "itemsMode") itemsMode = value.mode;
   },
   writes: () => mockWrites(),
 };
@@ -229,4 +240,20 @@ const recurringHandlers = [
   }),
 ];
 
-export const financeHandlers = [...expenseHandlers, ...categoryHandlers, ...recurringHandlers];
+// BRIEF-135 P-5 / P-6: the two F② reads on the board data. "loading" holds the answer until the switch is released.
+const pnlHandlers = [
+  http.get("*/api/pnl", async ({ request }) => {
+    const parsed = PnlQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    while (pnlMode === "loading") await delay(50);
+    if (pnlMode === "error") return json(null, 500, "INTERNAL_ERROR", "เกิดข้อผิดพลาดภายในระบบ");
+    return json(pnlFor(parsed.data, today(), pnlMode));
+  }),
+  http.get("*/api/pnl/items", ({ request }) => {
+    const parsed = PnlQuerySchema.safeParse(Object.fromEntries(new URL(request.url).searchParams));
+    if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+    return json(pnlItemsFor(parsed.data, itemsMode));
+  }),
+];
+
+export const financeHandlers = [...expenseHandlers, ...categoryHandlers, ...recurringHandlers, ...pnlHandlers];
