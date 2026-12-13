@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from 'heroui-native';
 import type { OpenVisitResponse, Visit } from '@bar/contracts';
 import { ApiError } from '../lib/api/client';
@@ -42,37 +42,36 @@ export function useOpenSeat(onEnter: (visitId: string, seatLabel: string) => voi
   // Own state, not mutation.isPending: the tile must show its spinner in the same render as the tap.
   const [pendingSeatId, setPendingSeatId] = useState<string | null>(null);
 
-  const mutation = useMutation<OpenVisitResponse, Error, SeatRef>({
-    mutationFn: (seat) => openVisit({ tableSeatId: seat.id, via: 'app' }),
-    onSuccess: (result, seat) => {
-      if (result.attached) {
-        setOffer({ seat, visit: result.visit });
-        return;
-      }
-      void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
-      toast.show({ variant: 'success', label: OPEN_SEAT_COPY.openedTitle(seat.label), description: OPEN_SEAT_COPY.openedBody });
-      onEnter(result.visit.id, seat.label);
-    },
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 403) {
-        void queryClient.invalidateQueries({ queryKey: PERMISSIONS_KEY });
-        toast.show({ variant: 'danger', label: OPEN_SEAT_COPY.forbiddenTitle, description: OPEN_SEAT_COPY.forbiddenBody });
-        return;
-      }
-      toast.show({ variant: 'danger', label: OPEN_SEAT_COPY.failedTitle, description: OPEN_SEAT_COPY.failedBody });
-    },
-    onSettled: () => {
-      inFlight.current = false;
-      setPendingSeatId(null);
-    },
-  });
+  const onOpened = (result: OpenVisitResponse, seat: SeatRef) => {
+    if (result.attached) {
+      setOffer({ seat, visit: result.visit });
+      return;
+    }
+    void queryClient.invalidateQueries({ queryKey: TABLES_KEY });
+    toast.show({ variant: 'success', label: OPEN_SEAT_COPY.openedTitle(seat.label), description: OPEN_SEAT_COPY.openedBody });
+    onEnter(result.visit.id, seat.label);
+  };
 
-  const { mutate } = mutation;
+  const onFailed = (error: unknown) => {
+    if (error instanceof ApiError && error.status === 403) {
+      void queryClient.invalidateQueries({ queryKey: PERMISSIONS_KEY });
+      toast.show({ variant: 'danger', label: OPEN_SEAT_COPY.forbiddenTitle, description: OPEN_SEAT_COPY.forbiddenBody });
+      return;
+    }
+    toast.show({ variant: 'danger', label: OPEN_SEAT_COPY.failedTitle, description: OPEN_SEAT_COPY.failedBody });
+  };
+
+  // Called at tap time, not through useMutation: the POST must leave in the tap's own tick (one tap = one request).
   const open = (seat: SeatRef) => {
     if (inFlight.current) return;
     inFlight.current = true;
     setPendingSeatId(seat.id);
-    mutate(seat);
+    openVisit({ tableSeatId: seat.id, via: 'app' })
+      .then((result) => onOpened(result, seat), onFailed)
+      .finally(() => {
+        inFlight.current = false;
+        setPendingSeatId(null);
+      });
   };
 
   const join = () => {
