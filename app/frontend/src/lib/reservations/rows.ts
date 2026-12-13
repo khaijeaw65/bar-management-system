@@ -3,7 +3,8 @@ import { byUrgency, seatLabels } from "@/lib/reservations/warning";
 import { formatInstantClock, formatShortDateTime } from "@/lib/utils/business-date";
 
 // BRIEF-116 P-3: what one booking row says. W4 lists requested / booked / arrived only.
-export type BookingFilter = "all" | "requested" | "booked" | "arrived";
+// BRIEF-136 P-7: "resolve" = cancelled bookings whose deposit or fee is still paid (owner chip, not in FILTERS).
+export type BookingFilter = "all" | "requested" | "booked" | "arrived" | "resolve";
 
 export const FILTERS: ReadonlyArray<{ value: BookingFilter; label: string }> = [
   { value: "all", label: "ทั้งหมด" },
@@ -18,14 +19,26 @@ export function listedRows(rows: readonly Reservation[]): Reservation[] {
   return rows.filter((row) => LISTED.has(row.status));
 }
 
+/** P-7: a cancelled booking whose deposit or fee is still paid waits for an owner to refund or forfeit it. */
+export function resolveRows(rows: readonly Reservation[]): Reservation[] {
+  return rows.filter((row) => row.status === "cancelled" && (row.depositStatus === "paid" || row.feeStatus === "paid"));
+}
+
 export function filterCounts(rows: readonly Reservation[]): Record<BookingFilter, number> {
   const listed = listedRows(rows);
   const count = (status: Reservation["status"]) => listed.filter((row) => row.status === status).length;
-  return { all: listed.length, requested: count("requested"), booked: count("booked"), arrived: count("arrived") };
+  return {
+    all: listed.length,
+    requested: count("requested"),
+    booked: count("booked"),
+    arrived: count("arrived"),
+    resolve: resolveRows(rows).length,
+  };
 }
 
-/** The chip's rows, most urgent first (late, soon, start, id). */
+/** The chip's rows, most urgent first (late, soon, start, id); the resolve chip's cancelled rows by start. */
 export function visibleRows(rows: readonly Reservation[], filter: BookingFilter, now: number): Reservation[] {
+  if (filter === "resolve") return resolveRows(rows).sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id));
   const listed = listedRows(rows).filter((row) => filter === "all" || row.status === filter);
   return listed.sort(byUrgency(now));
 }
@@ -47,7 +60,7 @@ export function whereText(row: Reservation): string {
   return row.seats.length === 0 ? "ยังไม่จัดโต๊ะ" : seatLabels(row);
 }
 
-const DEPOSIT_WORD: Record<ReservationDepositStatus, string> = {
+export const DEPOSIT_WORD: Record<ReservationDepositStatus, string> = {
   pending: "รอสลิป",
   paid: "จ่ายแล้ว",
   applied: "ใช้แล้ว",
@@ -79,10 +92,11 @@ export function rowDepositText(row: Reservation, perHead: string | null): string
   return perHead === null ? "ไม่เก็บมัดจำ" : `ค่าเริ่ม ฿${shortBaht((Number(perHead) * row.headcount).toFixed(2))}`;
 }
 
-export type ChipTone = "info" | "success" | "warning";
+export type ChipTone = "info" | "success" | "warning" | "neutral";
 
 export function statusChip(row: Reservation): { label: string; tone: ChipTone } {
   if (row.status === "arrived") return { label: "มาแล้ว", tone: "success" };
+  if (row.status === "cancelled") return { label: "ยกเลิกแล้ว", tone: "neutral" };
   if (row.status === "requested") return { label: row.scope === "whole_bar" ? "รอเจ้าของติดต่อกลับ" : "รอยืนยัน", tone: "warning" };
   return { label: "จองแล้ว", tone: "info" };
 }
