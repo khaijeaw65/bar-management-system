@@ -1,6 +1,8 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { Alert, Button, Skeleton } from 'heroui-native';
 import type { TableSummary, Ticket } from '@bar/contracts';
+import { useCanCreateOrders } from '../../hooks/useMyPermissions';
 import { useVisitTickets } from '../../hooks/useTables';
 import { TABLES_COPY } from '../../lib/tables/copy';
 import { openTicketDetail } from '../../lib/tickets/open-detail';
@@ -42,15 +44,21 @@ function SheetContent({ visitId, onOpen }: Readonly<{ visitId: string; onOpen: (
 }
 
 /**
- * tables·3: what is still waiting and what was served. Read-only by design — no close / pay / void
- * (DR-009), and "สั่งออเดอร์" stays hidden until M6 (BRIEF-062 §2).
+ * tables·3: what is still waiting and what was served. No close / pay / void (DR-009); the one action is
+ * "สั่งออเดอร์" (CD-08 R8, BRIEF-076), shown only with `orders:create`.
  */
 export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetProps>) {
   const visit = seat?.currentVisit ?? null;
+  const canOrder = useCanCreateOrders();
   // Close first: the sheet is an RN Modal, so pushing first would leave it over the detail (H8).
   const openDetail = (ticket: Ticket) => {
     onClose();
     openTicketDetail(ticket);
+  };
+  // Same order as openDetail: the sheet is an RN Modal, so close it before pushing the menu.
+  const orderHere = (visitId: string, label: string) => {
+    onClose();
+    router.push(`/order/${visitId}?seat=${encodeURIComponent(label)}`);
   };
   return (
     // RN `Modal`, as BRIEF-060: HeroUI Native's BottomSheet needs @gorhom/bottom-sheet, not installed.
@@ -65,6 +73,11 @@ export function TableSummarySheet({ seat, onClose }: Readonly<TableSummarySheetP
           <ScrollView className="mt-3" contentContainerClassName="pb-4">
             <SheetContent visitId={visit.id} onOpen={openDetail} />
           </ScrollView>
+          {canOrder && (
+            <Button testID="summary-order" variant="primary" className="min-h-11 rounded-xl mt-2" onPress={() => orderHere(visit.id, seat.label)}>
+              <Button.Label className="font-sans-semibold">สั่งออเดอร์</Button.Label>
+            </Button>
+          )}
           <Text className="text-xs text-text-faint font-sans text-center pt-2">{TABLES_COPY.posNote}</Text>
         </View>
       )}
