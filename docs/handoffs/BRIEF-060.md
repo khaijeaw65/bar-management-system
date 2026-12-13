@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | methee (Claude Code on Metee's Mac — executor per DR-030) · **Brief revision** 4 · **Date** 2026-12-11 (Rev 1 build) · 2026-12-12 (Rev 4 rework) |
 | **Branch** | `feat/BRIEF-060-mobile-detail-issue` (worktree `.worktrees/BRIEF-060`) — on `main` @ `29301a8` (059 and 062 merged in) |
-| **Status** | **Implemented** — audit rounds 1–3 items fixed or decided: #1–#3 fixed (`48e5e83`), #2 deviations approved by Metee in session, #4 B4 delegated by Field to Metee (LINE 2026-12-13 11:29) → Metee: accept the RN `Modal` (`Approved-by: Metee (session)`), #5 CI recorded. Gates green, keyboard proof on device |
+| **Status** | **Implemented** — audit round 4 PASS on `672c7a7`; before ship `main` (BRIEF-074 and later) had changed 3 shared files → merged as a fix commit (`cd91de2`) + one Field-approved locked-test stub (`f72ba7ae`). Gates green on the merge. **Needs a compact re-audit of `672c7a7..S` before ship** |
 
 > After the push, **Work commit** and **CI run** are appended below (uncommitted — they land in the ship commit H).
 
@@ -67,6 +67,7 @@ Also: R12 rule `at > escalatedAt` + ", " join (`fdd89f4`); mock flag → `accept
 | `Approved-by: Field (session)` | `1b79c70` | Acceptance set §6 locked now, after most code exists (test-after deviation): red expected only on the Rev 4 deltas; after the lock, test changes need `Approved-by: Field (e2e-change)` | 2026-12-12 |
 | `Approved-by: Field (session)` | `1b79c70` | Brief Rev 4: H7 reuse of 062's `formatClock` / `TicketStatusChip`; §6 times via `formatClock` | 2026-12-12 |
 | `Approved-by: Metee (session)` — decision **delegated by Field** for this item (LINE 2026-12-13 11:29: "Field ให้ metee ตัดสินใจเอง / ส่งอันนี้ได้เลย"; copy `.field-kit/proof/BRIEF-060/B4-line-field-delegates-to-metee.png`, sender name not visible — same as row 4) | — (no code change) | B4 / audit round 2 #4 (a change to an approved design, so outside DR-057's standing table — Field delegated this one): issue sheet = React Native `Modal` + keyboard inset (`useKeyboardInset`) for 060, as 062 shipped; do not wait for BRIEF-074's DR-050 sheet — Metee: "Accept RN Modal" | 2026-12-13 |
+| `Approved-by: Field (e2e-change)` — **Field's approval relayed by Metee in session** ("Field approved", 2026-12-13; no copy of Field's message kept) | `f72ba7ae` | After the `main` merge, 074's `SeatSheet` on the orders screen calls `useRouter()`: add `useRouter: () => ({ push: jest.fn(), back: jest.fn() })` to the `expo-router` mock of the locked `queue-card-tap`, `ticket-detail`, `useStaffRealtime-notices` tests. No assertion / fixture change — same stub 074 gave 059's tests | 2026-12-13 |
 | `Approved-by: Metee (session)` | `48e5e83` + this handoff | Audit round 2 #2: the 8 code-map / §2 deviations in *Deviations from the code map* (DR-057 — file split, naming, in-scope brief deviations) — "Approve all 8" | 2026-12-12 |
 | — (LINE, relayed by Metee; sender name not visible in the screenshot) | `21c710f`, `3f8828a` | B1 AC-10 may run on the emulator · B2 and B3 fixed in this brief | 2026-12-11 18:01 |
 
@@ -160,6 +161,7 @@ Toasts in dark were seen in the UI dump and the recordings; the screenshot came 
 7. **Android back on the issue sheet closes it** together with the keyboard (one press). Expected for a modal; noted because the typed note is lost.
 5. **One emulator, several sessions** — sessions stop each other's apps; no coordination today.
 8. **Phone signs out when the API's DB is down** — the Mac's LAN IP changed (.181 → .190), the backend lost Postgres, `/api/auth/mobile/refresh` failed and the app cleared the session (any refresh failure = sign out; BRIEF-022 area). A 5xx might better keep the session.
+10. **Font weight classes** — `main` (074) moved some text to the real-weight families `font-sans-bold` / `font-sans-semibold` (Android draws Thai wider than it measures on synthesised bold). The merge applied them in the 2 conflicted files only; 060's new screens (`DetailLine`, `IssueSheet`, `DetailFooter`, …) and `main`'s own tables files still use `font-bold` / `font-semibold font-sans`. A sweep is a visual change for its own brief.
 9. **Emulator's LINE browser session is another account** ("MFLUCK|{", the pending access request) — not Metee's; real-API runs need Metee to sign in on the emulator.
 
 ## Read beyond the Read list
@@ -187,3 +189,11 @@ Rev 1: `65df358` … `b507b83` · round 1: `49ae4df` merge main · `21c710f` B2 
 - #5 [D2] ✓ round-2 S `054413f` → CI https://github.com/khaijeaw65/bar-management-system/actions/runs/48994742758 success (`checks`, `lock`, `ci`). This S's run is appended below after the push
 - No code change this round; gates unchanged since `48e5e83` (lint 0 · typecheck 0 · test 0 — 31 / 171 · export:check 0)
 - Not touched: S1 (Suggest), O1–O3, O6 (Field)
+
+### Ship check — 2026-12-13 · `main` merged before H
+Round 4 audit PASS on `672c7a7`. Ship step 1: `main` had changed files shared with this branch since the merge base (`AuthGate.tsx`, `OrderCard.tsx`, `TicketStatusChip.tsx` — BRIEF-074 `a9dc110`, `2ffb962`) → merged as a fix commit, compact re-audit requested.
+- `cd91de2` merge `origin/main` (`bd75520`). Conflicts: **AuthGate** — main's rule "every route but `login` needs a session" covers `/ticket/…` (B3), our `SIGNED_IN_ROOTS` dropped (B3 test `auth-gate.test.tsx` green); **OrderCard / TicketStatusChip** — ours, with main's `font-sans-bold` / `font-sans-semibold`. `card-a11y.test.tsx` (not locked): `useRouter` stub
+- `f72ba7ae` locked tests: `useRouter` stub only (`Approved-by: Field (e2e-change)`, *Owner approvals*)
+- Typecheck was red until this worktree's `@bar/contracts` `dist` and expo-router typed routes were rebuilt (stale vs `main`'s `bookingShowBeforeMin` / `/order` route) — build state, no code
+- Gates on `f72ba7ae`: lint 0 · typecheck 0 · test 0 (41 suites / 211) · export:check 0
+- Not re-run on device: the merge changes no 060 screen behaviour (fonts in the card header / chip only)
