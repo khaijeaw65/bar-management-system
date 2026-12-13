@@ -57,9 +57,9 @@ export function createCart(): CartState {
   return { nextId: 1, lines: [], idempotencyKey: null, sending: false, failure: null };
 }
 
-/** C5: no edits while a send is in flight or after an ambiguous failure — the retry must carry the same cart. */
+/** C5: no edits while a send is in flight or after an ambiguous failure — the retry must carry the same cart. cart·7 (table closed) is locked too, as on the CD-14 board. */
 export function editsLocked(state: CartState): boolean {
-  return state.sending || state.failure?.kind === 'network';
+  return state.sending || state.failure?.kind === 'network' || state.failure?.kind === 'closed';
 }
 
 export function canSend(state: CartState): boolean {
@@ -154,10 +154,12 @@ export function lineTotal(line: CartLine): string {
   return fromSatang(toSatang(line.unitPrice) * line.quantity);
 }
 
+/** Live lines only — a void line (cart·5 / ·9) is struck out of the count and the total, as on the CD-14 board. */
 export function cartSummary(state: CartState): { count: number; total: string } {
+  const live = state.lines.filter((line) => line.unavailable === null);
   return {
-    count: state.lines.reduce((sum, line) => sum + line.quantity, 0),
-    total: fromSatang(state.lines.reduce((sum, line) => sum + toSatang(line.unitPrice) * line.quantity, 0)),
+    count: live.reduce((sum, line) => sum + line.quantity, 0),
+    total: fromSatang(live.reduce((sum, line) => sum + toSatang(line.unitPrice) * line.quantity, 0)),
   };
 }
 
