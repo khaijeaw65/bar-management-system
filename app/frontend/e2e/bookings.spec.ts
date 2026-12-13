@@ -134,7 +134,7 @@ test.describe("AC 2, 17 — nav and permission", () => {
     await page.screenshot({ path: `${PROOF}/AC2-bookings-owner.png` });
   });
 
-  test("staff: bookings with one sub-tab; the events URL is denied", async ({ page }) => {
+  test("staff: bookings with two sub-tabs; the events URL is denied", async ({ page }) => {
     await asRole(page, "staff");
     await visit(page, "/pos/tables");
     await rail(page).getByRole("link", { name: "การจอง" }).click();
