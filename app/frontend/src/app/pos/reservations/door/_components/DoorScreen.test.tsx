@@ -2,7 +2,7 @@ import type { PublicEvent } from "@bar/contracts";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { useState } from "react";
+import { useSyncExternalStore } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { server } from "@/mocks/node";
 import { publicEventsFixture } from "@/mocks/public-site";
@@ -10,13 +10,24 @@ import { renderWithClient } from "@/test/renderWithClient";
 import { DoorScreen } from "./DoorScreen";
 
 // BRIEF-147 P-3 / P-6: the states the acceptance spec does not reach. The URL is held in state, as the router would.
-const router = vi.hoisted(() => ({ eventId: null as string | null, rerender: () => {} }));
+const router = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  const state = {
+    eventId: null as string | null,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    go: (eventId: string | null) => {
+      state.eventId = eventId;
+      for (const listener of listeners) listener();
+    },
+  };
+  return state;
+});
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    replace: (url: string) => {
-      router.eventId = new URL(url, "http://localhost").searchParams.get("event");
-      router.rerender();
-    },
+    replace: (url: string) => router.go(new URL(url, "http://localhost").searchParams.get("event")),
   }),
   useSearchParams: () => new URLSearchParams(router.eventId === null ? "" : { event: router.eventId }),
 }));
@@ -25,8 +36,7 @@ vi.mock("next/navigation", () => ({
 vi.useFakeTimers({ now: new Date("2026-12-12T13:30:00Z"), toFake: ["Date"] });
 
 function Page() {
-  const [, setVersion] = useState(0);
-  router.rerender = () => setVersion((version) => version + 1);
+  useSyncExternalStore(router.subscribe, () => router.eventId);
   return <DoorScreen />;
 }
 
@@ -44,9 +54,7 @@ const events = (data: PublicEvent[]) =>
 const codeField = () => screen.getByRole("textbox", { name: "รหัสตั๋ว" });
 const counter = () => screen.getByRole("group", { name: "เข้างาน / ขาย" });
 
-afterEach(() => {
-  router.eventId = null;
-});
+afterEach(() => router.go(null));
 
 test("P-3: a failed event list shows the retry in place of the card, and recovers", async () => {
   server.use(
