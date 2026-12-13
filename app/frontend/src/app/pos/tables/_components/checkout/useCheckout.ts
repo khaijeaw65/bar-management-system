@@ -95,7 +95,7 @@ export function useCheckout(visitId: string, onDone: () => void) {
   }
 
   const create = useMutation({
-    mutationFn: (input: { method: PaymentMethod; key: string }) => createPayment(visitId, input.method, input.key),
+    mutationFn: (input: { method: PaymentMethod; key: string }) => createPayment(visitId, { method: input.method, mode: "merge" }, input.key),
     onSuccess: (attempt: PaymentAttempt) => {
       const part = attempt.parts[0];
       keyRef.current = null;
