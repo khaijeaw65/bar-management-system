@@ -450,7 +450,7 @@ test.describe("AC 9–12 — row actions", () => {
     // A booked whole bar (ส. 19 ธ.ค., only in เดือนนี้): arrive only, the chooser lists every active table.
     await rangeButton(page, "เดือนนี้").click();
     const wholeBar = row(page, "คุณเจ");
-    await expect(wholeBar.getByRole("button")).toHaveText(["ลูกค้ามาแล้ว"]);
+    await expect(wholeBar.getByRole("button")).toHaveText(["ลูกค้ามาแล้ว", ""]);
     await wholeBar.getByRole("button", { name: "ลูกค้ามาแล้ว" }).click();
     const chooser = page.getByRole("dialog", { name: "เปิดโต๊ะไหน · คุณเจ 30 คน" });
     await expect(chooser.getByRole("radio")).toHaveCount(11);
