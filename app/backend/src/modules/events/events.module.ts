@@ -10,6 +10,7 @@ import { TurnstileConfigModule } from '../../providers/config/turnstile/config.m
 import { RedisModule } from '../../providers/redis/redis.module.js';
 import { PaymentModule } from '../payment/payment.module.js';
 import { VenueModule } from '../venue/venue.module.js';
+import { ETicketService } from './application/e-ticket.service.js';
 import { EventCategoryService } from './application/event-category.service.js';
 import { EventPhotoService } from './application/event-photo.service.js';
 import { EventReportService } from './application/event-report.service.js';
@@ -24,8 +25,12 @@ import { ReservationSlipService } from './application/reservation-slip.service.j
 import { ReservationRequestWriter } from './application/reservation-request-writer.js';
 import { ReservationRequestService } from './application/reservation-request.service.js';
 import { ReservationService } from './application/reservation.service.js';
+import { TicketHoldSettler } from './application/ticket-hold-settler.js';
 import { TicketHoldWriter } from './application/ticket-hold-writer.js';
 import { TicketHoldService } from './application/ticket-hold.service.js';
+import { TicketIssueWriter } from './application/ticket-issue-writer.js';
+import { TicketIssuer } from './application/ticket-issuer.js';
+import { TicketSlipService } from './application/ticket-slip.service.js';
 import { VenueProfileService } from './application/venue-profile.service.js';
 import { WholeBarReservationService } from './application/whole-bar-reservation.service.js';
 import { IEventCategoryRepository } from './domain/ports/event-category.repository.port.js';
@@ -37,6 +42,7 @@ import { IReservationPaymentRepository } from './domain/ports/reservation-paymen
 import { IReservationNightLock } from './domain/ports/reservation-night-lock.port.js';
 import { IReservationRepository } from './domain/ports/reservation.repository.port.js';
 import { ITicketHoldRepository } from './domain/ports/ticket-hold.repository.port.js';
+import { ITicketRepository } from './domain/ports/ticket.repository.port.js';
 import { IVenueBookingSettings } from './domain/ports/venue-booking-settings.port.js';
 import { ITurnstileVerifier } from './domain/ports/turnstile-verifier.port.js';
 import { IVenueProfileRepository } from './domain/ports/venue-profile.repository.port.js';
@@ -61,6 +67,7 @@ import { ReservationPaymentTypeormRepository } from './infrastructure/persistenc
 import { ReservationNightLockTypeorm } from './infrastructure/persistence/reservation-night-lock.typeorm.js';
 import { ReservationTypeormRepository } from './infrastructure/persistence/reservation.typeorm-repository.js';
 import { TicketHoldTypeormRepository } from './infrastructure/persistence/ticket-hold.typeorm-repository.js';
+import { TicketTypeormRepository } from './infrastructure/persistence/ticket.typeorm-repository.js';
 import { VenueProfileTypeormRepository } from './infrastructure/persistence/venue-profile.typeorm-repository.js';
 import { CloudflareTurnstileVerifier } from './infrastructure/turnstile/cloudflare-turnstile.verifier.js';
 import { PhonePurgeProcessor } from './infrastructure/queue/phone-purge.processor.js';
@@ -101,6 +108,7 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     { provide: IReservationRepository, useClass: ReservationTypeormRepository },
     { provide: IReservationPaymentRepository, useClass: ReservationPaymentTypeormRepository },
     { provide: ITicketHoldRepository, useClass: TicketHoldTypeormRepository },
+    { provide: ITicketRepository, useClass: TicketTypeormRepository },
     { provide: IPromptPayQr, useClass: PromptPayQrAdapter },
     { provide: IVenueBookingSettings, useClass: VenueBookingSettingsAdapter },
     { provide: IVisitOpener, useClass: VisitOpenerAdapter },
@@ -126,6 +134,11 @@ import { VisitOpenerAdapter } from './infrastructure/venue/visit-opener.adapter.
     ReservationRequestService,
     TicketHoldWriter,
     TicketHoldService,
+    TicketIssuer,
+    TicketHoldSettler,
+    TicketIssueWriter,
+    TicketSlipService,
+    ETicketService,
     PhonePurgeService,
     PhonePurgeProcessor,
     PhonePurgeScheduler,

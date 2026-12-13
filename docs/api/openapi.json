@@ -22310,6 +22310,208 @@
         ]
       }
     },
+    "/api/public/holds/{id}/slip": {
+      "post": {
+        "description": "No session. Verifies the guest's transfer slip with EasySlip, then in one transaction spends it (a slip pays once across bills, deposits and ticket holds) and issues one ticket per seat with a 6-character door code. Order: body (400 VALIDATION_ERROR) → bad or unknown hold id 404 NOT_FOUND → 10 slip POSTs per IP per 10 min (429 RATE_LIMITED + Retry-After) → hold rejected earlier: 409 HOLD_EXPIRED_SOLD_OUT, no EasySlip call → EasySlip: unreadable 422 SLIP_INVALID · not ready 409 SLIP_PENDING · down 503 SLIP_SERVICE_UNAVAILABLE → in the transaction: hold paid by another slip 409 INVALID_STATE_TRANSITION · other receiver 422 SLIP_WRONG_RECEIVER · receiver unclear 422 SLIP_RECEIVER_UNCLEAR · amount other than the hold 422 SLIP_AMOUNT_MISMATCH · hold expired and no seat left: the hold is rejected, the slip recorded and spent, 409 HOLD_EXPIRED_SOLD_OUT (refund by the venue) · slip already used 409 SLIP_ALREADY_USED. A hold expired with seats still free issues tickets. The same slip again for the hold it paid: 200 with the same codes and new link tokens (old links stop working). Tickets ordered by shortCode; eTicketToken is the first ticket's link token. Ticket money never creates a payment row.",
+        "operationId": "PublicTicketsController_sendSlip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "image": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "maxLength": 128,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "eTicketToken": {
+                          "type": "string"
+                        },
+                        "holdId": {
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                          "type": "string"
+                        },
+                        "tickets": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "checkedInAt": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "shortCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "shortCode",
+                              "checkedInAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "holdId",
+                        "eTicketToken",
+                        "tickets"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "NOT_FOUND — unknown hold\n\nResource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "HOLD_EXPIRED_SOLD_OUT · SLIP_ALREADY_USED · INVALID_STATE_TRANSITION · SLIP_PENDING\n\nState conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "SLIP_INVALID · SLIP_WRONG_RECEIVER · SLIP_RECEIVER_UNCLEAR · SLIP_AMOUNT_MISMATCH"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "SLIP_SERVICE_UNAVAILABLE"
+          }
+        },
+        "summary": "Guest sends the transfer slip for a hold and gets the e-tickets",
+        "tags": [
+          "events"
+        ]
+      }
+    },
     "/api/public/reservation-requests": {
       "post": {
         "description": "No session. Status requested, source guest, no seats; consent must be true. Order: body (400 VALIDATION_ERROR, startsAt must be in the future) → 5 per IP per 10 min → Cloudflare Turnstile (fail closed: 403 BOT_CHECK_FAILED) → 3 per phone per 24 h → past booking_horizon_months: 409 RESERVATION_NOT_OPEN data.reason beyond_horizon · a confirmed whole bar in the window: 409 RESERVATION_CONFLICT data null. A limit hit: 429 RATE_LIMITED + Retry-After (seconds).",
@@ -22524,6 +22726,196 @@
           }
         },
         "summary": "Guest request for a table or the whole bar",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/public/tickets/{token}": {
+      "get": {
+        "description": "No session: the e-ticket page. The token (43 base64url characters) is any ticket's link token and opens the whole purchase: event, buyer name and every ticket with its check-in time — never the phone or the amount. Malformed or unknown token: 404 NOT_FOUND. Cache-Control: no-store. 120 public GETs per IP per minute → 429 RATE_LIMITED with Retry-After (seconds).",
+        "operationId": "PublicTicketsController_eTicket",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{43}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "code": {
+                      "enum": [
+                        ""
+                      ],
+                      "type": "string"
+                    },
+                    "data": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "buyerName": {
+                          "type": "string"
+                        },
+                        "event": {
+                          "additionalProperties": false,
+                          "properties": {
+                            "endsAt": {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                              "type": "string"
+                            },
+                            "id": {
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                              "type": "string"
+                            },
+                            "posterUrl": {
+                              "nullable": true,
+                              "type": "string"
+                            },
+                            "startsAt": {
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                              "type": "string"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "title",
+                            "startsAt",
+                            "endsAt",
+                            "posterUrl"
+                          ],
+                          "type": "object"
+                        },
+                        "tickets": {
+                          "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                              "checkedInAt": {
+                                "format": "date-time",
+                                "nullable": true,
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                                "type": "string"
+                              },
+                              "shortCode": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "shortCode",
+                              "checkedInAt"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "event",
+                        "buyerName",
+                        "tickets"
+                      ],
+                      "type": "object"
+                    },
+                    "message": {
+                      "enum": [
+                        "success"
+                      ],
+                      "type": "string"
+                    },
+                    "status": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "status",
+                    "code",
+                    "message",
+                    "data"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Standard success envelope"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing or expired access"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "Missing permission"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "NOT_FOUND — malformed or unknown token\n\nResource not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "State conflict"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description": "RATE_LIMITED"
+          }
+        },
+        "summary": "Guest opens the e-ticket page",
         "tags": [
           "events"
         ]
