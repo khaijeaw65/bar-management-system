@@ -1,6 +1,6 @@
 "use client";
 
-import type { ExpenseCategory, ExpenseRow, ExpenseWrite } from "@bar/contracts";
+import type { ExpenseRow, ExpenseWrite } from "@bar/contracts";
 import { useState } from "react";
 import { parseAmount } from "../../_lib/money";
 
@@ -21,11 +21,6 @@ export interface ExpenseFormErrors {
 export function initialValues(row: ExpenseRow | null, today: string): ExpenseFormValues {
   if (row === null) return { categoryId: null, amount: "", incurredOn: today, note: "" };
   return { categoryId: row.categoryId, amount: row.amount, incurredOn: row.incurredOn, note: row.label ?? "" };
-}
-
-/** The categories the picker offers: active, not the system one (AC 2) — plus the edited row's own, so it still shows. */
-export function pickable(categories: readonly ExpenseCategory[], keep: string | null): ExpenseCategory[] {
-  return categories.filter((entry) => (entry.isActive && !entry.isSystem) || entry.id === keep);
 }
 
 export function validate(values: ExpenseFormValues): { errors: ExpenseFormErrors; body: ExpenseWrite | null } {

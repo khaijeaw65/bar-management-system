@@ -1,5 +1,5 @@
-import { PnlHead } from "../_components/PnlHead";
+import { RecurringScreen } from "./_components/RecurringScreen";
 
 export default function RecurringPage() {
-  return <PnlHead title="ค่าใช้จ่ายประจำ" />;
+  return <RecurringScreen />;
 }

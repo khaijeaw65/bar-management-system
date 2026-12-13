@@ -7,7 +7,8 @@ import { FinanceDialogFrame } from "../../_components/FinanceDialogFrame";
 import { FinanceField } from "../../_components/FinanceField";
 import { FinanceSelect } from "../../_components/FinanceSelect";
 import { InfoLine } from "../../_components/InfoLine";
-import { pickable, useExpenseForm } from "../_hooks/useExpenseForm";
+import { categoryOptions, pickable } from "../../_lib/categories";
+import { useExpenseForm } from "../_hooks/useExpenseForm";
 import { ExpenseDateField } from "./ExpenseDateField";
 
 interface ExpenseDialogProps {
@@ -26,7 +27,7 @@ export function ExpenseDialog({ row, today, categories, pending, serverErrors, o
   const { values, errors, set, submit } = useExpenseForm(row, today);
   const fieldErrors = Object.values(errors);
   const problems = fieldErrors.length > 0 ? fieldErrors : serverErrors;
-  const options = pickable(categories, row?.categoryId ?? null).map((entry) => ({ value: entry.id, label: entry.name }));
+  const options = categoryOptions(pickable(categories, row?.categoryId ?? null));
   const save = () => {
     const body = submit();
     if (body) onSave(body);

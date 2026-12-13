@@ -1,6 +1,7 @@
 import type { ExpenseCategory, ExpenseRow } from "@bar/contracts";
 import { expect, test } from "vitest";
-import { initialValues, pickable, validate } from "./useExpenseForm";
+import { pickable } from "../../_lib/categories";
+import { initialValues, validate } from "./useExpenseForm";
 
 const category = (id: string, isActive = true, isSystem = false): ExpenseCategory => ({ id, name: id, sortOrder: 1, isActive, isSystem });
 const row: ExpenseRow = {
