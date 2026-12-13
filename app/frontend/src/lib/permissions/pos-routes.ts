@@ -15,6 +15,8 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   // BRIEF-107 P-1: before the deeper-stock rule (first match wins) — purchasing is its own permission.
   { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
+  // BRIEF-134 P-8: before the reports rule (first match wins) — expenses and P&L are finance:manage only.
+  { pattern: /^\/pos\/reports\/pnl(\/|$)/, needs: ["finance:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
   // BRIEF-130 P-2: open and close the shift.
   { pattern: /^\/pos\/shift(\/|$)/, needs: ["shift:manage"] },
