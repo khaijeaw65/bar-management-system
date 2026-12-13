@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-14 |
 | **Branch** | `feat/BRIEF-150-public-site` (worktree `.claude/worktrees/brief-150-467873`, see *Disclosures*) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `46def6e` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49144738402 (green: `lock` pass, `checks` pass — but backend and web e2e **skipped** by the repo variable `SKIP_E2E`; the e2e proof is the local run of this brief's two specs in *Gates*. The full backend and web e2e suites have not run on this branch; they should run in CI once `SKIP_E2E` is lifted, before merge. Shared code touched: `configure-app.ts` CORS (every request), `lib/api/client.ts` / `errors.ts` (every web call — web unit 820 green), `mocks/handlers.ts` `resetFloor`.)
 
 ## Gates
 | Gate | Command | Exit | Result |
