@@ -8,6 +8,8 @@
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
+**Work commit:** `0ec08735` (S, fix round 1) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49096020124
+
 
 ## Gates
 Run in `app/mobile` after merging `origin/main` (84dcf6c, BRIEF-130) into the branch, contracts rebuilt.
@@ -46,6 +48,7 @@ Shared test helper: `app/mobile/test/order-entry.tsx` (part of the lock) — ren
 | `Approved-by: Metee (session)` | `2c8f70e` | File split for `mobile.md` limits (`ItemFooter`, `CartFooter`, `SendAlert`, `ToneChip` shared by `MenuRow` / `CartLineRow`); `NamePicker` `label` prop optional, default "สั่งโดย" (DR-057 file split). | 2026-12-13 |
 | `Approved-by: Field (e2e-change)` | `170cf59` | `app/mobile/jest.setup.js` — one line `require('react-native-gesture-handler/jestSetup');` above the gorhom mock: HeroUI Dialog's `PortalGestureRoot` mounts `GestureHandlerRootView`, which throws under Jest without it (AC-7 discard dialog). Relayed by Metee. | 2026-12-13 |
 | `Approved-by: Field (e2e-change)` | `e0ab6836` | Fix round 1, audit #3 — locked `src/__tests__/app/order-send.test.tsx:175` (AC-5 cart·7): `getByTestId('cart-send')…toBeDisabled()` → `queryByTestId('cart-send')…toBeNull()`, so cart·7 can match the CD-14 board (footer holds only "กลับไปคิวออเดอร์"). Field chose "match board + edit locked test" in session, relayed by Metee. | 2026-12-13 |
+| `Approved-by: Metee (session)` | `7a6e680b` | Merge of `origin/main` `691c752c` (BRIEF-060, DR-064, BRIEF-132) into the branch. `docs/briefs/BRIEF-075-mobile-order-send.md`: main's version taken, branch seed Changelog row re-appended (net content vs `main` = the seed row Field OK'd in `7783abb`); `lib/api/orders.ts` + `mocks/orders.ts` add/add conflicts resolved by keeping both sides (060 `getOrder` / `fetchMockOrder` + 075 `placeOrder` / `placeMockOrder`). Inside `app/mobile/**` — DR-064. | 2026-12-13 |
 
 ## Pre-handoff review
 self-review (builder; no subagent run) · standard · 1 Must fixed (`OrderFabGate` remount re-fetched `/me/permissions` → BRIEF-059 `orders-actions` AC-6 count 2 ≠ 1; fixed with `useCanCreateOrders`, `refetchOnMount: false`) · 1 Suggest open · 2026-12-13
@@ -121,7 +124,7 @@ Dev-DB and settings changes (all put back, except the rows a run proof has to cr
 - **Out-of-scope defects found:** none.
 - **Living docs updated / env keys / migrations to run:** new optional dev env key `EXPO_PUBLIC_MOCK_PLACE_ORDER_ERROR` (mocks only; not added to `.env.example`). No migrations.
 
-### Fix round 1 — S = this commit (after `e0ab6836`)
+### Fix round 1 — `0ec08735`
 Main merged first: `7a6e680b` (origin/main `691c752c` — BRIEF-060, DR-064, BRIEF-132; done by the session "BRIEF-075: sync with main"; `lib/api/orders.ts` + `mocks/orders.ts` keep both sides). Gates after the fixes: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (53 suites / 262 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
 - #1 [A8 · D2] ✓ §7 step 1 run on the web POS board: 1.63 s tap → "#0004 · T1" seen (Run proof row 1, `AC1-pos-board-*.jpg`).
 - #2 [P3] ✓ `src/hooks/useMyPermissions.ts` listed under *Files outside the code map* with its reason.
@@ -133,3 +136,10 @@ Main merged first: `7a6e680b` (origin/main `691c752c` — BRIEF-060, DR-064, BRI
 - Found, not fixed (not in the FIX list):
   - Cart total counts void lines (cart·5 shot: ฿300 with a ฿180 void line). The CD-14 board's total sums live lines only (`Cart.dc.html` `sum = lines.filter(l => l.live)`).
   - cart·7 lines stay editable. The board sets `locked: true` for cart·7 (stepper and ✕ disabled).
+
+### Fix round 2 — S = this commit (after `0bcf1331`)
+Gates: `pnpm --filter @bar/mobile lint` 0 · `typecheck` 0 · `test` 0 (54 suites / 265 tests) · `export:check` 0 · `scripts/field-kit/check-bans.sh` 0.
+- #R1-1 [P1] ✓ *Owner approvals* row for `7a6e680b` (`Approved-by: Metee (session)`; brief main's version + seed row, `orders.ts` / `mocks/orders.ts` add/add kept both sides).
+- O5 [risk] ✓ fixed (Field chose "fix now"): `cartSummary` sums live lines only, so the cart·5 / ·9 total and the cart-bar count exclude void lines as on the CD-14 board (`0bcf1331`). Proof: `cart-board.test.ts` — red before (`Expected 240.00`, got 420.00 incl. the void line), green now; the locked cart tests stay green. Shot `AC4-fix2-cart5-total-live-lines-only-mock-dark.png` (Jameson ฿180.00 live + struck ฿120.00 void → รวม ฿180.00).
+- O6 [risk] ✓ fixed (Field chose "fix now"): `editsLocked` also true for the `closed` failure, so cart·7 lines are locked like the board (`0bcf1331`). Proof: `cart-board.test.ts` — red before (`Expected true, Received false`), green now; a `rejected` 4xx still edits. Shot `AC5-fix2-cart7-lines-locked-after-taps-mock-dark.png` (+ and ✕ tapped, still 1 line ฿120.00).
+- Not in the list, not fixed: Suggest #6, #7, #8 · O1–O4 (unchanged).
