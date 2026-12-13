@@ -5,7 +5,7 @@ import { toast } from "@heroui/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ApiError, isPermissionDenied } from "@/lib/api/errors";
-import { arriveReservation, cancelReservation, extendReservation, RESERVATIONS_KEY } from "@/lib/api/reservations";
+import { arriveReservation, cancelReservation, cancelWholeBar, extendReservation, RESERVATIONS_KEY } from "@/lib/api/reservations";
 import { failureOf } from "@/lib/reservations/failure";
 import { TABLES_KEY } from "@/lib/api/tables";
 import { formatInstantClock } from "@/lib/utils/business-date";
@@ -75,9 +75,10 @@ export function useBookingActions() {
   });
 
   const cancel = useMutation({
-    mutationFn: (row: Reservation) => cancelReservation(row.id),
-    onSuccess: () => {
-      toast.success("ยกเลิกการจองแล้ว");
+    // BRIEF-136 P-11: a booked whole bar goes through the owner route (its private event is cancelled with it).
+    mutationFn: (row: Reservation) => (row.scope === "whole_bar" ? cancelWholeBar(row.id) : cancelReservation(row.id)),
+    onSuccess: (_saved, row) => {
+      toast.success(row.scope === "whole_bar" ? `ยกเลิกเหมาร้านแล้ว · ${row.guestName}` : "ยกเลิกการจองแล้ว");
       refetch();
       close();
     },
