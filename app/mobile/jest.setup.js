@@ -78,6 +78,7 @@ jest.mock('expo-crypto', () => {
       HEX: 'hex',
       BASE64: 'base64',
     },
+    randomUUID: () => nodeCrypto.randomUUID(),
     getRandomBytes: (count) => {
       return new Uint8Array(nodeCrypto.randomBytes(count));
     },
