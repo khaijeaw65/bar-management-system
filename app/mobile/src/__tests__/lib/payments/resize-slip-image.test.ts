@@ -1,3 +1,5 @@
+import { resizeSlipImage } from '../../../lib/payments/resize-slip-image';
+
 const mockResize = jest.fn();
 const mockSaveAsync = jest.fn();
 const mockRenderAsync = jest.fn();
@@ -18,8 +20,6 @@ jest.mock('expo-file-system', () => ({
     delete: () => mockDelete(uri),
   })),
 }));
-
-import { resizeSlipImage } from '../../../lib/payments/resize-slip-image';
 
 describe('resizeSlipImage (BRIEF-077 AC 9, F6, F8)', () => {
   beforeEach(() => {

@@ -1,16 +1,21 @@
 import React from 'react';
 import { AppState, Linking } from 'react-native';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HeroUINativeProvider } from 'heroui-native';
 import type { Payment, VisitDetail } from '@bar/contracts';
 import { ApiError } from '../../lib/api/client';
 import { verifySlip } from '../../lib/api/payments';
 import { getVisit } from '../../lib/api/visits';
+import SlipScannerScreen from '../../app/slip/[paymentId]';
 
 const mockBack = jest.fn();
 const mockDismissTo = jest.fn();
-const mockAddListener = jest.fn(() => jest.fn());
+let mockBeforeRemove: ((event: { preventDefault: () => void }) => void) | undefined;
+const mockAddListener = jest.fn((_event: string, listener: (event: { preventDefault: () => void }) => void) => {
+  mockBeforeRemove = listener;
+  return jest.fn();
+});
 let mockSearchParams = {
   paymentId: 'p0000001-0000-4000-8000-000000000001',
   visitId: 'd0000001-0000-4000-8000-000000000003',
@@ -78,8 +83,6 @@ jest.mock('expo-file-system', () => ({
 jest.mock('../../lib/api/payments', () => ({ verifySlip: jest.fn() }));
 jest.mock('../../lib/api/visits', () => ({ openVisit: jest.fn(), getVisit: jest.fn() }));
 
-import SlipScannerScreen from '../../app/slip/[paymentId]';
-
 const verifySlipMock = jest.mocked(verifySlip);
 const getVisitMock = jest.mocked(getVisit);
 
@@ -132,9 +135,9 @@ function makeVisit(parts: Payment[]): VisitDetail {
   };
 }
 
-function renderScanner() {
+async function renderScanner() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { gcTime: 0 } } });
-  return render(
+  return await render(
     <HeroUINativeProvider>
       <QueryClientProvider client={client}>
         <SlipScannerScreen />
@@ -147,10 +150,13 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
   beforeEach(() => {
     mockBack.mockClear();
     mockDismissTo.mockClear();
+    mockBeforeRemove = undefined;
     verifySlipMock.mockReset();
     getVisitMock.mockReset();
     getVisitMock.mockResolvedValue(makeVisit([makePart()]));
     mockPermission = { granted: true, canAskAgain: true, status: 'granted' };
+    mockRequestPermission.mockReset().mockImplementation(async () => mockPermission);
+    mockGetPermission.mockReset().mockImplementation(async () => mockPermission);
     capturedOnBarcodeScanned = undefined;
     mockSearchParams = { paymentId: PAYMENT_ID, visitId: VISIT_ID, seat: 'T3', guest: 'คุณเอ' };
 
@@ -171,7 +177,6 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
   });
 
   afterEach(() => {
-    cleanup();
     jest.restoreAllMocks();
   });
 
@@ -184,22 +189,28 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
     });
 
     mockPermission = { granted: false, canAskAgain: false, status: 'denied' };
-    renderScanner();
+    const view = await renderScanner();
 
-    expect(await screen.findByText('ไม่ได้รับสิทธิ์ใช้กล้อง')).toBeTruthy();
-    expect(screen.getByText('หรือยืนยันที่ POS')).toBeTruthy();
-    expect(screen.queryByTestId('slip-camera-view')).toBeNull();
+    expect(await view.findByText('ไม่ได้รับสิทธิ์ใช้กล้อง')).toBeTruthy();
+    expect(view.getByText('หรือยืนยันที่ POS')).toBeTruthy();
+    expect(view.queryByTestId('slip-camera-view')).toBeNull();
 
-    fireEvent.press(screen.getByText('เปิดการตั้งค่า'));
+    await fireEvent.press(view.getByText('เปิดการตั้งค่า'));
     expect(openSettingsSpy).toHaveBeenCalled();
 
     mockPermission = { granted: true, canAskAgain: true, status: 'granted' };
-    mockGetPermission.mockResolvedValueOnce(mockPermission);
+    let permissionCheck: ReturnType<typeof mockGetPermission> = Promise.resolve(mockPermission);
+    mockGetPermission.mockImplementationOnce(() => {
+      permissionCheck = Promise.resolve(mockPermission);
+      return permissionCheck;
+    });
     await act(async () => {
       appStateListener?.('active');
+      await permissionCheck;
     });
 
-    expect(await screen.findByTestId('slip-camera-view')).toBeTruthy();
+    expect(await view.findByTestId('slip-camera-view')).toBeTruthy();
+    await view.unmount();
   });
 
   it('AC 4 & AC 5: 3 rapid QR reads trigger 1 verifySlip call, lock back while checking, then show success', async () => {
@@ -210,8 +221,8 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
       }),
     );
 
-    renderScanner();
-    await screen.findByTestId('slip-camera-view');
+    const view = await renderScanner();
+    await view.findByTestId('slip-camera-view');
 
     await act(async () => {
       capturedOnBarcodeScanned?.({ data: 'QR-PAYLOAD-1' });
@@ -221,19 +232,21 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
 
     expect(verifySlipMock).toHaveBeenCalledTimes(1);
     expect(verifySlipMock).toHaveBeenCalledWith(PAYMENT_ID, { payload: 'QR-PAYLOAD-1' });
-    expect(screen.getByText('อ่าน QR แล้ว')).toBeTruthy();
-    expect(screen.getByText('กำลังตรวจสลิป…')).toBeTruthy();
-    expect(screen.getByLabelText('ย้อนกลับ').props.accessibilityState?.disabled).toBe(true);
+    expect(view.getByText('อ่าน QR แล้ว')).toBeTruthy();
+    expect(view.getByText('กำลังตรวจสลิป…')).toBeTruthy();
+    const preventDefault = jest.fn();
+    mockBeforeRemove?.({ preventDefault });
+    expect(preventDefault).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       resolveVerify(makePart({ status: 'completed', confirmedVia: 'slip_verify' }));
     });
 
-    expect(await screen.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
-    expect(screen.getByText('ชำระแล้ว')).toBeTruthy();
-    expect(screen.getByText('T3 · ชำระแล้ว — ปิดโต๊ะที่ POS')).toBeTruthy();
+    expect(await view.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
+    expect(view.getByText('ชำระแล้ว')).toBeTruthy();
+    expect(view.getByText('T3 · ชำระแล้ว — ปิดโต๊ะที่ POS')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('กลับไปที่โต๊ะ'));
+    fireEvent.press(view.getByText('กลับไปที่โต๊ะ'));
     expect(mockDismissTo).toHaveBeenCalledWith('/(tabs)/tables');
   });
 
@@ -241,17 +254,17 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
     verifySlipMock.mockRejectedValueOnce(new ApiError(422, 'SLIP_INVALID', 'invalid'));
     verifySlipMock.mockResolvedValueOnce(makePart({ status: 'completed', confirmedVia: 'slip_verify' }));
 
-    renderScanner();
-    await screen.findByTestId('slip-camera-view');
+    const view = await renderScanner();
+    await view.findByTestId('slip-camera-view');
 
     await act(async () => {
       capturedOnBarcodeScanned?.({ data: 'BAD-QR' });
     });
 
-    expect(await screen.findByText('อ่านสลิปไม่ได้ — สแกนใหม่หรือถ่ายรูป')).toBeTruthy();
-    fireEvent.press(screen.getByText('สแกนใหม่'));
+    expect(await view.findByText('อ่านสลิปไม่ได้ — สแกนใหม่หรือถ่ายรูป')).toBeTruthy();
+    fireEvent.press(view.getByText('สแกนใหม่'));
 
-    await screen.findByTestId('slip-camera-view');
+    await view.findByTestId('slip-camera-view');
     await act(async () => {
       capturedOnBarcodeScanned?.({ data: 'GOOD-QR' });
     });
@@ -262,36 +275,36 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
     verifySlipMock.mockRejectedValueOnce(new ApiError(0, 'NETWORK_ERROR', 'timeout'));
     verifySlipMock.mockResolvedValueOnce(makePart({ status: 'completed', confirmedVia: 'slip_verify' }));
 
-    renderScanner();
-    await screen.findByTestId('slip-camera-view');
+    const view = await renderScanner();
+    await view.findByTestId('slip-camera-view');
 
     await act(async () => {
       capturedOnBarcodeScanned?.({ data: 'SAME-QR' });
     });
 
-    expect(await screen.findByText('ตรวจสลิปไม่สำเร็จ ลองอีกครั้ง')).toBeTruthy();
-    fireEvent.press(screen.getByText('ลองอีกครั้ง'));
+    expect(await view.findByText('ตรวจสลิปไม่สำเร็จ ลองอีกครั้ง')).toBeTruthy();
+    fireEvent.press(view.getByText('ลองอีกครั้ง'));
 
-    expect(await screen.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
+    expect(await view.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
     expect(verifySlipMock).toHaveBeenNthCalledWith(2, PAYMENT_ID, { payload: 'SAME-QR' });
   });
 
   it('AC 9: photo fallback captures, resizes <= 1280, sends { image }, and deletes temp files', async () => {
     verifySlipMock.mockResolvedValueOnce(makePart({ status: 'completed', confirmedVia: 'slip_verify' }));
 
-    renderScanner();
-    await screen.findByTestId('slip-camera-view');
+    const view = await renderScanner();
+    await view.findByTestId('slip-camera-view');
 
-    fireEvent.press(screen.getByText('ถ่ายรูปแทน'));
-    expect(await screen.findByText('ถ่ายให้เห็นสลิปทั้งใบ')).toBeTruthy();
+    fireEvent.press(view.getByText('ถ่ายรูปแทน'));
+    expect(await view.findByText('ถ่ายให้เห็นสลิปทั้งใบ')).toBeTruthy();
 
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('ถ่ายรูปสลิป'));
+      fireEvent.press(view.getByLabelText('ถ่ายรูปสลิป'));
     });
 
     expect(verifySlipMock).toHaveBeenCalledWith(PAYMENT_ID, { image: '/9j/4AAQ' });
     expect(mockDelete).toHaveBeenCalledWith('file:///tmp/capture.jpg');
     expect(mockDelete).toHaveBeenCalledWith('file:///tmp/resized.jpg');
-    expect(await screen.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
+    expect(await view.findByText('ยืนยันสลิปแล้ว · ฿1,240.00')).toBeTruthy();
   });
 });
