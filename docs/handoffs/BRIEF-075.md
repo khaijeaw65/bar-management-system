@@ -4,9 +4,10 @@
 |---|---|
 | **Implementer** | methee (Claude Code, Opus 5.5) · **Brief revision** 5 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-075-mobile-order-send` (worktree `.worktrees/BRIEF-075`) |
-| **Status** | BLOCKED — run proof (§7) and the screen-AC screenshots not run yet (need the Android device + dev backend over the tunnel) |
+| **Status** | BLOCKED — run proof §7 steps 1–4 (real API) not run: the LINE sign-in needs the ngrok tunnel, and ngrok refused the configured domain (`ERR_NGROK_313`). Step 5 (mocks on the Android emulator) ran, with screenshots. |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
 
 ## Gates
 Run in `app/mobile` after merging `origin/main` (84dcf6c, BRIEF-130) into the branch, contracts rebuilt.
@@ -80,27 +81,34 @@ pass · 2026-12-13 — brief Ready Rev 5 (Field); gaps found at execute: 3 — s
 - `docs/features/staff-order-entry/ui.md` Action table + strings (cart copy).
 
 ## Run proof
-**Not run** → status BLOCKED. Needs (brief §7): Android dev build over the tunnel, staff account with `orders:create`, open visit on T3:
-1. Phone sends a T3 order → POS orders board shows it within ~2 s.
-2. Replay the same request with curl (same body + `Idempotency-Key`, staff token) → same order id; POS shows one order.
-3. Airplane mode during a send → cart locked, "ลองส่งอีกครั้ง" after reconnect → one order.
-4. Mark an item sold out on the POS, send it from the phone → void line + cart·5.
-5. Mocks mode (`EXPO_PUBLIC_USE_MOCKS=1`, `EXPO_PUBLIC_MOCK_PLACE_ORDER_ERROR=<kind>`) shows each error.
-Screenshots dark + light to `.field-kit/proof/`.
+Android emulator `Medium_Phone_API_36.1` (API 36), dev client `com.barmanagement.staff`, Metro from this worktree, at this commit. Screenshots in `.field-kit/proof/BRIEF-075/` (untracked).
+
+| Step (brief §7) | Result |
+|---|---|
+| 1. Phone sends a T3 order → POS shows it | **Not run.** Backend ran from this worktree (`PORT=3011 node --env-file=.env dist/main.js`, health 200). The LINE sign-in returns through `LINE_CALLBACK_URL` on the ngrok domain, and `ngrok http --url=<domain> 3011` exited with `ERR_NGROK_313` (domain not available on this ngrok account). No staff session without it. |
+| 2. curl replay, same `Idempotency-Key` → same order id | **Not run** — needs a staff Bearer token (same block). Covered by the backend's own idempotency e2e and `src/__tests__/lib/api/orders.test.ts` (header sent, same key on retry). |
+| 3. Airplane mode during a send → one order | **Not run** against the real API. Mocks `network` shows the locked cart·6 and the retry (below). |
+| 4. POS marks an item sold out → void line + cart·5 | **Not run** against the real API. Mocks `sold_out` shows it (below). |
+| 5. Mocks mode, each error | **Run.** `EXPO_PUBLIC_USE_MOCKS=1` + `EXPO_PUBLIC_MOCK_PLACE_ORDER_ERROR` = `network` · `sold_out` · `out_of_window` · `closed` · `forbidden` · `validation` · unset (success). Each showed the CD-14 state; see the AC check. |
+
+Run notes:
+- `forbidden` was run with `orders:create` removed from `src/mocks/permissions.ts` for that run only (to show the FAB hidden, AC-9); the file was restored with `git checkout` right after (`git diff` clean).
+- Emulator dark mode switched to light for the light shots, then back: `cmd uimode night` yes → no → yes.
+- Shared dev DB: migrations `ShiftCore1764200000000` and `FinanceCore1764300000000` (already on `main`) were applied by `migration:run` before the backend start. No rows written — no order reached the real API.
 
 ## AC check
 | AC | Met? | Evidence (test / step) | Screenshot *(screen ACs — mandatory)* |
 |---|---|---|---|
-| 1 | ✅ tests · ❌ device | `order-send.test.tsx` AC-1 · `own-order-toast.test.tsx` (3 cases) | not taken — BLOCKED |
-| 2 | ✅ tests | `usePlaceOrder.test.tsx` (hook: 1 call for 3 sends; screen: "กำลังส่ง…", stepper ignored) · `cart-send.test.ts` | not taken — BLOCKED |
-| 3 | ✅ tests | `order-send.test.tsx` AC-3 (same key on retry) / AC-4 (new key after removal) · `cart-send.test.ts` | not taken — BLOCKED |
-| 4 | ✅ tests | `order-send.test.tsx` AC-4 ×2 | not taken — BLOCKED |
-| 5 | ✅ tests | `order-send.test.tsx` AC-5 ×2 | not taken — BLOCKED |
-| 6 | ✅ tests | `ItemSheet-charge.test.tsx` · `order-menu.test.tsx` (U1) | not taken — BLOCKED |
-| 7 | ✅ tests | `order-leave.test.tsx` ×2 | not taken — BLOCKED |
-| 8 | ❌ | gates pass; mocks return each error (`src/__tests__/mocks/orders.test.ts`); **device run proof not run** | — |
-| 9 | ✅ tests | `OrderFabGate.test.tsx` ×4 (with / without / loading / error) | not taken — BLOCKED |
-| 10 | ✅ tests | `order-send.test.tsx` AC-10 | not taken — BLOCKED |
+| 1 | ✅ tests · ✅ emulator (mocks) · ❌ real API | `order-send.test.tsx` AC-1 · `own-order-toast.test.tsx` (3 cases) | `AC1-sent-orders-tab-new-filter-toast-mock-dark.png` · `…-light.png` |
+| 2 | ✅ tests | `usePlaceOrder.test.tsx` (hook: 1 call for 3 sends; screen: "กำลังส่ง…", stepper ignored) · `cart-send.test.ts` | `AC2-pending-sending-label-mock-dark.png` ("กำลังส่ง…", buttons off) |
+| 3 | ✅ tests | `order-send.test.tsx` AC-3 (same key on retry) / AC-4 (new key after removal) · `cart-send.test.ts` | `AC3-network-failure-cart6-locked-mock-dark.png` · `…-light.png` · `AC3-locked-after-stepper-and-remove-taps-mock-dark.png` (+ and ✕ tapped, no change) |
+| 4 | ✅ tests | `order-send.test.tsx` AC-4 ×2 | `AC4-sold-out-void-line-cart5-send-off-mock-dark.png` · `AC4-sold-out-void-line-cart5-mock-light.png` · `AC4-promo-ended-void-line-cart9-mock-dark.png` · `AC4-void-line-removed-alert-cleared-mock-light.png` |
+| 5 | ✅ tests | `order-send.test.tsx` AC-5 ×2 | `AC5-table-closed-cart7-send-off-mock-dark.png` · `AC5-back-to-queue-mock-dark.png` · `AC5-reopen-T3-cart-cleared-mock-dark.png` · `AC5-forbidden-cart11-send-off-mock-dark.png` |
+| 6 | ✅ tests | `ItemSheet-charge.test.tsx` · `order-menu.test.tsx` (U1) | `AC6-charge-name-required-mock-dark.png` · `AC6-charge-name-picked-add-enabled-mock-dark.png` · `AC6-cart-charge-chip-send-discard-mock-dark.png` |
+| 7 | ✅ tests | `order-leave.test.tsx` ×2 | `AC7-discard-dialog-mock-dark.png` · `AC7-back-keeps-cart-mock-dark.png` |
+| 8 | ❌ real API · ✅ mocks | gates pass; mocks return each error (`src/__tests__/mocks/orders.test.ts`); emulator mocks run of every error kind (Run proof step 5); **real-API steps 1–4 not run** (tunnel) | see AC 3–5, 10 |
+| 9 | ✅ tests | `OrderFabGate.test.tsx` ×4 (with / without / loading / error) | `AC9-queue-fab-shown-mock-dark.png` · `AC9-queue-fab-hidden-without-orders-create-mock-dark.png` |
+| 10 | ✅ tests | `order-send.test.tsx` AC-10 | `AC10-validation-message-no-retry-mock-dark.png` · `AC10-cart-editable-after-4xx-mock-dark.png` |
 
 ## Disclosures
 - **Spec vs reality gaps:** `staff-me` → UUID (above). The brief says the hook "dispatches `setKey`"; one `sendStart {key}` action does it.
