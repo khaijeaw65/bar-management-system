@@ -106,6 +106,8 @@ export function toNewCartLine(item: MenuItem, draft: ItemDraft): NewCartLine | n
   return {
     itemId: item.id,
     itemName: item.name,
+    // Only charge lines need the type (cart chip, name rule); other lines keep the 074 shape.
+    ...(item.itemType === 'charge' ? { itemType: item.itemType } : {}),
     variantId: variant.id,
     variantName: variant.name,
     modifierOptionIds: options.map((option) => option.id),
