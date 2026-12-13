@@ -1,17 +1,29 @@
 import {
   ConfirmSeatRequestSchema,
   ConfirmWholeBarSchema,
+  ForfeitReservationPaymentSchema,
+  RecordReservationPaymentSchema,
+  RefundReservationPaymentSchema,
   ReservationArriveSchema,
   ReservationExtendSchema,
+  ReservationPaymentKindSchema,
   ReservationSeatsWriteSchema,
+  VerifySlipSchema,
   type ConfirmSeatRequest,
   type ConfirmWholeBar,
+  type PaymentConfirmedVia,
+  type PaymentMethod,
+  type PermissionCode,
   type Reservation,
+  type ReservationDepositStatus,
+  type ReservationPaymentKind,
+  type ReservationPaymentView,
   type ReservationSeatsWrite,
   type TableSummary,
 } from "@bar/contracts";
 import { delay, http, HttpResponse } from "msw";
 import { logWrite, mockWrites } from "./inventory";
+import { mockRoleCan } from "./permissions";
 
 // BRIEF-116 §6: bookings as the E② API serves them (reservations.controller.ts, reservation-errors.ts — P-11).
 // Off until a spec sets a control: then every list, write and the bookings seat layout answer from here.
@@ -28,7 +40,14 @@ export type ReservationsControl =
   | { kind: "requestTakenElsewhere"; id: string }
   | { kind: "ticketedOn2612" }
   | { kind: "overlapLate" }
-  | { kind: "refuseConfirmRelease" };
+  | { kind: "refuseConfirmRelease" }
+  // BRIEF-136 §6
+  | { kind: "w6" }
+  | { kind: "qrRefusal"; code: "PROMPTPAY_NOT_SET" | "PAYMENT_MODE_UNAVAILABLE" }
+  | { kind: "slipRefusal"; code: SlipRefusalCode }
+  | { kind: "paidElsewhere" };
+
+export type SlipRefusalCode = "SLIP_ALREADY_USED" | "SLIP_AMOUNT_SHORT" | "SLIP_SERVICE_UNAVAILABLE";
 
 const STORAGE_KEY = "pos-mock-reservations";
 const LIST_DELAY_MS = 3000;
@@ -64,7 +83,8 @@ interface SeedRow {
   wholeBar?: boolean;
   phone?: string;
   note?: string;
-  deposit?: { amount: string; status: NonNullable<Reservation["depositStatus"]> };
+  deposit?: { amount: string; status: ReservationDepositStatus };
+  fee?: { amount: string; status: ReservationDepositStatus };
 }
 
 const SEED: SeedRow[] = [
@@ -157,6 +177,46 @@ const W5: SeedRow[] = [
   },
 ];
 
+// BRIEF-136 §6 control w6: a booked whole bar with deposit and fee pending, and two cancelled bookings with paid money.
+const W6: SeedRow[] = [
+  {
+    n: 17,
+    guest: "คุณพลอย",
+    head: 40,
+    status: "booked",
+    start: "2026-12-27T18:00",
+    end: "2026-12-27T23:00",
+    source: "guest",
+    wholeBar: true,
+    phone: "081-777-8888",
+    note: "งานแต่ง",
+    deposit: { amount: "3000.00", status: "pending" },
+    fee: { amount: "5000.00", status: "pending" },
+  },
+  {
+    n: 18,
+    guest: "คุณคิม",
+    head: 4,
+    status: "cancelled",
+    start: "2026-12-10T22:30",
+    release: "2026-12-10T23:59",
+    seats: ["T4"],
+    deposit: { amount: "400.00", status: "paid" },
+  },
+  {
+    n: 19,
+    guest: "คุณนก",
+    head: 30,
+    status: "cancelled",
+    start: "2026-12-28T18:00",
+    end: "2026-12-28T23:00",
+    source: "guest",
+    wholeBar: true,
+    deposit: { amount: "2000.00", status: "paid" },
+    fee: { amount: "5000.00", status: "paid" },
+  },
+];
+
 function fromSeed(row: SeedRow): Reservation {
   return {
     id: reservationId(row.n),
@@ -174,15 +234,15 @@ function fromSeed(row: SeedRow): Reservation {
     visitId: row.status === "arrived" ? visitId(row.n) : null,
     depositStatus: row.deposit?.status ?? null,
     depositAmount: row.deposit?.amount ?? null,
-    feeStatus: null,
-    feeAmount: null,
+    feeStatus: row.fee?.status ?? null,
+    feeAmount: row.fee?.amount ?? null,
     createdAt: STAMP,
     updatedAt: STAMP,
   };
 }
 
-export function reservationSeed(extra = false, w5 = false): Reservation[] {
-  return [...SEED, ...(extra ? EXTRA : []), ...(w5 ? W5 : [])].map(fromSeed);
+export function reservationSeed(extra = false, w5 = false, w6 = false): Reservation[] {
+  return [...SEED, ...(extra ? EXTRA : []), ...(w5 ? W5 : []), ...(w6 ? W6 : [])].map(fromSeed);
 }
 
 function readControls(): ReservationsControl[] | null {
@@ -209,7 +269,7 @@ let nextVisit = 100;
 let seats: TableSummary[] | null = null;
 const createdByKey = new Map<string, Reservation>();
 
-const rowState = () => (rows ??= reservationSeed(has("extraSoonAt2025"), has("w5")));
+const rowState = () => (rows ??= reservationSeed(has("extraSoonAt2025"), has("w5"), has("w6")));
 
 function seatState(): TableSummary[] {
   seats ??= SEATS.map(({ n, label, kind }) => ({
@@ -377,13 +437,16 @@ function takeElsewhere(row: Reservation): void {
   store({ ...row, status: "booked", seats: [seatRef("T6")], releaseAt, depositStatus: null, depositAmount: null });
 }
 
-/** A one-shot control: answers true once, then it is cleared. */
-function takeControl(kind: ReservationsControl["kind"]): boolean {
+/** A one-shot control: returned once, then it is cleared. */
+function takeEntry(kind: ReservationsControl["kind"]): ReservationsControl | null {
   const controls = readControls() ?? [];
-  if (!controls.some((entry) => entry.kind === kind)) return false;
+  const found = controls.find((entry) => entry.kind === kind);
+  if (!found) return null;
   sessionStorage.setItem(STORAGE_KEY, JSON.stringify(controls.filter((entry) => entry.kind !== kind)));
-  return true;
+  return found;
 }
+
+const takeControl = (kind: ReservationsControl["kind"]): boolean => takeEntry(kind) !== null;
 
 function payment(amount: string) {
   return Number(amount) > 0 ? { amount, status: "pending" as const } : { amount: null, status: null };
@@ -454,6 +517,140 @@ function byId(id: unknown): Reservation | undefined {
   return rowState().find((entry) => entry.id === String(id));
 }
 
+// BRIEF-136 P-10: E⑥ deposit / fee rules, copied from reservation-payments.controller.ts, reservation-payment-fields.ts,
+// reservation-slip-errors.ts and payment-draft.ts. The guard answers first (403), then the body (400), then the row.
+type PayAction = "qr" | "slip" | "record" | "refund" | "forfeit";
+type Reply = ReturnType<typeof json>;
+type Gate = { refused: Reply } | { row: Reservation; kind: ReservationPaymentKind; amount: string };
+
+const QR_PAYLOAD = "00020101021229370016A000000677010111";
+const SLIP_DELAY_MS = 800;
+const QR_REFUSALS = { PROMPTPAY_NOT_SET: "ยังไม่ได้ตั้งพร้อมเพย์", PAYMENT_MODE_UNAVAILABLE: "โหมดการชำระเงินนี้ยังไม่พร้อม" } as const;
+const SLIP_REFUSALS: Record<SlipRefusalCode, { status: number; message: string }> = {
+  SLIP_ALREADY_USED: { status: 409, message: "สลิปนี้ใช้แล้ว" },
+  SLIP_AMOUNT_SHORT: { status: 422, message: "ยอดในสลิปน้อยกว่าบิล" },
+  SLIP_SERVICE_UNAVAILABLE: { status: 503, message: "ตรวจสลิปไม่ได้ชั่วคราว" },
+};
+
+const forbidden = (code: PermissionCode) => json({ missing: [code] }, 403, "FORBIDDEN", "ไม่มีสิทธิ์ใช้งานส่วนนี้");
+const invalidState = () => json(null, 409, "INVALID_STATE_TRANSITION", "สถานะรายการชำระเงินไม่ถูกต้อง");
+const noPayment = () => json(null, 404, "NOT_FOUND", "ไม่พบรายการชำระเงินของการจองนี้");
+const resolving = (action: PayAction) => action === "refund" || action === "forfeit";
+
+/** The fee and every refund / forfeit need event:manage; collecting a deposit needs reservation:write. */
+const permissionFor = (kind: ReservationPaymentKind, action: PayAction): PermissionCode =>
+  kind === "fee" || resolving(action) ? "event:manage" : "reservation:write";
+
+function moneyOf(row: Reservation, kind: ReservationPaymentKind) {
+  const amount = kind === "deposit" ? row.depositAmount : row.feeAmount;
+  const status = kind === "deposit" ? row.depositStatus : row.feeStatus;
+  return amount === null || status === null ? null : { amount, status };
+}
+
+const withStatus = (row: Reservation, kind: ReservationPaymentKind, status: ReservationDepositStatus): Reservation =>
+  kind === "deposit" ? { ...row, depositStatus: status } : { ...row, feeStatus: status };
+
+/** The guard: an unknown kind is a route that does not exist. */
+function denied(kindParam: unknown, action: PayAction): { refused: Reply } | { kind: ReservationPaymentKind } {
+  const kind = ReservationPaymentKindSchema.safeParse(kindParam);
+  if (!kind.success) return { refused: notFound() };
+  const code = permissionFor(kind.data, action);
+  return mockRoleCan(code) ? { kind: kind.data } : { refused: forbidden(code) };
+}
+
+/** PAY_ERRORS / RESOLVE_ERRORS: the booking's state, then its payment row, then that row's status. */
+function rowGate(id: unknown, kind: ReservationPaymentKind, action: PayAction): Gate {
+  const row = byId(id);
+  if (!row) return { refused: notFound() };
+  const open = row.status === "booked" || row.status === "arrived";
+  if (resolving(action) ? row.status !== "cancelled" : !open) return { refused: notOpen() };
+  const money = moneyOf(row, kind);
+  if (!money) return { refused: noPayment() };
+  if (money.status !== (resolving(action) ? "paid" : "pending")) return { refused: invalidState() };
+  // paidElsewhere: another device settled this money first (never on the QR).
+  if (action !== "qr" && takeControl("paidElsewhere")) {
+    store(withStatus(row, kind, "paid"));
+    return { refused: invalidState() };
+  }
+  return { row, kind, amount: money.amount };
+}
+
+interface Settled {
+  method: PaymentMethod;
+  confirmedVia: PaymentConfirmedVia | null;
+  paidAt: string | null;
+  resolvedNote: string | null;
+}
+
+function settle(gate: Extract<Gate, { row: Reservation }>, status: ReservationDepositStatus, settled: Settled) {
+  store(withStatus(gate.row, gate.kind, status));
+  // A payment id per booking and kind: the booking's id with its first digit swapped (d = deposit, f = fee).
+  const id = `${gate.kind === "deposit" ? "d" : "f"}${gate.row.id.slice(1)}`;
+  const view: ReservationPaymentView = { id, kind: gate.kind, amount: gate.amount, status, ...settled };
+  return json(view);
+}
+
+/** Seeded paid money came in by slip before the clock's day. */
+const PAID_BY_SLIP = { method: "promptpay", confirmedVia: "slip_verify", paidAt: STAMP } as const;
+
+function payQr(request: Request, params: Record<string, unknown>) {
+  logWrite(request, null);
+  const guard = denied(params.kind, "qr");
+  if ("refused" in guard) return guard.refused;
+  const gate = rowGate(params.id, guard.kind, "qr");
+  if ("refused" in gate) return gate.refused;
+  const refusal = readControls()?.findLast((entry) => entry.kind === "qrRefusal");
+  if (refusal?.kind === "qrRefusal") return json(null, 409, refusal.code, QR_REFUSALS[refusal.code]);
+  return json({ qrPayload: QR_PAYLOAD, amount: gate.amount, kind: gate.kind });
+}
+
+async function paySlip(request: Request, params: Record<string, unknown>) {
+  const body = await readJson(request);
+  await delay(SLIP_DELAY_MS);
+  const guard = denied(params.kind, "slip");
+  if ("refused" in guard) return guard.refused;
+  const parsed = VerifySlipSchema.safeParse(body);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  const gate = rowGate(params.id, guard.kind, "slip");
+  if ("refused" in gate) return gate.refused;
+  const refusal = takeEntry("slipRefusal");
+  if (refusal?.kind === "slipRefusal") return json(null, SLIP_REFUSALS[refusal.code].status, refusal.code, SLIP_REFUSALS[refusal.code].message);
+  return settle(gate, "paid", { method: "promptpay", confirmedVia: "slip_verify", paidAt: new Date().toISOString(), resolvedNote: null });
+}
+
+async function payRecord(request: Request, params: Record<string, unknown>) {
+  const body = await readJson(request);
+  const guard = denied(params.kind, "record");
+  if ("refused" in guard) return guard.refused;
+  const parsed = RecordReservationPaymentSchema.safeParse(body);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  const gate = rowGate(params.id, guard.kind, "record");
+  if ("refused" in gate) return gate.refused;
+  const { method } = parsed.data;
+  return settle(gate, "paid", { method, confirmedVia: method === "cash" ? "cash" : "manual", paidAt: new Date().toISOString(), resolvedNote: null });
+}
+
+async function payResolve(request: Request, params: Record<string, unknown>, action: "refund" | "forfeit") {
+  const body = await readJson(request);
+  const guard = denied(params.kind, action);
+  if ("refused" in guard) return guard.refused;
+  const parsed = action === "refund" ? RefundReservationPaymentSchema.safeParse(body) : ForfeitReservationPaymentSchema.safeParse(body);
+  if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
+  const gate = rowGate(params.id, guard.kind, action);
+  if ("refused" in gate) return gate.refused;
+  return settle(gate, action === "refund" ? "refunded" : "forfeited", { ...PAID_BY_SLIP, resolvedNote: parsed.data.note ?? null });
+}
+
+/** P-11 / whole-bar-reservations.controller.ts cancel: event:manage; a seat booking is not found; payments untouched. */
+async function cancelWholeBar(request: Request, id: unknown) {
+  await readJson(request);
+  if (!mockRoleCan("event:manage")) return forbidden("event:manage");
+  const row = byId(id);
+  if (!row || row.scope !== "whole_bar") return notFound();
+  if (row.status !== "booked") return notOpen();
+  return json(store({ ...row, status: "cancelled" }));
+}
+
 export const reservationsHandlers = [
   // The bookings seat layout (§6): only when a spec turns it on; otherwise the floor mock in handlers.ts answers.
   http.get("*/api/tables", () => (bookingsLayout() ? json({ items: seatState() }) : undefined)),
@@ -513,6 +710,12 @@ export const reservationsHandlers = [
     const row = byId(params.id);
     return row ? confirmWholeBar(row, parsed.data) : notFound();
   }),
+  http.post("*/api/reservations/whole-bar/:id/cancel", ({ request, params }) => cancelWholeBar(request, params.id)),
+  http.post("*/api/reservations/:id/:kind/qr", ({ request, params }) => payQr(request, params)),
+  http.post("*/api/reservations/:id/:kind/slip", ({ request, params }) => paySlip(request, params)),
+  http.post("*/api/reservations/:id/:kind/record", ({ request, params }) => payRecord(request, params)),
+  http.post("*/api/reservations/:id/:kind/refund", ({ request, params }) => payResolve(request, params, "refund")),
+  http.post("*/api/reservations/:id/:kind/forfeit", ({ request, params }) => payResolve(request, params, "forfeit")),
   http.post("*/api/reservations/:id/arrive", async ({ request, params }) => {
     const parsed = ReservationArriveSchema.safeParse(await readJson(request));
     if (!parsed.success) return invalid(parsed.error.issues.map((issue) => issue.message));
