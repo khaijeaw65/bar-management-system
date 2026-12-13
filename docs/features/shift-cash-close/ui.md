@@ -9,18 +9,18 @@
 | **Design system** | DS version `1791561405-c72e` (The Loft Bar Design System) · `docs/design-system.md` · web = HeroUI v3 |
 | **Approved by** | Field, 2026-12-10 23:43 (in session, Cowork) on `1796918187-fcd0` after render check; snapshot taken 2026-12-11 from live `1796919596-3a14` (project/ files identical) |
 | **Snapshot** | `design-source/CD-19/` — 30 files, SHA-256 below, taken at version `1796919596-3a14` |
-| **Frontend brief(s)** | BRIEF-130 (S③ — POS open + close stepper) · BRIEF-133 (S④ — back-office history, closed summary, review) |
+| **Frontend brief(s)** | BRIEF-130 ✓ built (S③ — POS open + close stepper) · BRIEF-133 ✓ built (S④ — back-office history, closed summary, review) |
 | **UI owner** | kj |
-| **Open for Field** | approve the canvas (rev 2) · PS1–PS8 answered · design gaps PG1–PG3 — end of this file |
+| **Open for Field** | none — canvas rev 4 approved (2026-12-10), PS1–PS8 answered, PG1–PG5 closed, S③ & S④ built |
 
 ## Overview
 
 - **Goal:** at the end of a shift the manager sees the money by method, checks the transfers a staff member confirmed by hand, and closes the shift step by step (no step blocks); the owner reviews the locked summary later on a phone.
 - **User + context:** Beam (manager, `shift:manage`) at 02:00 on the POS, one hand free, dim light · owner on a phone the next morning.
-- **Surfaces:** POS web 1280 × 800 and 1024 × 768 (close flow, `/pos/shift`) · back-office responsive 1280 / 390 (history + closed summary + review). Staff app: none (DR-009 — no new mobile endpoints).
-- **Entry → exit:** POS rail › กะ (visible with `shift:manage` and only when the venue has `shift_close_enabled`) → เปิดกะ → ปิดกะ → locked summary → owner ตรวจทาน. Exit: restock requests → purchasing ต้องสั่ง (CD-18) · staff checked out → staff-schedule (CD-24) · open tabs carry to the next shift.
+- **Surfaces:** POS web 1280 × 800 and 1024 × 768 (open + close flow, `/pos/shift`) · back-office responsive 1280 / 390 (history `/pos/reports/shifts` + closed summary & review `/pos/reports/shifts/[id]`, entered via `"ประวัติกะ"` on `/pos/reports`, BRIEF-133 P-2). Staff app: none (DR-009 — no new mobile endpoints).
+- **Entry → exit:** POS rail › กะ (placed after `สต็อก`, visible with `shift:manage` and only when `GET /venue` `shiftCloseEnabled` is true — queried only for `shift:manage` holders and hidden while loading / failing, BRIEF-130 P-2) → เปิดกะ → ปิดกะ → back-office locked summary → owner ตรวจทาน. Exit: restock requests → purchasing ต้องสั่ง (CD-18) · staff checked out → `staff-schedule` *(R8 / CD-24 — not yet built)* · open tabs carry to the next shift.
 - **Out of scope (requirements *Not handled*):** cash drawer (float, pay-in / pay-out, blind count) · alcohol cut-off (compliance-lock) · multi-branch · the settings toggle for `shift_close_enabled` (PG1).
-- **Journeys:** J1 Beam closes the night shift: 2 hand-confirmed transfers (tick 1, leave 1), 2 open tabs carry over, 2 low-stock items sent, 2 staff checked out (E1–E4) · J2 the owner opens the closed shift on a phone, sees the "ยังไม่ตรวจ" flag, marks it reviewed (E1–E3).
+- **Journeys:** J1 Beam closes the night shift: 2 hand-confirmed transfers (tick 1, leave 1), 2 open tabs carry over, 2 low-stock items sent *(staff check-out deferred — R8)* (E1–E4) · J2 the owner opens the closed shift on a phone, sees the "ยังไม่ตรวจ" flag, marks it reviewed (E1–E3).
 - **Decided (Field, 2026-12-10, F1) — vertical stepper, steps never block.** Rail ✓ / ● / ⚠ with tap-back; one step per panel (① ยอดเงินกะนี้ · ② ตรวจโอนที่ยืนยันเอง · ③ ของใกล้หมด · ④ สรุป + ปิดกะ); footer ย้อนกลับ · ถัดไป, ปิดกะ only on ④; a skipped step shows ⚠ and ④ lists what is still open. Summary / history / review = back office (R1).
 
 ## Screens (boards)
@@ -32,7 +32,7 @@
 | `journey-2` | JOURNEY (390, back office) | history → closed summary with flag → ตรวจทาน sheet → reviewed |
 | `open · POS` (+ ต่อ 2) | STATES | 1 ไม่มีกะเปิด · 2 เปิดกะ dialog · 3 กำลังเปิด · 4 `SHIFT_ALREADY_OPEN` · 5 เพิ่งปิดกะ (Toast) · 6 1024 · 7 390 (sheet) |
 | `close · POS stepper` (+ ต่อ 2) | STATES | 1 ① ยอดเงินกะนี้ · 2 ② ticked · 3 ② tick failed · 4 ③ sent to ต้องสั่ง · 5 ④ สรุป + ปิดกะ · 6 ④ skipped ② ③ (⚠) · 7 all clear · 8 loading · 9 load error |
-| `close (ต่อ)` (+ ต่อ 2, 3) | STATES | 10 ④ confirm dialog · 11 ④ ticked but not sent (dialog warns) · 12 ④ closing · 13 ④ close failed (alert in ④) · 14 ④ `NO_OPEN_SHIFT` (alert in ④, ปิดกะ disabled) · 15 no permission · 16 1024 ② long Thai text · 17 1024 ④ · 18–20 1024 ① ③ ④ long Thai text |
+| `close (ต่อ)` (+ ต่อ 2, 3) | STATES | 10 ④ confirm dialog · 11 ④ ticked but not sent (dialog warns) · 12 ④ closing · 13 ④ close failed (alert in ④) · 14 ④ `NO_OPEN_SHIFT` (alert in ④, ปิดกะ disabled) · 15 no permission *(replaced by shared `Forbidden` — PG4)* · 16 1024 ② long Thai text · 17 1024 ④ · 18–20 1024 ① ③ ④ long Thai text |
 | `closed · หลังร้าน` (+ ต่อ 2) | STATES | 1 summary (1 unchecked, not reviewed) · 2 review dialog · 3 reviewed · 4 history · 5 history empty · 6 history error |
 | `phone · 390` | STATES | ① · ② · ④ · confirm sheet · closed summary (back office) · history (back office) |
 | `flow` | FLOW MAP | POS open · POS close stepper · back office lanes, with endpoints |
@@ -43,83 +43,89 @@
 | State | Open (POS) | Close stepper (POS) | Closed summary (back office) | History (back office) |
 |---|---|---|---|---|
 | default | ✓ ·1 | ✓ ·1 (①) · ·2 (②) · ·4 (③) · ·5 (④) | ✓ ·1 | ✓ ·4 |
-| loading | shared close·8 | ✓ ·8 | shared close·8 | shared close·8 |
+| loading | shared close·8 | ✓ ·8 | `SummarySkeleton` | `HistorySkeleton` |
 | empty | ✓ ·1 (no open shift) | ✓ ·7 (all clear, ④ all ✓) | n/a (a closed shift always has totals) | ✓ ·5 |
-| error + retry | n/a | ✓ ·9 | shared close·9 | ✓ ·6 |
-| validation | n/a (optional note only) | n/a (no step blocks; skipped steps show ⚠ — ·6) | n/a | n/a |
-| pending | ✓ ·3 | ✓ ·12 | review button spinner (pattern of ·12) | n/a |
-| success feedback | ✓ ·5 (just closed, Toast) | → open ·5 | ✓ ·3 | n/a |
-| failure per reason | ✓ ·4 `SHIFT_ALREADY_OPEN` | ✓ ·3 tick failed · ✓ ·13 close failed · ✓ ·14 `NO_OPEN_SHIFT` | `SHIFT_NOT_CLOSED` — API only, no frame (R2) | ✓ ·6 |
+| error + retry | n/a | ✓ ·9 (`LoadError` + retry) | 404 → `SummaryNotFound` ("ไม่พบกะ", no retry) · open id → `OpenShiftNotice` ("กะนี้ยังเปิดอยู่" + `/pos/shift`) · 500 → `LoadError` + retry (BRIEF-133 AC 11) | ✓ ·6 (`LoadError` + retry) |
+| validation | optional note `maxLength={500}` | n/a (no step blocks; skipped steps show ⚠ — ·6) | review note ≤ 500 inline (`"หมายเหตุยาวเกิน 500 ตัวอักษร"`, BRIEF-133 AC 10) | n/a |
+| pending | ✓ ·3 | ✓ ·12 | review button spinner | n/a |
+| success feedback | ✓ ·5 (just closed, Toast) | → open ·5 | ✓ ·3 + Toast | n/a |
+| failure per reason | ✓ ·4 `SHIFT_ALREADY_OPEN` · network Toast | ✓ ·3 tick/untick failed · ③ stock load inline / send Toast · ✓ ·13 close failed · ✓ ·14 `NO_OPEN_SHIFT` | `SHIFT_NOT_CLOSED` → Toast (no frame, R2) · network Toast | ✓ ·6 |
 | stale / conflict | ✓ ·4 | ✓ ·14 (closed from another device) | n/a | n/a |
-| permission denied | shared close·15 | ✓ ·15 — "ต้องใช้สิทธิ์ จัดการกะ (shift:manage)" (D2) | shared close·15 | shared close·15 |
-| long Thai text | n/a | every step at 1024: ① ·18 · ② ·16 · ③ ·19 · ④ ·20 | names truncate | names truncate |
+| permission denied | shared `Forbidden` (PG4) | shared `Forbidden` (`RequirePermission.tsx`, PG4 — custom ·15 copy not built) | shared `Forbidden` (PG4) | shared `Forbidden` (PG4) |
+| long Thai text | n/a | every step at 1024: ① ·18 · ② ·16 · ③ ·19 · ④ ·20 | names truncate (`title` tooltip) | names truncate (`title` tooltip) |
 | smallest size | 1024 ✓ open·6 · 390 ✓ open·7 | 1024 ✓ ·16, ·17 · 390 ✓ phone·1–4 | 390 ✓ | 390 ✓ |
 
 ## Action table
 
-API status: **planned** — contract approved in `design.md` P2 (Field, 2026-12-09); no `shift` module exists yet. Permission for every row: `shift:manage` (P3). Error codes are exactly P2's; the board for each is proposed here.
+API status: **built** (`BRIEF-117` S①, `BRIEF-128` S②, `BRIEF-133` S④; `staffStillIn[]` R8 deferred to `staff-schedule`). Permission for every row: `shift:manage` (P3), enforced client-side by `RequirePermission` (shared `Forbidden`, no request sent) and server-side (`403 FORBIDDEN`).
 
 | Action | API (status) | Success → UI | Failure reason → UI | Idempotency |
 |---|---|---|---|---|
-| open shift | `POST /shifts` (planned P2) — body not in P2 (PS5) | → close page (J1·1) | `SHIFT_ALREADY_OPEN 409` → open·4 (who opened, when; "ไปที่กะที่เปิดอยู่") · network → Toast error, dialog stays | second open → 409 (partial unique index, I-1) |
-| load current shift | `GET /shifts/current` (planned P2) → live summary, open tabs, hand-confirmed list | close·1 | `NO_OPEN_SHIFT 409` → open·1 · network → close·5 | n/a |
-| tick a hand-confirmed transfer | `POST /shifts/current/payments/:paymentId/check` `{ note? }` (planned P2) | row ✓ + who / time | `NO_OPEN_SHIFT 409` → close·12 · network → close·6 (row reverts, Toast error) | repeat tick = the live tick is kept (DR-059) |
-| untick | **not in P2** — see PS3 | — | — | — |
-| load low-stock list / search to add | `GET /inventory/items?status=low` · `?q=` (stock P2, existing) | checklist rows | network → card error line, rest of page works | n/a |
-| send checklist | `POST /shifts/current/restock-checklist` `{ itemIds }` (planned P2) → stock port `requestRestock` | Toast "ส่ง n รายการไปหน้า ต้องสั่งแล้ว" | `NO_OPEN_SHIFT 409` → close·12 · network → Toast error, ticks kept | repeat of an item = PS4 |
-| close shift | `POST /shifts/current/close` (planned P2) — one transaction: snapshot totals, set `closed_*`, check out staff still in | closed summary + Toast (J1·5) | `NO_OPEN_SHIFT 409` → close·12 ("กะนี้ปิดไปแล้ว" + ดูสรุป) · network / 5xx → close·11 (shift stays open, nothing snapshotted) | a second tap after success gets `NO_OPEN_SHIFT` → same as ·12 |
-| shift history | `GET /shifts?from&to` (planned P2) | history·5 | network → history·7 | n/a |
-| closed summary | `GET /shifts/:id` (planned P2) | closed·1 | network → shared error card | n/a |
-| review | `POST /shifts/:id/review` (planned P2) — body PS5 | closed·4 | `SHIFT_NOT_CLOSED 409` → closed·3 · network → Toast error | repeat = no change (PS5) |
+| open shift | `POST /shifts` `{ note? }` (built S①) → `201 Shift` | → close stepper ① | `SHIFT_ALREADY_OPEN 409` → open·4 (who opened, elapsed time, `"ไปที่กะที่เปิดอยู่"`) · network/5xx → danger Toast `"เปิดกะไม่สำเร็จ ลองอีกครั้ง"`, dialog stays | second open → 409 (partial unique index, I-1) |
+| load current shift | `GET /shifts/current` (built S①) → `200 CurrentShift` | close·1 | `NO_OPEN_SHIFT 409` → open·1 (no open shift) · network/5xx → close·9 (`LoadError` `"โหลดข้อมูลกะไม่สำเร็จ"` + retry) | n/a |
+| tick a hand-confirmed transfer | `POST /shifts/current/payments/:paymentId/check` `{}` (built S①) → `200 HandConfirmedItem` | row ✓ + who / time; refetches current shift | `NO_OPEN_SHIFT 409` → close·14 (freezes snapshot & locks actions) · network/404/500 → close·3 (row reverts + danger Toast `"ติ๊กไม่สำเร็จ"`) | repeat tick keeps live tick (DR-059) |
+| untick a hand-confirmed transfer | `DELETE /shifts/current/payments/:paymentId/check` (built S①, DR-059) → `200 HandConfirmedItem` (`checked: null`) | row unticked; refetches current shift | `NO_OPEN_SHIFT 409` → close·14 · network/404/500 → danger Toast | repeat-safe (200, soft delete + `audit_log`) |
+| load low-stock list / search to add | `GET /inventory/items` (built S②, `shift:manage` allowed) — fetched once and filtered (`low`/`out` non-C + substring search ≤ 8) client-side (BRIEF-130 P-3) | checklist rows (start unticked, PS7) | network → inline error `"โหลดรายการสต็อกไม่สำเร็จ"` + `"ลองอีกครั้ง"`, rest of page works | n/a |
+| send checklist | `POST /shifts/current/restock-checklist` `{ itemIds }` (built S②) → `200 { requested, alreadyRequested }` | Toast `"ส่ง <n> รายการไปหน้า ต้องสั่งแล้ว"` + item names; sent rows get `"ส่งแล้ว"` badge & lock for page load (BRIEF-130 P-9) | `NO_OPEN_SHIFT 409` → close·14 · network/404 → danger Toast `"ส่งไม่สำเร็จ ลองอีกครั้ง"`, ticks kept | repeat-safe by state; existing open requests returned in `alreadyRequested` (PS4) |
+| close shift | `POST /shifts/current/close` (built S①, extended S④ `openTabCount`) → `200 ShiftDetail` *(staff check-out R8 deferred)* | invalidates current shift → POS open·5 + Toast `"ปิดกะแล้ว · กะ HH:mm"` / `"รวม ฿X · ยังไม่ตรวจ N"` | `NO_OPEN_SHIFT 409` → close·14 (`"กะนี้ถูกปิดแล้วจากอีกเครื่อง"` + link `"รายงาน › ประวัติกะ"` + `"ไปหน้าเปิดกะ"`) · network/5xx → close·13 danger Alert in ④ + `"ลองปิดอีกครั้ง"` (shift stays open) | second tap gets `NO_OPEN_SHIFT` → close·14 |
+| shift history | `GET /shifts?from&to` (built S①, extended S④ `openTabCount`; 7 / 30 / 90 วัน, max 92; client filters `closedOnly`) | closed·4 (chips with counts, closed rows) or closed·5 (empty) | network/5xx → closed·6 (`LoadError` `"โหลดประวัติกะไม่สำเร็จ"` + retry) | n/a |
+| closed summary | `GET /shifts/:id` (built S①, extended S④ `openTabCount`) → `200 ShiftDetail` | closed·1 (locked summary + carried-over count) | 404 → `SummaryNotFound` (`"ไม่พบกะ"`, link to history) · open shift id → `OpenShiftNotice` (`"กะนี้ยังเปิดอยู่"` + `/pos/shift`) · network/5xx → `LoadError` `"โหลดสรุปกะไม่สำเร็จ"` + retry | n/a |
+| review | `POST /shifts/:id/review` `{ note? }` (built S①) → `200 Shift` | closed·3 + Toast `"ตรวจทานกะ <d เดือน> แล้ว"` | `SHIFT_NOT_CLOSED 409` → danger Toast `"ยังไม่ปิดกะนี้ ตรวจทานไม่ได้"` (no frame, R2) · network/5xx → danger Toast `"ตรวจทานไม่สำเร็จ ลองอีกครั้ง"` | first review wins; repeat = 200 no change (PS5) |
 
 ## Messages & strings
 
-All in `Screen.dc.html` `renderVals()`. Key copy:
+Key built copy (from CD-19 `Screen.dc.html` + BRIEF-130 / BRIEF-133 updates):
 
-- Page: "ปิดกะ" · "กะ 18:00 · 9 ธ.ค. · เปิดโดย Beam" · card titles "1 บิลค้าง" · "2 เงินในกะ แยกตามช่องทาง" · "3 ตรวจโอนที่ยืนยันเอง" · "4 ของใกล้หมด" · "พนักงานที่ยังไม่ได้ออกงาน".
-- Open tabs: "ยังมีบิลค้าง 2 โต๊ะ — ปิดกะได้ บิลยกไปกะถัดไป".
-- Money: "โอน (ตรวจสลิปแล้ว)" · "โอน (ยืนยันเอง)" · "เงินสด (ยอดรวมเท่านั้น)" · "รวมทั้งกะ".
-- Hand-confirmed row: "T3 · ฿600.00 · ยืนยันโดย ต้น 23:40 · เหตุผล: สลิปอ่านไม่ได้" + "ตรวจแล้ว" · helper "ที่ไม่ติ๊กจะขึ้น ยังไม่ตรวจ ในสรุปของเจ้าของ — ปิดกะได้".
-- Checklist: "ติ๊กรายการที่ต้องสั่ง · ส่งเข้ารายการต้องสั่ง (n)" · "เพิ่มรายการ".
-- Staff: "จะเช็กเอาท์ให้ตอนปิดกะ (เวลาที่ปิด)" (only when staff-schedule is on).
-- Close dialog: "ปิดกะ 18:00?" · "ยังไม่ตรวจ 1 รายการ — ขึ้นสถานะ ยังไม่ตรวจ" · "บิลค้าง 2 โต๊ะ ยกไปกะถัดไป" · "ติ๊ก 2 รายการแต่ยังไม่ได้ส่งเข้ารายการต้องสั่ง" · buttons "ยังไม่ปิด" / "ปิดกะ".
-- Errors: "ปิดกะไม่สำเร็จ — กะยังเปิดอยู่ ไม่มีข้อมูลถูกบันทึก ลองอีกครั้ง" · "กะนี้ปิดไปแล้ว" · "ต้น เปิดกะไปแล้วเมื่อ 18:02" · "ยังไม่ปิดกะนี้ ตรวจทานไม่ได้".
-- Summary: "ปิดโดย Beam 02:10" · Badge "รอตรวจทาน" / "ตรวจทานแล้ว โดย เจ้าของ 10 ธ.ค." · "ยังไม่ตรวจ" (warning) / "ตรวจแล้ว ต้น 01:05".
+- Page & stepper: `"ปิดกะ · กะ HH:mm"` (or `"ปิดกะ"` in ·14) · `"กะ 18:00 · 9 ธ.ค. · เปิดโดย Beam"` · steps `"① ยอดเงินกะนี้"` · `"② ตรวจโอนที่ยืนยันเอง"` · `"③ ของใกล้หมด"` · `"④ สรุป + ปิดกะ"`.
+- Open tabs (①): `"ยังมีบิลค้าง N โต๊ะ"` / `"ปิดกะได้ — บิลยกไปกะถัดไป ลูกค้าจ่ายแล้วนับเข้ากะที่รับเงิน"`.
+- Money: `"โอน (ตรวจสลิปแล้ว)"` · `"โอน (ยืนยันเอง)"` · `"เงินสด (ยอดรวมเท่านั้น)"` · `"รวมทั้งกะ"`.
+- Hand-confirmed row (②): table label · amount · confirmed by + time · Thai reason (`direct_transfer` → `"ลูกค้าโอนเข้าบัญชีร้านโดยตรง"`, `webhook_missing` → `"ระบบไม่ได้รับการยืนยัน"`, `other` → `"อื่นๆ"`) + payment `note` when present · toggle `"ตรวจแล้ว"` · helper `"ที่ไม่ติ๊กจะขึ้น ยังไม่ตรวจ ในสรุปของเจ้าของ — ปิดกะได้"`.
+- Checklist (③): `"ติ๊กรายการที่ต้องสั่ง · ส่งเข้ารายการต้องสั่ง (n)"` · `"เพิ่มรายการ"` (inline search) · sent badge `"ส่งแล้ว"`.
+- Staff check-out line (`"จะเช็กเอาท์ให้ตอนปิดกะ (เวลาที่ปิด)"`): *deferred — R8 ships with `staff-schedule`*.
+- Close dialog (④): `"ปิดกะ HH:mm?"` · `"ปิดแล้วสรุปถูกล็อก แก้ไขไม่ได้"` · counts for unchecked transfers, open tabs, sent items (`"ส่งเข้ารายการต้องสั่งแล้ว N รายการ"`), or unsent ticks · buttons `"ยังไม่ปิด"` / `"ปิดกะ"`.
+- Errors & alerts: `"มีกะเปิดอยู่แล้ว"` / `"กะ HH:mm เปิดโดย <name> · เปิดอยู่ <h> ชม. <m> นาที"` (`SHIFT_ALREADY_OPEN`) · `"ปิดกะไม่สำเร็จ — กะยังเปิดอยู่"` / `"ไม่มีข้อมูลถูกบันทึก ลองอีกครั้ง"` + `"ลองปิดอีกครั้ง"` (·13) · `"กะนี้ถูกปิดแล้วจากอีกเครื่อง"` / `"ยอดด้านล่างเป็นยอดก่อนปิด · สรุปอยู่ที่ รายงาน › ประวัติกะ"` (·14) · `"เปิดกะไม่สำเร็จ ลองอีกครั้ง"` · `"ติ๊กไม่สำเร็จ"` · `"ส่งไม่สำเร็จ ลองอีกครั้ง"` · `"โหลดรายการสต็อกไม่สำเร็จ"` · `"โหลดข้อมูลกะไม่สำเร็จ"` · `"โหลดประวัติกะไม่สำเร็จ"` · `"โหลดสรุปกะไม่สำเร็จ"` · `"ไม่พบกะ"` · `"กะนี้ยังเปิดอยู่"` · `"ยังไม่ปิดกะนี้ ตรวจทานไม่ได้"` · `"ตรวจทานไม่สำเร็จ ลองอีกครั้ง"`.
+- Summary & history: `"ปิดโดย Beam 02:10"` · Badge `"รอตรวจทาน"` / `"ตรวจทานแล้ว"` · reviewed card `"ตรวจทานโดย <name> · <date time>"` + `"ล็อกแล้ว — ไม่มีปุ่มแก้ไข"` · `"ยังไม่ตรวจ"` (warning) / `"ตรวจแล้ว ต้น 01:05"`.
 
 ## Behaviour decisions
 
-- A payment belongs to the shift whose window holds its `paid_at` (S4; window starts at the previous shift's close — design S4) — the page shows the live window "18:00 → ตอนนี้"; a payment that completes after close appears in the next shift.
+- A payment belongs to the shift whose window holds its `paid_at` (S4; contiguous window starts at the previous shift's close) — POS ① shows the live window `"HH:mm → ตอนนี้ HH:mm"`, while closed summary and history show `"openedAt → closedAt"` (`"18:00 → 02:10"`). `GET /shifts/current` refetches after tick/untick/send/close and on window focus; no polling (BRIEF-130 P-4).
 - Totals shown on the close page are live; the closed summary is the snapshot (I-2) — after close no number changes and nobody can tick the unchecked rows (`check` exists only on `/shifts/current`).
-- Open tabs and unticked transfers never block the close (R4, design *Decisions*); they are only counted in the confirm dialog.
+- Open tabs and unticked transfers never block the close (R4, design *Decisions*); they are only counted in the confirm dialog (and open-tab count is snapshotted at close — DR-065).
 - Cash is a total only — no counted / expected / difference anywhere (requirements *Not handled*).
-- The checklist is separate from the close: "ส่งเข้ารายการต้องสั่ง" calls `restock-checklist` on its own so the manager sees the result before closing; the confirm dialog warns when ticked items were not sent.
-- Staff card appears only when staff-schedule is on and someone is still checked in (R8); the close checks them out with `out_via = 'shift_close'`.
-- **Standard questions:** filters (history) single-select with counts, "ทั้งหมด" stays · no search on these screens · min sizes 1024 / 390 · names truncate, full text in the row tooltip / detail · icon-only buttons have `aria-label` · status never colour only (badge text + icon) · every value from the API except fixed copy.
+- The checklist is separate from the close: `"ส่งเข้ารายการต้องสั่ง"` calls `restock-checklist` on its own; sent rows (`requested ∪ alreadyRequested`) stay ticked, disabled, and tagged `"ส่งแล้ว"` for the current page load (reload starts unsent — BRIEF-130 P-9); the confirm dialog warns when ticked items were not sent.
+- Staff card & `out_via = 'shift_close'` are **not built yet** (R8 deferred to `staff-schedule`).
+- **Intentional board drops (Field-approved — PG4, PG5):**
+  - Shared `Forbidden` screen (`RequirePermission.tsx`) replaces CD-19's custom `close·15` denied frame (BRIEF-130 P-2, BRIEF-133 §8).
+  - POS drops (`BRIEF-130 P-6` / AC 7 Rev 2): verified/cash payment counts, open tabs' staff & amount, `"กะล่าสุด …"` line on `open·1`, top-bar shift chip, `·14` closer/close-time line, ① sticky side panel, just-closed Toast `"ประวัติกะ"` sentence (kept dropped in BRIEF-133 P-6), and staff check-out elements (R8). Restored in BRIEF-133 P-6: `"ดูประวัติกะ"` link on `open·1` and `"รายงาน › ประวัติกะ"` link in `·14`.
+  - Back-office closed summary drops (`BRIEF-133 P-9`): `"ผลตอนปิดกะ"` shows only 2 of 4 board rows — carried-over open-tab count (`openTabCount`, omitted when `null`, `"ไม่มีบิลค้าง"` when `0`) and `"สรุปถูกล็อกแล้ว"` (no carried-tab labels/amounts, restock row, or staff check-out row).
+- **Standard questions:** history filters single-select with counts (`ทั้งหมด` stays), closed shifts only (`closedOnly`, BRIEF-133 P-3) · step ③ includes inline client-side search (`RestockSearch.tsx`) to add any active stock item; history/summary have no search · min sizes 1024 / 390 · names truncate with native `title` tooltips · icon-only buttons have `aria-label` · status never colour only (badge text + icon) · every value from the API except fixed copy.
 
 ## Spec questions for Field
 
-No spec file was edited. None blocks drawing; PS1, PS2, PS3 and PS5 block the frontend brief from `Ready`.
+All 8 answered by Field (2026-12-10) and implemented in S①–S④ (except **PS6** `staffStillIn[]`, deferred to `staff-schedule`).
 
 | # | Question | Options | Recommended (drawn) | Board affected | Why / trade-off |
 |---|---|---|---|---|---|
 | PS1 | Requirements show "กะกลางคืน", but `shift` has no name / type column | a) time + business date, no label · b) add a name/type column · c) derive day/night from a cut-off | show "กะ 18:00 · 9 ธ.ค." (time + business date), no day / night label | close·*, closed·*, history | a derived label needs a cut-off rule nobody decided |
-| PS2 | The hand-confirmed list needs table label, amount, who confirmed, when and the **reason**; P2 only says "hand-confirmed list" and the payments design stores "a reason" without naming a field | a) full item shape below · b) table + amount only | list item = `{ paymentId, tableLabel, amount, confirmedByName, confirmedAt, reason, checked: { by, at, note }? }` in `GET /shifts/current` and `GET /shifts/:id` | close·1–2, closed·1, journey-1 | the owner cannot judge a transfer without the reason |
-| PS3 | P2 has `check` but no un-check; a mis-tick is permanent | a) add `DELETE …/check` while open · b) tick is final (checkbox locks) | add `DELETE /shifts/current/payments/:paymentId/check` while the shift is open (canvas draws a toggle). If declined, the tick becomes final and the checkbox locks after one tap | close·2, journey-1 E1 | a real tick is a statement about money; a mis-tick that cannot be undone defeats the review |
-| PS4 | Checklist reads items from stock (`GET /inventory/items?status=low`, `inventory:*` permission?) and `requestRestock` for an item that already has an open request | a) shift:manage includes stock view; duplicates ignored · b) separate permission; duplicates allowed | `shift:manage` users also hold stock-view; `requestRestock` ignores items with an open request and returns them as `alreadyRequested` | close·1–2, journey-1 E2 | otherwise a second close creates duplicates on the reorder list |
-| PS5 | Bodies not in P2: `POST /shifts` (open) and `POST /shifts/:id/review` | a) `{ note? }` on open and review · b) no body | open `{ note? }` · review `{ note? }` (the `note` column exists); repeat review = 200 no change | open·2, closed·2, journey-2 E2 | one optional field each; no new column |
-| PS6 | The "staff still checked in" list (R8) is not in `GET /shifts/current` | a) `staffStillIn[]` in `GET /shifts/current` · b) client calls staff-schedule · c) no card | add `staffStillIn[]` (name, checked-in time) when staff-schedule is on, omitted otherwise | close·1, journey-1 | the card needs it before close; the close itself already handles the check-out |
-| PS7 | Are the pre-filled low-stock rows ticked or unticked at first? | a) unticked · b) pre-ticked | unticked — a tick is a person saying "order this" (items at the warning level already reach the reorder list through `GET /purchasing/reorder`) | close·1 | pre-ticked rows would create a request for everything on the list every night |
-| PS8 | Who sees the closed summary and how — requirements say "owner sees it on the phone"; no push in the design | a) back-office page on phone, no push · b) push at close | the back-office page on a phone (history › summary), no push at close | journey-2, phone·390 | a push is a new notification type (notifications feature) — later |
+| PS2 | The hand-confirmed list needs table label, amount, who confirmed, when and the **reason**; P2 only says "hand-confirmed list" and the payments design stores "a reason" without naming a field | a) full item shape below · b) table + amount only | implemented (`shift.ts:42-59`): `{ paymentId, tableLabel, amount, confirmedByName: string \| null, confirmedAt, reason: string \| null, note: string \| null, checked: { byName, at, note } \| null }` in `GET /shifts/current` and `GET /shifts/:id` | close·1–2, closed·1, journey-1 | the owner cannot judge a transfer without the reason |
+| PS3 | P2 has `check` but no un-check; a mis-tick is permanent | a) add `DELETE …/check` while open · b) tick is final (checkbox locks) | add `DELETE /shifts/current/payments/:paymentId/check` while the shift is open (built S①, DR-059) | close·2, journey-1 E1 | a real tick is a statement about money; a mis-tick that cannot be undone defeats the review |
+| PS4 | Checklist reads items from stock (`GET /inventory/items?status=low`, `inventory:*` permission?) and `requestRestock` for an item that already has an open request | a) shift:manage includes stock view; duplicates ignored · b) separate permission; duplicates allowed | `shift:manage` users read `GET /inventory/items` (cost fields omitted); `requestRestock` ignores items with an open request and returns them as `alreadyRequested` (built S②) | close·1–2, journey-1 E2 | otherwise a second close creates duplicates on the reorder list |
+| PS5 | Bodies not in P2: `POST /shifts` (open) and `POST /shifts/:id/review` | a) `{ note? }` on open and review · b) no body | open `{ note? }` · check `{ note? }` · review `{ note? }` (1–500 chars); first review wins (`200 Shift`), repeat = no change (built S①) | open·2, closed·2, journey-2 E2 | one optional field each; no new column |
+| PS6 | The "staff still checked in" list (R8) is not in `GET /shifts/current` | a) `staffStillIn[]` in `GET /shifts/current` · b) client calls staff-schedule · c) no card | add `staffStillIn[]` (name, checked-in time) when staff-schedule is on, omitted otherwise — *(deferred to `staff-schedule`)* | close·1, journey-1 | the card needs it before close; the close itself already handles the check-out |
+| PS7 | Are the pre-filled low-stock rows ticked or unticked at first? | a) unticked · b) pre-ticked | unticked — a tick is a person saying "order this" (built S③) | close·1 | pre-ticked rows would create a request for everything on the list every night |
+| PS8 | Who sees the closed summary and how — requirements say "owner sees it on the phone"; no push in the design | a) back-office page on phone, no push · b) push at close | the back-office page on a phone (`รายงาน › ประวัติกะ`), no push at close (built S④) | journey-2, phone·390 | a push is a new notification type (notifications feature) — later |
 
 **Answered (Field, in session, 2026-12-10):** PS1–PS8 = a (as recommended) · summary / history / review → back office, POS keeps open + close · `SHIFT_NOT_CLOSED` frame dropped. Contract lines: `design.md` › Contract additions.
 
 ## Design gaps (UI only — Field decides: draw now / brief reuses a pattern / later)
 
-| # | Gap | Recommended |
+| # | Gap | Recommended / Decision |
 |---|---|---|
-| PG1 | Venue with `shift_close_enabled` off: no rail item; the settings toggle that turns it on | no board — the toggle belongs to the back-office settings screens (CD-13 family); the brief hides the rail item |
-| PG2 | A shift that spans midnight shows two dates (opened 18:00 on the 9th, closed 02:10 on the 10th) | show the business date as the title and the real times in the sub-line (drawn that way) |
-| PG3 | "บิลค้างยกไป" — after the next shift opens, where the owner sees what carried | no board — the next shift's open tabs already show on POS tables; the closed summary lists the count only — stored at close as `shift.open_tab_count` (DR-065, BRIEF-133) |
+| PG1 | Venue with `shift_close_enabled` off: no rail item; the settings toggle that turns it on | **Built (BRIEF-130 P-1, P-2):** rail item hidden when `GET /venue` `shiftCloseEnabled` is false; settings toggle remains deferred to back-office settings (CD-13 family) |
+| PG2 | A shift that spans midnight shows two dates (opened 18:00 on the 9th, closed 02:10 on the 10th) | **Built (BRIEF-130, BRIEF-133):** business date in title, real times (`18:00 → 02:10`) in sub-line |
+| PG3 | "บิลค้างยกไป" — after the next shift opens, where the owner sees what carried | **Decided & built (DR-065, BRIEF-133):** the next shift's open tabs show on POS tables; the closed summary shows the count only — stored at close as `shift.open_tab_count` |
+| PG4 | `close·15` draws a shift-specific permission-denied screen (`"ต้องใช้สิทธิ์ จัดการกะ (shift:manage)"`) | **Decided (Field, 2026-12-13, BRIEF-130 P-2, BRIEF-133 §8) & built:** use the shared `Forbidden` screen (`RequirePermission.tsx`); no shift-specific copy |
+| PG5 | Several CD-19 board elements have no backing API field or belong to R8 (`staff-schedule`) | **Decided (Field, 2026-12-13, BRIEF-130 P-6, BRIEF-133 P-6, P-9) & built:** dropped per *Behaviour decisions* (POS counts/chip/closer line/Toast link, closed summary keeps only `openTabCount` + `"สรุปถูกล็อกแล้ว"`; `"ดูประวัติกะ"` & `"รายงาน › ประวัติกะ"` links wired in BRIEF-133) |
 
 ## Design input (what goes into Claude Design)
 
