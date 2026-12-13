@@ -4,17 +4,20 @@ import {
   ExpenseListSchema,
   ExpenseRowSchema,
   OkSchema,
+  PnlItemListSchema,
+  PnlSchema,
   RecurringExpenseListSchema,
   RecurringExpenseSchema,
   type CreateRecurringExpense,
   type ExpenseListQuery,
   type ExpenseWrite,
+  type PnlQuery,
   type RecurringExpenseListQuery,
   type UpdateExpenseCategory,
 } from "@bar/contracts";
 import { apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
-// The 11 F① routes (BRIEF-122): expenses, expense categories, recurring monthly costs.
+// The 11 F① routes (BRIEF-122): expenses, expense categories, recurring monthly costs; the 2 F② reads (BRIEF-131).
 
 const query = (params: Record<string, string | undefined>) => {
   const search = new URLSearchParams();
@@ -65,4 +68,12 @@ export function createRecurringExpense(body: CreateRecurringExpense) {
 
 export function endRecurringExpense(id: string) {
   return apiPost(`/recurring-expenses/${id}/end`, undefined, RecurringExpenseSchema);
+}
+
+export function getPnl(params: PnlQuery) {
+  return apiGet(`/pnl${query(params)}`, PnlSchema);
+}
+
+export function getPnlItems(params: PnlQuery) {
+  return apiGet(`/pnl/items${query(params)}`, PnlItemListSchema);
 }
