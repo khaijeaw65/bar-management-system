@@ -127,3 +127,4 @@ jest.mock('expo-linking', () => ({
   createURL: jest.fn((path) => `barapp://${path}`),
 }));
 
+jest.mock('@gorhom/bottom-sheet', () => require('@gorhom/bottom-sheet/mock'));
