@@ -229,6 +229,21 @@ export const PublicVenueSchema = z.object({
 });
 export type PublicVenue = z.infer<typeof PublicVenueSchema>;
 
+/**
+ * DR-066 A (BRIEF-141 P-8): what the buy page shows before a hold. `available` = capacity − tickets issued −
+ * seats in unexpired holds, never below 0; it may be up to 60 s old (the list is cached) — the hold's
+ * SOLD_OUT { available } is the real seat check (PS6).
+ */
+export const PublicTicketSaleSchema = z.object({
+  price: MoneySchema,
+  earlyBirdPrice: MoneySchema.nullable(),
+  earlyBirdUntil: IsoDateTimeSchema.nullable(),
+  maxPerOrder: z.number().int(),
+  maxPerPhone: z.number().int(),
+  available: z.number().int().min(0),
+});
+export type PublicTicketSale = z.infer<typeof PublicTicketSaleSchema>;
+
 export const PublicEventSchema = z.object({
   id: UuidSchema,
   kind: EventKindSchema,
@@ -239,6 +254,8 @@ export const PublicEventSchema = z.object({
   startsAt: IsoDateTimeSchema,
   endsAt: IsoDateTimeSchema,
   performer: z.string().nullable(),
+  /** null when the event is not on sale: not ticketed, or no price or capacity yet. */
+  sale: PublicTicketSaleSchema.nullable(),
 });
 export type PublicEvent = z.infer<typeof PublicEventSchema>;
 
