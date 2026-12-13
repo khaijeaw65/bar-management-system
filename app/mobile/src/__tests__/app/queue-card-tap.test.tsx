@@ -8,6 +8,8 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args), back: jest.fn() },
   useLocalSearchParams: () => ({}),
+  // useRouter: OrdersScreen mounts the order FAB, whose seat sheet navigates (BRIEF-074).
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
 
 jest.mock('heroui-native', () => ({

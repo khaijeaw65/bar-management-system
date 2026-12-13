@@ -24,6 +24,8 @@ let mockParams: { ticketId?: string; orderId?: string } = {};
 jest.mock('expo-router', () => ({
   router: { push: (...args: unknown[]) => mockPush(...args), back: () => mockBack() },
   useLocalSearchParams: () => mockParams,
+  // useRouter: OrdersScreen mounts the order FAB, whose seat sheet navigates (BRIEF-074).
+  useRouter: () => ({ push: jest.fn(), back: jest.fn() }),
 }));
 
 jest.mock('lucide-react-native', () => ({ ChevronLeft: () => null }));

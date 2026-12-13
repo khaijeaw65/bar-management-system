@@ -34,7 +34,8 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function TabScreen() {
     return null;
   };
-  return { Tabs, router: { push: jest.fn(), back: jest.fn() } };
+  // useRouter: OrdersScreen mounts the order FAB, whose seat sheet navigates (BRIEF-074).
+  return { Tabs, router: { push: jest.fn(), back: jest.fn() }, useRouter: () => ({ push: jest.fn(), back: jest.fn() }) };
 });
 
 const socket = () => {
