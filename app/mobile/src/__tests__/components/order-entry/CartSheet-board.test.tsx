@@ -69,6 +69,27 @@ describe('cart sheet follows the CD-14 board (BRIEF-075 audit round 1 #3, #4)', 
     expect(screen.queryByTestId('cart-discard')).toBeNull();
   });
 
+  it('R2-1: an all-void cart keeps the cart bar, so the void line can still be reached and removed', async () => {
+    placeSpy.mockRejectedValueOnce(
+      new ApiError(409, 'ITEM_UNAVAILABLE', 'รายการนี้หมดหรือยังไม่เปิดขาย', {
+        details: [
+          { variantId: variantId('ช้างดราฟต์'), reason: 'sold_out' },
+          { variantId: variantId('โอลด์แฟชั่น'), reason: 'sold_out' },
+        ],
+      }),
+    );
+    await renderOrderScreen();
+    await fillT3Cart();
+    const cart = await openCart();
+    await pressSend();
+    await screen.findByText('มีรายการที่หมดแล้ว 2 รายการ');
+
+    expect(cart.getAllByText('ลบออก')).toHaveLength(2);
+    expect(screen.getByTestId('cart-bar')).toBeTruthy();
+    expect(screen.getByText('ตะกร้า 0 รายการ · ฿0.00')).toBeTruthy();
+    expect(screen.getByText('ดูตะกร้า')).toBeTruthy();
+  });
+
   it('cart·5: a void line has the struck price, "ลบออก" and no stepper; a live line keeps its stepper', async () => {
     placeSpy.mockRejectedValueOnce(
       new ApiError(409, 'ITEM_UNAVAILABLE', 'รายการนี้หมดหรือยังไม่เปิดขาย', {

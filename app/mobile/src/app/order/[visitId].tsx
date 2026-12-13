@@ -38,6 +38,7 @@ export default function OrderMenuScreen() {
       <CartBar
         count={cart.summary.count}
         total={cart.summary.total}
+        hasLines={cart.lines.length > 0}
         hidden={keyboardOpen}
         onOpen={() => setCartOpen(true)}
       />
