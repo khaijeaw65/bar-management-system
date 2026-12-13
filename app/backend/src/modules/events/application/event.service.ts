@@ -16,16 +16,7 @@ import { IEventCategoryRepository } from '../domain/ports/event-category.reposit
 import { IEventRepository } from '../domain/ports/event.repository.port.js';
 import { IReservationNightLock } from '../domain/ports/reservation-night-lock.port.js';
 import { EventPhotoService } from './event-photo.service.js';
-
-// No sale settings yet: the DB defaults for the caps.
-const NO_SALE: IEventSaleFields = {
-  ticketPrice: null,
-  earlyBirdPrice: null,
-  earlyBirdUntil: null,
-  capacity: null,
-  maxPerOrder: 6,
-  maxPerPhone: 10,
-};
+import { resolveSaleFields, verifyCapacityCoversSales } from './event-sale-fields.js';
 
 /**
  * Event setup (E①, P-5, P-17). S3 work (poster attach / discard / release) runs outside the
@@ -72,7 +63,7 @@ export class EventService {
 
   @Transactional()
   private async insertEvent(id: string, input: EventWrite, photo: IAttachedPhoto | null): Promise<void> {
-    const fields = this.toFields(input, photo?.key ?? null, NO_SALE);
+    const fields = this.toFields(input, photo?.key ?? null, resolveSaleFields(input, null));
     await this.verifyCategory(fields.categoryId, null);
     await this.verifyNoWholeBarConflict(fields);
     await this.eventRepository.insert(id, fields);
@@ -83,7 +74,9 @@ export class EventService {
   private async saveEvent(id: string, input: EventWrite, photo: IAttachedPhoto | null): Promise<string | null> {
     const locked = await this.getEditableEvent(id);
     this.verifyKindChange(locked, input.kind);
-    const fields = this.toFields(input, this.photoService.nextKey(input.posterKey, locked.posterKey, photo), locked);
+    const posterKey = this.photoService.nextKey(input.posterKey, locked.posterKey, photo);
+    const fields = this.toFields(input, posterKey, resolveSaleFields(input, locked));
+    await this.verifyCapacity(id, fields.capacity);
     await this.verifyCategory(fields.categoryId, locked.categoryId);
     await this.verifyNoWholeBarConflict(fields);
     await this.eventRepository.update(id, fields);
@@ -126,6 +119,15 @@ export class EventService {
   private verifyKindChange(locked: IEventRecord, kind: EventKind): void {
     if (locked.status !== 'published' || locked.kind === kind) return;
     throw new DomainException('INVALID_STATE_TRANSITION', 'เปลี่ยนประเภทของอีเวนต์ที่เผยแพร่แล้วไม่ได้', 409);
+  }
+
+  /**
+   * BRIEF-140 P-4: counted after `getEditableEvent` locked the row — the lock a ticket hold takes too (I-2),
+   * so no hold can land between this check and the save.
+   */
+  private async verifyCapacity(id: string, capacity: number | null): Promise<void> {
+    if (capacity === null) return;
+    verifyCapacityCoversSales(capacity, await this.eventRepository.ticketCounts(id));
   }
 
   /** An active category, or the event's unchanged one even if it was deactivated since (P-5). */

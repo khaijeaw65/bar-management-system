@@ -1,6 +1,8 @@
 import type {
+  CapacityBelowSoldData,
   ErrorCode,
   EventReportUnavailableData,
+  HoldLimitData,
   IamLockoutData,
   MenuItem,
   MissingPermissions,
@@ -9,6 +11,8 @@ import type {
   ReservationConflictData,
   ReservationNotOpenData,
   ShiftAlreadyOpenData,
+  SoldOutData,
+  TicketUsedData,
   UnavailableReason,
 } from '@bar/contracts';
 
@@ -28,7 +32,11 @@ export type ErrorData =
   | ReservationNotOpenData
   | ReservationConflictData
   | EventReportUnavailableData
-  | ShiftAlreadyOpenData;
+  | ShiftAlreadyOpenData
+  | CapacityBelowSoldData
+  | HoldLimitData
+  | SoldOutData
+  | TicketUsedData;
 
 export interface ErrorEnvelope {
   status: number;
