@@ -237,6 +237,7 @@ describe('SlipScannerScreen (BRIEF-077 AC 3-7, AC 9)', () => {
     const preventDefault = jest.fn();
     mockBeforeRemove?.({ preventDefault });
     expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(view.getByLabelText('ย้อนกลับ').props.accessibilityState?.disabled).toBe(true);
 
     await act(async () => {
       resolveVerify(makePart({ status: 'completed', confirmedVia: 'slip_verify' }));
