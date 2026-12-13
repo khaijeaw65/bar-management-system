@@ -1,5 +1,5 @@
-import { PnlHead } from "../_components/PnlHead";
+import { CategoriesScreen } from "./_components/CategoriesScreen";
 
 export default function CategoriesPage() {
-  return <PnlHead title="หมวดค่าใช้จ่าย" />;
+  return <CategoriesScreen />;
 }

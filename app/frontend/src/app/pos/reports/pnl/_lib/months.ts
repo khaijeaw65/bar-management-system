@@ -42,3 +42,12 @@ export function firstMonthOptions(current: string): MonthOption[] {
 export function formatThaiDate(date: string): string {
   return `${Number(date.slice(8, 10))} ${formatMonth(date.slice(0, 7))}`;
 }
+
+/** "2026-11" → "พ.ย." (the categories count header, board "พ.ย. (31)"). */
+export const formatMonthName = (month: string) => SHORT_MONTHS[Number(month.slice(5, 7)) - 1];
+
+/** "ส.ค.–พ.ย. 2569" in one year, "ธ.ค. 2568–พ.ย. 2569" across years, "พ.ย. 2569" for one month. */
+export function formatMonthRange(from: string, to: string): string {
+  if (from === to) return formatMonth(to);
+  return from.slice(0, 4) === to.slice(0, 4) ? `${formatMonthName(from)}–${formatMonth(to)}` : `${formatMonth(from)}–${formatMonth(to)}`;
+}
