@@ -1,8 +1,29 @@
-import { PublicEventListSchema, PublicVenueSchema, type ReservationRequestWrite } from "@bar/contracts";
+import {
+  PublicETicketSchema,
+  PublicEventListSchema,
+  PublicVenueSchema,
+  type CreateTicketHold,
+  type ReservationRequestWrite,
+} from "@bar/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/lib/api/errors";
-import { getPublicEvents, getPublicVenue, getWholeBarAvailability, sendReservationRequest } from "@/lib/api/public";
-import { publicEventsFixture, publicVenueFixture, type PublicSiteControls } from "./public-site";
+import {
+  createTicketHold,
+  getETicket,
+  getPublicEvents,
+  getPublicVenue,
+  getWholeBarAvailability,
+  sendReservationRequest,
+  sendTicketSlip,
+} from "@/lib/api/public";
+import {
+  MOCK_E_TICKET_TOKEN,
+  publicETicketFixture,
+  publicEventId,
+  publicEventsFixture,
+  publicVenueFixture,
+  type PublicSiteControls,
+} from "./public-site";
 
 // BRIEF-150 P-10. Clock: พฤ. 10 ธ.ค. 2569 19:56 Bangkok.
 vi.useFakeTimers({ now: new Date("2026-12-10T12:56:00Z"), toFake: ["Date"] });
@@ -111,5 +132,59 @@ describe("POST /public/reservation-requests", () => {
     preset({ requestRefusal: code });
     const error = await refusal(sendReservationRequest(seats));
     expect([error.code, error.status, error.retryAfterSeconds]).toEqual([code, status, retryAfterSeconds]);
+  });
+});
+
+describe("tickets (BRIEF-146 P-10)", () => {
+  const buyer: CreateTicketHold = { buyerName: "บี", buyerPhone: "081-234-5678", qty: 2, consent: true, turnstileToken: "token" };
+  const image = btoa(String.fromCodePoint(0xff, 0xd8, 0xff, 0xd9));
+
+  it("holds for 15 minutes at the event price, and answers the same hold for the same key", async () => {
+    const first = await createTicketHold(publicEventId(2), buyer, "key-1");
+    expect(first).toMatchObject({ qty: 2, unitPrice: "300.00", amount: "600.00", status: "held" });
+    expect(first.expiresAt).toBe("2026-12-10T13:11:00.000Z");
+    await expect(createTicketHold(publicEventId(2), buyer, "key-1")).resolves.toEqual(first);
+    await expect(createTicketHold(publicEventId(2), buyer, "key-2")).resolves.not.toMatchObject({ id: first.id });
+  });
+
+  it("refuses with holdRefusal until it is cleared, with its data and Retry-After", async () => {
+    preset({ holdRefusal: { code: "HOLD_LIMIT", data: { reason: "rate", remaining: 0 }, retryAfter: 60 } });
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const error = await refusal(createTicketHold(publicEventId(2), buyer, `key-r${attempt}`));
+      expect([error.status, error.code, error.data, error.retryAfterSeconds]).toEqual([
+        409,
+        "HOLD_LIMIT",
+        { reason: "rate", remaining: 0 },
+        60,
+      ]);
+    }
+    preset({});
+    await expect(createTicketHold(publicEventId(2), buyer, "key-r0")).resolves.toMatchObject({ status: "held" });
+  });
+
+  it("does not sell an event without a sale", async () => {
+    const error = await refusal(createTicketHold(publicEventId(1), buyer, "key-open"));
+    expect([error.status, error.code]).toEqual([404, "NOT_FOUND"]);
+  });
+
+  it("answers a slip with the purchase, or with slipRefusal", async () => {
+    const purchase = await sendTicketSlip("7e570000-0000-4000-8000-000000000001", { image });
+    expect(purchase.eTicketToken).toBe(MOCK_E_TICKET_TOKEN);
+    expect(purchase.tickets.map((ticket) => ticket.shortCode)).toEqual(["K7Q2MD", "K7Q2ME"]);
+
+    preset({ slipRefusal: { code: "SLIP_ALREADY_USED" } });
+    const error = await refusal(sendTicketSlip("7e570000-0000-4000-8000-000000000001", { image }));
+    expect([error.status, error.code]).toEqual([409, "SLIP_ALREADY_USED"]);
+  });
+
+  it("serves the e-ticket of its token only", async () => {
+    expect(PublicETicketSchema.parse(publicETicketFixture)).toEqual(publicETicketFixture);
+    await expect(getETicket(MOCK_E_TICKET_TOKEN)).resolves.toEqual(publicETicketFixture);
+    expect((await refusal(getETicket("x"))).status).toBe(404);
+  });
+
+  it("eventsFail answers 503", async () => {
+    preset({ eventsFail: true });
+    expect((await refusal(getPublicEvents())).status).toBe(503);
   });
 });
