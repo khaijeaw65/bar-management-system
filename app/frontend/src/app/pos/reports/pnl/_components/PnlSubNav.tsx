@@ -3,17 +3,17 @@
 import { Label, ListBox, Select, ToggleButton, ToggleButtonGroup } from "@heroui/react";
 import { usePathname, useRouter } from "next/navigation";
 import { useFinanceMonth } from "../_hooks/useFinanceMonth";
-import { PNL_PAGES, pnlHref } from "../_lib/sub-nav";
+import { currentPage, PNL_PAGES, pnlHref } from "../_lib/sub-nav";
 
 // P-1: desktop ToggleButtonGroup (HeroUI 3.2.6 has no SegmentedControl); below md a Select (board: > 3 sub-pages).
 export function PnlSubNav() {
   const pathname = usePathname();
   const router = useRouter();
-  const { chosen } = useFinanceMonth();
-  const current = PNL_PAGES.find((page) => pathname.startsWith(page.href)) ?? PNL_PAGES[0];
+  const { chosen, periodQuery } = useFinanceMonth();
+  const current = currentPage(pathname);
   const go = (href: string) => {
     const page = PNL_PAGES.find((entry) => entry.href === href);
-    if (page && page !== current) router.push(pnlHref(page, chosen));
+    if (page && page !== current) router.push(pnlHref(page, { month: chosen, period: periodQuery }));
   };
 
   return (
