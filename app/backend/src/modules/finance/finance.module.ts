@@ -10,6 +10,7 @@ import { ExpenseCategoryService } from './application/expense-category.service.j
 import { ExpenseService } from './application/expense.service.js';
 import { FinancePinService } from './application/finance-pin.service.js';
 import { FinanceTodayService } from './application/finance-today.service.js';
+import { PnlLedgerService } from './application/pnl-ledger.service.js';
 import { PnlService } from './application/pnl.service.js';
 import { RecurringExpenseService } from './application/recurring-expense.service.js';
 import { IExpenseCategoryRepository } from './domain/ports/expense-category.repository.port.js';
@@ -48,6 +49,7 @@ import { RecurringExpenseTypeormRepository } from './infrastructure/persistence/
     ExpenseCategoryService,
     ExpenseService,
     RecurringExpenseService,
+    PnlLedgerService,
     PnlService,
   ],
 })

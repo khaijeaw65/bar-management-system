@@ -30,6 +30,12 @@ export function previousSpan(query: PnlQuery, today: string): IPnlSpan {
   return { from: earlier.from, to: `${earlier.from.slice(0, 8)}${day}` };
 }
 
+/** The part of the span up to and including today; null when the span has not started (BRIEF-149 P-7). */
+export function spanUntil(span: IPnlSpan, today: string): IPnlSpan | null {
+  const to = span.to < today ? span.to : today;
+  return span.from <= to ? { from: span.from, to } : null;
+}
+
 /** Every `YYYY-MM` the span touches, in order. */
 export function monthsOf(span: IPnlSpan): string[] {
   const months: string[] = [];

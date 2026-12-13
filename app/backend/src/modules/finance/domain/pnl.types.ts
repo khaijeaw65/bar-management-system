@@ -33,15 +33,19 @@ export interface IMonthExpense extends IExpenseAmount {
   month: string;
 }
 
-/** Other income of one kind inside one calendar month (`YYYY-MM`), R3 / P-5. */
-export interface IMonthOtherIncome {
-  month: string;
+export interface IOtherIncomeAmount {
   kind: OtherIncomeLine['kind'];
   amount: string;
+}
+
+/** Other income of one kind inside one calendar month (`YYYY-MM`), R3 / P-5. */
+export interface IMonthOtherIncome extends IOtherIncomeAmount {
+  month: string;
 }
 
 export interface IFiguresInput {
   revenues: string[];
   costs: ICostByBucket[];
   expenses: IExpenseAmount[];
+  otherIncomes: IOtherIncomeAmount[];
 }
