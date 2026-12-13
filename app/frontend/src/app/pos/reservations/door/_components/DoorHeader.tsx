@@ -12,8 +12,10 @@ export function DoorHeader({ running }: Readonly<{ running: PublicEvent | undefi
       {running === undefined ? null : (
         <Chip size="sm" variant="soft" color="success">
           {/* 390 drops the title: the picker right below already names it. */}
-          <span className="hidden md:inline">{`${running.title} `}</span>
-          กำลังดำเนินการ
+          <span>
+            <span className="hidden md:inline">{`${running.title} `}</span>
+            <span>กำลังดำเนินการ</span>
+          </span>
         </Chip>
       )}
     </div>
