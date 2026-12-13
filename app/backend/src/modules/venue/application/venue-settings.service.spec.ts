@@ -32,6 +32,7 @@ const RECORD: VenueRecord = {
   bookingShowBeforeMin: 60,
   depositPerHead: null,
   bookingHorizonMonths: 6,
+  shiftCloseEnabled: false,
   paymentMode: 'own_promptpay',
   promptpayId: null,
   promptpayIdType: null,
@@ -164,12 +165,18 @@ describe('VenueSettingsService cut-off grace', () => {
       lossThresholdPct: '10.00',
       bookingShowBeforeMin: 45,
       depositPerHead: null,
+      shiftCloseEnabled: false,
     });
   });
 
   it('returns the deposit per head on the POS settings (DR-063)', async () => {
     venues.findTheVenue.mockResolvedValue({ ...RECORD, depositPerHead: '100.00' });
     expect((await service().get()).depositPerHead).toBe('100.00');
+  });
+
+  it('carries the shift-close flag from the venue row (BRIEF-130 P-1)', async () => {
+    venues.findTheVenue.mockResolvedValue({ ...RECORD, shiftCloseEnabled: true });
+    expect((await service().get()).shiftCloseEnabled).toBe(true);
   });
 
   it('reads the booking settings from the venue row', async () => {

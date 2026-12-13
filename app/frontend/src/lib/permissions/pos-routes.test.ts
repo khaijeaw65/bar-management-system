@@ -17,6 +17,8 @@ test("every POS page maps to the codes that open it", () => {
   expect(permissionsForPath("/pos/stock/purchasing/orders/new")).toEqual(["purchasing:manage"]);
   expect(permissionsForPath("/pos/stock/purchasingx")).toEqual(["inventory:manage"]);
   expect(permissionsForPath("/pos/reports")).toEqual(["reports:read"]);
+  expect(permissionsForPath("/pos/shift")).toEqual(["shift:manage"]);
+  expect(permissionsForPath("/pos/shiftx")).toBeNull();
   expect(permissionsForPath("/pos/reservations/events")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/reservations/events/7f2c/report")).toEqual(["event:manage"]);
   expect(permissionsForPath("/pos/reservations")).toEqual(["reservation:write", "event:manage"]);
@@ -57,4 +59,10 @@ test("BRIEF-116 P-1: the bookings page opens with either code; events need event
   expect(canOpenPath("/pos/reservations", events)).toBe(true);
   expect(canOpenPath("/pos/reservations/events", staff)).toBe(false);
   expect(canOpenPath("/pos/reservations", () => false)).toBe(false);
+});
+
+test("BRIEF-130 P-2: the shift page needs shift:manage and is not a start page", () => {
+  expect(canOpenPath("/pos/shift", (code) => code === "shift:manage")).toBe(true);
+  expect(canOpenPath("/pos/shift", (code) => code !== "shift:manage")).toBe(false);
+  expect(firstAllowedPage((code) => code === "shift:manage")).toBeNull();
 });

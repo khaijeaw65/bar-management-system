@@ -63,6 +63,7 @@ const kitchenVenue = {
   lossThresholdPct: "10.00",
   bookingShowBeforeMin: 60,
   depositPerHead: null,
+  shiftCloseEnabled: false,
 };
 
 function Events() {

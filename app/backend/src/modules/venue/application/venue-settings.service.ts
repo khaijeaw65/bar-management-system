@@ -52,6 +52,7 @@ export class VenueSettingsService {
       lossThresholdPct: venue.lossThresholdPct,
       bookingShowBeforeMin: venue.bookingShowBeforeMin,
       depositPerHead: venue.depositPerHead,
+      shiftCloseEnabled: venue.shiftCloseEnabled,
     };
   }
 

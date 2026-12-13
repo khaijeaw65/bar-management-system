@@ -9,7 +9,7 @@
 | **Design system** | DS version `1791561405-c72e` (The Loft Bar Design System) · `docs/design-system.md` · web = HeroUI v3 |
 | **Approved by** | Field, 2026-12-10 23:43 (in session, Cowork) on `1796918187-fcd0` after render check; snapshot taken 2026-12-11 from live `1796919596-3a14` (project/ files identical) |
 | **Snapshot** | `design-source/CD-19/` — 30 files, SHA-256 below, taken at version `1796919596-3a14` |
-| **Frontend brief(s)** | none yet — sliced at stage 4 of `/new-feature` |
+| **Frontend brief(s)** | BRIEF-130 (S③ — POS open + close stepper) |
 | **UI owner** | kj |
 | **Open for Field** | approve the canvas (rev 2) · PS1–PS8 answered · design gaps PG1–PG3 — end of this file |
 
