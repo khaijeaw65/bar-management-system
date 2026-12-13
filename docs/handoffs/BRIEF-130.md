@@ -4,11 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code · Opus 5.5) · **Brief revision** 2 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-130-shift-pos-open-close` (worktree `.worktrees/BRIEF-130`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
 
-**Work commit:** `62f0678` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49067330907 (green; e2e jobs skipped by `SKIP_E2E=true` — e2e proof is local, see Gates)
+**Work commit:** `22cdec6` (fix round 1; round 0 S was `62f0678`) · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49073221553 — green on attempt 2; attempt 1 failed only on the unrelated `MenuEditor.test.tsx` "creates an item with two price options…" (15 s timeout; also seen timing out in the local pre-push run, passes alone 10/10). e2e jobs skipped by `SKIP_E2E=true` — e2e proof is local (Gates, Fix round 1)
 
 ## Gates
 All through `bash scripts/field-kit/run.sh`; logs in `.field-kit/logs/` (untracked).
@@ -116,7 +116,7 @@ Live stack: throwaway DB `bar_proof_130` (created → `migration:run` → `seed:
 - **Out-of-scope defects found:** none new. CI `SKIP_E2E` is a known temporary switch.
 - **Living docs updated / env keys / migrations to run:** `design.md` (*Slices* S③ ✓, *Code map* rows) and `ui.md` (*Frontend brief(s)* → BRIEF-130), commit `69a026e`; `docs/api/openapi.json` regenerated (`9a0d24a`). No env keys, no migrations. Existing databases keep `shift_close_enabled = false` until someone turns it on (`seed:venue` only seeds a new venue).
 
-### Fix round 1 — S = the commit that adds this section
+### Fix round 1 — 22cdec6
 - Implementer: kj (Claude Code · Opus 5.5) · audit `docs/audits/BRIEF-130.md` (Cowork, 2026-12-13, CHANGES REQUIRED — one FIX item)
 - `#1 [D2 / workflow §3.4] ✓` Reproduced: `git merge origin/main` (`bd75520`, BRIEF-129 `depositPerHead`, DR-063) → 11 conflicted files (`menu.ts`, `venue-settings.test.ts`, `venue-settings.service.ts` + `.spec.ts`, locked `menu.e2e-spec.ts`, `handlers.ts`, `OrdersBoard.test.tsx`, `VenueSettingsScreen.test.tsx`, `session.fixture.ts`, `mobile/src/mocks/venue.ts`, `openapi.json`). Fixed in merge commit `fe58e1a` (parents `62f0678` + `bd75520`, `Approved-by: Field (e2e-change)` — Field OK'd the exact locked diff in session: `menu.e2e-spec.ts` = main + `shiftCloseEnabled: true` after `depositPerHead: null`). Every hunk keeps both fields, and `openapi.json` is regenerated, not hand-merged. One semantic conflict git could not see: BRIEF-129's new contract test literal `venue-settings.test.ts:65` lacked `shiftCloseEnabled` → `f4437a8`. Proof: contracts 311 passed (red 1 → green after `f4437a8`), `menu.e2e-spec.ts` 5/5, live `GET /venue` → `{"depositPerHead":null,"shiftCloseEnabled":true}`.
 - Found, not fixed (outside the FIX list): none.
