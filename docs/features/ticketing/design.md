@@ -115,11 +115,11 @@ Transaction boundaries: hold (4–5) and issue (9) each with the event row locke
 | `modules/events/application/ticket-hold.service.ts` + `ticket-hold-writer.ts` (holds, built split per NEST-70 / NEST-71 — BRIEF-141) · `ticket-slip.service.ts` + `ticket-issue-writer.ts` (+ `ticket-hold-settler.ts`, `ticket-issuer.ts`, `ticket-codes.ts`) and `e-ticket.service.ts` (slip → issue and the e-ticket page, built split per NEST-71 — BRIEF-142) · `ticket-door.service.ts` (check-in, search) and `ticket-report.service.ts` (report), routes in `ticket-door.controller.ts` (`TicketDoorController` — `TicketsController` is the kitchen's — BRIEF-143) | holds (checks outside the transaction · the transaction), slip → issue, check-in, report |
 | `modules/events/infrastructure/turnstile/turnstile-verify.service.ts` | vendor adapter (shared with reservation requests, DR-040) |
 | `modules/payment/domain/ports/slip-ledger.port.ts` (`ISlipLedger`, built and exported from `PaymentModule` by events E⑤ / BRIEF-089; used by T③) | insert `used_slip` in the caller's transaction; primary-key violation → `SLIP_ALREADY_USED` (I-3, DR-041) |
-| `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + e-ticket |
+| `app/frontend/src/app/(public)/events/[id]/tickets/**` | buy + pay (one page, two steps: `_components` / `_hooks` / `_lib`) and the e-ticket page `[token]/` (built — BRIEF-146); the public not-found block is `(public)/events/_components/PublicNotFound.tsx` |
 | `app/frontend/src/app/pos/reservations/door/**` | door check-in fallback (code / search) — BRIEF-147 |
 | `app/frontend/src/app/pos/reservations/events/[id]/tickets/**` | ticket report (sold vs checked in, buyers, holds) — BRIEF-147 |
 | `app/mobile/app/(staff)/door/**` (exact route set by the brief) | door scan (QR → code) + typed-code fallback; same endpoint |
-| `app/frontend/src/app/(public)/events/[id]/tickets/**` e-ticket | shows a QR of each 6-char code next to the code |
+| `app/frontend/src/app/(public)/events/[id]/tickets/**` e-ticket | shows a QR of each 6-char code next to the code (`[token]/_components/TicketCard.tsx` — BRIEF-146) |
 
 Packages: none on npm for Turnstile (HTTPS call + script tag) — DR-040 · `expo-camera` in `app/mobile` — DR-042 · e-ticket QR image: the brief picks an existing QR generator in the repo (PromptPay QR) — no new package without a DR.
 
@@ -158,7 +158,7 @@ One flow + one surface each; ≤ 1 hard flag unless Field accepted an oversize (
 | T② ✅ built (BRIEF-141) | Hold: `POST /public/events/:id/holds` (Turnstile reuse, rate limit, caps → `HOLD_LIMIT` reason PS2, `SOLD_OUT { available }` PS6, whole-bar check), I-2 lock, consent + `phone_purge_at` + purge job extended to `ticket_hold` | backend | concurrency/tx + personal data — **accepted oversize** | R1 R2 R3 R5 · Flow 1 · flow steps 1–6 + transaction boundary · I-2 · PS1 PS2 PS6 · events PS4 · DR-040 *Locks* | T① · events E③ |
 | T③ ✅ built (BRIEF-142) | Slip → issue: `POST /public/holds/:id/slip` (verify outside the transaction, `used_slip` insert, late slip re-checks capacity, amount mismatch PS3, `HOLD_EXPIRED_SOLD_OUT`), code hash + 6-char code (alphabet R1), `GET /public/tickets/:token` | backend | money + concurrency/tx — **accepted oversize** | R1 R2 R6 · Flow 2 · flow steps 7–9 · Decisions T1 T3 · Rules (hash only, no `payment` row) · I-2 I-3 · PS3 · code alphabet | T② · events E⑤ |
 | T④ ✅ built (BRIEF-143) | Door + report: `POST /tickets/check-in` (I-1 conditional update, `otherUnused[]` PS5, `TICKET_NOT_FOUND` PS4), `GET /tickets/search`, `GET /events/:id/tickets/report` (PS7, phone last 4) | backend | concurrency/tx (I-1) | R4 · Flow 3–4 · Decision T4 · flow step 10 · I-1 · PS4 PS5 PS7 | T① |
-| T⑤ | Web public: buy + pay + e-ticket | web | none (UI `screens`) | board `buy + pay` (all states) · Assumed (Turnstile key) | T③ · events W2 |
+| T⑤ ✅ built (BRIEF-146) | Web public: buy + pay + e-ticket | web | none (UI `screens`) | board `buy + pay` (all states) · Assumed (Turnstile key) | T③ · events W2 |
 | T⑥ ✅ built (BRIEF-147) | Web POS: door fallback (code / search) + report | web | none (UI `screens`) | board `door (POS · สำรอง) + report` | T④ |
 | T⑦ | Staff app: door scan + typed code (adds `expo-camera` under DR-042 unless H⑨ did) | mobile | none | boards `door · app (390)`, `journey-2-app` | T④ |
 | T⑧ ✅ built (BRIEF-145) | Web: ขายตั๋ว section in the event editor (max per order / phone, seats below sold) | web | none (UI `screens`) | CD-20/cms "editor ticketed" + "seats below sold + holds" | T① · events W1 |
