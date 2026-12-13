@@ -46,11 +46,10 @@ Names used (never guessed): sessionStorage `mock-public-site` → `app/frontend/
 | Trailer | Commit | What the owner OK'd (file + change) | Date |
 |---|---|---|---|
 | `Approved-by: Field (e2e-change)` | `6f9211a` | `app/frontend/e2e/public-site.spec.ts:173` — the page-wide "จองโต๊ะ" link locator scoped to `main`; nothing else (brief §9, Field in session 2026-12-14 02:01) | 2026-12-14 |
-
-Not yet approved: running the brief outside `.worktrees/BRIEF-152` (*Disclosures* → *Where it ran*).
+| `Approved-by: Field (session)` | the handoff commit after `8b82e00` | running BRIEF-152 in `.claude/worktrees/brief-152-923a12` instead of `.worktrees/BRIEF-152` (*Disclosures* → *Where it ran*); asked in session, answer "Yes, accept it" | 2026-12-14 |
 
 ## Pre-handoff review
-subagent · strongest (Opus) · 3 Must: 2 fixed (CI typecheck now cited from a code commit, so the status stands on it), 1 needs Field's OK (worktree location, see *Disclosures*) · 4 Suggest fixed (button size `md`, no empty contact list, DEFECT-030 §5 wording, seeded-venue evidence), 2 open: the `?? ""` in the locked spec (needs an `e2e-change`), and bold contact-row titles (not applied: the board's `--text-body-md` is weight 400, which the `font` shorthand gives its `<b>`) · 2026-12-14
+subagent · strongest (Opus) · 3 Must: 2 fixed (CI typecheck now cited from a code commit, so the status stands on it), 1 (worktree location) accepted by Field in session · 4 Suggest fixed (button size `md`, no empty contact list, DEFECT-030 §5 wording, seeded-venue evidence), 2 open: the `?? ""` in the locked spec (needs an `e2e-change`), and bold contact-row titles (not applied: the board's `--text-body-md` is weight 400, which the `font` shorthand gives its `<b>`) · 2026-12-14
 
 ## Brief check
 pass · 2026-12-14 (execute §1b) — `check-brief.sh` pass; every AC has a §6 row; Read list sections exist; UI level `screens`. Gaps found: 0. Gate baseline on `main`: green (CI on `7781653`). `origin/main` had moved past the Dry Run's `301241b` (BRIEF-151, backend and contracts only).
@@ -103,7 +102,7 @@ Screenshots (real API): `.field-kit/proof/RP-public-home-1280.png` (header, row,
 ## Disclosures
 - **Spec vs reality gaps:** §7 asks for a cover upload; the dev bucket refuses browser uploads from the proof port (above).
 - **Compromises:** the locked header spec has one `hrefs[index] ?? ""` (to satisfy indexed access). It cannot hide a failure; removing it needs `Approved-by: Field (e2e-change)`.
-- **Where it ran:** the seed commit was made in `.worktrees/BRIEF-152`, but this session's file tools refused writes there (it is bound to its own worktree). The branch was moved to `.claude/worktrees/brief-152-923a12` and `.worktrees/BRIEF-152` removed. This departs from the root rule "every brief runs in `.worktrees/BRIEF-###`". The main checkout stayed on `main`, was not pulled, and lost only the two uncommitted files the seed carries (this brief, DEFECT-030).
+- **Where it ran:** the seed commit was made in `.worktrees/BRIEF-152`, but this session's file tools refused writes there (it is bound to its own worktree). The branch was moved to `.claude/worktrees/brief-152-923a12` and `.worktrees/BRIEF-152` removed. This departs from the root rule "every brief runs in `.worktrees/BRIEF-###`"; Field accepted it for this brief (*Owner approvals*). The main checkout stayed on `main`, was not pulled, and lost only the two uncommitted files the seed carries (this brief, DEFECT-030).
 - **Callers affected:** none — web public pages only; no API, contract or shared component change.
 - **Files outside the code map:** none.
 - **Out-of-scope defects found:** the fresh-install typecheck failure above (dependency layout; no DEFECT logged). It also blocks the pre-push hook on any fresh worktree.
