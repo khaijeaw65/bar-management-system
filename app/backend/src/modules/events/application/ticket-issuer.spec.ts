@@ -30,6 +30,13 @@ function fakeTickets(taken: number[] = [], stored: ITicketRecord[] = []): IFakeT
       rotations.push(...items);
     },
     findPurchaseByTokenHash: async () => null,
+    // The door methods (BRIEF-143) are never called by the issuer.
+    findDoorTicket: async () => null,
+    existsInOtherEvent: async () => false,
+    markCheckedIn: async () => null,
+    findCheckIn: async () => ({ checkedInAt: new Date(0), checkedInByName: null }),
+    isWithinDoorWindow: async () => false,
+    search: async () => [],
   };
   return { repository, inserted, rotations, checks };
 }
