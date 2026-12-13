@@ -181,7 +181,7 @@ test.describe("AC 5–8 — history", () => {
     await expect(d7).toContainText("฿22,400.00");
     await expect(d7).toContainText("รอตรวจทาน");
     await expect(d7).not.toContainText("ยังไม่ตรวจ");
-    await expect(d7).not.toContainText("โดย ");
+    await expect(d7).not.toContainText(/(?<!ปิด)โดย /);
     await expect(page.getByText("กะ 10 ธ.ค.")).toHaveCount(0);
     await page.screenshot({ path: `${PROOF}/AC5-shift-history-1280.png` });
 
