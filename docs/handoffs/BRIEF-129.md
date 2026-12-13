@@ -4,9 +4,11 @@
 |---|---|
 | **Implementer** | kj (Claude Code, Opus 5.5) · **Brief revision** 3 · **Date** 2026-12-13 |
 | **Branch** | `feat/BRIEF-129-pos-requests-confirm` (worktree `.worktrees/BRIEF-129`) |
-| **Status** | Implemented — awaiting audit |
+| **Status** | Audit PASS |
 
 > Committed as S. After the push, append **Work commit** and **CI run** below (uncommitted — they land in the ship commit H).
+
+**Work commit:** `936ae5c` · **CI run:** https://github.com/khaijeaw65/bar-management-system/actions/runs/49029964687 — green on attempt 2. Attempt 1 failed one test, `PoliciesScreen.test.tsx` "AC-1 a new policy 'รับเงิน'…" (timed out at 15 s; untouched by this brief; 10/10 locally and green in the pre-push hook); the failed job was re-run unchanged and passed (checks · lock · ci success).
 
 ## Gates
 All through `scripts/field-kit/run.sh` (heavy ones with `--heavy`), after the `origin/main` merge `5211eac`. Web and both e2e gates ran on `ce2316f` (the last code commit); contracts, backend, OpenAPI and mobile ran on `d724139` — `ce2316f` changes only `app/frontend/src`.
