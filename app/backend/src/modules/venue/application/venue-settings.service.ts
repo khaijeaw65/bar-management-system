@@ -50,6 +50,8 @@ export class VenueSettingsService {
       businessDayCutoff: hhmm(venue.businessDayCutoff),
       counterQrEnabled: venue.counterQrEnabled,
       lossThresholdPct: venue.lossThresholdPct,
+      bookingShowBeforeMin: venue.bookingShowBeforeMin,
+      depositPerHead: venue.depositPerHead,
     };
   }
 

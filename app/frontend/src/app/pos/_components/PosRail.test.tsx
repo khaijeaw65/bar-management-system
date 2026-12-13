@@ -3,6 +3,8 @@ import { render as rtlRender, screen, waitFor } from "@testing-library/react";
 import type { AnchorHTMLAttributes, ReactNode } from "react";
 import { expect, test, vi } from "vitest";
 import { posMockControls } from "@/mocks/handlers";
+import { server } from "@/mocks/node";
+import { onlyPermissions } from "@/mocks/permissions";
 import { PosRail } from "./PosRail";
 
 vi.mock("next/navigation", () => ({
@@ -44,7 +46,7 @@ test("marks เมนู active and links โต๊ะ to the floor", async () =
   expect(tables).toHaveAttribute("href", "/pos/tables");
   expect(tables).not.toHaveAttribute("aria-current");
   await waitFor(() => expect(screen.getAllByRole("link")).toHaveLength(8));
-  expect(screen.getByRole("link", { name: "การจอง" })).toHaveAttribute("href", "/pos/reservations/events");
+  expect(screen.getByRole("link", { name: "การจอง" })).toHaveAttribute("href", "/pos/reservations");
   expect(screen.getByRole("link", { name: "ชำระเงิน" })).toHaveAttribute("href", "/pos/payment");
   expect(screen.getByRole("link", { name: "สต็อก" })).toHaveAttribute("href", "/pos/stock");
   expect(screen.getByRole("link", { name: /ตั้งค่า/ })).toHaveAttribute("href", "/pos/settings");
@@ -64,7 +66,7 @@ test("shows the pending ticket count on ออเดอร์", async () => {
   expect(screen.getByRole("link", { name: /ออเดอร์/ })).toHaveAttribute("href", "/pos/orders");
 });
 
-test("พนักงาน sees only โต๊ะ, ออเดอร์, ชำระเงิน, เมนู and สต็อก (BRIEF-102 P-5)", async () => {
+test("พนักงาน sees only โต๊ะ, ออเดอร์, ชำระเงิน, การจอง, เมนู and สต็อก (BRIEF-102 P-5, BRIEF-116 P-1)", async () => {
   posMockControls.setRole("staff");
   render(<PosRail />);
   expect(await screen.findByRole("link", { name: "เมนู" })).toBeInTheDocument();
@@ -75,7 +77,15 @@ test("พนักงาน sees only โต๊ะ, ออเดอร์, ช�
   expect(screen.queryByRole("link", { name: "ตั้งค่า" })).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "สต็อก" })).toHaveAttribute("href", "/pos/stock");
   expect(screen.queryByTitle("เร็ว ๆ นี้")).not.toBeInTheDocument();
-  expect(screen.getAllByRole("link")).toHaveLength(5);
+  expect(screen.getByRole("link", { name: "การจอง" })).toHaveAttribute("href", "/pos/reservations");
+  expect(screen.getAllByRole("link")).toHaveLength(6);
+});
+
+test("BRIEF-116 AC 2: an event:manage-only holder still sees การจอง", async () => {
+  server.use(onlyPermissions("event:manage"));
+  render(<PosRail />);
+  expect(await screen.findByRole("link", { name: "การจอง" })).toHaveAttribute("href", "/pos/reservations");
+  expect(screen.getAllByRole("link")).toHaveLength(1);
 });
 
 test("ผู้จัดการ keeps every rail item", async () => {

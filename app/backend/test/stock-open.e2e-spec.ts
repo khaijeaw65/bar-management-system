@@ -302,14 +302,14 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
   it('AC 8: overrides resolve met / unmet at an open with a previous; a first open leaves them open', async () => {
     const itemA = await createItem(item('Item A', { openingQty: '600' }));
     const itemB = await createItem(item('Item B', { openingQty: '650' }));
+    const itemC = await createItem(item('Item C', { openingQty: '600' }));
     await putRecipe(beer.variantId, [{ inventoryItemId: itemA, quantity: '50' }]);
-    await putRecipe(singha.variantId, [{ inventoryItemId: itemA, quantity: '50' }]);
+    await putRecipe(singha.variantId, [{ inventoryItemId: itemC, quantity: '50' }]);
     await putRecipe(leo.variantId, [{ inventoryItemId: itemB, quantity: '50' }]);
 
     await open(itemA, randomUUID()).expect(200);
     await pour(beer.variantId, 12);
     await override(beer.itemId, '30');
-    await override(singha.itemId);
     await adjust(itemA, { direction: 'in', qty: '100', reason: 'other', note: 'พบของ', clientKey: randomUUID() }).expect(201);
     const openA = await open(itemA, randomUUID()).expect(200);
     expect(openA.body.data.previous).toMatchObject({ missing: '100.000', pct: '14.29' });
@@ -321,11 +321,18 @@ describe('Stock container open + undo (e2e, BRIEF-094 AC 1-11, 17, 18)', () => {
     const openB = await open(itemB, randomUUID()).expect(200);
     expect(openB.body.data.previous).toMatchObject({ missing: '50.000', pct: '7.14' });
 
+    await open(itemC, randomUUID()).expect(200);
+    await pour(singha.variantId, 12);
+    await override(singha.itemId);
+    await adjust(itemC, { direction: 'in', qty: '100', reason: 'other', note: 'พบของ', clientKey: randomUUID() }).expect(201);
+    const openC = await open(itemC, randomUUID()).expect(200);
+    expect(openC.body.data.previous).toMatchObject({ missing: '100.000', pct: '14.29' });
+
     expect(await overrideRows(beer.itemId)).toEqual([
       expect.objectContaining({ status: 'unmet', unmet_qty: '30.000', resolved_by_type: 'container_open', resolved_by_id: openA.body.data.id }),
     ]);
     expect(await overrideRows(singha.itemId)).toEqual([
-      expect.objectContaining({ status: 'unmet', unmet_qty: '100.000', resolved_by_type: 'container_open', resolved_by_id: openA.body.data.id }),
+      expect.objectContaining({ status: 'unmet', unmet_qty: '100.000', resolved_by_type: 'container_open', resolved_by_id: openC.body.data.id }),
     ]);
     expect(await overrideRows(leo.itemId)).toEqual([
       expect.objectContaining({ status: 'met', unmet_qty: null, resolved_by_type: 'container_open', resolved_by_id: openB.body.data.id }),

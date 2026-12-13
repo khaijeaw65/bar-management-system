@@ -10,7 +10,7 @@ import { QtyStepper } from "../../_components/QtyStepper";
 const REASON = {
   sold_out: "หมดแล้ว — ลบออกเพื่อสั่งต่อ",
   out_of_window: "หมดเวลาโปร — ลบออกเพื่อสั่งต่อ",
-  out_of_stock: "หมดแล้ว — ลบออกเพื่อสั่งต่อ",
+  out_of_stock: "หมดชั่วคราว — ลบออกเพื่อสั่งต่อ",
 } as const;
 
 export function CartLineRow({

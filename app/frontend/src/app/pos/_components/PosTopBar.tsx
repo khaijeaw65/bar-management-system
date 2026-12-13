@@ -1,4 +1,5 @@
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BookingCounter } from "./BookingCounter";
 import { NotificationBell } from "./NotificationBell";
 import { SoundToggle } from "./SoundToggle";
 import { StaffAccount } from "./StaffAccount";
@@ -13,6 +14,7 @@ export function PosTopBar() {
         <p className="text-small text-text-muted">เดอะ ลอฟท์ บาร์</p>
       </div>
       <div className="flex items-center gap-3">
+        <BookingCounter />
         <SoundToggle />
         <NotificationBell />
         <StaffAccount />

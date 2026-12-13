@@ -37,11 +37,11 @@ export class StockItemsController {
   ) {}
 
   @Get()
-  @RequireAnyPermission('inventory:manage', 'inventory:open_container')
+  @RequireAnyPermission('inventory:manage', 'inventory:open_container', 'shift:manage')
   @ApiOperation({
     summary: 'Active stock items with their status and open container',
     description:
-      `${staffAccessAnyOf(['inventory:manage', 'inventory:open_container'])} Ordered by name, at most 500 rows, no cursor. ` +
+      `${staffAccessAnyOf(['inventory:manage', 'inventory:open_container', 'shift:manage'])} Ordered by name, at most 500 rows, no cursor. ` +
       '`status=low` = low or out (category C never). `q`: case-insensitive substring on the name. ' +
       '`averageCost` is present only for callers holding inventory:manage (DR-048 A1). ' +
       '`sinceOpen`: used / size of the container open now, null when never opened, category C or no container.',

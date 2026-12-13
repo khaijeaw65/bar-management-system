@@ -23,7 +23,7 @@ export interface OpenState {
 
 type Item = Pick<
   StockListItem,
-  "name" | "category" | "unit" | "containerName" | "containerSize" | "status" | "auto86Enabled" | "sinceOpen"
+  "name" | "category" | "unit" | "containerName" | "containerSize" | "status" | "sinceOpen"
 >;
 
 /** Board `fmt`: a trimmed quantity with thousands separators, "1050.000" → "1,050". */
@@ -76,14 +76,14 @@ function soldText(item: WithContainer<Item>, since: NonNullable<Item["sinceOpen"
   return { ...base, text: sold, tone: "muted" };
 }
 
-/** P-4 openable = active, A or B, has a container, not out; P-9 / AC 8 texts for the rest. */
+/**
+ * P-4 openable = active, A or B, has a container; P-9 / AC 8 texts for the rest. An out item stays openable:
+ * opening the bottle the bar claimed is what settles the claim (design L2, BRIEF-126 P-1).
+ */
 export function openStateOf(item: Item): OpenState {
   if (item.category === "C") return { text: "ไม่นับสต็อก", tone: "faint", barPct: null, openable: false, note: "ไม่มีภาชนะ" };
   if (!hasContainer(item)) return { text: "—", tone: "faint", barPct: null, openable: false, note: "ไม่มีภาชนะ" };
-  if (item.status === "out") {
-    const auto = item.auto86Enabled ? " (ปิดขายอัตโนมัติอยู่)" : "";
-    return { text: `หมด — รอรับของ${auto}`, tone: "danger", barPct: null, openable: false, note: "" };
-  }
+  if (item.status === "out") return { text: "หมด — รอรับของ", tone: "danger", barPct: null, openable: true, note: "" };
   if (item.sinceOpen === null) return { text: "ยังไม่เคยเปิด", tone: "muted", barPct: null, openable: true, note: "" };
   return soldText(item, item.sinceOpen);
 }

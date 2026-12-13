@@ -18,5 +18,7 @@
 | INV-11 | A guest session token is stored only as a hash | [guest-qr](guest-qr/requirements.md) I-1 | `guest_session.token_hash` |
 | INV-12 | The audit log is append-only | [staff-access](staff-access/requirements.md) I-1 | `audit_log` · `common/audit/` · `AuditSubscriber` |
 | INV-13 | Permission checks happen only in `PermissionsGuard` | [staff-access](staff-access/requirements.md) I-2 | every staff controller |
+| INV-14 | Only one open shift per venue | [shift-cash-close](shift-cash-close/requirements.md) I-1 | `shift` · `uq_shift_one_open` · `POST /shifts` |
+| INV-15 | A closed shift's summary never changes | [shift-cash-close](shift-cash-close/requirements.md) I-2 | `shift` snapshot columns · `POST /shifts/current/close` · any path that edits a completed `payment` |
 
 Planned features list their invariants in their own `requirements.md`; each gets a row here once its `design.md` names the enforcing test or constraint and it ships.

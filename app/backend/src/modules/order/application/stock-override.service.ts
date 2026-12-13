@@ -51,14 +51,15 @@ export class StockOverrideService {
     return await this.stockAvailability.createOverride({ menuItemId: item.id, pairs, staffId, claimedQty });
   }
 
-  // P-10 & P-15: after commit, emit availability and log stock.override only when at least one row was inserted.
+  // P-10 & P-15 (DR-056 / BRIEF-114 P-2): after commit, emit availability for every menu using the inserted
+  // ingredients and log stock.override only when at least one row was inserted. Publish failures never fail the 200.
   private async announceIfInserted(
     menuItemId: string,
     staffId: string,
     result: CreateOverrideResult,
   ): Promise<void> {
     if (result.insertedItemIds.length === 0) return;
-    await this.stockEvents.publishItems([menuItemId]);
+    await this.publishInserted(result.insertedItemIds);
     this.logger.log(
       `stock.override ${JSON.stringify({
         menuItemId,
@@ -68,5 +69,13 @@ export class StockOverrideService {
         claimedQty: result.claimedQty,
       })}`,
     );
+  }
+
+  private async publishInserted(insertedItemIds: readonly string[]): Promise<void> {
+    try {
+      await this.stockEvents.publishByInventoryItems(insertedItemIds);
+    } catch (error) {
+      this.logger.warn(`stock.override publish failed: ${error instanceof Error ? error.message : 'error'}`);
+    }
   }
 }

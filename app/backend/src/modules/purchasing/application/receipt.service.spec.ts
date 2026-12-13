@@ -187,7 +187,7 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async () => undefined,
     resolveOpenOverrides: async () => undefined,
@@ -195,7 +195,12 @@ function buildHarness(options: { throwKeyTakenOnInsert?: boolean; seedBeforeReco
     findOpenOverridesOfItems: async () => [],
     settleOverridesAtCount: async () => undefined,
   };
-  const restockRepo: IRestockRequestRepository = { fulfilOpenFor: async () => undefined };
+  const restockRepo: IRestockRequestRepository = {
+    fulfilOpenFor: async () => undefined,
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
+  };
 
   const photoService = new ReceiptPhotoService(asStorage(storage), { now: () => NOW });
   const stockReceive = new StockReceiveService(

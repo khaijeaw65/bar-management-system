@@ -9,6 +9,7 @@ import { ContainerOpenService } from './application/container-open.service.js';
 import { ContainerUndoService } from './application/container-undo.service.js';
 import { LossExplanationService } from './application/loss-explanation.service.js';
 import { RecipeService } from './application/recipe.service.js';
+import { RestockRequestService } from './application/restock-request.service.js';
 import { StaffNamesService } from './application/staff-names.service.js';
 import { StockAdjustmentService } from './application/stock-adjustment.service.js';
 import { StockHistoryQuery } from './application/stock-history.query.js';
@@ -18,6 +19,7 @@ import { StockAvailabilityService } from './application/stock-availability.servi
 import { StockCountService } from './application/stock-count.service.js';
 import { StockDeductionService } from './application/stock-deduction.service.js';
 import { StockItemService } from './application/stock-item.service.js';
+import { StockItemSupplierService } from './application/stock-item-supplier.service.js';
 import { StockReceiveService } from './application/stock-receive.service.js';
 import { IContainerOpenRepository } from './domain/ports/container-open.repository.port.js';
 import { IRecipeRepository } from './domain/ports/recipe.repository.port.js';
@@ -76,6 +78,7 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     { provide: Clock, useClass: SystemClock },
     IdempotencyService,
     StockItemService,
+    StockItemSupplierService,
     RecipeService,
     StockAvailabilityService,
     StockDeductionService,
@@ -89,7 +92,15 @@ import { StockOverrideReviewTypeormRepository } from './infrastructure/persisten
     StockHistoryQuery,
     StockCountService,
     StockOverrideReviewService,
+    RestockRequestService,
   ],
-  exports: [StockDeductionService, StockAvailabilityService, StockReceiveService, RecipeService],
+  exports: [
+    StockDeductionService,
+    StockAvailabilityService,
+    StockReceiveService,
+    StockItemSupplierService,
+    RecipeService,
+    RestockRequestService,
+  ],
 })
 export class InventoryModule {}

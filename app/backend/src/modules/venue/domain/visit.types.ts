@@ -18,6 +18,13 @@ export interface VisitRecord {
   openedVia: VisitOpenSource;
 }
 
+/** A live visit with its seat label, oldest first — the shift close's open tabs (BRIEF-117 P-7). */
+export interface ILiveVisitRecord {
+  id: string;
+  seatLabel: string;
+  openedAt: Date;
+}
+
 export type InsertVisitResult =
   | { kind: 'created'; visit: VisitRecord }
   | { kind: 'taken' };

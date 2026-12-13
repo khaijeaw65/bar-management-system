@@ -1,23 +1,28 @@
 import {
+  DefaultSupplierResultSchema,
   ImageUploadUrlSchema,
   PurchaseOrderListSchema,
   PurchaseOrderSchema,
   ReceiptListSchema,
   ReceiptSchema,
+  ReorderListSchema,
+  ReorderPosResultSchema,
   SendPurchaseOrderResultSchema,
   SupplierListSchema,
   SupplierSchema,
   type CreatePurchaseOrder,
   type CreateReceipt,
+  type CreateReorderPos,
   type CreateSupplier,
   type ImageContentType,
   type MarkReceiptPaid,
   type PurchaseOrder,
   type PurchaseOrderStatus,
+  type SetDefaultSupplier,
   type UpdatePurchaseOrder,
   type UpdateSupplier,
 } from "@bar/contracts";
-import { apiGet, apiPatch, apiPost } from "./client";
+import { apiGet, apiPatch, apiPost, apiPut } from "./client";
 
 // BRIEF-107 P-2: one wrapper per purchasing endpoint (BRIEF-091 / 098 / 104), each answer parsed with its contract.
 
@@ -113,4 +118,18 @@ export function markReceiptPaid(id: string, body: MarkReceiptPaid) {
 
 export function cancelReceipt(id: string) {
   return apiPost(`/purchasing/receipts/${id}/cancel`, undefined, ReceiptSchema);
+}
+
+/** Active items needing reorder (low/out or open restock request), excluding open-PO items. */
+export function getReorder() {
+  return apiGet("/purchasing/reorder", ReorderListSchema);
+}
+
+/** One tap creates one draft PO per default supplier; idempotencyKey is required. */
+export function createReorderPos(body: CreateReorderPos, idempotencyKey: string) {
+  return apiPost("/purchasing/reorder/po", body, ReorderPosResultSchema, { idempotencyKey });
+}
+
+export function setDefaultSupplier(itemId: string, body: SetDefaultSupplier) {
+  return apiPut(`/purchasing/reorder/items/${itemId}/supplier`, body, DefaultSupplierResultSchema);
 }

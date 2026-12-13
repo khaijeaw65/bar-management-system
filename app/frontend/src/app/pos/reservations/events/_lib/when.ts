@@ -27,8 +27,13 @@ export function joinRange({ date, start, end }: When): { startsAt: string; endsA
   return { startsAt: `${date}T${start}:00+07:00`, endsAt: `${endDate}T${end}:00+07:00` };
 }
 
+/** "พฤ. 10 ธ.ค." */
+export function formatDay(iso: string): string {
+  const local = new Date(wallClock(iso));
+  return `${WEEKDAYS[local.getUTCDay()]} ${dayMonth.format(local)}`;
+}
+
 /** "พฤ. 10 ธ.ค. 21:00" */
 export function formatWhen(iso: string): string {
-  const local = new Date(wallClock(iso));
-  return `${WEEKDAYS[local.getUTCDay()]} ${dayMonth.format(local)} ${local.toISOString().slice(11, 16)}`;
+  return `${formatDay(iso)} ${wallClock(iso).slice(11, 16)}`;
 }

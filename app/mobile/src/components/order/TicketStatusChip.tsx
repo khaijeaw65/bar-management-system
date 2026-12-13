@@ -39,7 +39,7 @@ export function TicketStatusChip({ ticket, testID = `ticket-status-${ticket.id}`
   const text = size === 'lg' ? 'text-sm' : 'text-xs';
   return (
     <Chip testID={testID} className={`${pad} rounded-full ${meta.bgClass}`}>
-      <Chip.Label className={`${text} font-semibold font-sans ${meta.textClass}`}>{statusLabel(ticket)}</Chip.Label>
+      <Chip.Label className={`${text} font-sans-semibold ${meta.textClass}`}>{statusLabel(ticket)}</Chip.Label>
     </Chip>
   );
 }

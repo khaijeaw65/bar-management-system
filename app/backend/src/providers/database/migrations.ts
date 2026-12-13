@@ -17,6 +17,8 @@ import { SlipLedger1763800000000 } from './migrations/1763800000000-SlipLedger.j
 import { PurchasingCore1763900000000 } from './migrations/1763900000000-PurchasingCore.js';
 import { MlInsightCore1764000000000 } from './migrations/1764000000000-MlInsightCore.js';
 import { EventsCore1764100000000 } from './migrations/1764100000000-EventsCore.js';
+import { ShiftCore1764200000000 } from './migrations/1764200000000-ShiftCore.js';
+import { FinanceCore1764300000000 } from './migrations/1764300000000-FinanceCore.js';
 import { CustomerPayment1763100000000 } from './migrations/1763100000000-CustomerPayment.js';
 import { Orders1762100000000 } from './migrations/1762100000000-Orders.js';
 import { UpdatedAtTrigger1762500000000 } from './migrations/1762500000000-UpdatedAtTrigger.js';
@@ -50,5 +52,7 @@ export const migrations = [
   PurchasingCore1763900000000,
   MlInsightCore1764000000000,
   EventsCore1764100000000,
+  ShiftCore1764200000000,
+  FinanceCore1764300000000,
 ];
 

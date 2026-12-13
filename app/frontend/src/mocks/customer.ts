@@ -1,5 +1,4 @@
 import type {
-  CustomerMenu,
   CustomerMenuItem,
   CustomerPayment,
   CustomerPendingPayment,
@@ -67,8 +66,6 @@ export const customerItems: CustomerMenuItem[] = [
   }),
 ];
 
-const customerMenu: CustomerMenu = { categories, items: customerItems };
-
 function envelope(data: unknown, status = 200, code = "", message = "success") {
   return HttpResponse.json({ status, code, message, data }, { status });
 }
@@ -93,6 +90,8 @@ let paidThrough = 0;
 let pending: CustomerPendingPayment | null = null;
 // ponytail: the e2e may expire a QR before its create request has landed; that create then comes back already cancelled.
 let expireNextCreate = false;
+// BRIEF-114 P-10: toggle ช้างดราฟต์ to out_of_stock for AC 11.
+let stockOut = false;
 
 const STORE = "customer-mock";
 
@@ -120,6 +119,7 @@ export function resetCustomer(): void {
   tabOrders = [];
   paidThrough = 0;
   pending = null;
+  stockOut = false;
   if (typeof sessionStorage !== "undefined") sessionStorage.removeItem(STORE);
 }
 
@@ -217,6 +217,10 @@ export const customerMockControls = {
     pending = null;
     persist();
   },
+  // BRIEF-114 P-10: mark ช้างดราฟต์ out_of_stock for AC 11.
+  stock(options: { stockOut: boolean }): void {
+    stockOut = options.stockOut;
+  },
 };
 
 interface OrderBody {
@@ -236,7 +240,12 @@ export const customerHandlers = [
     displayName = body.displayName?.trim() ? body.displayName.trim() : null;
     return envelope(session(displayName));
   }),
-  http.get("*/api/customer/menu", () => envelope(customerMenu)),
+  http.get("*/api/customer/menu", () => {
+    const items = customerItems.map((entry, index) =>
+      index === 0 && stockOut ? { ...entry, availableNow: false, unavailableReason: "out_of_stock" as const } : entry,
+    );
+    return envelope({ categories, items });
+  }),
   http.get("*/api/customer/tab", () => envelope(tabOf())),
   http.get("*/api/customer/payment", () => envelope(paymentOf())),
   http.post("*/api/customer/payments", () => {
@@ -277,6 +286,11 @@ export const customerHandlers = [
     const stale = lines.filter((line) => line.notes === "หมดทดสอบ");
     if (stale.length > 0) {
       const details = stale.map((line) => ({ variantId: line.variantId, reason: "sold_out" as const }));
+      return envelope({ details }, 409, "ITEM_UNAVAILABLE", "สินค้าหมด");
+    }
+    const stockStale = lines.filter((line) => line.notes === "หมดสต็อกทดสอบ");
+    if (stockStale.length > 0) {
+      const details = stockStale.map((line) => ({ variantId: line.variantId, reason: "out_of_stock" as const }));
       return envelope({ details }, 409, "ITEM_UNAVAILABLE", "สินค้าหมด");
     }
     const result = { orderId: crypto.randomUUID(), orderNumber: nextNumber, visitId: id(800) };

@@ -87,7 +87,7 @@ function buildFixture() {
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async (itemIds) => {
       clearedOverrides.push([...itemIds]);
@@ -102,6 +102,9 @@ function buildFixture() {
     fulfilOpenFor: async (itemIds) => {
       fulfilledRestocks.push([...itemIds]);
     },
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
   };
 
   const deduction = new StockDeductionService(ledgerRepo, availabilityRepo);

@@ -52,8 +52,7 @@ describe("row texts (P-4, P-9, P-12)", () => {
 
   it("says why a row cannot be opened", () => {
     expect(openStateOf({ ...JAMESON, sinceOpen: null })).toMatchObject({ text: "ยังไม่เคยเปิด", barPct: null, openable: true });
-    expect(openStateOf({ ...JAMESON, status: "out" })).toMatchObject({ text: "หมด — รอรับของ (ปิดขายอัตโนมัติอยู่)", openable: false, note: "" });
-    expect(openStateOf({ ...JAMESON, status: "out", auto86Enabled: false }).text).toBe("หมด — รอรับของ");
+    expect(openStateOf({ ...JAMESON, status: "out" })).toMatchObject({ text: "หมด — รอรับของ", tone: "danger", openable: true, note: "" });
     expect(openStateOf({ ...JAMESON, containerName: null, containerSize: null, sinceOpen: null })).toMatchObject({
       text: "—",
       openable: false,

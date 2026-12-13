@@ -140,6 +140,8 @@ describe('Menu and venue read (e2e)', () => {
       businessDayCutoff: '06:00',
       counterQrEnabled: false,
       lossThresholdPct: '10.00',
+      bookingShowBeforeMin: 60,
+      depositPerHead: null,
     });
     expect(JSON.stringify(response.body)).not.toMatch(/promptpay|payment/i);
   });

@@ -313,7 +313,7 @@ function createFixture() {
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async () => undefined,
     resolveOpenOverrides: async () => undefined,
@@ -326,6 +326,9 @@ function createFixture() {
     fulfilOpenFor: async (ids) => {
       fulfilledRestocks.push([...ids]);
     },
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
   };
 
   const stockReceive = new StockReceiveService(

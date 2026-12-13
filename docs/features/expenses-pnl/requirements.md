@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P3 rev 2 approved 2026-12-09 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Expenses + P&L |
 | **UI** | not yet — CD-19 in the design plan (expenses + P&L + ML insights) · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced F①–F⑤ — [design.md → Slices](design.md) (Field, in session, 2026-12-11); no brief yet |
 | **Sources** | DR-031 #4 · notes Topic 4 |
 
 ## Why / who

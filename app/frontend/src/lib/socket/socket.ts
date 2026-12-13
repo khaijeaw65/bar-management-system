@@ -8,6 +8,7 @@ const okSchema = z.object({ ok: z.literal(true) });
 
 let socket: Socket | null = null;
 let authTried = false;
+let pinnedStatus: boolean | null = null;
 const statusListeners = new Set<StatusListener>();
 
 function staffSocketUrl(): string {
@@ -20,6 +21,11 @@ function staffSocketUrl(): string {
 
 function emitStatus(connected: boolean): void {
   for (const listener of statusListeners) listener(connected);
+}
+
+function reportSocketStatus(connected: boolean): void {
+  if (pinnedStatus !== null) return;
+  emitStatus(connected);
 }
 
 function isAuthError(error: Error): boolean {
@@ -47,15 +53,20 @@ export function getStaffSocket(): Socket {
       fire: (event: string, payload: unknown) => {
         for (const listener of live.listeners(event)) listener(payload);
       },
+      // BRIEF-114 P-10: pin socket connectivity in MSW mode so connect_error does not flip disconnected.
+      status: (connected: boolean) => {
+        pinnedStatus = connected;
+        emitStatus(connected);
+      },
     };
   }
   socket.on("connect", () => {
     authTried = false;
-    emitStatus(true);
+    reportSocketStatus(true);
   });
-  socket.on("disconnect", () => emitStatus(false));
+  socket.on("disconnect", () => reportSocketStatus(false));
   socket.on("connect_error", (error: Error) => {
-    emitStatus(false);
+    reportSocketStatus(false);
     void recoverAuth(error);
   });
   return socket;
@@ -63,6 +74,7 @@ export function getStaffSocket(): Socket {
 
 export function onSocketStatus(listener: StatusListener): () => void {
   statusListeners.add(listener);
+  if (pinnedStatus !== null) listener(pinnedStatus);
   return () => statusListeners.delete(listener);
 }
 
@@ -71,5 +83,6 @@ export function resetStaffSocket(): void {
   socket?.removeAllListeners();
   socket = null;
   authTried = false;
+  pinnedStatus = null;
   statusListeners.clear();
 }

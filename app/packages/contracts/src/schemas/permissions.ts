@@ -30,6 +30,8 @@ export const PERMISSION_CODES = [
   'purchasing:manage',
   'event:manage',
   'reservation:write',
+  'shift:manage',
+  'finance:manage',
 ] as const;
 
 export const PermissionCodeSchema = z.enum(PERMISSION_CODES);

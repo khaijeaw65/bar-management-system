@@ -48,6 +48,11 @@ export function currentMenuItems(): MenuItem[] {
   return state();
 }
 
+/** BRIEF-114 P-10: lets stock / order mocks update menu availability and variant blockedBy state. */
+export function setMenuItems(updater: (current: MenuItem[]) => MenuItem[]): void {
+  items = updater(state());
+}
+
 export function resetMenu(): void {
   items = null;
   categories = null;

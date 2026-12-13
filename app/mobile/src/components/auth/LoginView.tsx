@@ -24,7 +24,7 @@ function LoginAlert({ state }: { state: LoginState }) {
     return (
       <Alert status="danger" className="w-full">
         <Alert.Content>
-          <Alert.Title className="text-sm font-bold font-sans">เข้าสู่ระบบไม่สำเร็จ</Alert.Title>
+          <Alert.Title className="text-sm font-sans-bold">เข้าสู่ระบบไม่สำเร็จ</Alert.Title>
           <Alert.Description className="text-xs font-sans">
             ลองอีกครั้ง หากยังไม่ได้ ให้ตรวจว่าเปิดแอป LINE ในเครื่องนี้แล้ว
           </Alert.Description>
@@ -36,7 +36,7 @@ function LoginAlert({ state }: { state: LoginState }) {
     return (
       <Alert status="warning" className="w-full">
         <Alert.Content>
-          <Alert.Title className="text-sm font-bold font-sans">
+          <Alert.Title className="text-sm font-sans-bold">
             บัญชี LINE นี้ยังไม่ได้ลงทะเบียน
           </Alert.Title>
           <Alert.Description className="text-xs font-sans">
@@ -50,7 +50,7 @@ function LoginAlert({ state }: { state: LoginState }) {
     return (
       <Alert status="warning" className="w-full">
         <Alert.Content>
-          <Alert.Title className="text-sm font-bold font-sans">ออกจากระบบแล้ว</Alert.Title>
+          <Alert.Title className="text-sm font-sans-bold">ออกจากระบบแล้ว</Alert.Title>
           <Alert.Description className="text-xs font-sans">
             เข้าสู่ระบบอีกครั้งเพื่อทำงานต่อ — เกิดเมื่อออกจากระบบเอง เจ้าของร้านถอนสิทธิ์เครื่องนี้ หรือไม่ได้เปิดแอปเกิน 30 วัน
           </Alert.Description>
@@ -101,7 +101,7 @@ export function LoginView({ initialReason }: LoginViewProps) {
     <View className="flex-1 bg-bg-app justify-between p-6">
       <View className="flex-1 justify-center items-center gap-6">
         <View className="items-center gap-2">
-          <Text className="text-3xl font-bold text-text-body font-sans">The Loft Bar</Text>
+          <Text className="text-3xl font-sans-bold text-text-body">The Loft Bar</Text>
           <Text className="text-base text-text-muted font-sans">ระบบจัดการบาร์</Text>
         </View>
 
@@ -116,12 +116,12 @@ export function LoginView({ initialReason }: LoginViewProps) {
           {isPending ? (
             <View className="flex-row items-center gap-2">
               <Spinner testID="login-spinner" size="sm" className="text-text-on-accent" />
-              <Button.Label className="text-base font-bold text-text-on-accent font-sans">
+              <Button.Label className="text-base font-sans-bold text-text-on-accent">
                 กำลังเปิด LINE เพื่อยืนยันตัวตน
               </Button.Label>
             </View>
           ) : (
-            <Button.Label className="text-base font-bold text-text-on-accent font-sans">
+            <Button.Label className="text-base font-sans-bold text-text-on-accent">
               {getButtonLabel(state)}
             </Button.Label>
           )}

@@ -9,7 +9,7 @@
 Production-grade bar management system for small-to-medium counter bars in Thailand — senior capstone (2 semesters, DPU Computer Engineering).
 Core flow: **QR guest ordering → kitchen/bar display → PromptPay payment → session close** — finish it end-to-end before adding breadth.
 Differentiators: bar-specific shop management (stock + loss, purchasing, shift close, P&L, compliance lock, events — DR-031), own ML models (forecast, anomaly, guest recommendations — DR-032, no LLM), bottle-keep, PromptPay QR + slip verify, real-time kitchen/bar display.
-Deadline: April 2027 · Advisor: อ.สนายุ จินตนาวรรณกุล · Full scope: `docs/FRD.md` · Schema: `docs/schema.sql` (81 tables, 18 domains — 52 built, 29 approved, 0 proposed; DR-041 · DR-044 · DR-045 · events sync 2026-12-11), ERD `docs/erd.html` (generated from the schema)
+Deadline: April 2027 · Advisor: อ.สนายุ จินตนาวรรณกุล · Full scope: `docs/FRD.md` · Schema: `docs/schema.sql` (81 tables, 18 domains — 65 built, 16 approved, 0 proposed; DR-041 · DR-044 · DR-045 · events sync 2026-12-11 · built tags 2026-12-13), ERD `docs/erd.html` (generated from the schema)
 **Team:**
 - KJ — ณัฐวัฒน์ จิรกุลประดิษฐ์ (66210096) — project lead / backend · decision owner (Field)
 - Metee — เมธี สิริปาณสาร (630107030019) — frontend/web and mobile developer
@@ -70,9 +70,11 @@ Field is the only decision authority. Agents recommend or execute an explicit de
 
 **Not triggers (just do it):** private helpers, naming, refactors inside the brief's own files, unit-test structure, WHY comments.
 
-**Approved** = exactly one of: (a) an exact item in the current Ready brief — its *Pre-decided* list, or the Contracts / Code map of its linked `design.md`, or its `ui.md` — traced to Field by a *Source* row; or (b) an `Approved` DR. Anything beyond the exact wording is a deviation → new DR. A DR never unlocks a protected file.
+**Delegated to Metee (DR-057):** in briefs where Metee is the implementer, Metee decides — and records with `Approved-by: Metee (session)` — deviations that stay inside the approved design (CD board / `ui.md`), the brief's contracts and its scope: component names, file split and layout, layout details within the approved board, test fixtures, run-proof method, dev-tooling questions. Field still decides every other trigger in the table above, any scope added or cut, any change to an approved design, and every locked-e2e change (`e2e-change`).
 
-**Procedure:** stop that path only (continue unblocked work) → `/new-dr` → note it under Blockers in the brief / handoff → start your reply with `FIELD REVIEW NEEDED: DR-### — <one line>`. Only Field writes a Decision; Cowork may record one only when Field states it explicitly in the session. Silence or "looks good" is never approval.
+**Approved** = exactly one of: (a) an exact item in the current Ready brief — its *Pre-decided* list, or the Contracts / Code map of its linked `design.md`, or its `ui.md` — traced to Field by a *Source* row; (b) an `Approved` DR; or (c) a decision Metee records under the delegation above. Anything beyond the exact wording is a deviation → new DR. A DR never unlocks a protected file.
+
+**Procedure:** stop that path only (continue unblocked work) → `/new-dr` → note it under Blockers in the brief / handoff → start your reply with `FIELD REVIEW NEEDED: DR-### — <one line>`. Only Field — or Metee, for delegated decisions — writes a Decision; Cowork may record one only when Field states it explicitly in the session. Silence or "looks good" is never approval.
 
 ## Protected paths (full rules: `docs/rules/agent-boundaries.md`)
 Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Field's OK on the exact diff in this session (`Approved-by: Field (session)` trailer):
@@ -83,7 +85,7 @@ Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Fiel
 2. **Never audit work you implemented, fixed or paired on** — audits run from the main checkout (never the brief's worktree or branch) on the unmerged brief branch, read by ref, in a clean context: Cowork, or a subagent / fresh session when only the builder tool is available (`/audit` §1). CI blocks the merge when a builder tool audits without saying so.
 3. **Not run is never pass** — a required gate or run proof not run → status `BLOCKED`, never `Implemented`. Report exact commands, exits, limits.
 4. **2-attempt stop** — a step still red after 2 fix attempts → stop and report.
-5. **Bans (`docs/rules/core.md`):** no type cheats (`as any`, `as unknown as`, `@ts-ignore`), no silent catch or invented `?? ''` fallbacks, no fake tests, no dead code / shims.
+5. **Bans (`docs/rules/core.md`):** no type cheats (`as any`, `as unknown as`, `@ts-ignore`), no silent catch or invented `?? ''` fallbacks, no fake tests, no dead code / shims. CI fails on a new line matching `docs/rules/bans.md`; code listed there under *Known violations* is never a precedent to copy.
 6. **Do not reintroduce cut features:** offline mode, member QR, staff performance analytics.
 7. **Every brief runs in its own worktree** `.worktrees/BRIEF-###`; the main checkout stays on `main`. Never `git worktree prune` / `remove` from a VM session.
 8. **Never push to `main`**; merge only on the owner's explicit `approve merge BRIEF-###` (the `pr-review` merge phase), merge commit only. `.env*` files are never committed.

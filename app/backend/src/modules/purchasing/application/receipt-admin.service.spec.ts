@@ -139,7 +139,7 @@ function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolea
     findBlockedIngredients: async () => [],
     findVariantIdsUsing: async () => [],
     findOpenOverridesForPairs: async () => [],
-    findOpenOverridesForMenuItem: async () => [],
+    findUnclearedOverridesForItems: async () => [],
     insertOverrides: async () => undefined,
     clearOpenOverrides: async () => undefined,
     resolveOpenOverrides: async () => undefined,
@@ -147,7 +147,12 @@ function buildAdminHarness(options: { failNotify?: boolean; throwCursor?: boolea
     findOpenOverridesOfItems: async () => [],
     settleOverridesAtCount: async () => undefined,
   };
-  const restockRepo: IRestockRequestRepository = { fulfilOpenFor: async () => undefined };
+  const restockRepo: IRestockRequestRepository = {
+    fulfilOpenFor: async () => undefined,
+    lockActiveItems: async () => [],
+    findOpenItemIds: async () => [],
+    insertPending: async () => undefined,
+  };
   const stockReceive = new StockReceiveService(
     new StockDeductionService(ledgerRepo, availabilityRepo),
     ledgerRepo,

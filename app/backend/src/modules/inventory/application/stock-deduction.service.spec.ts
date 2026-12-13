@@ -41,14 +41,13 @@ class FakeAvailability extends IStockAvailabilityRepository {
     return [];
   }
 
-  public async findOpenOverridesForMenuItem(): Promise<IStockOverrideRecord[]> {
+  public async findUnclearedOverridesForItems(): Promise<IStockOverrideRecord[]> {
     return [];
   }
 
   public async findOpenOverridesForPairs(pairs: readonly IInventoryMenuPair[]): Promise<IInventoryMenuPair[]> {
-    return this.openOverrides.filter((open) =>
-      pairs.some((pair) => pair.inventoryItemId === open.inventoryItemId && pair.menuItemId === open.menuItemId),
-    );
+    const openItemIds = new Set(this.openOverrides.map((open) => open.inventoryItemId));
+    return pairs.filter((pair) => openItemIds.has(pair.inventoryItemId));
   }
 
   public async insertOverrides(_rows: readonly INewStockOverride[]): Promise<void> {}
@@ -294,7 +293,8 @@ describe('StockDeductionService', () => {
       expect(ledger.saved).toHaveLength(0);
     });
 
-    it('allows deduction past 0 when an open override exists for (item, menuItemId)', async () => {
+    it('allows deduction past 0 when an open override exists on the same ingredient for a different menu item (DR-056 / BRIEF-114 P-1)', async () => {
+      const OTHER_MENU = '00000000-0000-4000-8000-000000000099';
       ledger.items.set(JAMESON, {
         id: JAMESON,
         name: 'Jameson',
@@ -305,7 +305,7 @@ describe('StockDeductionService', () => {
         lowStockThreshold: '100.000',
         averageCost: '1.1143',
       });
-      availability.openOverrides = [{ inventoryItemId: JAMESON, menuItemId: MENU_ITEM }];
+      availability.openOverrides = [{ inventoryItemId: JAMESON, menuItemId: OTHER_MENU }];
 
       await service.deductForOrder(
         ORDER,

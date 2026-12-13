@@ -95,3 +95,58 @@ test("reset starts a new cart with a new idempotency key", () => {
   expect(fresh.lines).toEqual([]);
   expect(fresh.idempotencyKey).not.toBe(sent.idempotencyKey);
 });
+
+test("revive clears unavailable lines only when item is available and variant has no blockedBy (BRIEF-114 P-7)", () => {
+  const mojito = menuItems[1];
+  if (!mojito) throw new Error("missing mojito fixture");
+  const regular = mojito.variants[0];
+  const large = mojito.variants[1];
+  if (!regular || !large) throw new Error("missing mojito variants");
+
+  let state = createCart();
+  state = cartReducer(state, {
+    type: "add",
+    line: line("180.00", 1, { itemId: mojito.id, itemName: mojito.name, variantId: regular.id, variantName: regular.name }),
+  });
+  state = cartReducer(state, {
+    type: "add",
+    line: line("240.00", 1, { itemId: mojito.id, itemName: mojito.name, variantId: large.id, variantName: large.name }),
+  });
+  state = cartReducer(state, {
+    type: "unavailable",
+    details: [
+      { variantId: regular.id, reason: "out_of_stock" },
+      { variantId: large.id, reason: "out_of_stock" },
+    ],
+  });
+
+  // Still blocked on large variant -> only regular revives
+  const partial: MenuItem = {
+    ...mojito,
+    availableNow: true,
+    unavailableReason: null,
+    variants: [
+      regular,
+      {
+        ...large,
+        blockedBy: [
+          {
+            inventoryItemId: "a0000000-0000-4000-8000-000000000002",
+            name: "Gin",
+            containerName: "ขวด",
+            containerSize: "700.000",
+            unit: "ml",
+          },
+        ],
+      },
+    ],
+  };
+  const afterPartial = cartReducer(state, { type: "revive", items: [partial] });
+  expect(afterPartial.lines[0]?.unavailable).toBeNull();
+  expect(afterPartial.lines[1]?.unavailable).toBe("out_of_stock");
+
+  // Both variants unblocked -> both revive
+  const afterFull = cartReducer(afterPartial, { type: "revive", items: [mojito] });
+  expect(afterFull.lines[0]?.unavailable).toBeNull();
+  expect(afterFull.lines[1]?.unavailable).toBeNull();
+});

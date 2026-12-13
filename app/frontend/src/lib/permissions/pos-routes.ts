@@ -16,8 +16,10 @@ const RULES: ReadonlyArray<{ pattern: RegExp; needs: readonly PermissionCode[] }
   { pattern: /^\/pos\/stock\/purchasing(\/|$)/, needs: ["purchasing:manage"] },
   { pattern: /^\/pos\/stock\/.+/, needs: ["inventory:manage"] },
   { pattern: /^\/pos\/reports(\/|$)/, needs: ["reports:read"] },
-  // BRIEF-111 P-1: events and, later, bookings (W4 changes this rule).
-  { pattern: /^\/pos\/reservations(\/|$)/, needs: ["event:manage"] },
+  // BRIEF-116 P-1: events first (first match wins); the bookings page opens for either code, so the rail link shows
+  // for both — an event:manage-only holder is sent on to อีเวนต์ by the page.
+  { pattern: /^\/pos\/reservations\/events(\/|$)/, needs: ["event:manage"] },
+  { pattern: /^\/pos\/reservations\/?$/, needs: ["reservation:write", "event:manage"] },
   // Tables administration (BRIEF-069, CD-13)
   { pattern: /^\/pos\/settings\/tables(\/|$)/, needs: ["tables:manage"] },
   // BRIEF-112 P-1: the public venue page belongs to event:manage, before the general settings rule.

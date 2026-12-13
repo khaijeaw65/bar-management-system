@@ -7,9 +7,6 @@ import {
   clearSessionExpiredReason,
 } from '../../lib/auth/session';
 
-/** Routes that need a signed-in staff session: the tabs and the stack screens over them (ticket detail). */
-const SIGNED_IN_ROOTS = new Set(['(tabs)', 'ticket']);
-
 export function AuthGate() {
   const { session, isLoading } = useSession();
   const segments = useSegments();
@@ -17,8 +14,10 @@ export function AuthGate() {
 
   useEffect(() => {
     if (isLoading) return;
-    const inSignedInArea = segments[0] !== undefined && SIGNED_IN_ROOTS.has(segments[0]);
-    if (!session && inSignedInArea) {
+    // Every route but login needs a session — deep links (/order/…, /ticket/…) included (B6 O3).
+    // The root index (no segment) redirects by itself.
+    const needsSession = segments[0] !== undefined && segments[0] !== 'login';
+    if (!session && needsSession) {
       if (getSessionExpiredReason()) {
         clearSessionExpiredReason();
         router.replace('/login?reason=signed_out');

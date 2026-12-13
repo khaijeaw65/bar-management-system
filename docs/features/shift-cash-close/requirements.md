@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P3 rev 2 approved 2026-12-09 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Shift & cash close |
 | **UI** | not yet — CD-18 slot in the design plan (shift close + roster + check-in + payroll lite) · owner: kj |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced S①–S④ — [design.md → Slices](design.md) (Field, in session, 2026-12-11); R8 ships with the staff-schedule check-in slice; no brief yet |
 | **Sources** | DR-031 #3 · DR-014 #7 · notes Topic 2 |
 
 ## Why / who

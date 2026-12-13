@@ -13,7 +13,8 @@ export function MenuCard({
   onPick,
 }: Readonly<{ item: CustomerMenuItem; count: number; onPick: (item: CustomerMenuItem) => void }>) {
   const status = statusLabel(item);
-  const note = status === "หมด" ? null : (status ?? windowNote(item));
+  const soldOut = status === "หมด" || status === "หมดชั่วคราว";
+  const note = soldOut ? null : (status ?? windowNote(item));
   return (
     <li className={cn("flex flex-col overflow-hidden rounded-card border border-line bg-surface-card", status && "opacity-50")}>
       <button
@@ -28,7 +29,7 @@ export function MenuCard({
         {note ? <span className="px-3 text-small text-text-muted">{note}</span> : null}
       </button>
       <div className="flex items-center justify-between px-3 pt-1 pb-3">
-        <span className="text-price text-text-accent tabular-nums">{status === "หมด" ? status : tilePrice(item)}</span>
+        <span className="text-price text-text-accent tabular-nums">{soldOut ? status : tilePrice(item)}</span>
         {status ? null : (
           <button
             type="button"

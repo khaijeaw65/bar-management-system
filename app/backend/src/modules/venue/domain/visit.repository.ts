@@ -1,9 +1,11 @@
-import type { InsertVisitResult, NewVisit, VisitRecord } from './visit.types.js';
+import type { ILiveVisitRecord, InsertVisitResult, NewVisit, VisitRecord } from './visit.types.js';
 
 export abstract class VisitRepository {
   public abstract insert(input: NewVisit): Promise<InsertVisitResult>;
   public abstract findById(id: string): Promise<VisitRecord | null>;
   public abstract findLiveBySeat(tableSeatId: string): Promise<VisitRecord | null>;
+  /** Every open / active / idle visit with its seat label, ordered by `opened_at`. */
+  public abstract listLive(): Promise<ILiveVisitRecord[]>;
   public abstract closeIfLive(id: string): Promise<VisitRecord | null>;
   public abstract lockById(id: string): Promise<VisitRecord | null>;
   public abstract activateIfWaiting(id: string): Promise<VisitRecord | null>;

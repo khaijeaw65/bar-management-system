@@ -15,6 +15,8 @@ export function getMockVenue(): VenueSettings {
     businessDayCutoff: '05:00',
     counterQrEnabled: true,
     lossThresholdPct: '10.00',
+    bookingShowBeforeMin: 60,
+    depositPerHead: null,
   };
 }
 

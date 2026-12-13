@@ -24,7 +24,8 @@ export function formatStock(item: StockShape): string {
   const quantity = toScaled(item.quantityOnHand, 3);
   const size = item.containerSize === null ? null : toScaled(item.containerSize, 3);
   if (quantity === null || size === null || item.containerName === null || size <= BigInt(0) || quantity < BigInt(0)) {
-    return `${trimQuantity(item.quantityOnHand)} ${word}`;
+    // Below zero reads with U+2212 "−", as the signed figures do (signed.ts).
+    return `${trimQuantity(item.quantityOnHand).replace(/^-/, "−")} ${word}`;
   }
   const containers = quantity / size;
   const rest = quantity - containers * size;

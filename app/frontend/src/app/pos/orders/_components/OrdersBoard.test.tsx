@@ -61,6 +61,8 @@ const kitchenVenue = {
   businessDayCutoff: "06:00",
   counterQrEnabled: false,
   lossThresholdPct: "10.00",
+  bookingShowBeforeMin: 60,
+  depositPerHead: null,
 };
 
 function Events() {

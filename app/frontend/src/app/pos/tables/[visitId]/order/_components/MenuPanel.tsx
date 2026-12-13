@@ -14,10 +14,12 @@ export function MenuPanel({
   status,
   disconnected,
   locked,
+  canClaim = false,
   onQuery,
   onCategory,
   onRetry,
   onPick,
+  onClaim,
 }: Readonly<{
   items: MenuItem[];
   categories: MenuCategory[];
@@ -27,10 +29,12 @@ export function MenuPanel({
   status: "loading" | "error" | "ready";
   disconnected: boolean;
   locked: boolean;
+  canClaim?: boolean;
   onQuery: (value: string) => void;
   onCategory: (id: string) => void;
   onRetry: () => void;
   onPick: (item: MenuItem) => void;
+  onClaim?: (item: MenuItem) => void;
 }>) {
   const shown = visibleItems(items, categoryId, query);
   const tabs = sortedCategories(categories);
@@ -68,8 +72,11 @@ export function MenuPanel({
         items={shown}
         counts={counts}
         locked={locked}
+        canClaim={canClaim}
+        disconnected={disconnected}
         onRetry={onRetry}
         onPick={onPick}
+        onClaim={onClaim}
       />
     </section>
   );

@@ -8,6 +8,7 @@ import type {
   PolicyInUseData,
   ReservationConflictData,
   ReservationNotOpenData,
+  ShiftAlreadyOpenData,
   UnavailableReason,
 } from '@bar/contracts';
 
@@ -26,7 +27,8 @@ export type ErrorData =
   | PolicyInUseData
   | ReservationNotOpenData
   | ReservationConflictData
-  | EventReportUnavailableData;
+  | EventReportUnavailableData
+  | ShiftAlreadyOpenData;
 
 export interface ErrorEnvelope {
   status: number;

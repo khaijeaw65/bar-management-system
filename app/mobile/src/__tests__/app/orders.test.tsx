@@ -7,6 +7,9 @@ import { setMockTicketsError, setMockDelayMs, resetMockTickets } from '../../moc
 import { setMockKitchenDisplay } from '../../mocks/venue';
 import * as api from '../../lib/api/tickets';
 
+// OrdersScreen mounts the order FAB, whose seat sheet navigates with expo-router (BRIEF-074).
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), back: jest.fn() }) }));
+
 function createTestQueryClient() {
   return new QueryClient({
     defaultOptions: {

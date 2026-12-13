@@ -52,6 +52,7 @@ class FakeItems extends IStockItemRepository {
   public insertOpeningTransaction = vi.fn();
   public update = vi.fn();
   public archive = vi.fn();
+  public saveDefaultSupplier = vi.fn();
   public isUsedInRecipe = vi.fn();
   public list = vi.fn();
   public sinceOpenFor = vi.fn();
