@@ -15,6 +15,7 @@ import { RecurringExpenseService } from './application/recurring-expense.service
 import { IExpenseCategoryRepository } from './domain/ports/expense-category.repository.port.js';
 import { IExpenseListQuery } from './domain/ports/expense-list.query.port.js';
 import { IExpenseRepository } from './domain/ports/expense.repository.port.js';
+import { IOtherIncomeQuery } from './domain/ports/other-income.query.port.js';
 import { IPnlQuery } from './domain/ports/pnl.query.port.js';
 import { IRecurringExpenseRepository } from './domain/ports/recurring-expense.repository.port.js';
 import { ExpenseCategoriesController } from './infrastructure/http/expense-categories.controller.js';
@@ -25,10 +26,11 @@ import { ExpenseCategoryTypeormRepository } from './infrastructure/persistence/e
 import { ExpenseListTypeormQuery } from './infrastructure/persistence/expense-list.typeorm-query.js';
 import { ExpenseTypeormRepository } from './infrastructure/persistence/expense.typeorm-repository.js';
 import { financeEntities } from './infrastructure/persistence/finance.entities.js';
+import { OtherIncomeTypeormQuery } from './infrastructure/persistence/other-income.typeorm-query.js';
 import { PnlTypeormQueries } from './infrastructure/persistence/pnl.typeorm-queries.js';
 import { RecurringExpenseTypeormRepository } from './infrastructure/persistence/recurring-expense.typeorm-repository.js';
 
-/** Expenses, recurring costs, categories and the P&L read from them (features/expenses-pnl F①, F②). Exports nothing. */
+/** Expenses, recurring costs, categories and the P&L read from them and other modules' rows (features/expenses-pnl F①–F③). Exports nothing. */
 @Module({
   imports: [TypeOrmModule.forFeature(financeEntities), IamModule, VenueModule, InventoryModule],
   controllers: [ExpenseCategoriesController, ExpensesController, RecurringExpensesController, PnlController],
@@ -38,6 +40,7 @@ import { RecurringExpenseTypeormRepository } from './infrastructure/persistence/
     { provide: IRecurringExpenseRepository, useClass: RecurringExpenseTypeormRepository },
     { provide: IExpenseListQuery, useClass: ExpenseListTypeormQuery },
     { provide: IPnlQuery, useClass: PnlTypeormQueries },
+    { provide: IOtherIncomeQuery, useClass: OtherIncomeTypeormQuery },
     { provide: Clock, useClass: SystemClock },
     AuditLogService,
     FinancePinService,

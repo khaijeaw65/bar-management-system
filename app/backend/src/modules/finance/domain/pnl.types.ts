@@ -1,3 +1,4 @@
+import type { OtherIncomeLine } from '@bar/contracts';
 import type { ICostByBucket } from '../../inventory/domain/stock-cost.types.js';
 
 /** Business dates, both inclusive. */
@@ -30,6 +31,13 @@ export interface IExpenseAmount {
 /** An expense amount inside one calendar month (`YYYY-MM`). */
 export interface IMonthExpense extends IExpenseAmount {
   month: string;
+}
+
+/** Other income of one kind inside one calendar month (`YYYY-MM`), R3 / P-5. */
+export interface IMonthOtherIncome {
+  month: string;
+  kind: OtherIncomeLine['kind'];
+  amount: string;
 }
 
 export interface IFiguresInput {
