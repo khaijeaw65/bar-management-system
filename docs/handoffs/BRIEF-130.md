@@ -21,6 +21,7 @@ All through `bash scripts/field-kit/run.sh`; logs in `.field-kit/logs/` (untrack
 | Web e2e (full) | `pnpm --filter @bar/frontend test:e2e` | 0 | 363 passed (`g-web-e2e-full`), incl. `shift-close.spec.ts` 39 / 39 |
 | Mobile | `pnpm --filter @bar/mobile typecheck` | 0 | clean (`g-mobile`) |
 
+CI history: the first handoff commit `807f097` went red on CI, run 49065705726, two attempts. In both, `PoliciesScreen.test.tsx` AC-1 timed out at 15.3 s (first attempt also `CheckoutModal.test.tsx` "expired …", which passed on the re-run). Neither file is touched by this diff. Locally AC-1 runs in ~0.9 s on `main` and here; it is the file's first test (cold render of the whole permission matrix). Field approved a 30 s timeout for that test (`41b1720`).
 CI note: `ci.yml` skips both e2e jobs while the repo variable `SKIP_E2E=true` (TEMP until 2026-12-14). So a green CI run on this branch is **not** e2e proof. The e2e results above come from this machine.
 
 ## Acceptance lock
@@ -41,6 +42,7 @@ Names used (never guessed): `venue.shift_close_enabled` → `migrations/17620000
 |---|---|---|---|
 | `Approved-by: Field (session)` | `861c23f` | Brief Rev 2: AC 7 drops the "sticky side panel" clause (the board draws `sumLines` / "ยังค้างอยู่" in ④ only) | 2026-12-13 |
 | `Approved-by: Field (e2e-change)` | `74eeefa` | `app/backend/test/menu.e2e-spec.ts` — the `toEqual` gains `shiftCloseEnabled: true` (brief §9 unlock) | 2026-12-13 |
+| `Approved-by: Field (session)` | `41b1720` | `app/frontend/src/app/pos/settings/policies/_components/PoliciesScreen.test.tsx` — AC-1 gets a 30 s timeout (CI red on the first S only from this test, see Gates) | 2026-12-13 |
 | `Approved-by: Field (e2e-change)` | `3c08360` | `app/frontend/e2e/shift-close.spec.ts` — `stepTitle()` escapes regex characters (the `+` in "④ สรุป + ปิดกะ" was a quantifier, so the ④ heading never matched); no assertion changed | 2026-12-13 |
 
 ## Pre-handoff review
@@ -108,6 +110,6 @@ Live stack: throwaway DB `bar_proof_130` (created → `migration:run` → `seed:
 - **Spec vs reality gaps:** AC 7's ① side panel is not on the board (closed in Rev 2). The lock's `stepTitle()` regex bug was fixed by an approved e2e-change (`3c08360`). The AC 2 "no GET /venue" check moved to `menu_writer` before the lock (staff already read the venue elsewhere).
 - **Compromises:** Steps 6–10 landed in one commit (`f3b2ebc`), because `ShiftScreen` switches between the open state and the stepper, so the parts don't build apart. Follow-ups: `a01f131` (Thai reason labels) and the review fixes. At 390 the phone step labels and footer hint truncate (the POS layout's 88 px rail plus `p-6` leave about 254 px). There's no horizontal scroll and the full step names are in each button's `aria-label`. The shared top bar also crowds at 390; that is DEFECT-023, not this brief.
 - **Callers affected:** every `VenueSettingsSchema` consumer — backend `get()` (also feeds the PATCH reply and the `venue.settings_changed` payload, no emit change), frontend mocks / fixtures (`handlers.ts`, `session.fixture.ts`, `OrdersBoard.test.tsx`, `VenueSettingsScreen.test.tsx`), mobile `mocks/venue.ts` (mobile typecheck clean). The `menu` e2e is updated (`74eeefa`). Rail: the mock flag defaults to off, so the locked rail counts (`pos-permissions.spec.ts`, `PosRail.test.tsx`) are unchanged and green.
-- **Files outside the code map** (brief §4 / §9): `app/frontend/src/mocks/shift-fixture.ts` (fixture split out of `mocks/shift.ts`, mock-internals bound) · `app/frontend/src/mocks/shift.test.ts` (contract check of the fixtures, frontend.md *Mocks*) · `app/frontend/src/app/pos/shift/_components/**` and `_lib/**` tests are inside §4's `app/pos/shift/**`.
+- **Files outside the code map** (brief §4 / §9): `app/frontend/src/app/pos/settings/policies/_components/PoliciesScreen.test.tsx` — AC-1 timeout 30 s, Field's OK in session (CI timing, not behaviour) · `app/frontend/src/mocks/shift-fixture.ts` (fixture split out of `mocks/shift.ts`, mock-internals bound) · `app/frontend/src/mocks/shift.test.ts` (contract check of the fixtures, frontend.md *Mocks*) · `app/frontend/src/app/pos/shift/_components/**` and `_lib/**` tests are inside §4's `app/pos/shift/**`.
 - **Out-of-scope defects found:** none new. CI `SKIP_E2E` is a known temporary switch.
 - **Living docs updated / env keys / migrations to run:** `design.md` (*Slices* S③ ✓, *Code map* rows) and `ui.md` (*Frontend brief(s)* → BRIEF-130), commit `69a026e`; `docs/api/openapi.json` regenerated (`9a0d24a`). No env keys, no migrations. Existing databases keep `shift_close_enabled = false` until someone turns it on (`seed:venue` only seeds a new venue).
