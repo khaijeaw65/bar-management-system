@@ -26,7 +26,8 @@ export function useOrderMenu(): OrderMenu {
   return {
     ...sorted,
     isPending: categories.isPending || items.isPending,
-    isError: categories.isError || items.isError,
+    // A failed background refetch keeps the rows: the error state is only for a menu that never loaded.
+    isError: (categories.isError && !categories.data) || (items.isError && !items.data),
     refetch: () => {
       if (categories.isError) void categories.refetch();
       if (items.isError) void items.refetch();

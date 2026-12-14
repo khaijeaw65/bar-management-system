@@ -1,7 +1,9 @@
 import { Pressable, Text, View } from 'react-native';
 import { cn } from 'heroui-native';
 import type { MenuItem } from '@bar/contracts';
+import { PromoLine } from './PromoLine';
 import { ToneChip } from './ToneChip';
+import { promoLabel } from '../../lib/menu/promo-label';
 import { hasOptions, isOrderable, priceLabel, unavailableLabel } from '../../lib/order/menu-list';
 
 export interface MenuRowProps {
@@ -15,6 +17,9 @@ export interface MenuRowProps {
 export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
   const unavailable = unavailableLabel(item);
   const orderable = isOrderable(item);
+  const promo = promoLabel(item);
+  // The promo line says when it starts, so it stands in for the "ยังไม่เปิดขาย" chip.
+  const chip = promo ? null : unavailable;
   return (
     <Pressable
       testID={`menu-row-${item.id}`}
@@ -31,8 +36,9 @@ export function MenuRow({ item, inCart, onPress }: Readonly<MenuRowProps>) {
         <Text testID="menu-row-name" numberOfLines={2} className="text-base font-sans-semibold text-text-body">
           {item.name}
         </Text>
+        {promo && <PromoLine label={promo} live={item.availableNow} />}
         <View className="flex-row flex-wrap gap-1">
-          {unavailable && <ToneChip label={unavailable} tone="void" />}
+          {chip && <ToneChip label={chip} tone="void" />}
           {item.itemType === 'charge' && <ToneChip label="ค่าบริการ" tone="neutral" />}
           {hasOptions(item) && <ToneChip label="มีตัวเลือก" tone="neutral" />}
         </View>
