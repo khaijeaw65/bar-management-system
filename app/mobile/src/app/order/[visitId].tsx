@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { MenuItem } from '@bar/contracts';
 import { useOrderMenu } from '../../hooks/useOrderMenu';
+import { useMenuLive } from '../../hooks/useMenuLive';
 import { useOrderEntry } from '../../hooks/useOrderEntry';
 import { ORDERS_TAB, useOrderSent } from '../../hooks/useOrderSent';
 import { useKeyboardVisible } from '../../hooks/useKeyboardVisible';
@@ -27,6 +28,7 @@ export default function OrderMenuScreen() {
   const [picked, setPicked] = useState<MenuItem | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const { cart } = entry;
+  useMenuLive(menu.items, cart);
   const clearAndGoToQueue = () => {
     cart.dispatch({ type: 'reset' });
     router.dismissTo(ORDERS_TAB);

@@ -1,6 +1,7 @@
 import { io, type Socket } from 'socket.io-client';
 import {
   MENU_AVAILABILITY_CHANGED,
+  MENU_CHANGED,
   ORDER_CREATED,
   TABLE_STAFF_CALLED,
   TABLE_STAFF_CALL_CLEARED,
@@ -17,14 +18,17 @@ type StatusListener = (connected: boolean) => void;
 export const TABLE_EVENTS = [VISIT_OPENED, VISIT_STATE_CHANGED, TABLE_STAFF_CALLED, TABLE_STAFF_CALL_CLEARED] as const;
 export type TableEventName = (typeof TABLE_EVENTS)[number];
 
+/** Every handler is optional: a subscriber passes only what it uses. */
 export interface StaffEventHandlers {
-  onOrderCreated: (payload: unknown) => void;
-  onTicketStatusChanged: (payload: unknown) => void;
+  onOrderCreated?: (payload: unknown) => void;
+  onTicketStatusChanged?: (payload: unknown) => void;
   /** Sold out / back in stock — a sold-out may have auto-cancelled waiting lines (DR-014 #3). */
   onMenuAvailabilityChanged?: (payload: unknown) => void;
-  onTableEvent: (event: TableEventName, payload: unknown) => void;
+  /** A menu write (BRIEF-038): categories or items changed. */
+  onMenuChanged?: (payload: unknown) => void;
+  onTableEvent?: (event: TableEventName, payload: unknown) => void;
   /** A connect that follows a drop — the cache may have missed events. */
-  onReconnect: () => void;
+  onReconnect?: () => void;
 }
 
 let socket: Socket | null = null;
@@ -63,7 +67,7 @@ function wire(live: Socket): void {
   live.on('connect', () => {
     authRetried = false;
     emitStatus(true);
-    if (everConnected) handlerSets.forEach((h) => h.onReconnect());
+    if (everConnected) handlerSets.forEach((h) => h.onReconnect?.());
     everConnected = true;
   });
   live.on('disconnect', (reason) => {
@@ -74,15 +78,16 @@ function wire(live: Socket): void {
     emitStatus(false);
     if (error.message === 'unauthorized') recoverAuth(live);
   });
-  live.on(ORDER_CREATED, (payload: unknown) => handlerSets.forEach((h) => h.onOrderCreated(payload)));
+  live.on(ORDER_CREATED, (payload: unknown) => handlerSets.forEach((h) => h.onOrderCreated?.(payload)));
   live.on(TICKET_STATUS_CHANGED, (payload: unknown) =>
-    handlerSets.forEach((h) => h.onTicketStatusChanged(payload)),
+    handlerSets.forEach((h) => h.onTicketStatusChanged?.(payload)),
   );
   live.on(MENU_AVAILABILITY_CHANGED, (payload: unknown) =>
     handlerSets.forEach((h) => h.onMenuAvailabilityChanged?.(payload)),
   );
+  live.on(MENU_CHANGED, (payload: unknown) => handlerSets.forEach((h) => h.onMenuChanged?.(payload)));
   TABLE_EVENTS.forEach((event) =>
-    live.on(event, (payload: unknown) => handlerSets.forEach((h) => h.onTableEvent(event, payload))),
+    live.on(event, (payload: unknown) => handlerSets.forEach((h) => h.onTableEvent?.(event, payload))),
   );
 }
 
