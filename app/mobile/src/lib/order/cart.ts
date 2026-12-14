@@ -51,6 +51,7 @@ export type CartAction =
   | { type: 'sendStart'; key: string }
   | { type: 'sendFailed'; failure: SendFailure; dropKey?: boolean }
   | { type: 'clearFailure' }
+  | { type: 'markUnavailable'; lines: UnavailableLine[] }
   | { type: 'reset' };
 
 export function createCart(): CartState {
@@ -76,6 +77,16 @@ export function markUnavailable(state: CartState, unavailable: readonly Unavaila
       return reason ? { ...line, unavailable: reason } : line;
     }),
   };
+}
+
+/** Live lines whose menu item cannot be ordered now (BRIEF-095); lines already void are not matched again. */
+export function unavailableCartLines(lines: readonly CartLine[], items: readonly MenuItem[]): UnavailableLine[] {
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return lines.flatMap((line) => {
+    const item = byId.get(line.itemId);
+    if (line.unavailable !== null || !item || item.availableNow || !item.unavailableReason) return [];
+    return [{ variantId: line.variantId, reason: item.unavailableReason }];
+  });
 }
 
 /** Same item + same options + same name + same note → one line (web cart.ts signature). */
@@ -145,6 +156,8 @@ export function cartReducer(state: CartState, action: CartAction): CartState {
       return sendFailed(state, action.failure, action.dropKey === true);
     case 'clearFailure':
       return { ...state, failure: null };
+    case 'markUnavailable':
+      return markUnavailable(state, action.lines);
     case 'reset':
       return createCart();
   }
