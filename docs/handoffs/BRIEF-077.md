@@ -5,7 +5,7 @@
 | **Implementer** | kj (Claude Code, Opus 5.5) — audit fix round 1 and round 3 (real-device run proof, pre-handoff review fixes) · earlier rounds methee (Claude Code, Sonnet; step 0a/0/1 by Antigravity) · **Brief revision** 7 · **Date** 2026-12-14 |
 | **Decisions** | Field decides every Guard trigger since the take-over (brief Rev 7 changelog, 2026-12-14). Approvals Metee recorded before the take-over stay valid. |
 | **Branch** | `feat/BRIEF-077-mobile-slip-verify` (worktree `.worktrees/BRIEF-077`) |
-| **Status** | Ready for re-audit — fix round 1 done (#1 partial: the POS half is the table drawer, not the checkout panel; see Fix round 1). Round 3: AC 8 proven on a real phone (Nothing A063, Android 15) with real EasySlip and real ฿1 transfers: QR scan and `ถ่ายรูปแทน` photo path both verified |
+| **Status** | Audit PASS (round 2, `12992fb`). AC 8 proven on a real phone (Nothing A063, Android 15) with real EasySlip and real ฿1 transfers: QR scan and `ถ่ายรูปแทน` photo path both verified; the POS half is met by the table drawer + DB (see Owner approvals) |
 
 ## Gates
 Round 3, after `fc61900`, run through `scripts/field-kit/run.sh` in `.worktrees/BRIEF-077`:
@@ -36,6 +36,8 @@ CI's `lock` job failed on every push from `e3def07` on: it looks for `docs(BRIEF
 | Approved-by: Metee (session) | — (no commit) | Run proof on the Android emulator instead of a physical phone (DR-064, inside `app/mobile/**`). Superseded in round 3: AC 8 is now proven on a physical phone. | 2026-12-14 |
 | Approved-by: Field (e2e-change) | `e8f97f4` | `slip-scanner.test.tsx`: restore the AC 4 assertion that `ย้อนกลับ` is disabled, beside the `beforeRemove` check (audit #4) | 2026-12-14 |
 | Approved-by: Field (session) | `4eaaa36` | `.github/workflows/ci.yml`: `BRIEF-077` added to `LEGACY_BRIEFS` so the `lock` job skips it — the Ready seed `b546bc9` is on `main`, not on the branch. Field, in this session, 2026-12-14 ("Add to LEGACY_BRIEFS") | 2026-12-14 |
+| Approved-by: Field (decision) | — (no commit) | AC 8 POS half is met by the table drawer "ชำระครบแล้ว" + DB `confirmed_via=slip_verify`; the checkout panel was not captured (audit round 2, #1) | 2026-12-14 |
+| Approved-by: Field (decision) | — (no commit) | Step 0 accepted as stated: 4 of 5 locked suites were red at import, not on an assertion (audit round 2, #5) | 2026-12-14 |
 
 ## Brief check
 pass · 2026-12-14 · gaps 0 (round 3, resume of a built brief): `check-brief.sh` passed. The builder's dry run for this brief is the executor scan `methee-scan-BRIEF-077` on Rev 7 (`main` @ `8db8192a`, 2026-12-13): baseline lint / typecheck / test / export:check exit 0, 9 gaps closed in the brief (§10 *Executor scan*). The take-over to kj (brief Rev 7 changelog row, Field, 2026-12-14) changed no scope or AC.
@@ -155,3 +157,5 @@ Each item reproduced first. #6–#10: the new `*-rows` tests run against the `a8
 - #13 [D1] ✓ `TableSummarySheet.tsx` comment: `@gorhom/bottom-sheet` is installed; the RN Modal is kept by choice.
 
 Temporary screenshot-only edits (reverted, `git status app/` clean): `mocks/payments.ts` (forced outcome + 15 s delay), `lib/payments/resize-slip-image.ts` (throw), `mocks/tables.ts` (2 parts), `app/login.tsx` (default reason `signed_out`). Local dev DB: venue PromptPay put back to the placeholder, test item ทดสอบสลิป hidden again; phone settings restored.
+
+Work commit: `12992fb` · CI green: https://github.com/khaijeaw65/bar-management-system/actions/runs/49188559308
