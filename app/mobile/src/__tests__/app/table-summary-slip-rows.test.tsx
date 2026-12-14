@@ -158,11 +158,13 @@ describe('TableSummarySheet — slip rows beyond the lock (BRIEF-077 §6 rows 1,
   });
 
   it('U1 (audit #7): no chip when the loaded visit has 0 offered parts', async () => {
-    getVisitMock.mockResolvedValue(makeVisit([]));
+    let resolveVisit: (visit: VisitDetail) => void = () => undefined;
+    getVisitMock.mockReturnValue(new Promise<VisitDetail>((resolve) => { resolveVisit = resolve; }));
     const sheet = await renderSheet();
 
-    expect(within(sheet).getByText('รอโอน')).toBeTruthy(); // while loading
-    await waitFor(() => expect(getVisitMock).toHaveBeenCalled());
+    // held open, so the loading chip is seen before the visit resolves however fast the host runs
+    await waitFor(() => expect(within(sheet).getByText('รอโอน')).toBeTruthy());
+    resolveVisit(makeVisit([]));
     await waitFor(() => expect(within(sheet).queryByTestId('summary-payment-chip')).toBeNull());
     expect(within(sheet).queryByText(/รอโอน/)).toBeNull();
   });
