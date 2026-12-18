@@ -89,7 +89,7 @@ Whole-brief checks (delete rows of sections that are off):
 | # | Check | `path:line` evidence | Result |
 |---|---|---|---|
 | A | Gate scripts in §5 exist | | |
-| B | Depends-on merged · no code-map overlap with briefs in flight | | |
+| B | Depends-on merged · no code-map overlap with briefs in flight — including the shared files every slice touches (contract schemas, mock handlers, `openapi.json`, route / permission registries), even when not in either code map; overlap → order them (*Depends on*), don't run them in parallel | | |
 | C | Design snapshot approved; its tokens/font match the frontend (no drift) *(ui)* | | |
 | D | Run proof feasible — accounts, keys, callbacks, devices; result screenshots can be taken *(runproof · ui)* | | |
 | E | Every Read list section exists and names the exact rows | | |

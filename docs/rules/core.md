@@ -45,7 +45,7 @@ Create a folder when its first file is needed — no empty placeholders.
 
 ## Banned Across All Stacks
 
-**CORE-01 · No type-safety cheats** · `[lint: no-explicit-any]` + `[review]` for `as unknown as`, `@ts-ignore`, `@ts-expect-error`, non-null `!` on untrusted data · **Must**
+**CORE-01 · No type-safety cheats, no inline suppression** · `[lint: no-explicit-any]` + `[ban: bans.md]` + `[review]` for `as unknown as`, `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, `eslint-disable` / `oxlint-disable` / `biome-ignore` comments, non-null `!` on untrusted data · **Must**. A rule that must not apply somewhere is turned off in the lint config for that path (owner-approved, protected file) — never by a comment in the code.
 ```ts
 // ❌
 const user = (await res.json()) as unknown as User;
@@ -53,15 +53,19 @@ const user = (await res.json()) as unknown as User;
 const user = UserSchema.parse(await res.json());
 ```
 
-**CORE-02 · No silent catch, no invented fallbacks** · `[review]` · **Must**
+**CORE-02 · No silent catch, no invented fallbacks** · `[ban: bans.md]` for `?? ''` / `|| ''` + `[review]` · **Must**
+A default is real only where the data enters the system — the request / response schema (`z.string().default('')`), a DB column default or `NOT NULL`, a config value. At the point of use a missing value is either allowed by the type (`T | null`, and the screen pre-decides what null shows) or an error (throw). Never invent one where it is read.
 ```ts
 // ❌
 try { return await this.repo.find(id); } catch { return null; }
-const name = row.display_name ?? '';
+const name = row.display_name ?? '';                       // hides a missing name — shows "" on screen
+const items = Array.isArray(res.items) ? res.items : [];   // hides a broken response
 // ✅ rethrow a typed error; keep nullable as nullable (contract says string | null)
 const row = await this.repo.find(id);
 if (!row) throw new SeatNotFoundError(id);
-const name: string | null = row.display_name;
+const name: string | null = row.display_name;              // the screen's null display is pre-decided
+const items = ListSchema.parse(res).items;                 // the schema owns the shape
+const count = (counts.get(id) ?? 0) + 1;                   // a lookup whose absence means zero is not a fallback
 ```
 
 **CORE-03 · Tests assert outcomes, not calls** · `[review]` · **Must**

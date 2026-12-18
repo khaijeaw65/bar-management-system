@@ -1,6 +1,6 @@
 {
-  "kit_version": "0.2.0",
-  "kit_build": "91826f7",
+  "kit_version": "0.3.0",
+  "kit_build": "9e66fd4",
   "generated": "2026-11-15",
   "config": {
     "project": {
@@ -111,26 +111,26 @@
     ".githooks/pre-commit": "1a4ca1e5c38f7faf1193c60c1342ccdfc9fcfd986abe9e913cf2c6318fccc592",
     ".githooks/pre-push": "3c6cb1937e579c8d7bb8af38856479d3e64ed4d3a02944d22b1c0b7c04056300",
     ".github/workflows/ci.yml": "e392d8cce87b6e70b23d551ebf9971493b8cf78bd67b7a32c2b23467eef93c4a",
-    "AGENTS.md": "4fa23aa6585bdc18093c64dbf657bec47aad66410a96414efeda9a9b18ae1409",
-    "CLAUDE.md": "e479398aefa137c8142bc0f6703a58655e6dd586cd56c3c30a581a6efef215dc",
+    "AGENTS.md": "1ffaba10b187f8347bbe01b2c809d1d334afe823ae81ce715149c270e4049323",
+    "CLAUDE.md": "047141666d91d2e9f04b5e8b8751aa8aa8966d90165871eabd39fb8f821a79a9",
     "docs/audits/_TEMPLATE.md": "ac3ce4a84c8f84a21180d674430061d35bbbd65a36ee1f462f425a3321c5f9aa",
-    "docs/briefs/_TEMPLATE.md": "62eea12a066f7346d4394a868ee9b388ac9800c72f6ea87b7081acd07025ad4e",
+    "docs/briefs/_TEMPLATE.md": "ea10d4831610cbc5b46a972df5dce9e3c1640fafdaa34b8436837481d78e1592",
     "docs/decisions/_TEMPLATE.md": "4192b6f1afdbb4171f712c9891eeba2657c04e457f3c3515bdbc1abaa5b6cdaf",
     "docs/defects/_TEMPLATE.md": "9da59895408a0f2f0d9685aed001dd80a9a7b0089ec7cbb37da11c92364bcbd2",
     "docs/features/_TEMPLATE/design.md": "ebb599c544cc266096b8df65e9a2d90041d0095a516595b76d3a340a003c82ef",
     "docs/features/_TEMPLATE/requirements.md": "0ecfff7194f75316751a66e790e96048e6c8986843bb90160afbd187ea122beb",
     "docs/features/_TEMPLATE/ui.md": "184236c3eac2cc0e4e8d52ae7192ec25dd1ff6415b08c65e731943e50510f652",
-    "docs/handoffs/_TEMPLATE.md": "5db3c6833bf05a329bf12b15c984eec0fa2adc844611efbb07dfdd98e7abd2bf",
+    "docs/handoffs/_TEMPLATE.md": "6ccdc81c915ab381247b4cb37302ff3bbffa22ec36e8eb731c363f5beb211e17",
     "docs/rules/agent-boundaries.md": "660306f78418726a647650eec1700457787d12230f506044fcff832e1e1678f3",
-    "docs/rules/audit.md": "4ec2527adfccebfaad3c345418d1fc2cdd32afe4920950bb0cac94bfe2fdc25e",
-    "docs/rules/backend.md": "fa6a13d08feaa4a6ee5474c769745edf713be585a144cebf5b99fc36ea71ba77",
-    "docs/rules/bans.md": "b49027f44015da1cfb8513347d50aa7501b4593021ae62a33eb023c1fc09518e",
-    "docs/rules/core.md": "469cfc8c15d7f8ec76d3c2205723317c6fe7d209607b61db56c2fd0fd8686391",
-    "docs/rules/frontend.md": "3efeafc568167d000c91a22d3d50ee59a3ece126f1941610ef5242dcb78919f5",
-    "docs/rules/mobile.md": "f81b4337364e7d5fb9b25d116c9663643f539a3cffbce41d0455cd3f34547b0d",
+    "docs/rules/audit.md": "27d7da92e7e1d49832a58eac284480672cb897e9bcead492eca24502b8bcd6b0",
+    "docs/rules/backend.md": "3d187febf402364bf4863afac6e47b83c04b1c21c11ee0a94320679a92ed23ee",
+    "docs/rules/bans.md": "6c2bed1d60d190622a2079193668a473a514e93377a0800bf16f87f0e2031a80",
+    "docs/rules/core.md": "bb5ab0fd2c2f202df7a251cfe69cadef9508568538010edd804b86222ac5f2a7",
+    "docs/rules/frontend.md": "27353829caaa14b465b4663c85cc8c74a172a71e3ccc10f82a63b399566b91f6",
+    "docs/rules/mobile.md": "c2864cec24a3810f7ce440f0fcfdfc65998a9220b4fc1cf3e98bcd545cd7b171",
     "docs/rules/ponytail.md": "52a06363622a8ab09bcc9f0d0d54f81c48d67aa384ac013f5a548f5c346f01e0",
-    "docs/rules/reviews.md": "d9d8502ba75139c05ddfb0e309eec12bc10ed44f698a399b6dd2d8fdf4f7bdfe",
-    "docs/rules/workflow.md": "48784f4889abad57ebe19394258e85e943efc49556d153cb3e50973a195bed7e",
+    "docs/rules/reviews.md": "8c4823cf09bc9a033bf41abc6d9101880e6f8266fb9520a88273d4946491c9b6",
+    "docs/rules/workflow.md": "5b0ba32689c1c270d99187373b54e950df0ed523a48e2f97b3afce0d1ace5e47",
     "ops/gates/pre-commit.sh": "48d614d37ad70d00cfe6f18aaf2d59810dcea643aa0df61d2eb9cdddbd1c2293",
     "ops/gates/pre-push.sh": "0855e38aa5a9ba9d31db4415fd8eccf455f22b6dffbec39934bffe8f85887366",
     "ops/github/README.md": "7b762a9d590feef5787afacd3c959a9eefbb5d50c61e1e7995090864554edf8b",
@@ -139,17 +139,18 @@
     "ops/github/ruleset-main-solo.json": "bcde4567f2e9ca8ce81dcd600454d5a324cdfb331143846e071b6bb002080f39",
     "scripts/field-kit/WORKTREE-EXCLUDES.md": "689a019906bcee81ee8364d20050a36c536c4c9cdfca6319ec2df32189217cae",
     "scripts/field-kit/check-audit.sh": "b0e2fb85cd66c1ccf780351a824bf6a2bd3a867b016985c87e90265ba0c14c5d",
-    "scripts/field-kit/check-bans.sh": "a101d748ad75cdc9f22295fbfc383f3213a79fcf7c83f3ff6993db7bbb7223c6",
+    "scripts/field-kit/check-bans.sh": "63c41da813ec928fc2d5ada367b6ca15c9a811295741a44b16a4a3bf51b0259b",
     "scripts/field-kit/check-brief.sh": "f596f76f6c773b63413be54049b0154a06ae6d017c653aacbff87cce7cf1f580",
     "scripts/field-kit/check-canvas.sh": "000f117d7ada035aaee91cbce50c20e079b5c46eabbd02099f0f5b630699a22b",
     "scripts/field-kit/check-class-files.mjs": "a5d0455812d7fca34cd1d759bf1a85d424e7b55aee11086f8905fcedeb1b5c03",
     "scripts/field-kit/check-decisions.sh": "b679695c0d01d822aa61eb9dd7cd686aba34e52c0b29edea8bea0e066ae87e49",
-    "scripts/field-kit/check-docs.sh": "7c238c2a5af272206ac589f5f8190df8080537a405848885e0a87d888be44cf9",
-    "scripts/field-kit/check-handoff.sh": "80785633633a3929308f985682d05d024d9d22d61ef29fca7bb2bce8604d99c7",
-    "scripts/field-kit/check-lock.sh": "49bc7dee5b30dab107e886600829e53c4a904f5f5b3410c3bca4a307d335917e",
-    "scripts/field-kit/ci-wait.sh": "19d1fdad875931cb5e31c47417ba3dd5190c8ed8fb84aa19511dd0e2b1fba8ed",
-    "scripts/field-kit/run.sh": "c0793cf4a3a3dc15d5fa43c9d91d897a1c81f112a9a07ef5812cfa2df67aab7f",
-    "scripts/field-kit/sonar-up.sh": "d23df7eb6d4ce59376ebc29d56b74016f40c28475a8c937ffc96df7a4ddfb516"
+    "scripts/field-kit/check-docs.sh": "b2c8b6d8f56a77ab5f62cac07f628d45479ddc9976531928a8bdb6cb3f295b42",
+    "scripts/field-kit/check-handoff.sh": "a1fd92aceee5c01dc90256f10ba12acc0b5e9134e280abedee82db92ce03f8e1",
+    "scripts/field-kit/check-lock.sh": "ea323e5b880c0d97170ce44eaf9a255e47fa02a67e0beb42679fc064bbfebad2",
+    "scripts/field-kit/ci-wait.sh": "3169bf843987d2696319c8d609c1cb6ca2786aa2a0bf0ed01f54397707294f51",
+    "scripts/field-kit/run.sh": "8432a21f837c3f98e838da66b94c1081fd0799cdc786526959000c31af0117bc",
+    "scripts/field-kit/sonar-up.sh": "d23df7eb6d4ce59376ebc29d56b74016f40c28475a8c937ffc96df7a4ddfb516",
+    "scripts/field-kit/next-id.sh": "99cc7426c22a55b7bd05211506f4ca32c2d0a78d0a3e8871aad3e117d4740486"
   },
   "merged_files": [
     "CLAUDE.md",
@@ -163,11 +164,14 @@
     "ops/github/README.md",
     "ops/gates/pre-commit.sh",
     ".github/workflows/ci.yml",
-    "docs/rules/bans.md"
+    "docs/rules/bans.md",
+    ".gitignore",
+    "scripts/field-kit/check-lock.sh"
   ],
   "draft_packs": [],
   "pending_merge": {
-    "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack — kit pack uses MSW (msw/native) mocks: new dependency → needs a DR first (sync 2026-12-11)"
+    "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack — kit pack uses MSW (msw/native) mocks: new dependency → needs a DR first (sync 2026-12-11)",
+    ".github/workflows/ci.yml": "kit 0.3.0 lock/ci job hunks (docs-only push scope skip, e2e-skip guard) — proposed separately with a YAML parse check (sync 2026-12-18)"
   },
-  "synced": "2026-12-13"
+  "synced": "2026-12-18"
 }

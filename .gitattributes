@@ -1,0 +1,2 @@
+# field-kit: lessons are append-only rows — keep both sides when parallel branches add rows
+docs/lessons.md merge=union
