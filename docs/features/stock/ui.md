@@ -11,7 +11,7 @@
 | **Snapshot** | `design-source/CD-16/` (`1794724290-2361`) · `design-source/CD-17/` (`1794728931-f584`) — byte copies taken 2026-12-09; SHA-256 at the end of this file |
 | **Frontend brief(s)** | none yet — sliced at stage 4 of `/new-feature` |
 | **UI owner** | kj |
-| **Open for Field** | rev 3 notes (R3-1…R3-4) · spec questions S1–S4 · design gaps G1–G4 — see the end of this file |
+| **Open for Field** | rev 3 notes (R3-1…R3-4) · S1–S4 + G1–G4 decided 2026-12-11 · CD-28 Q1–Q6 + DR-048 decided 2026-12-11 · CD-28 rev 1 canvas **in review** — all questions closed, waiting for approval |
 
 ## CD-16 — Overview
 
@@ -164,6 +164,101 @@ All in `Screen.dc.html` `renderVals()` (lossRows, JAM / JIM detail, OR open rows
 - **Standard questions:** period chips single-select ("ต้องดู" = filter, count shows rows); history search trimmed, substring, case-insensitive, Escape clears query only · min sizes 1024 / 390 · names truncate in tables · icon-only buttons have `aria-label` · status never colour only (every Badge has a word).
 - User-mindset: bar = 1 tap, no dialog (undo instead) ✓ · every error says how to fix ✓ · blind count stated on screen ✓.
 
+## CD-28 — Overview (behaviour draft — 2026-12-11, not drawn yet)
+
+> Stage 3 behaviour before drawing. Scope (Field, 2026-12-11): stock only — **ของใกล้หมด** · **เปิดของใหม่** · **ยังมีของ**. Guest notes / bottle keep wait for their specs; ticket door scan is CD-23 F2. Contract gaps → **DR-048 Approved A** (Field, 2026-12-11). Q1–Q6 decided as recommended (Field, in session, 2026-12-11).
+
+- **Goal:** bar staff handle stock from the phone during service, at the shelf, without walking back to the POS — flag a reorder in one tap, open a new container with the same 1 tap + 5 s undo as the POS, and put an item the system 86'd back on sale.
+- **Pain point (field research — Field, in session, 2026-12-11, Q5):** seen for real — human error: staff forget to tap เปิดของใหม่ or to tell the manager an item is low, because the POS tablet stays at the counter while bottles are opened and found low at the back shelf.
+- **User + context:** ต้น (bartender, Staff group) · Friday 23:00 · back shelf, one hand, dim light, phone in the other hand.
+- **Surface + sizes:** Expo staff app, HeroUI Native · 390×844 drawn, 360×780 smallest · dark default + light via theme tweak.
+- **Entry → exit:** tab **อื่นๆ** → row **"สต็อกหน้าบาร์"** (Q1) · CD-14 / CD-04 item tile "หมด" → the same ยังมีของ sheet (drawn in the G2 sweep). Exit: back to อื่นๆ. Results land elsewhere: requests → purchasing "ต้องสั่ง" (CD-18) as `พนักงานแจ้ง`; opens and claims → owner's ของหาย / ยังมีของ (CD-17).
+- **Outcome / task cost:** เปิดของใหม่ = 1 tap (+ search when the item is not on screen) · ของใกล้หมด = 1 tap · ยังมีของ = 2 taps (ยังมีของ → เปิดขายต่อ), qty optional (Q2).
+- **Out of scope:** loss report, explain, adjust, count, override check (CD-17, POS / back office) · editing items or recipes (CD-16) · guest notes, bottle keep (specs pending) · **no low-stock push or feed on the staff app** (DR-009 notifications table) · offline queueing (cut feature — a failed call is shown, never stored for later).
+- **Journeys (proposed):** **J1** ต้น opens a new Jameson bottle → warning Toast "หาย 27 %" → sees Jameson is now ใกล้หมด → taps ของใกล้หมด → row chip "แจ้งแล้ว" (E1–E3) · **J2** (alternate, highest risk mid-service) โอลด์แฟชั่น is หมด because Bulleit = 0 → ยังมีของ → "เหลือประมาณ 1 ขวด" → เปิดขายต่อ → item leaves the หมด list (E1–E3).
+
+## CD-28 — Screens (boards)
+
+Canvas https://claude.ai/artifact/4WkFVNr4cVg5tp5TabEMy5 · rev 1 · version `1796943722-f427` · **in review** (not approved) · handoff `docs/design/CD-28-handoff.md` (boards, e2e script, render check §13).
+
+| Board | Type | States |
+|---|---|---|
+| `overview` | OVERVIEW | goal, pain point (field research, Q5), user, outcome, entry/exit, journeys, out of scope |
+| `journey-1` | JOURNEY | อื่นๆ → list → open Jameson (warning Toast) → แจ้งของใกล้หมด → แจ้งแล้ว (E1–E3) |
+| `journey-2` | JOURNEY | เมนูที่หมด → ยังมีของ sheet → 1 ขวด → เปิดขายต่อ → success (E1–E3) |
+| `stock · 390` | STATES | 1 loaded · 2 loading · 3 error + retry · 4 filter ใกล้หมด · 5 empty filter · 6 search no result · 7 disconnected |
+| `stock · actions` | STATES | 1 open within threshold · 2 over threshold · 3 sold beyond · 4 undone · 5 undo expired (G3) · 6 open error · 7 request pending · 8 requested · 9 already requested · 10 request error |
+| `out · 390` | STATES | 1 loaded · 2 empty · 3 sheet one ingredient · 4 sheet 2+ ingredients · 5 keyboard · 6 pending · 7 success · 8 error · 9 validation · 10 already back on sale (Q6) |
+| `edge · 360 · สิทธิ์` | STATES | 1 360×780 + long names · 2 large text · 3 open only · 4 request only (no เมนูที่หมด tab) · 5 อื่นๆ without permission · 6 denied · 7 sheet disconnected |
+| `flow` | FLOW MAP | screen → endpoint → result on CD-17 / CD-18 · CD-14 tile หมด → same sheet |
+
+**Screen layout (to draw from):** header "สต็อกหน้าบาร์" + back · SegmentedControl **[สต็อก] [เมนูที่หมด n]** · in สต็อก: SearchField + filter chips **ทั้งหมด · ใกล้หมด n · หมด n** (single select, ทั้งหมด default) · row = name (1 line, truncate) · meta "A · ขวด 700 ml" · qty "1 ขวด + 120 ml" · status Badge **with a word** (ปกติ / ใกล้หมด / หมด) · chip "แจ้งแล้ว" when an open request exists · actions on the row: **[เปิดของใหม่]** (secondary) and **[ของใกล้หมด]** (ghost, icon + word). Sort: หมด → ใกล้หมด → ปกติ, then name.
+
+## CD-28 — Screen × State matrix
+
+| State | Stock list | Row actions (open / request) | เมนูที่หมด | ยังมีของ sheet |
+|---|---|---|---|---|
+| default | ✓ stock·1 | ✓ actions·1, ·8 | ✓ out·1 | ✓ out·3 / ·4 |
+| loading | ✓ stock·2 (skeleton rows) | n/a | shared stock·2 | n/a (opens from loaded row) |
+| empty | ✓ stock·5 (filter) · no tracked items at all → same card, copy "ยังไม่มีรายการสต็อก — เจ้าของเพิ่มได้ที่ POS" | n/a | ✓ out·2 | n/a |
+| error + retry | ✓ stock·3 | n/a | shared stock·3 | n/a |
+| validation | n/a | n/a | n/a | ✓ out·9 (qty ≤ 0 / not a number) |
+| pending | n/a | ✓ actions·7 (button spinner, row locked) · open = optimistic, no pending | n/a | ✓ out·6 |
+| success feedback | n/a | ✓ actions·1–3, ·8 (Toast < 1 s) | ✓ out·7 | → out·7 |
+| failure per reason | n/a | ✓ ·5 `UNDO_WINDOW_EXPIRED` · ·6 network (open) · ·9 already requested · ·10 network (request) | n/a | ✓ out·8 network · out·9 `VALIDATION_ERROR` |
+| stale / conflict | list refetches on focus, pull-to-refresh and socket `menu.availability_changed` / `stock.low` (no Toast) · double tap on เปิดของใหม่ = same `clientKey` (C7) | someone else already requested → actions·9 (info, not error) | item already back on sale → ✓ out·10 info Toast "ขายได้แล้ว" (Q6) | same |
+| disconnected | ✓ stock·7 — banner "ไม่มีสัญญาณ — กดไม่ได้จนกว่าจะกลับมา", action buttons disabled (CD-08 pattern, no offline queue) | shared stock·7 | shared stock·7 | ✓ edge·7 sheet button disabled + banner |
+| permission denied | ✓ edge·5 (row in อื่นๆ hidden) | ✓ edge·3 / ·4 (button hidden per permission) | ✓ edge·4 (tab hidden without `menu:toggle_availability`) | ✓ edge·6 (D2 copy) |
+| long Thai text | ✓ edge·1 (+ edge·2 large text) | shared | shared (name truncates, reason wraps) | shared |
+| smallest size | ✓ edge·1 (360×780) | shared | shared | shared |
+| keyboard open | n/a (search: list stays scrollable) | n/a | n/a | ✓ out·5 |
+
+## CD-28 — Action table
+
+API status: everything is **planned** (stock P2, no inventory module yet). Rows marked **DR-048** cite DR-048 (Approved A, 2026-12-11); `design.md` P2/P3/P4 still need the fold-in before a brief cites them.
+
+| Action | API (status) | Permission | Success → UI | Failure reason → UI | Recovery | Data kept | Idempotency |
+|---|---|---|---|---|---|---|---|
+| load stock list | `GET /inventory/items?status&q` (planned P2) — readable by bar staff **only with DR-048 A1**; no cost fields | any of `inventory:open_container` · `inventory:request_restock` (DR-048) | stock·1 | network → stock·3 · 403 → row hidden in อื่นๆ (edge·4) | retry / pull-to-refresh | filter + query | n/a |
+| load เมนูที่หมด | staff-app menu read (CD-14, existing) filtered to `unavailable.reason = out_of_stock`; ingredient line from `blockedBy` (**DR-048 A3**) | `menu:read` | out·1 | network → stock·3 pattern | retry | tab | n/a |
+| เปิดของใหม่ | `POST /inventory/items/:id/open { clientKey }` (planned P2) | `inventory:open_container` | Toast actions·1 / ·2 / ·3 with **เลิกทำ** 5 s · row qty + status refresh | network → actions·6 "เปิดของใหม่ไม่สำเร็จ — ยังไม่ได้บันทึก" + ลองอีกครั้ง · 403 → button hidden | tap again (same `clientKey` reused for the retry of the same tap) | — | `clientKey` per tap (C7) |
+| เลิกทำ (undo open) | `DELETE /inventory/opens/:id` (planned P2) — same opener, ≤ 5 s | `inventory:open_container` | actions·4 info Toast, row back | `409 UNDO_WINDOW_EXPIRED` → actions·5 "เลิกทำไม่ได้แล้ว — แจ้งผู้จัดการให้ปรับยอด" + row refresh (G3) · network → same Toast | manager adjusts at the POS (CD-17) | — | n/a |
+| ของใกล้หมด | `POST /inventory/restock-requests { itemIds: [id] }` → `{ created, alreadyRequested }` (**needs API — DR-048 A2**) | `inventory:request_restock` (**DR-048**) | actions·8 Toast "แจ้งสั่ง Jameson แล้ว — ผู้จัดการจะเห็นใน ต้องสั่ง" + chip แจ้งแล้ว, button hidden | in `alreadyRequested` → actions·9 info "มีคนแจ้ง Jameson ไว้แล้ว" + chip · network → actions·10 Toast error, button back | tap again (duplicates are harmless) | — | server skips items with an open request (PS4 semantics) · no undo (Q3) |
+| ยังมีของ | `POST /inventory/overrides { menuItemId, claimedQty? }` (planned P2) — `claimedQty` in base units = n × `containerSize` of the single `blockedBy` item (**DR-048 A3**) | `menu:toggle_availability` (Staff has it) | sheet closes · out·7 Toast "เปิดขาย โอลด์แฟชั่น แล้ว — ระบบจะตรวจตอนเปิดของใหม่หรือนับสต็อกครั้งถัดไป" · row leaves เมนูที่หมด | `400 VALIDATION_ERROR` → out·9 field error · network → out·8 Toast, sheet stays with the qty kept · item already back on sale → Q6 | fix / tap again | qty in the sheet | one log row per tracked ingredient per tap (P2) — a repeat creates another claim, so the button locks while pending |
+
+## CD-28 — Messages & strings (draft — final copy lives in the canvas `renderVals()`)
+
+- Entry row in อื่นๆ: "สต็อกหน้าบาร์" · sub "เปิดของใหม่ · แจ้งของใกล้หมด · ยังมีของ".
+- Open Toasts = CD-17 open·2–6 copy (snapshot `CD-17/project/Screen.dc.html` TOASTS) **with R3-2 wording**: "ขายไป" → **"ใช้ไป"**. e.g. warning "เปิด Jameson ขวดใหม่ · หาย 27%" / "ขวดก่อนใช้ไป 510 / 700 ml · หาย 190 ml เกินเกณฑ์ 10% — เจ้าของจะเห็นใน ของหาย".
+- Request: "แจ้งสั่ง Jameson แล้ว — ผู้จัดการจะเห็นใน ต้องสั่ง" · "มีคนแจ้ง Jameson ไว้แล้ว" · error "แจ้งไม่สำเร็จ — กดอีกครั้ง".
+- ยังมีของ sheet: title "ยังมีของ — โอลด์แฟชั่น" · line "ระบบนับ Bulleit Bourbon = 0 ขวด" · field "เหลือประมาณ (ไม่ใส่ก็ได้)" + stepper unit "ขวด" · button "เปิดขายต่อ" · note "ขายได้จนกว่าจะรับของหรือนับสต็อก · ระบบตรวจตอนเปิดขวดใหม่". 2+ ingredients: "ระบบนับ Bulleit Bourbon, น้ำเชื่อม = 0" and no field.
+- Denied (D2): "ต้องใช้สิทธิ์ เปิด/ปิดขายเมนู (`menu:toggle_availability`)" (label from `PERMISSION_MATRIX`).
+- Empty: "ไม่มีของใกล้หมด" · "ไม่มีเมนูที่หมดเพราะสต็อก" · search: "ไม่พบ "<คำค้น>"".
+
+## CD-28 — Behaviour decisions (Q1–Q6 as recommended — Field, in session, 2026-12-11)
+
+- **Which items appear:** active, tracked items only (category A / B). Category C and archived items never appear. **เปิดของใหม่** shows only when the item has a container (`containerSize` set); no container → the row has ของใกล้หมด only.
+- **Status** = the same rule as CD-16 (หมด = qty ≤ 0 · ใกล้หมด = qty ≤ warning level · else ปกติ); negative qty (override path) shows "หมด", never a minus number on the phone.
+- **เมนูที่หมด** lists only stock-driven 86 (`out_of_stock`); a manual 86 (`sold_out`) is not listed and has no ยังมีของ — manual wins (P3 / L4).
+- **One override per menu item lifts the ingredient for every menu that uses it** (P3 derived rule) — after a success, the tab refetches; other rows blocked only by the same ingredient leave too.
+- **No offline mode:** while disconnected every action button is disabled; nothing is queued.
+- **No low-stock notification on the phone** (DR-009); the list is read when opened. `stock.low` / `menu.availability_changed` only refresh an open screen.
+- **Standard questions:** filters single-select, ทั้งหมด always selectable; chip counts follow the search (open → brief) · search trimmed, case-insensitive, substring on name; in-field clear resets the query only · names 1 line truncate in rows, full in the sheet title (2 lines) · touch targets ≥ 44 px, row buttons 44, sheet primary 52 · every icon-only control has an accessible name · status always a word, never colour only · motion = DS tokens, press-scale as CD-08.
+- **User-mindset:** one dominant action per screen — on the list it is เปิดของใหม่ (the most frequent), ของใกล้หมด is ghost · every tap acknowledged < 1 s (open optimistic, request spinner then Toast) · loss-making action (open) has undo instead of a confirm, same as the POS.
+
+## CD-28 — Questions for Field
+
+**Decided: all as recommended — Field, in session, 2026-12-11.** Q5: pain point is field research (human error seen at the bar), not an assumption.
+
+| # | Question | Recommended | Alternative | Why / trade-off |
+|---|---|---|---|---|
+| Q1 | Where the screen lives | **(Recommended)** tab อื่นๆ → row "สต็อกหน้าบาร์", shown when the person has any of the three permissions | a 5th tab "สต็อก" | Tab bar is locked at 4 (CD-24 F4); stock is a few taps a night, not the main loop. Cost: one extra tap to enter |
+| Q2 | ยังมีของ on the phone: sheet or instant | **(Recommended)** sheet with optional qty → "เปิดขายต่อ" (2 taps) — same sheet as the G2 sweep on CD-04 / CD-14 | 1 tap, no qty on the phone | R5 says one tap with optional count; a sheet costs a tap but keeps the count (what makes the claim checkable) and one pattern on every surface |
+| Q3 | Undo for ของใกล้หมด | **(Recommended)** no undo — a stray request is harmless, the manager skips it in ต้องสั่ง | add `DELETE /inventory/restock-requests/:id` | No endpoint today; adding one grows DR-048 for a low-cost mistake |
+| Q4 | Default view when the screen opens | **(Recommended)** สต็อก · ทั้งหมด, sorted หมด → ใกล้หมด → ปกติ | open on ใกล้หมด | เปิดของใหม่ (most frequent) is usually on a ปกติ item; sorting still puts low items first |
+| Q5 | Pain point on the overview board | Field states it (field research or assumption) | — | Template rule: never invent; until answered the board says "สมมติฐาน" |
+| Q6 | ยังมีของ when the item is already back on sale (stock received while the sheet was open) — contract is silent | **(Recommended)** server returns 200 with no rows; app shows "ขายได้แล้ว" (info) and refreshes | `409` with a new code | No new error code; the outcome the person wanted already happened |
+
 ## G2 — ยังมีของ on order entry (**approved** — Field, in session, 2026-12-12: "approve g2")
 
 > Stage 3 behaviour for design gap **G2** (decided 2026-12-11: drawn in the CD G2 sweep together with CD-28). Surfaces: **CD-04** POS order entry (web — built in ⑨) · **CD-06** guest QR (web — copy only, built in ⑨) · **CD-14** staff app new order (Expo — drawn so CD-28 can reuse it; not built in ⑨). **The 390 sheet = CD-28 `out · 390` ·3–·8, ·10 and `edge` ·1, ·6–·7 — reused, not redrawn** (Step 0 check). G2 draws the entry points on CD-04 / CD-14, the POS 1024 modal, the new states below, and the guest copy. ⑨ builds CD-04 + CD-06 only.
@@ -308,6 +403,8 @@ Approved canvases are **not redrawn** (redraw only if Field asks). The snapshot 
 Handoff text to fix in the one-pass of item 3 (handoffs are not edited in this item): `CD-16-handoff.md` §1 goal and §9 "orders sent after save" → placed · `CD-17-handoff.md` R2 (comps) and §9 override line (receive → open / count) and "CD-21" in §9 (see S4) · both §11 "Pending" → point here.
 
 ## Spec questions for Field
+
+**Decided: as recommended — Field, in session, 2026-12-11.** S1–S4 and G1–G4 all closed with the *Recommended* column (S4: `PATCH /venue/settings` + `/pos/settings` gain `lossThresholdPct` — shared-contract change OK'd by Field; G2: drawn in the CD G2 sweep together with CD-28; G4: row added at CD-11). CD-28 scope = stock only (low-stock tap, เปิดของใหม่ on the staff app, ยังมีของ) — guest notes / bottle keep wait for their specs.
 
 No spec file was edited. Each blocks the stock UI brief from `Ready` unless noted.
 

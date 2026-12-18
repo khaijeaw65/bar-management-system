@@ -30,6 +30,7 @@
 | **Advances live in payroll (W1)** — `pay_advance`, deducted in the next pay run | No cash drawer any more | shift pay-out | Field, in session, 2026-12-09 |
 | **A day = a business day with a check-in (W4)**; monthly salary in full per period | No half-day / OT rules | hours-based | Field, in session, 2026-12-09 |
 | **Corrections with reason, logged (W5)** | Forgotten scans happen | no edits | Field, in session, 2026-12-09 |
+| **Wages expense through a finance port (Q1):** finance exports `ExpenseRecorder.record({ source: 'payroll', sourceId, amount, incurredOn })`, called inside the pay-run paid transaction | Same pattern as the stock ports; payroll never touches the expense repository | payroll inserts into `expense` directly | Field, in session, 2026-12-11 (Stage 4) |
 | Staff-app scan and push reminder stay as designed (W2, W3) | Field's choice | POS PIN / no push | Field, in session, 2026-12-09 |
 
 ## Assumed (external / runtime only)
@@ -117,6 +118,22 @@ Log `attendance.check_in/out` (staffId, via). No location data.
 | P1 | Tables above (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P2 | Endpoints (rev 2) | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
 | P3 | Permissions `staff:schedule`, `payroll:manage` | approve | **Approved** (rev 2) — Field, in session, 2026-12-09 |
+
+## Slices (approved — Field, in session, 2026-12-11)
+
+One flow + one surface each; ≤ 1 hard flag; H① carries the shared spec to `main`. Owners: backend + web = KJ; staff app = Metee. H③ carries shift-cash-close R8 / PS6 (shift design *Slices*, Field, in session, 2026-12-11).
+
+| # | Slice | Surface | Hard flag | Read list seeds | Depends on |
+|---|---|---|---|---|---|
+| H① | Roster + schema: P1 migration (all 7 tables), P3 permission seed, `GET/PUT /roster?week` (overnight shifts), `GET /roster/me`, `contracts/staff-time.ts` | backend + contracts | none (new tables only) | R3 R4 · Flow 1 · P1 · P2 roster · P3 · PS7 · overnight-shift line · I-1 | — |
+| H② | Attendance: `GET /attendance/qr` (HMAC, 30 s), check-in / out (PS3), manager check-in (PS2), corrections + log (R8, W5), `GET /attendance` | backend | auth (signed QR) | R1 R2 R4 R7 R8 · Flow 2, 4 · Flow diagram · Rules (HMAC) · P2 attendance · PS2 PS3 PS4 · Errors `QR_EXPIRED` `ALREADY_CHECKED_IN` | H① |
+| H③ | Check-out at shift close: `staffStillIn[]` in `GET /shifts/current` + `out_via = 'shift_close'` inside the close transaction | backend | concurrency/tx | R5 · Flow 3 · shift-cash-close R8, PS6, flow steps 6–8 | H② · shift S① |
+| H④ | Payroll: pay profiles (PS6), advances (W1), draft pay run that recomputes (PS5), mark paid → `ExpenseRecorder.record` (Q1) | backend | money (wages) | R6 R7 · Flow 5–6 · Decisions W1 W4 Q1 · P2 pay-* · PS5 PS6 · profile-change rule · `PAY_RUN_PAID` | H① · expenses F① |
+| H⑤ | Push reminders: 2 h before each shift + on roster save (PS1, `shift_reminder_minutes`) | backend | none | R3 · PS1 · Code map roster reminder job | H① · BRIEF-065 merged |
+| H⑥ | Web: roster + QR board (count only) + check in for staff | web | none (UI `screens`) | board `roster + check-in` ro·1–14 · app·7 (roster 390) | H① H② |
+| H⑦ | Web: attendance + corrections | web | none (UI `screens`) | board `attendance + pay` pay·1–4 · app·9 | H② |
+| H⑧ | Web: advances + pay runs + pay profiles | web | none (UI `screens`) | board `attendance + pay` pay·5–12 · app·8 | H④ |
+| H⑨ | Staff app: กะของฉัน tab + scan check-in / out (adds `expo-camera` under DR-042 unless ticketing lands it first) | mobile | none (dependency approved by DR-042) | board `staff app + phone` app·1–6 · `GET /roster/me` · PS3 PS7 | H① H② |
 
 ## Not applicable
 

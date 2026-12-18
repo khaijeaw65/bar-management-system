@@ -42,3 +42,4 @@ Added to `PERMISSION_MATRIX` (`app/packages/contracts/src/schemas/iam-admin.ts`)
 | `inventory:open_container` | เปิดของใหม่ (bottles, kegs and food packs — matches the button) |
 | `purchasing:manage` | จัดการการสั่งซื้อ |
 | `insights:read` | ดูข้อมูลวิเคราะห์ |
+| `inventory:request_restock` | แจ้งของใกล้หมด (DR-048 — staff app ของใกล้หมด button) |
