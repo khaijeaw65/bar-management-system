@@ -170,8 +170,7 @@
   ],
   "draft_packs": [],
   "pending_merge": {
-    "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack — kit pack uses MSW (msw/native) mocks: new dependency → needs a DR first (sync 2026-12-11)",
-    ".github/workflows/ci.yml": "kit 0.3.0 lock/ci job hunks (docs-only push scope skip, e2e-skip guard) — proposed separately with a YAML parse check (sync 2026-12-18)"
+    "docs/rules/mobile.md": "project rules (DR-002..009) to fold into the new mobile pack — kit pack uses MSW (msw/native) mocks: new dependency → needs a DR first (sync 2026-12-11)"
   },
   "synced": "2026-12-18"
 }
