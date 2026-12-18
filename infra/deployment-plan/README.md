@@ -109,4 +109,4 @@ The services were created on 9 Dec (BRIEF-080, images at `b53c765`). Every migra
 ## Log
 | Date | `HEAD` deployed | Migrations applied | Data steps | By |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-14 | 672b52c | StockCore, SlipLedger, PurchasingCore, MlInsightCore, EventsCore, ShiftCore, FinanceCore, ShiftOpenTabCount, TicketingCore, FinanceEventPerformerCategory (10) + Turnstile secret/task defs (apply) | a: shift_close_enabled=true (rows 1); b–d not run | Field |
