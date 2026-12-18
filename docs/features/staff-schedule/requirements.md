@@ -10,7 +10,7 @@
 | **Design** | [design.md](design.md) — Confirmed: P1–P3 rev 2 approved 2026-12-09 |
 | **FRD** | [`docs/FRD.md`](../../FRD.md) → Staff schedule + payroll lite |
 | **UI** | not yet — CD-18 slot in the design plan + CD-23 (staff app check-in) · owner: kj (POS) · methee (staff app) |
-| **Briefs** | none yet — sliced at stage 4 of `/new-feature` |
+| **Briefs** | sliced H①–H⑨ — [design.md → Slices](design.md) (Field, in session, 2026-12-11); H③ also carries shift-cash-close R8; no brief yet |
 | **Sources** | DR-031 #10 · notes Topic 4b, Topic 4 E4 |
 
 ## Why / who
