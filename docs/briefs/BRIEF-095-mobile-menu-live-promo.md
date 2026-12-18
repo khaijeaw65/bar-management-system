@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Owner** | Field · **Implementer** kj (Claude Code) — Source: Field, in session, 2026-12-14 (taken over from methee) · **Auditor** Cowork (fallback Codex) |
-| **Decisions** | Field decides every Guard trigger on this brief from 2026-12-14 (`Approved-by: Field (session \| e2e-change \| decision)`); DR-064 Metee decisions no longer apply here. Approvals Metee recorded before the take-over stay valid. |
+| **Owner** | Metee · **Implementer** metee (executor agent writes code + tests; Metee reviews — DR-030 / DR-064) — Source: Field, in session, 2026-12-18 (handed back to Metee for Semester 2) · **Auditor** Cowork (fallback Codex) |
+| **Decisions** | Metee decides Guard triggers inside app/mobile/** and app/frontend/** (DR-064); merge per DR-070. |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design `docs/design/CD-14-handoff.md` rev 5 (menu·7–8, §9, §4 "Load menu" row) · split from BRIEF-076 Rev 3 (Field, 2026-12-11) · Backlog: none — DR-009 "take order S1"; DR-010 promo display |
 | **Status** | Ready · **Revision** 3 — brief check gaps, Field, in session, 2026-12-14 · Rev 2: Field "ready", in session, 2026-12-14 · Dry Run (fresh subagent, BR-1…BR-9) on `main` @ `672b52c` |
@@ -184,3 +184,4 @@ Outside this brief: `docs/rules/mobile.md` *Real-time* names `lib/socket.ts`; th
 | 2 | 2026-12-14 | Dry Run (fresh subagent, `main` @ `672b52c`): 19 gaps closed — AC 3 times fixed; socket handlers optional + `onMenuChanged`; notice reuses `useConnectionBanner` / `ConnectionBanner`; mock-mode skip; refetch targets + reconnect; background-refetch error keeps rows (`useOrderMenu`); `markUnavailable` action; promo label null cases + form; fixtures via spies; code map + Read list extended; run-proof data from `seed:menu`; gates one per line. Field: G1 no day suffix, G2 unlock `order-menu.test.tsx:137`, G3 no void while locked, E3 pending items confirmed. |
 | 2 | 2026-12-14 | **Ready** — Field "ready", in session. |
 | 3 | 2026-12-14 | Brief check gaps (3): §5 Setup; void effect also on cart-line changes (AC 1, §6 row); E4 import-error red. Source: Field, session, 2026-12-14. |
+| 3 | 2026-12-18 | Owner + implementer back to Metee (Field, in session — Semester 2 split); DR-064 / DR-070 apply. No scope / AC change. |
