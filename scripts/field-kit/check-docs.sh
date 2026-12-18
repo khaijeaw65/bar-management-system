@@ -16,7 +16,7 @@ for F in "$@"; do
     bare ~ /<[a-zA-Z][^>]{0,60}>/ && bare !~ /<(br|img|sup|sub|details|summary|kbd|b|i|a)[ >\/]/ { print NR": placeholder left: " line }
     { s=line; while (match(s, /\]\([^)#]+\)/)) { t=substr(s, RSTART+2, RLENGTH-3); s=substr(s, RSTART+RLENGTH);
         if (t !~ /^(https?:|mailto:)/) { cmd="test -e \"" dir "/" t "\""; if (system(cmd)!=0) print NR": broken link: " t } } }
-    /^\|/ { n=gsub(/\|/,"|"); if (inT && n!=hdr) print NR": table row has " n-1 " columns, header " hdr-1; if (!inT){inT=1; hdr=n} next }
+    /^\|/ { row=$0; gsub(/\\\|/,"",row); n=gsub(/\|/,"|",row); if (inT && n!=hdr) print NR": table row has " n-1 " columns, header " hdr-1; if (!inT){inT=1; hdr=n} next }
     { inT=0 }
   ')
   HW=$(printf '%s\n' "$BODY" | grep -nEi "$HEDGE" | sed 's/^\([0-9]*\):/\1: vague wording: /' || true)

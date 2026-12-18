@@ -97,7 +97,7 @@ Never edit without an exact brief unlock (brief §9 *Guard — unlocks*) or Fiel
 **Approval policy:** routine brief-scoped work and task-branch Git (commit / push / PR) proceed without repeated questions; critical decisions, destructive actions, main merges and releases need Field's explicit authority (`docs/rules/workflow.md` Section 4).
 
 ## Commands (detail: `docs/rules/workflow.md` Section 4 — work that moves to another tool or session ends with a copyable hand-off block naming tool, model and effort; a next step in the same session is just done; only a decision the owner must make is asked, as one plain question; git steps are never asked)
-`onboard kj|methee` (first session) · `/new-brief` (default entry) · `/new-feature` · `/new-defect` · `/new-dr` · `/lesson` · `execute BRIEF-###` (`ทำ`) · `fix BRIEF-### — audit round <n>` · `ship BRIEF-###` · `audit BRIEF-###` (`ตรวจ`) · `/review` · `pr-review` (`approve merge BRIEF-###` · `อนุมัติ merge`) · `/checkpoint` · `resume` · `/autopilot` · `status BRIEF-###` (`สถานะ`) · `handoff`.
+`onboard kj|methee` (first session) · `/new-brief` (default entry) · `/new-feature` · `/new-defect` · `/new-dr` · `/lesson` (also written at the moment a gap shows — see the lesson skill) · `revise BRIEF-###` (planner, a sent-back brief) · `execute BRIEF-###` (`ทำ`) · `fix BRIEF-### — audit round <n>` · `ship BRIEF-###` · `audit BRIEF-###` (`ตรวจ`) · `/review` · `pr-review` (`approve merge BRIEF-###` · `อนุมัติ merge`) · `/checkpoint` · `resume` · `/autopilot` · `status BRIEF-###` (`สถานะ`) · `handoff`.
 Tools without these skills: find the command in `docs/rules/workflow.md` Section 4 and read the section its row names before acting.
 
 
