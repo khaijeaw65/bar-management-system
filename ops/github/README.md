@@ -14,7 +14,7 @@ A hook can be skipped (`--no-verify`), so Layer 1 stops accidents, not a determi
 ## This repo: Team profile (Field, 2026-10-17)
 
 `main-review` + `main-ci` are applied; classic branch protection was deleted after the rulesets were verified.
-- Metee's PRs need Field's approval (`อนุมัติ merge BRIEF-###`); Metee cannot bypass.
+- Metee's PRs need Field's GitHub approval; Metee cannot bypass. Under DR-070 Field gives that approval on the `pr-review` verdict (no code re-review) and Metee types `approve merge BRIEF-###` for his own frontend-only briefs; any other PR → Field approves the merge.
 - An approval covers the exact head: a new push dismisses it (stale-review dismissal + last-push approval).
 - Branches need not be up to date before merge (`strict: false`) — fewer forced rebases for a 2-person team; accepted risk: two green PRs that conflict logically.
 - Why rulesets: the old classic protection had an empty required-checks list and `enforce_admins: false`, so `ci` was never enforced.
