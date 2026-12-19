@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **Fix round 1 — one open item:** #5 needs Field's confirmation of the EAS account (Owner approvals `Field (decision)`). Everything else is done; re-audit after #5. |
+| **Status** | **Fix round 1 — done.** #5 is recorded from a relayed LINE reply (Owner approvals); first-hand confirmation by Field is still open and rests with the auditor / Field. Ready for re-audit. |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -58,12 +58,13 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 | Brief edit (Owner approvals row) in `c0e0a574` | Metee (session) | Metee's OK in session; the commit carries no trailer (audit #6) — recorded here, history not rewritten |
+| EAS project under Metee's Expo account instead of Field's (brief §7 Pre-decided) | Field (decision) — **relayed, not first-hand** | LINE reply "ใช้บัญชี metee ได้เลย" to the question "สร้าง EAS project … ใช้บัญชี Expo ของ Field"; Metee sent the screenshot twice in session (2026-12-19). Recorded by the executor from that screenshot — Field did not state it in a session, and the image shows no sender name. Auditor / Field to accept it or ask Field to confirm directly. |
 | AC-7 lock-screen evidence: Metee's own confirmation instead of a screen recording (the phone recorder stops when the screen locks) | Metee (session) | AC-7 is Metee's within DR-064; confirmed in session 2026-12-19; no AC text changed |
 | Locked `notifications-onboarding.test.tsx`: select the button by `testID` instead of text (heading and button now share the CD-08 label) | Metee (e2e-change) | commit `31188f54`; selector only, no assertion changed |
 | `eas.json` (EAS build profiles) + `android.googleServicesFile` in `app.config.ts` — needed to build a push-capable dev build (FCM); both inside `app/mobile/**` | Metee (decision) | approved by Metee in session; no secret committed — the file comes from env |
 
 ## Decisions / deviations
-- EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session). **Open: Field's own confirmation is not recorded yet (audit #5).**
+- EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session). Recorded in Owner approvals as a relayed Field decision (audit #5) — first-hand confirmation by Field still open.
 - Branch name `feat/BRIEF-065-staff-push` (remote name taken by stale history; no force-push).
 - Dep `expo-notifications ~57.0.26` is the pre-decided item; lockfile regenerated from `main`'s so only that package is added (first `expo install` re-resolved ~850 lines and broke frontend typecheck — discarded).
 - Existing tests `tables.test`, `tables-live.test`, `table-summary-order.test` gained router-mock entries (`useLocalSearchParams`, `useRouter().setParams`) — the tables tab reads and clears `seatId`.
@@ -85,6 +86,6 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 - #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
 - #3 [A7] ✓ — run on a physical phone with a recording; the two lock-screen checks are Metee's confirmation (Owner approvals row), not on video.
 - #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot retaken on the phone.
-- #5 [D2] **open** — needs Field.
+- #5 [D2] recorded, **needs the auditor's / Field's acceptance** — Owner approvals row `Field (decision)` from the relayed LINE screenshot; first-hand Field confirmation not given in a session.
 - #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
 - Found, not fixed: audit outside-checklist #4 (`getLastNotificationResponseAsync` can re-route an old cold-start push after logout → login in one process).
