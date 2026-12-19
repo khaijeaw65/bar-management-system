@@ -3,15 +3,24 @@ import { View, Text, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Spinner } from 'heroui-native';
 import { useSession } from '../../lib/auth/session';
+import { isPushAvailable, unregisterPushForLogout } from '../../lib/push/push';
+import { PushToggle } from '../../components/more/PushToggle';
 
 export default function MoreScreen() {
   const router = useRouter();
   const { session, signOut } = useSession();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
+  const pushAvailable = isPushAvailable();
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      if (pushAvailable) {
+        await unregisterPushForLogout().catch((error: unknown) => {
+          console.warn('push token removal failed, logging out anyway', error);
+        });
+      }
       await signOut();
       router.replace('/login');
     } finally {
@@ -40,6 +49,7 @@ export default function MoreScreen() {
             {session?.staffName ?? 'พนักงาน'}
           </Text>
         </View>
+        {pushAvailable && <PushToggle />}
       </View>
 
       <Button
