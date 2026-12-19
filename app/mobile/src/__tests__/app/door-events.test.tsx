@@ -40,11 +40,11 @@ describe('door event list (BRIEF-148 AC 3)', () => {
     expect(screen.getByText('ส. 19 ธ.ค. · 20:00 · ขาย 34 ใบ')).toBeTruthy();
     expect(screen.getByText('ยังไม่ถึง')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('Jazz & Gin'));
+    await fireEvent.press(screen.getByText('Jazz & Gin'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/door/[eventId]', params: { eventId: JAZZ_EVENT_ID } });
-    fireEvent.press(screen.getByText('Vinyl Night vol.3'));
+    await fireEvent.press(screen.getByText('Vinyl Night vol.3'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/door/[eventId]', params: { eventId: VINYL_EVENT_ID } });
-    fireEvent.press(screen.getByLabelText('ย้อนกลับ'));
+    await fireEvent.press(screen.getByLabelText('ย้อนกลับ'));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 
@@ -62,7 +62,7 @@ describe('door event list (BRIEF-148 AC 3)', () => {
     expect(screen.getByText('โหลดรายการงานไม่สำเร็จ')).toBeTruthy();
 
     resetMockDoor();
-    fireEvent.press(screen.getByText('ลองอีกครั้ง'));
+    await fireEvent.press(screen.getByText('ลองอีกครั้ง'));
     await settle();
     expect(screen.getByText('Vinyl Night vol.3')).toBeTruthy();
     expect(screen.queryByText('โหลดรายการงานไม่สำเร็จ')).toBeNull();

@@ -46,9 +46,9 @@ describe('MoreScreen door entry (BRIEF-148 AC 1–2)', () => {
     expect(screen.getByText('บีม')).toBeTruthy();
     expect(screen.getByText('ออกจากระบบ')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('เปิดกล้องตรวจตั๋ว'));
+    await fireEvent.press(screen.getByText('เปิดกล้องตรวจตั๋ว'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/door/[eventId]', params: { eventId: VINYL_EVENT_ID } });
-    fireEvent.press(screen.getByText('ตรวจตั๋ว'));
+    await fireEvent.press(screen.getByText('ตรวจตั๋ว'));
     expect(mockPush).toHaveBeenLastCalledWith('/door');
   });
 

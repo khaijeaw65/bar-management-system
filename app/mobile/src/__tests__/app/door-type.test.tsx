@@ -44,9 +44,9 @@ describe('door type-code screen (BRIEF-148 AC 10)', () => {
     await renderWith(<DoorTypeScreen />);
     await settle();
     const input = screen.getByLabelText('รหัสตั๋ว');
-    fireEvent.changeText(input, 'k7q2md');
+    await fireEvent.changeText(input, 'k7q2md');
     expect(screen.getByLabelText('รหัสตั๋ว').props.value).toBe('K7Q2MD');
-    fireEvent.press(screen.getByText('ตรวจ'));
+    await fireEvent.press(screen.getByText('ตรวจ'));
     await settle();
     expect(checkInSpy).toHaveBeenCalledTimes(1);
     expect(checkInSpy).toHaveBeenCalledWith({ eventId: VINYL_EVENT_ID, code: 'K7Q2MD' });
@@ -61,21 +61,21 @@ describe('door type-code screen (BRIEF-148 AC 10)', () => {
   it('สแกนใบถัดไป closes a non-valid card on this screen', async () => {
     await renderWith(<DoorTypeScreen />);
     await settle();
-    fireEvent.changeText(screen.getByLabelText('รหัสตั๋ว'), 'K7Q2NX');
-    fireEvent.press(screen.getByText('ตรวจ'));
+    await fireEvent.changeText(screen.getByLabelText('รหัสตั๋ว'), 'K7Q2NX');
+    await fireEvent.press(screen.getByText('ตรวจ'));
     await settle();
     expect(screen.getByText('ไม่พบ')).toBeTruthy();
     await settle(5000);
     expect(screen.getByText('ไม่พบ')).toBeTruthy();
-    fireEvent.press(screen.getByText('สแกนใบถัดไป'));
+    await fireEvent.press(screen.getByText('สแกนใบถัดไป'));
     expect(screen.queryByText('ไม่พบ')).toBeNull();
   });
 
   it('a short code shows the inline error and sends nothing', async () => {
     await renderWith(<DoorTypeScreen />);
     await settle();
-    fireEvent.changeText(screen.getByLabelText('รหัสตั๋ว'), 'AB1');
-    fireEvent.press(screen.getByText('ตรวจ'));
+    await fireEvent.changeText(screen.getByLabelText('รหัสตั๋ว'), 'AB1');
+    await fireEvent.press(screen.getByText('ตรวจ'));
     await settle();
     expect(screen.getByText('รหัสตั๋วต้องมี 6 ตัว')).toBeTruthy();
     expect(checkInSpy).not.toHaveBeenCalled();
@@ -84,7 +84,7 @@ describe('door type-code screen (BRIEF-148 AC 10)', () => {
   it('กลับไปสแกน goes back', async () => {
     await renderWith(<DoorTypeScreen />);
     await settle();
-    fireEvent.press(screen.getByText('กลับไปสแกน'));
+    await fireEvent.press(screen.getByText('กลับไปสแกน'));
     expect(mockBack).toHaveBeenCalledTimes(1);
   });
 });

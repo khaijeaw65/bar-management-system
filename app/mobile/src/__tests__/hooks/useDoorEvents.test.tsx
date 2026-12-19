@@ -14,7 +14,7 @@ const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: fa
 
 describe('useDoorEvents (BRIEF-148 P-4, P-8)', () => {
   beforeEach(() => {
-    jest.useFakeTimers({ now: new Date('2026-12-12T13:30:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'nextTick', 'setImmediate'] });
+    jest.useFakeTimers({ now: new Date('2026-12-12T13:30:00Z'), doNotFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'nextTick', 'setImmediate', 'queueMicrotask'] });
     resetMockDoor();
   });
   afterEach(() => jest.useRealTimers());

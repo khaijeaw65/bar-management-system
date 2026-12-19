@@ -53,7 +53,7 @@ describe('door camera permission (BRIEF-148 AC 9)', () => {
     expect(screen.queryByTestId('door-camera')).toBeNull();
     expect(requestPermission).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByText('พิมพ์รหัสแทน'));
+    await fireEvent.press(screen.getByText('พิมพ์รหัสแทน'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/door/[eventId]/type', params: { eventId: VINYL_EVENT_ID } });
   });
 

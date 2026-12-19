@@ -12,4 +12,8 @@ export async function settle(ms = 400): Promise<void> {
   await act(async () => {
     await jest.advanceTimersByTimeAsync(ms);
   });
+  // Effects started by what the first pass rendered (a query that needs the event list) run once act has exited.
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(0);
+  });
 }

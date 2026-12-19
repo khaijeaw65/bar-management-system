@@ -109,7 +109,7 @@ describe('door scan (BRIEF-148 AC 4–8, 12)', () => {
   it('AC 7: ใบถัดไป checks the next code at once, shows its own card and restarts the 2 s timer', async () => {
     await openScan();
     await read('A2B3C4');
-    fireEvent.press(screen.getByText('ใบถัดไป (K7Q2MD)'));
+    await fireEvent.press(screen.getByText('ใบถัดไป (K7Q2MD)'));
     await settle();
     expect(sent()).toEqual([
       { eventId: VINYL_EVENT_ID, code: 'A2B3C4' },
@@ -136,7 +136,7 @@ describe('door scan (BRIEF-148 AC 4–8, 12)', () => {
     expect(screen.getByText('เช็กอิน 20:14 โดย แนน — ถ้าลูกค้ายืนยันว่ายังไม่เข้า ให้เรียกผู้จัดการ')).toBeTruthy();
     await settle(10000);
     expect(screen.getByText('ใช้แล้ว')).toBeTruthy();
-    fireEvent.press(screen.getByText('สแกนใบถัดไป'));
+    await fireEvent.press(screen.getByText('สแกนใบถัดไป'));
     expect(screen.queryByText('ใช้แล้ว')).toBeNull();
   });
 

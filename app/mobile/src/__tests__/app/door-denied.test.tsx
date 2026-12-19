@@ -49,7 +49,7 @@ describe('door denied state (BRIEF-148 AC 11)', () => {
     expect(screen.getByText('ตรวจตั๋ว')).toBeTruthy();
     expect(screen.getByText('คุณยังตรวจตั๋วไม่ได้')).toBeTruthy();
     expect(screen.getByText(LINE)).toBeTruthy();
-    fireEvent.press(screen.getByText('กลับไปหน้าอื่นๆ'));
+    await fireEvent.press(screen.getByText('กลับไปหน้าอื่นๆ'));
     expect(mockReplace).toHaveBeenCalledWith('/(tabs)/more');
   });
 

@@ -31,7 +31,7 @@ describe('door result copy (BRIEF-148 P-6)', () => {
 
   it('used: with and without the staff name', () => {
     const used = (name: string | null) =>
-      failureCard(new ApiError(409, 'TICKET_USED', 'used', { checkedInAt: '2026-12-12T13:14:00.000Z', checkedInByName: name }), 'A2B3C4', 'Vinyl Night vol.3');
+      failureCard(new ApiError(409, 'TICKET_USED', 'used', { checkedInAt: '2026-12-12T13:14:00.000Z', checkedInByName: name }), 'A2B3C4');
     expect(used('แนน')).toMatchObject({
       badge: 'ใช้แล้ว',
       title: 'ตั๋วนี้เข้างานไปแล้ว',
@@ -42,14 +42,14 @@ describe('door result copy (BRIEF-148 P-6)', () => {
 
   it('wrong event, not found and any other error', () => {
     expect(
-      failureCard(new ApiError(409, 'TICKET_WRONG_EVENT', 'x', { eventTitle: 'Vinyl Night vol.2', startsAt: '2026-11-14T13:00:00.000Z' }), 'P4X9TA', 'Vinyl Night vol.3'),
+      failureCard(new ApiError(409, 'TICKET_WRONG_EVENT', 'x', { eventTitle: 'Vinyl Night vol.2', startsAt: '2026-11-14T13:00:00.000Z' }), 'P4X9TA'),
     ).toMatchObject({ badge: 'ผิดงาน', title: 'ตั๋วของงานอื่น', body: 'Vinyl Night vol.2 · ส. 14 พ.ย. 2569 — ใช้คืนนี้ไม่ได้' });
-    expect(failureCard(new ApiError(404, 'TICKET_NOT_FOUND', 'x'), 'K7Q2NX', 'Vinyl Night vol.3')).toMatchObject({
+    expect(failureCard(new ApiError(404, 'TICKET_NOT_FOUND', 'x'), 'K7Q2NX')).toMatchObject({
       badge: 'ไม่พบ',
       title: 'ไม่พบรหัสนี้',
       body: 'ตรวจตัวอักษรอีกครั้ง (รหัสไม่มี I, O, 0, 1) หรือกด พิมพ์รหัส',
     });
-    expect(failureCard(new ApiError(0, 'NETWORK_ERROR', 'x'), 'A2B3C4', 'Vinyl Night vol.3')).toMatchObject({
+    expect(failureCard(new ApiError(0, 'NETWORK_ERROR', 'x'), 'A2B3C4')).toMatchObject({
       tone: 'danger',
       badge: 'ตรวจไม่สำเร็จ',
       code: 'A2B3C4',
