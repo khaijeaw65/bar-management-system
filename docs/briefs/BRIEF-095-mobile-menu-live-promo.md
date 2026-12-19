@@ -14,7 +14,7 @@
 | **Flags** | new pattern (socket-driven refetch on a screen) — hard flags 0 |
 
 ## 1. Goal
-While the waiter has the menu open, a drink the bar marks sold out turns muted within ~2 s and any cart line for it turns void before sending; promo items show their time window (CD-14 menu·7–8, DR-010 rule 12). If the socket drops, ordering still works and the waiter is told the menu may be stale.
+While the waiter has the menu open, a drink the bar marks sold out turns muted (goal: about 2 s; not a gate — see Rev 4) and any cart line for it turns void before sending; promo items show their time window (CD-14 menu·7–8, DR-010 rule 12). If the socket drops, ordering still works and the waiter is told the menu may be stale.
 
 ## 2. Scope
 ### In
@@ -55,7 +55,7 @@ While the waiter has the menu open, a drink the bar marks sold out turns muted w
 | 2 | `menu.changed` · 60 s pass · route unmounted | one refetch each · no refetch after unmount |
 | 3 | Promo window 21:00–22:00: in · out of window · promo sold out | "โปร · ถึง 22:00" · greyed "โปร · เริ่ม 21:00" · no promo label, row keeps "หมด" |
 | 4 | Socket disconnected > 3 s · reconnects · 60 s refetch fails while rows are shown | menu·8 notice, rows still tappable · notice gone, one refetch · rows and cart stay (no error state) |
-| 5 | Real device + gates | phone menu open on T3 with ช้างดราฟต์ in the cart → POS marks it sold out → phone row muted and cart line void within ~2 s (screen recording). Gates pass |
+| 5 | Device or emulator + gates | phone or Android emulator menu open on T3 with ช้างดราฟต์ in the cart → POS marks it sold out → phone row muted and cart line void, with the POS time and the time the row changed logged (dark + light screenshots). The ~2 s figure is a goal measured on a real phone later, not a gate. Gates pass |
 
 | AC changes, Rev 3 | Cause | Reason |
 |---|---|---|
@@ -115,7 +115,7 @@ Acceptance set = §6 (074 §9 B2): written red at Step 0 and locked in `test(BRI
 
 ## 7. Run proof
 ```text
-Phone menu open on T3 with ช้างดราฟต์ in the cart → POS marks it sold out → phone row muted and cart line void within ~2 s (screen recording). Gates pass
+Phone or Android emulator menu open on T3 with ช้างดราฟต์ in the cart → POS marks it sold out → phone row muted and cart line void; log the POS time and the time the row changed (dark + light screenshots). The ~2 s figure is a goal measured on a real phone later, not a gate. Gates pass
 ```
 Data: `pnpm --filter backend seed:menu` (`app/backend/package.json:31`) gives ช้างดราฟต์ (`seed-menu-catalog.ts:83`) and promo "ลีโอ 4 ขวด + ถังน้ำแข็ง" 17:00–21:00 every day (`seed-menu-catalog.ts:68-72`) → "โปร · ถึง 21:00" before 21:00, "โปร · เริ่ม 17:00" after. The POS editor cannot set windows (only the `isPromo` switch, `TypeSection.tsx:65`). Screenshots dark + light (`mobile.md`), one result screenshot per screen AC (1, 3, 4), listed in the handoff's *AC check*.
 
@@ -185,3 +185,4 @@ Outside this brief: `docs/rules/mobile.md` *Real-time* names `lib/socket.ts`; th
 | 2 | 2026-12-14 | **Ready** — Field "ready", in session. |
 | 3 | 2026-12-14 | Brief check gaps (3): §5 Setup; void effect also on cart-line changes (AC 1, §6 row); E4 import-error red. Source: Field, session, 2026-12-14. |
 | 3 | 2026-12-18 | Owner + implementer back to Metee (Field, in session — Semester 2 split); DR-064 / DR-070 apply. No scope / AC change. |
+| 4 | 2026-12-19 | AC 5 relaxed: emulator run proof accepted, ~2 s no longer a gate (emulator measured 3–7 s; real-phone timing is a later follow-up). Source: Metee, session, 2026-12-19 (audit round 1). |
