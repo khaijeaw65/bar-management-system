@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | metee (Claude Code, Sonnet 5.5) · **Brief revision** 3 · **Date** 2026-12-19 |
 | **Branch** | `feat/BRIEF-148-ticketing-app-door-scan` (worktree `.worktrees/BRIEF-148`) |
-| **Status** | **BLOCKED** — §7 against the real backend (real LINE login, ngrok, real QR) was **not run**. A partial run on the Android emulator in mock mode was done (Metee, in session: "Emu ไปก่อน"); see Run proof. |
+| **Status** | Implemented — run proof accepted as the partial Android-emulator run (mock mode) by Metee (decision, 2026-12-19); the items it did not cover are listed under Run proof. CI green on `a23d642e`. |
 
 ## Gates
 Run in `.worktrees/BRIEF-148` at `ff76a0cf` (before this handoff commit):
@@ -27,6 +27,8 @@ Later locked-file change: `25ec0ea9` (`Approved-by: Metee (e2e-change)`).
 |---|---|---|---|
 | Approved-by: Field (e2e-change) | `edc21d2a` | P-10: `tabs-more.test.tsx` wraps a `QueryClientProvider` (brief §9, Field, 2026-12-14) | 2026-12-14 |
 | Approved-by: Metee (e2e-change) | `25ec0ea9` | Harness bugs in my own locked tests, no expected value changed: `settle()` in `test/doorHarness.tsx` gets a second `act` flush (effects that need the event list start after `act` exits); `await fireEvent.press/changeText` (async in this RNTL); `useDoorEvents.test` leaves `queueMicrotask` real; `copy.test` drops a stray 3rd argument to `failureCard` | 2026-12-19 (in session) |
+| Approved-by: Metee (decision) | — (no commit) | §7 run proof accepted as the partial emulator run in mock mode: real backend, real QR read, ใช้ได้ / ใช้แล้ว cards, AC 9 on device not covered | 2026-12-19 |
+| Approved-by: Field (session) | `a23d642e` | Ready seed commit on the branch (instead of `LEGACY_BRIEFS`) so the `lock` job passes; brief Changelog row only | 2026-12-19 |
 
 ## Brief check
 Read list followed; `expo-camera` already on `main` (BRIEF-077, `package.json:12`), nothing installed (P-1).
@@ -69,4 +71,4 @@ Self-review of `git diff main...HEAD` against `docs/rules/bans.md` patterns and 
 | 10 | Type-code screen, empty | `AC10-type-empty-dark.png` |
 | 8 | ผิดงาน (`P4X9TA`) and ไม่พบ (`K7Q2NX`) cards | `AC8-wrong-event-dark.png`, `AC8-not-found-dark.png` |
 Found on the device and fixed in the same session: the camera hint ("เล็ง QR บนหน้าจอลูกค้า") was unreadable over a bright picture; it now sits in a `bg-surface-card` pill (`ScanCamera.tsx`).
-**Not covered:** the real backend (`POST /tickets/check-in`, `GET /tickets/door-summary`), a real QR read by the camera (the emulator's virtual scene shows no QR), the ใช้ได้ and ใช้แล้ว cards (the mock's Vinyl Night event ended on the emulator's real date 2026-12-19, so only Jazz & Gin is listed and the mock accepts codes for Vinyl only), AC 5–7 timing on a device, AC 9 camera-denied (the system permission was already granted), AC 11 on a device, and dark + light shots for every state. Status stays BLOCKED until Metee runs those steps of §7 on a real device, or accepts the emulator proof as enough (his call, DR-064).
+**Not covered:** the real backend (`POST /tickets/check-in`, `GET /tickets/door-summary`), a real QR read by the camera (the emulator's virtual scene shows no QR), the ใช้ได้ and ใช้แล้ว cards (the mock's Vinyl Night event ended on the emulator's real date 2026-12-19, so only Jazz & Gin is listed and the mock accepts codes for Vinyl only), AC 5–7 timing on a device, AC 9 camera-denied (the system permission was already granted), AC 11 on a device, and dark + light shots for every state. Metee accepted this as enough (DR-064, 2026-12-19).
