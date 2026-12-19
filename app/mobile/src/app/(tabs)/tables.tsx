@@ -1,8 +1,7 @@
-import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Alert, Button, Skeleton } from 'heroui-native';
-import type { TableSummary } from '@bar/contracts';
 import { useTables } from '../../hooks/useTables';
+import { useSeatSheet } from '../../hooks/useSeatSheet';
 import { useConnectionBanner } from '../../hooks/useConnectionBanner';
 import { occupancyLine, TABLES_COPY } from '../../lib/tables/copy';
 import { ConnectionBanner } from '../../components/ui/ConnectionBanner';
@@ -13,7 +12,7 @@ export default function TablesScreen() {
   // The tab exists only with tables:read (layout `href`), so the screen always asks.
   const { data, isLoading, isRefetching, refetch } = useTables(true);
   const disconnected = useConnectionBanner();
-  const [open, setOpen] = useState<TableSummary | null>(null);
+  const sheet = useSeatSheet(data?.items);
 
   if (isLoading) {
     return (
@@ -45,9 +44,6 @@ export default function TablesScreen() {
     );
   }
 
-  // Keep the sheet on the latest copy of the seat (live refetches), and close it when the visit ends.
-  const current = open ? (data.items.find((s) => s.id === open.id) ?? null) : null;
-
   return (
     <View className="flex-1 bg-bg-app pt-12">
       <View className="flex-row items-baseline justify-between px-4 mb-3">
@@ -62,9 +58,9 @@ export default function TablesScreen() {
       {data.items.length === 0 ? (
         <Text className="text-base text-text-faint font-sans text-center mt-16">{TABLES_COPY.empty}</Text>
       ) : (
-        <SeatGrid seats={data.items} isRefetching={isRefetching} onRefresh={refetch} onOpen={setOpen} />
+        <SeatGrid seats={data.items} isRefetching={isRefetching} onRefresh={refetch} onOpen={sheet.open} />
       )}
-      <TableSummarySheet seat={current} onClose={() => setOpen(null)} />
+      <TableSummarySheet seat={sheet.current} onClose={sheet.close} />
     </View>
   );
 }

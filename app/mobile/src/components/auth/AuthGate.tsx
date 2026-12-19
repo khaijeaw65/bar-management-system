@@ -6,11 +6,13 @@ import {
   getSessionExpiredReason,
   clearSessionExpiredReason,
 } from '../../lib/auth/session';
+import { usePushBootstrap } from '../../hooks/usePushBootstrap';
 
 export function AuthGate() {
   const { session, isLoading } = useSession();
   const segments = useSegments();
   const router = useRouter();
+  usePushBootstrap(session !== null);
 
   useEffect(() => {
     if (isLoading) return;
@@ -41,6 +43,7 @@ export function AuthGate() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Screen name="index" />
       <Stack.Screen name="login" />
+      <Stack.Screen name="notifications-onboarding" />
       <Stack.Screen name="(tabs)" />
     </Stack>
   );

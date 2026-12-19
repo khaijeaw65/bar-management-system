@@ -6,6 +6,8 @@ import { DoorShortcutCard } from '../../components/door/DoorShortcutCard';
 import { useDoorAccess } from '../../hooks/useDoorAccess';
 import { useDoorEvents } from '../../hooks/useDoorEvents';
 import { useSession } from '../../lib/auth/session';
+import { isPushAvailable, unregisterPushForLogout } from '../../lib/push/push';
+import { PushToggle } from '../../components/more/PushToggle';
 import { isTonight } from '../../lib/door/tonight';
 
 export default function MoreScreen() {
@@ -15,9 +17,16 @@ export default function MoreScreen() {
   const canCheckIn = useDoorAccess() === 'allowed';
   const tonight = useDoorEvents().data?.find((e) => isTonight(e.startsAt, new Date()));
 
+  const pushAvailable = isPushAvailable();
+
   const handleLogout = async () => {
     setIsLoggingOut(true);
     try {
+      if (pushAvailable) {
+        await unregisterPushForLogout().catch((error: unknown) => {
+          console.warn('push token removal failed, logging out anyway', error);
+        });
+      }
       await signOut();
       router.replace('/login');
     } finally {
@@ -46,6 +55,7 @@ export default function MoreScreen() {
             {session?.staffName ?? 'พนักงาน'}
           </Text>
         </View>
+        {pushAvailable && <PushToggle />}
         {canCheckIn && tonight ? (
           <DoorShortcutCard event={tonight} onOpen={() => router.push({ pathname: '/door/[eventId]', params: { eventId: tonight.id } })} />
         ) : null}

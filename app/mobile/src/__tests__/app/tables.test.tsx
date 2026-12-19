@@ -34,7 +34,7 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function TabScreen({ name, options }: { name: string; options?: { title?: string; href?: null } }) {
     return options?.href === null ? null : <RNText testID={`tab-${name}`}>{options?.title}</RNText>;
   };
-  return { Tabs };
+  return { Tabs, useLocalSearchParams: () => ({}), useRouter: () => ({ setParams: jest.fn() }) };
 });
 
 function wrap(node: React.ReactNode) {
