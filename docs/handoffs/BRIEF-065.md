@@ -25,12 +25,12 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-7 | ✅ on a physical Android phone — two lock-screen checks confirmed by Metee, not on video | Physical Android phone, EAS development build (FCM v1), dev backend via ngrok, Metro over Wi-Fi; guest `call-staff` / guest order fired from the Mac. **On the screen recording (`AC7-device-recording.mp4`, 2 min 12 s, 17:23–17:25):** tap call-staff push → Tables tab with the "โต๊ะ T3" sheet; tap order push → ticket detail (T3, 1× ช้างดราฟต์ · ปกติ); อื่นๆ › การแจ้งเตือน เปิดอยู่ → ปิดอยู่; DB: phone token removed on toggle off (checked by agent). Screenshot of the first-run screen with CD-08 copy from the phone. **Not on the recording** (the phone's recorder stops when the screen locks): the pushes shown on the lock screen, and the lock-screen check that no push arrives after toggle off (backend did fire the call-staff at 17:25:48; no token existed for the phone). Metee confirmed both in session (2026-12-19): the pushes appeared on the lock screen, and nothing arrived after toggle off — recorded as Metee's observation, accepted by Metee in place of a recording (Owner approvals row). **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Earlier emulator run kept as extra evidence. |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
-## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`
+## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`, re-run on head `3ba7203b` (round 2)
 | Command | Exit | Result |
 |---|---|---|
 | `pnpm lint` | 0 | pass |
 | `pnpm typecheck` | 0 | pass |
-| `pnpm test` | 0 | 81 suites · 371 tests passed |
+| `pnpm test` | 0 | 81 suites · 372 tests passed |
 | `pnpm export:check` | 0 | exported |
 Sonar: see the section below.
 
@@ -85,7 +85,8 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 - #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
 - #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
 - #3 [A7] ✓ — run on a physical phone with a recording; the two lock-screen checks are Metee's confirmation (Owner approvals row), not on video.
-- #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot retaken on the phone.
+- #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed.
 - #5 [D2] ✓ — Owner approvals row `Field (decision)`: Field's LINE reply of 17:34 to a direct confirmation question (screenshot relayed by Metee, no sender name visible).
 - #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
 - Found, not fixed: audit outside-checklist #4 (`getLastNotificationResponseAsync` can re-route an old cold-start push after logout → login in one process).
+- Round 2 — #7 [D2] ✓ gates re-run on head `3ba7203b`: lint 0 · typecheck 0 · test 0 (81 suites / 372 tests) · export:check 0; stale "AC-1 screenshot" line removed.
