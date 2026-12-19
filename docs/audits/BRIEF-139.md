@@ -33,13 +33,14 @@ none against the work. (F-1 is a finding of the QA run about the app — logged 
 | QA finding | Defect | Severity | File |
 |---|---|---|---|
 | F-1 (X-01) | DEFECT-026 — the staff order screen shows a "ค่าบริการ" tab that can never list anything | Low (S3) | `docs/defects/DEFECT-026-order-screen-empty-charge-tab.md` (main checkout, uncommitted) |
+| O-5 | DEFECT-027 — the guest bill says "สั่งโดย ลูกค้า" on lines the staff entered (Field, in session: "log as defect") | Low (S3) | `docs/defects/DEFECT-027-guest-bill-staff-order-says-guest.md` (main checkout, uncommitted) |
 | S-1 (C-15b) | none — the brief's JSON path was wrong (`data.revenue` → `data.current.revenue`); the value matched | — | — |
 
 ## Outside the checklist
 | # | Kind | Note |
 |---|---|---|
-| 1 | risk | **O-5:** the guest bill labels the staff-placed ค่าเปิดขวด "สั่งโดย ลูกค้า" (staff orders send `orderedByName: null`). Wrong attribution shown to guests. Owner decides: log as a defect (S3) · accept. |
-| 2 | risk | **O-1:** the first save of หน้าเว็บร้าน stores every day `closed: true` (BRIEF-112 P-7, by design), so the public venue data says the bar is closed all week until the owner switches days on. Matters for the demo and once W2 ships. Owner decides: accept · change the default. |
+| 1 | risk | **O-5:** the guest bill labels the staff-placed ค่าเปิดขวด "สั่งโดย ลูกค้า". **Decided (Field, in session): log as a defect → DEFECT-027.** |
+| 2 | risk | **O-1:** the first save of หน้าเว็บร้าน stores every day `closed: true` (BRIEF-112 P-7, by design), so the public venue data says the bar is closed all week until the owner switches days on. Matters for the demo and once W2 ships. **Decided (Field, in session): leave as is** — the advisor is expected to comment on it. |
 | 3 | risk | **O-7:** the editor promises the performer fee counts as an expense, but expenses-pnl F③ (performer fee, forfeited fee as other income) is not built, so the P&L shows neither. Known gap; the editor copy runs ahead of the P&L. |
 | 4 | taste | O-6 units vs lines (floor tile "3 รายการ" vs checkout "รายการ 2"); O-10 a Toast covers the top-bar controls at 1280; O-2 two venue names (`venue` vs `venue_profile`). |
 | 5 | risk | **Process (planner):** S-1 and the handoff's *Questions* came from the brief: the P&L path, a checkout-copy check (BRIEF-137 AC 4 / 6 / 10) scheduled after both deposit tables were already paid, and curl cookies expiring after ~15 min. Lesson candidates for the next QA brief: schedule screen checks that need an open table before the dataset settles it; re-login per phase; read nested response paths from the contract. |

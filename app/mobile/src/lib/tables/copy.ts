@@ -14,6 +14,7 @@ export const TABLES_COPY = {
   served: 'เสิร์ฟแล้ว',
   nothingWaiting: 'ไม่มีออเดอร์ค้าง',
   posNote: 'ชำระเงินและปิดโต๊ะทำที่ POS',
+  posNotePending: 'ยืนยันเองและปิดโต๊ะทำที่ POS',
   acknowledge: 'รับทราบ',
   ackFailedTitle: 'บันทึกไม่สำเร็จ',
   ackFailedBody: 'สถานะยังไม่เปลี่ยน ตรวจการเชื่อมต่อแล้วกดอีกครั้ง',

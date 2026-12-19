@@ -45,7 +45,6 @@ Last deploy on record: BRIEF-080 images at `b53c765` (9 Dec, `docs/handoffs/BRIE
 
 **Pre-flight on this checkout (step 0)**
 - Local `main` = `origin/main` = `aa4ca8d` (pulled 14 Dec; the 11 #218 doc copies are gone). Run `git pull --ff-only` once more just before step 2 and recheck this section if `HEAD` moved.
-- CI green on `HEAD` does **not** include e2e right now: repo variable `SKIP_E2E=true` (`ci.yml:80-84`, "TEMP until 2026-12-14"). The ticketing briefs ran their own e2e files locally only (BRIEF-141 handoff). Treat the smoke check as the only live proof.
 - The other uncommitted docs (`BACKLOG.md`, `lessons.md`, staff-schedule, new briefs and defects) do not touch the image: `push-*.sh` build `git archive HEAD`. `push-api.sh` prints its "uncommitted … not in the image" warning; that is expected.
 - No Terraform change since `b53c765` (only `infra/terraform/README.md`) → no `apply.sh` tonight. No new `NEXT_PUBLIC_*` key → `push-web.sh` as is.
 
@@ -109,4 +108,4 @@ The services were created on 9 Dec (BRIEF-080, images at `b53c765`). Every migra
 ## Log
 | Date | `HEAD` deployed | Migrations applied | Data steps | By |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-14 | 672b52c | StockCore, SlipLedger, PurchasingCore, MlInsightCore, EventsCore, ShiftCore, FinanceCore, ShiftOpenTabCount, TicketingCore, FinanceEventPerformerCategory (10) + Turnstile secret/task defs (apply) | a: shift_close_enabled=true (rows 1); b–d not run | Field |

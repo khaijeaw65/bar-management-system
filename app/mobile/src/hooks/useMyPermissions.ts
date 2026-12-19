@@ -33,6 +33,10 @@ export function useCanCreateOrders(): boolean {
   return useHasPermission('orders:create');
 }
 
+export function useCanCreatePayment(): boolean {
+  return useHasPermission('payments:create');
+}
+
 /** `visits:open` for the seat sheet's free tiles (BRIEF-076); a 403 on open refetches this query. */
 export function useCanOpenVisits(): boolean {
   return useHasPermission('visits:open');
