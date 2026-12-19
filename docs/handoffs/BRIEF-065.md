@@ -43,7 +43,7 @@ Not run: local Sonar scan (required for Metee's briefs), Android run proof / scr
 | What | Approved-by | Note |
 |---|---|---|
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
-| Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | **needs Metee's explicit OK — the commit was blocked once and is not made until he confirms** |
+| Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 
 ## Decisions / deviations
 - Branch name `feat/BRIEF-065-staff-push` (remote name taken by stale history; no force-push).

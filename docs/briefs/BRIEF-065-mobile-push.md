@@ -95,7 +95,7 @@ pnpm --filter @bar/mobile export:check
 | What | Approved-by | Date |
 |---|---|---|
 | Rev 2 refresh: drop learning mode (DR-030), DR-064 ownership; scope and ACs unchanged | Metee (session) | 2026-12-14 |
-| Locked `more-push.test.tsx`: fix mock return types so `typecheck` passes (no assertion changed) | Metee (e2e-change) — **pending Metee's OK in session** | 2026-12-19 |
+| Locked `more-push.test.tsx`: fix mock return types so `typecheck` passes (no assertion changed) | Metee (e2e-change) | 2026-12-19 |
 
 ## Changelog
 | Rev | Date | Change |
