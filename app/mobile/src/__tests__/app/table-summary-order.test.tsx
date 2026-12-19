@@ -11,6 +11,7 @@ import { resetMockTickets } from '../../mocks/tickets';
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useLocalSearchParams: () => ({}),
   router: { push: (...args: unknown[]) => mockPush(...args) },
 }));
 
