@@ -6,7 +6,7 @@
 | **Branch** | `feat/BRIEF-095-mobile-menu-live-promo` (worktree `.worktrees/BRIEF-095`) |
 | **Status** | BLOCKED — §7 run proof not run (needs a real phone, POS and the seeded dev backend) |
 
-**Work commit:** pending (this handoff commit) · **CI run:** pending
+**Work commit:** `ac20ee7b` (audited S, branch head before this fix round) · **CI run:** [50448810769](https://github.com/khaijeaw65/bar-management-system/actions/runs/50448810769) — `checks` success · `lock` failure (commit `1e4c59d`, finding 2) · `ci` failure
 
 ## Gates
 Re-run after merging `origin/main` (merge commit `77e1cfd5`), from `.worktrees/BRIEF-095`.
@@ -19,15 +19,51 @@ Re-run after merging `origin/main` (merge commit `77e1cfd5`), from `.worktrees/B
 | Export | `pnpm --filter @bar/mobile export:check` | 0 | Android export ok |
 
 ## Acceptance lock
-Lock commit `7d562c97` (`test(BRIEF-095): acceptance (red)`). One later e2e change: `a3499999`, `Approved-by: Field (e2e-change)` (G2, `order-menu.test.tsx:137`).
+Lock commit `7d562c97` (`test(BRIEF-095): acceptance (red)`). One later e2e change: `a3499999`, `Approved-by: Field (e2e-change)` (G2, `order-menu.test.tsx:137`). CI run on the lock commit: not recorded by the first session.
+
+Step 0 red output, reproduced in fix round 1 by extracting the tree of `7d562c97` and running the four locked suites (`jest --silent`; `Tests: 9 failed, 9 total`, `Test Suites: 4 failed`). Three of the four fail on an assertion about the new behaviour; `promo-label.test.ts` fails on the missing module, which brief §9 E4 allows for that one file:
+```text
+promo-label.test.ts            Cannot find module '../../../lib/menu/promo-label'          (E4: module does not exist yet)
+cart-mark-unavailable.test.ts  voids only the matching line and records no send failure
+                               expect(received).toMatchObject(expected) — Received has value: undefined
+useMenuLive.test.tsx           AC 2: menu.changed, each reconnect and each 60 s refetch once…  Expected: 2  Received: 1
+                               AC 4: mock mode → no subscription and no notice; the 60 s refetch still runs  Expected: 2  Received: 1
+order-menu-live.test.tsx       AC 1 (×4): Unable to find an element with text: หมด
+                               AC 3: Unable to find an element with text: โปร · ถึง 22:00
+                               AC 4: Unable to find an element with testID: menu-disconnected
+```
+Names used (never guessed): `MenuItem.unavailableReason` / `windows` / `isPromo` → `app/packages/contracts/src/schemas/menu.ts:63-68` · `onMenuAvailabilityChanged` / `onMenuChanged` / `onReconnect` → `app/mobile/src/lib/realtime/socket.ts:26-31` · `markUnavailable` action → `app/mobile/src/lib/order/cart.ts:54, 71` · 3 s banner delay `DISCONNECT_BANNER_MS` → `app/mobile/src/hooks/useConnectionBanner.ts:6`.
 
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd | Date | Lesson |
 |---|---|---|---|---|
-| Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | pre-merge, earlier session | — |
+| Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | 2026-12-14 (commit date; approved in the earlier session) | `BRIEF-095-L-1` |
 
 ## Pre-handoff review
 fresh subagent · standard · 0 Must fixed · 1 Suggest open (`cart.ts` 197 lines, already 184 on `main`) · 1 Suggest fixed (WHY comment at `cart.ts:87`) · 2026-12-19
+
+## Brief check
+pass · 2026-12-14 — the brief's own §10 Dry Run (subagent, 19 findings, all closed in Rev 3). The executor's §1b check was not recorded by the first build session and was not re-run in this fix round. Gate baseline on `main` @ `820726f3`: green (merged into the branch at `77e1cfd5`).
+
+## Builder's choices
+| Item | Chosen | Why (inside the bound) |
+|---|---|---|
+| `useMenuLive` timer handling | 60 s `setInterval` that invalidates `['menu','items']`, cleared in the effect cleanup (`useMenuLive.ts:22, 31-34`); the 3 s rule stays in `useConnectionBanner.ts:6` | fixed 60 s, no new setting, all inside `src/hooks/useMenuLive.ts` |
+| Where the void effect sits | inside `useMenuLive` (`useMenuLive.ts:38-44`), dispatching `markUnavailable`; matcher is the pure `unavailableCartLines` in `cart.ts:83-91` | brief allowed either place; one hook keeps the route to a single mount call |
+
+## Questions the brief did not answer
+none
+
+## Read beyond the Read list
+`src/components/order-entry/OrderHeader.tsx` and `src/app/(tabs)/_layout.tsx` — to copy the `typeof color === 'string' ? color : undefined` pattern for `useCSSVariable` instead of inventing a fallback.
+
+## Disclosures
+- **Spec vs reality gaps:** `docs/rules/mobile.md` *Real-time* names `lib/socket.ts`; the file is `src/lib/realtime/socket.ts` (already noted in brief §10, protected rule file — Field).
+- **Compromises:** the run proof was on an Android emulator, not a real phone, so AC 5 (~2 s) is not shown (see Run proof).
+- **Callers affected:** `cartReducer` gained a `markUnavailable` action and `cart.ts` is 197 lines (184 on `main`); cart and order-entry suites re-run, all green (74 suites, 342 tests).
+- **Files outside the code map:** see the section below.
+- **Out-of-scope defects found:** none.
+- **Living docs updated / env keys / migrations to run:** none.
 
 ## Files outside the code map
 Test files and `test/menu-live.ts` (acceptance set, §6) · `src/components/order-entry/PromoLine.tsx` (extracted so `MenuRow.tsx` stays ≤ 150 lines). `src/lib/order/cart.ts` is 197 lines (184 on `main` before this brief). Not re-checked against `mobile.md` beyond that.
@@ -54,3 +90,14 @@ Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against 
 | 5 | ❌ not met as measured on emulator (~2 s needs a real phone) | run proof above | n/a |
 
 Environment notes: `adb input tap` did not open menu rows in the emulator (a hand tap did), so the cart step was done by the owner by hand. The proof stack (throwaway Postgres 5433, API, ngrok, Metro, web) was started from this session and is stopped at the end.
+
+### Fix round 1 — S pending (this commit)
+- Implementer: methee (Claude Code)
+- `#1 [T2] ✓` Step 0 red excerpt and *Names used* added to *Acceptance lock*; reproduced from a scratch extract of `7d562c97` (4 suites red, 9 tests failing)
+- `#2 [P1] — not done` — Field's decision (clear commit `1e4c59d` for CI `lock`); not a code or handoff change, so left to Field. `FIELD REVIEW NEEDED`
+- `#3 [D2] ✓` *Brief check* dated, `a3499999` row has a date and `BRIEF-095-L-1` (`check-handoff.sh BRIEF-095` re-run, see below)
+- `#4 [D2] ✓` *Work commit* / *CI run*, *Builder's choices*, *Questions*, *Read beyond*, *Disclosures* added
+- AC 5 (real phone or an AC change) is Metee's decision; unchanged here, Status stays BLOCKED
+- Found, not fixed (outside the FIX list): none
+- Gates re-run: no code changed in this round; the four locked suites run at the lock tree only
+- Lessons: `BRIEF-095-L-1` (G2 e2e-change) · `BRIEF-095-L-2` (handoff gaps, #1/#3/#4)
