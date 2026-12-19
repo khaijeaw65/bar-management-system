@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | metee (Claude Code, Sonnet 5.5) · **Brief revision** 3 · **Date** 2026-12-19 |
 | **Branch** | `feat/BRIEF-148-ticketing-app-door-scan` (worktree `.worktrees/BRIEF-148`) |
-| **Status** | Implemented — run proof accepted as the partial Android-emulator run (mock mode) by Metee (decision, 2026-12-19); the items it did not cover are listed under Run proof. CI green on `a23d642e`. |
+| **Status** | Audit PASS — run proof accepted as the partial Android-emulator run (mock mode) by Metee (decision, 2026-12-19); the items it did not cover are listed under Run proof. CI green on `a23d642e`. |
 
 ## Gates
 Run in `.worktrees/BRIEF-148` at `ff76a0cf` (before this handoff commit):
@@ -90,3 +90,5 @@ Gates after the fix: lint 0 · typecheck 0 · `test` 84 suites / 376 tests (+1 s
 - #4 [R1] ✓ recorded: Metee (decision) in *Owner approvals* — the summary mock stays instant.
 - Suggest #8 ✓ done (approval row names `324bba98`; Gates CI line).
 **Found, not fixed (Suggest #5, #6, #7):** Jazz & Gin's counter follows Vinyl check-ins in the mock · `eventId = ''` default in the two `[eventId]` routes · denied body under the scan header after a 403 with stale permissions.
+
+Work commit: c768ce77 · CI https://github.com/khaijeaw65/bar-management-system/actions/runs/50458817987
