@@ -26,7 +26,9 @@ export function ScanCamera({ onRead }: Readonly<{ onRead: (text: string) => void
           onBarcodeScanned={({ data }) => onRead(data)}
         />
       ) : null}
-      <Text className="absolute left-0 right-0 top-4 text-center text-sm font-sans text-text-on-accent">เล็ง QR บนหน้าจอลูกค้า</Text>
+      <View className="absolute left-0 right-0 top-4 items-center">
+        <Text className="rounded-full bg-surface-card px-3 py-1 text-sm font-sans text-text-body">เล็ง QR บนหน้าจอลูกค้า</Text>
+      </View>
     </View>
   );
 }

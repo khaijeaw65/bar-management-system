@@ -4,7 +4,7 @@
 |---|---|
 | **Implementer** | metee (Claude Code, Sonnet 5.5) · **Brief revision** 3 · **Date** 2026-12-19 |
 | **Branch** | `feat/BRIEF-148-ticketing-app-door-scan` (worktree `.worktrees/BRIEF-148`) |
-| **Status** | **BLOCKED** — §7 native run proof (real device, Metee's LINE login, ngrok) was **not run**, so no screenshots exist. Code, unit/component gates and CI-side checks are green. |
+| **Status** | **BLOCKED** — §7 against the real backend (real LINE login, ngrok, real QR) was **not run**. A partial run on the Android emulator in mock mode was done (Metee, in session: "Emu ไปก่อน"); see Run proof. |
 
 ## Gates
 Run in `.worktrees/BRIEF-148` at `ff76a0cf` (before this handoff commit):
@@ -61,4 +61,12 @@ Self-review of `git diff main...HEAD` against `docs/rules/bans.md` patterns and 
 | Screenshots (dark + light, one per screen AC) | **not taken** — see Run proof |
 
 ## Run proof
-**Not run.** §7 needs a real Android device, the implementer's LINE login (not entered by the agent), ngrok and a seeded `bar_proof_148` database. Status stays BLOCKED until Metee runs §7 steps 1–5 and the screenshots are saved to `.field-kit/proof/AC<n>-<screen>-<state>.png`. Nothing in the dev DB or `app/mobile/.env` was changed by this run.
+**Partial — Android emulator (Medium_Phone_API_36.1), mock mode (`EXPO_PUBLIC_USE_MOCKS=1`), dev build from this branch** (`npx expo run:android`, JDK = Android Studio JBR). Approved-by: Metee (session) — "Emu ไปก่อน", 2026-12-19. No credentials were entered (the mock login needs none). No backend, DB, ngrok or `.env` was touched.
+| AC | Seen | Screenshot (untracked, `.field-kit/proof/`) |
+|---|---|---|
+| 1 | อื่นๆ: card "คืนนี้มีงานขายตั๋ว" + "เข้างาน 0 / 34" + "ตรวจตั๋ว · Jazz & Gin" + เปิดกล้องตรวจตั๋ว; row ตรวจตั๋ว with chevron | `AC1-more-door-card-dark.png`, `AC1-more-door-card-light.png` |
+| 4 | Scan screen: header, event, counter, live camera, hint, พิมพ์รหัส | `AC4-scan-camera-dark.png`, `AC4-scan-camera-light.png` |
+| 10 | Type-code screen, empty | `AC10-type-empty-dark.png` |
+| 8 | ผิดงาน (`P4X9TA`) and ไม่พบ (`K7Q2NX`) cards | `AC8-wrong-event-dark.png`, `AC8-not-found-dark.png` |
+Found on the device and fixed in the same session: the camera hint ("เล็ง QR บนหน้าจอลูกค้า") was unreadable over a bright picture; it now sits in a `bg-surface-card` pill (`ScanCamera.tsx`).
+**Not covered:** the real backend (`POST /tickets/check-in`, `GET /tickets/door-summary`), a real QR read by the camera (the emulator's virtual scene shows no QR), the ใช้ได้ and ใช้แล้ว cards (the mock's Vinyl Night event ended on the emulator's real date 2026-12-19, so only Jazz & Gin is listed and the mock accepts codes for Vinyl only), AC 5–7 timing on a device, AC 9 camera-denied (the system permission was already granted), AC 11 on a device, and dark + light shots for every state. Status stays BLOCKED until Metee runs those steps of §7 on a real device, or accepts the emulator proof as enough (his call, DR-064).
