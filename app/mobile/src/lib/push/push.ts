@@ -43,8 +43,8 @@ async function currentToken(): Promise<string> {
 async function registerThisDevice(): Promise<void> {
   await Notifications.setNotificationChannelAsync(PUSH_CHANNEL_ID, {
     name: 'ออเดอร์',
+    // No `sound`: omitted = the system default; 'default' is read as a custom file name and fails.
     importance: Notifications.AndroidImportance.HIGH,
-    sound: 'default',
   });
   await registerPushToken({ token: await currentToken(), platform: Platform.OS === 'android' ? 'android' : 'ios' });
 }
