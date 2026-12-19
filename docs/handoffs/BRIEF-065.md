@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **Fix round 1 — open items:** #2 needs Metee's e2e-change OK on one locked test line · #3 AC-7 not met as written (emulator, not a phone) — Metee decides · #5 needs Field's confirmation. Not ready for re-audit until these close. |
+| **Status** | **Fix round 1 — one open item:** #5 needs Field's confirmation of the EAS account (Owner approvals `Field (decision)`). Everything else is done; re-audit after #5. |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -22,7 +22,7 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-4 | ✅ | `more-push.test.tsx` — DELETE before auth logout; failed DELETE still logs out |
 | AC-5 | ✅ | `route-for-push.test.ts` · `tap-routing.test.ts` · `tables-push-seat.test.tsx` · cold start in `usePushBootstrap.test.tsx` |
 | AC-6 | ✅ | `push.test.ts` — handler returns no banner / list / sound |
-| AC-7 | **Mostly met on a physical Android phone — two lock-screen checks not on video** | Physical Android phone, EAS development build (FCM v1), dev backend via ngrok, Metro over Wi-Fi; guest `call-staff` / guest order fired from the Mac. **On the screen recording (`AC7-device-recording.mp4`, 2 min 12 s, 17:23–17:25):** tap call-staff push → Tables tab with the "โต๊ะ T3" sheet; tap order push → ticket detail (T3, 1× ช้างดราฟต์ · ปกติ); อื่นๆ › การแจ้งเตือน เปิดอยู่ → ปิดอยู่; DB: phone token removed on toggle off (checked by agent). Screenshot of the first-run screen with CD-08 copy from the phone. **Not on the recording** (the phone's recorder stops when the screen locks): the pushes shown on the lock screen, and the lock-screen check that no push arrives after toggle off (backend did fire the call-staff at 17:25:48; no token existed for the phone). Both are Metee's own observation — to be confirmed by Metee, or re-shot (second camera on the lock screen), or AC-7 revised (Rev 3). **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Earlier emulator run kept as extra evidence. |
+| AC-7 | ✅ on a physical Android phone — two lock-screen checks confirmed by Metee, not on video | Physical Android phone, EAS development build (FCM v1), dev backend via ngrok, Metro over Wi-Fi; guest `call-staff` / guest order fired from the Mac. **On the screen recording (`AC7-device-recording.mp4`, 2 min 12 s, 17:23–17:25):** tap call-staff push → Tables tab with the "โต๊ะ T3" sheet; tap order push → ticket detail (T3, 1× ช้างดราฟต์ · ปกติ); อื่นๆ › การแจ้งเตือน เปิดอยู่ → ปิดอยู่; DB: phone token removed on toggle off (checked by agent). Screenshot of the first-run screen with CD-08 copy from the phone. **Not on the recording** (the phone's recorder stops when the screen locks): the pushes shown on the lock screen, and the lock-screen check that no push arrives after toggle off (backend did fire the call-staff at 17:25:48; no token existed for the phone). Metee confirmed both in session (2026-12-19): the pushes appeared on the lock screen, and nothing arrived after toggle off — recorded as Metee's observation, accepted by Metee in place of a recording (Owner approvals row). **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Earlier emulator run kept as extra evidence. |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
 ## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`
@@ -58,6 +58,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 | Brief edit (Owner approvals row) in `c0e0a574` | Metee (session) | Metee's OK in session; the commit carries no trailer (audit #6) — recorded here, history not rewritten |
+| AC-7 lock-screen evidence: Metee's own confirmation instead of a screen recording (the phone recorder stops when the screen locks) | Metee (session) | AC-7 is Metee's within DR-064; confirmed in session 2026-12-19; no AC text changed |
 | Locked `notifications-onboarding.test.tsx`: select the button by `testID` instead of text (heading and button now share the CD-08 label) | Metee (e2e-change) | commit `31188f54`; selector only, no assertion changed |
 | `eas.json` (EAS build profiles) + `android.googleServicesFile` in `app.config.ts` — needed to build a push-capable dev build (FCM); both inside `app/mobile/**` | Metee (decision) | approved by Metee in session; no secret committed — the file comes from env |
 
@@ -82,7 +83,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 ## Fix round 1 — audit `6958c38c`
 - #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
 - #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
-- #3 [A7] **mostly done** — run on a physical phone with a recording; the two lock-screen checks are not on the recording → Metee confirms them, or a re-shot, or AC-7 Rev 3.
+- #3 [A7] ✓ — run on a physical phone with a recording; the two lock-screen checks are Metee's confirmation (Owner approvals row), not on video.
 - #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot retaken on the phone.
 - #5 [D2] **open** — needs Field.
 - #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
