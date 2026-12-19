@@ -33,15 +33,23 @@ fresh subagent · standard · 0 Must fixed · 1 Suggest open (`cart.ts` 197 line
 Test files and `test/menu-live.ts` (acceptance set, §6) · `src/components/order-entry/PromoLine.tsx` (extracted so `MenuRow.tsx` stays ≤ 150 lines). `src/lib/order/cart.ts` is 197 lines (184 on `main` before this brief). Not re-checked against `mobile.md` beyond that.
 
 ## Run proof
+Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against branch `4cf5dc6d`, backend on a throwaway Postgres (port 5433, `seed:menu` + `seed:venue`), ngrok tunnel, web POS on `localhost:3010` as the Demo owner account. Not run on a real device.
+
 | Step (brief §7) | Result |
 |---|---|
-| Seed `pnpm --filter backend seed:menu`, phone menu open on T3 with ช้างดราฟต์ in the cart | not run — needs Metee's phone and dev backend |
-| POS marks ช้างดราฟต์ sold out → phone row muted and cart line void within ~2 s (screen recording) | not run |
-| Promo "ลีโอ 4 ขวด + ถังน้ำแข็ง" label before / after 21:00 | not run |
-| Screenshots dark + light, one per screen AC | not run |
+| Seed menu, phone menu open on T3 with ช้างดราฟต์ in the cart | done — cart bar "ตะกร้า 1 รายการ · ฿120.00", badge 1 on the row |
+| POS marks ช้างดราฟต์ sold out → phone row muted and cart line void within ~2 s | **partial** — run 1 (with a 1-frame/s capture loop running): POS 12:16:27.6, app refetched 12:16:37, row muted by 12:17:02 (~35 s). Run 2 (light measurement): POS 12:19:35.6, app refetch 12:19:36 (≤ 1 s), row still normal at +3.2 s, muted at +6.6 s. Cart bar shows "0 รายการ · ฿0.00" after the update. Not within ~2 s as measured; emulator and screencap load may account for part of it — not separated |
+| Promo label before / after its window | done for out-of-window only ("โปร · เริ่ม 17:00", "โปร · เริ่ม 22:00" at 12:00); the in-window "โปร · ถึง 21:00" was not captured |
+| Cart void copy "หมดแล้ว — ลบออกเพื่อส่งต่อ" on the cart line | not run — cart panel not opened |
+| Screenshots dark + light, one per screen AC | dark only (`.field-kit/proof/AC1-*`, `AC3-*`); light not captured |
 
 ## AC check
 | AC | Met? | Evidence | Screenshot |
 |---|---|---|---|
-| 1–4 | unit / component green | `order-menu-live`, `useMenuLive`, `promo-label`, `cart-*` tests | not captured |
-| 5 | ❌ not run | run proof above | not captured |
+| 1 | partly — row muted "หมด" and cart count 0 on the device; void copy not seen; timing 3–7 s (light run) / ~35 s (loaded run) | tests + run proof above | `AC1-before-soldout-dark.png`, `AC1-t+9s-row-muted-dark.png`, `AC1-t+35s-row-muted-cart-0-dark.png` |
+| 2 | unit only (60 s refetch seen in the tunnel log: 304 every ~60 s while the route was open); unmount case not run | `useMenuLive.test.tsx` | n/a |
+| 3 | out-of-window label seen on device; in-window not seen | `promo-label.test.ts` + run proof | `AC3-menu-promo-outwindow-dark.png` |
+| 4 | unit only — socket-down notice not run on device | `order-menu-live.test.tsx` | not captured |
+| 5 | ❌ not met as measured (needs a real phone) | run proof above | not captured |
+
+Environment notes: `adb input tap` did not open menu rows in the emulator (a hand tap did), so the cart step was done by the owner by hand. The proof stack (throwaway Postgres 5433, API, ngrok, Metro, web) was started from this session and is stopped at the end.
