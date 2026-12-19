@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **Fix round 1 — done.** All six audit items closed; #5 rests on Field's LINE reply, relayed by Metee. Ready for re-audit. |
+| **Status** | **Fix round 1 — done; main merged after audit round 3, compact re-audit needed.** All six audit items closed; #5 rests on Field's LINE reply, relayed by Metee. Ready for re-audit. |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -25,12 +25,12 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-7 | ✅ on a physical Android phone — two lock-screen checks confirmed by Metee, not on video | Physical Android phone, EAS development build (FCM v1), dev backend via ngrok, Metro over Wi-Fi; guest `call-staff` / guest order fired from the Mac. **On the screen recording (`AC7-device-recording.mp4`, 2 min 12 s, 17:23–17:25):** tap call-staff push → Tables tab with the "โต๊ะ T3" sheet; tap order push → ticket detail (T3, 1× ช้างดราฟต์ · ปกติ); อื่นๆ › การแจ้งเตือน เปิดอยู่ → ปิดอยู่; DB: phone token removed on toggle off (checked by agent). Screenshot of the first-run screen with CD-08 copy from the phone. **Not on the recording** (the phone's recorder stops when the screen locks): the pushes shown on the lock screen, and the lock-screen check that no push arrives after toggle off (backend did fire the call-staff at 17:25:48; no token existed for the phone). Metee confirmed both in session (2026-12-19): the pushes appeared on the lock screen, and nothing arrived after toggle off — recorded as Metee's observation, accepted by Metee in place of a recording (Owner approvals row). **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Earlier emulator run kept as extra evidence. |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
-## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`, re-run on head `3ba7203b` (round 2)
+## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`, re-run on head `73125029` (after merging `origin/main`)
 | Command | Exit | Result |
 |---|---|---|
 | `pnpm lint` | 0 | pass |
 | `pnpm typecheck` | 0 | pass |
-| `pnpm test` | 0 | 81 suites · 372 tests passed |
+| `pnpm test` | 0 | 96 suites · 421 tests passed |
 | `pnpm export:check` | 0 | exported |
 Sonar: see the section below.
 
@@ -58,6 +58,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 | Brief edit (Owner approvals row) in `c0e0a574` | Metee (session) | Metee's OK in session; the commit carries no trailer (audit #6) — recorded here, history not rewritten |
+| Locked `more-push.test.tsx`: render inside a `QueryClientProvider` (the More screen now also reads door access from `main`) | Metee (e2e-change) | commit `73125029`; provider only, no assertion changed |
 | EAS project under Metee's Expo account instead of Field's (brief §7 Pre-decided) | Field (decision) — via LINE, screenshot relayed by Metee | Metee asked Field directly (2026-12-19 17:34): "ยืนยันว่าอนุมัติให้ใช้บัญชี metee ได้ใช่ไหมครับ?" and Field replied "ยืนยัน BRIEF-065 ใช้บัญชี Expo ของ metee" the same minute (`.field-kit/proof/AUDIT5-field-line-confirmation.png`, untracked). Recorded by the executor from that screenshot; the image shows the reply bubble but no sender name, and Field did not state it in a Claude session. An earlier 14:52 reply ("ใช้บัญชี metee ได้เลย") says the same. |
 | AC-7 lock-screen evidence: Metee's own confirmation instead of a screen recording (the phone recorder stops when the screen locks) | Metee (session) | AC-7 is Metee's within DR-064; confirmed in session 2026-12-19; no AC text changed |
 | Locked `notifications-onboarding.test.tsx`: select the button by `testID` instead of text (heading and button now share the CD-08 label) | Metee (e2e-change) | commit `31188f54`; selector only, no assertion changed |
@@ -90,3 +91,4 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 - #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
 - Found, not fixed: audit outside-checklist #4 (`getLastNotificationResponseAsync` can re-route an old cold-start push after logout → login in one process).
 - Round 2 — #7 [D2] ✓ gates re-run on head `3ba7203b`: lint 0 · typecheck 0 · test 0 (81 suites / 372 tests) · export:check 0; stale "AC-1 screenshot" line removed.
+- Ship step 1 — `main` moved during the audit (17 commits, shared files `app.config.ts`, `more.tsx`): merged as `7afc0021` (`more.tsx` keeps the push toggle and main's door shortcut), locked-test provider fix `73125029`, gates re-run on `73125029`: lint 0 · typecheck 0 (typed-route types regenerated locally) · test 0 (96 suites / 421 tests) · export:check 0. Compact re-audit requested before `ship`.
