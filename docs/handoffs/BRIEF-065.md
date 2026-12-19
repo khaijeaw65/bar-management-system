@@ -22,7 +22,7 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-4 | ✅ | `more-push.test.tsx` — DELETE before auth logout; failed DELETE still logs out |
 | AC-5 | ✅ | `route-for-push.test.ts` · `tap-routing.test.ts` · `tables-push-seat.test.tsx` · cold start in `usePushBootstrap.test.tsx` |
 | AC-6 | ✅ | `push.test.ts` — handler returns no banner / list / sound |
-| AC-7 | **Partly met — not as written** | Run on an Android **emulator** (`Medium_Phone_API_36.1`, Play Services, FCM v1; local `expo run:android` build; dev backend via ngrok), **not a physical phone**; the emulator has **no screen lock** (the phone was off-screen, not locked); screenshots, **no screen recording**. Seen: guest call-staff → push "C3 เรียกพนักงาน" in the shade; guest order → push "ออเดอร์ใหม่ · T3"; app in foreground → no banner (AC-6); tap order push → ticket detail; tap call-staff push (T3 has an open visit) → Tables tab with the T3 sheet; a second push for T3 after closing the sheet → sheet opens again (fix #1); toggle off → `staff_push_token` 0 rows and no push on the next call; toggle on → 1 row. **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Awaiting Metee: run on a phone as written, or revise AC-7 (Rev 3). |
+| AC-7 | **Mostly met on a physical Android phone — two lock-screen checks not on video** | Physical Android phone, EAS development build (FCM v1), dev backend via ngrok, Metro over Wi-Fi; guest `call-staff` / guest order fired from the Mac. **On the screen recording (`AC7-device-recording.mp4`, 2 min 12 s, 17:23–17:25):** tap call-staff push → Tables tab with the "โต๊ะ T3" sheet; tap order push → ticket detail (T3, 1× ช้างดราฟต์ · ปกติ); อื่นๆ › การแจ้งเตือน เปิดอยู่ → ปิดอยู่; DB: phone token removed on toggle off (checked by agent). Screenshot of the first-run screen with CD-08 copy from the phone. **Not on the recording** (the phone's recorder stops when the screen locks): the pushes shown on the lock screen, and the lock-screen check that no push arrives after toggle off (backend did fire the call-staff at 17:25:48; no token existed for the phone). Both are Metee's own observation — to be confirmed by Metee, or re-shot (second camera on the lock screen), or AC-7 revised (Rev 3). **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Earlier emulator run kept as extra evidence. |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
 ## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`
@@ -37,7 +37,9 @@ Sonar: see the section below.
 ## Proof screenshots (`.field-kit/proof/`, untracked)
 | File | Shows | Proves |
 |---|---|---|
-| `AC1-notifications-onboarding-first-run.png` | first-run screen, buttons เปิดการแจ้งเตือน / ไว้ทีหลัง (**old copy — retake pending #2**) | AC-1 |
+| `AC1-notifications-onboarding-device-cd08.png` | physical phone, first-run screen with CD-08 copy, buttons เปิดการแจ้งเตือน / ไว้ทีหลัง (dark) | AC-1 |
+| `AC7-device-recording.mp4` | phone screen recording 17:23–17:25 (see AC-7 row for what it covers and misses) | AC-5, AC-3, AC-7 |
+| `AC5-device-push-opens-t3-sheet.png`, `AC5-device-order-push-opens-ticket.png`, `AC3-device-toggle-off.png` | frames from the recording: T3 sheet · ticket detail · การแจ้งเตือน ปิดอยู่ | AC-5, AC-3 |
 | `AC3-more-toggle-on.png` | อื่นๆ › การแจ้งเตือน เปิดอยู่ | AC-3 |
 | `AC3-toggle-off-token-deleted.png` | same row, ปิดอยู่ (DB token rows 0) | AC-3 |
 | `AC5-tap-opens-t3-sheet.png` | after tapping the call-staff push: โต๊ะ T3 sheet | AC-5 |
@@ -80,8 +82,8 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 ## Fix round 1 — audit `6958c38c`
 - #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
 - #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
-- #3 [A7] **open** — Metee decides: phone + recording, or AC-7 revised (Rev 3).
-- #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot to be retaken after #2.
+- #3 [A7] **mostly done** — run on a physical phone with a recording; the two lock-screen checks are not on the recording → Metee confirms them, or a re-shot, or AC-7 Rev 3.
+- #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot retaken on the phone.
 - #5 [D2] **open** — needs Field.
 - #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
 - Found, not fixed: audit outside-checklist #4 (`getLastNotificationResponseAsync` can re-route an old cold-start push after logout → login in one process).
