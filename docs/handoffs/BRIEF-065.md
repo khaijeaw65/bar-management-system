@@ -56,6 +56,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 | Brief edit (Owner approvals row) in `c0e0a574` | Metee (session) | Metee's OK in session; the commit carries no trailer (audit #6) — recorded here, history not rewritten |
+| Locked `notifications-onboarding.test.tsx`: select the button by `testID` instead of text (heading and button now share the CD-08 label) | Metee (e2e-change) | commit `31188f54`; selector only, no assertion changed |
 | `eas.json` (EAS build profiles) + `android.googleServicesFile` in `app.config.ts` — needed to build a push-capable dev build (FCM); both inside `app/mobile/**` | Metee (decision) | approved by Metee in session; no secret committed — the file comes from env |
 
 ## Decisions / deviations
@@ -78,7 +79,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 
 ## Fix round 1 — audit `6958c38c`
 - #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
-- #2 [A1] code done, **not committed** — heading/body now CD-08 copy; the heading equals the button label, so locked `notifications-onboarding.test.tsx` must select the button by `testID` (one line) → waits for `Approved-by: Metee (e2e-change)`.
+- #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
 - #3 [A7] **open** — Metee decides: phone + recording, or AC-7 revised (Rev 3).
 - #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot to be retaken after #2.
 - #5 [D2] **open** — needs Field.
