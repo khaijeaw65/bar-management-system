@@ -41,7 +41,7 @@ jest.mock('expo-router', () => {
   Tabs.Screen = function TabScreen() {
     return null;
   };
-  return { Tabs, useLocalSearchParams: () => ({}) };
+  return { Tabs, useLocalSearchParams: () => ({}), useRouter: () => ({ setParams: jest.fn() }) };
 });
 
 const perms: MyPermissions = { permissions: ['tables:read', 'orders:read'], groups: [] };
