@@ -83,7 +83,7 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 
 ## Fix round 1 — audit `6958c38c`
 - #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
-- #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above). AC-1 screenshot still to be retaken.
+- #2 [A1] ✓ `31188f54` — heading "เปิดการแจ้งเตือน", body "รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป" (CD-08); locked test selector → `testID` (e2e-change row above).
 - #3 [A7] ✓ — run on a physical phone with a recording; the two lock-screen checks are Metee's confirmation (Owner approvals row), not on video.
 - #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed.
 - #5 [D2] ✓ — Owner approvals row `Field (decision)`: Field's LINE reply of 17:34 to a direct confirmation question (screenshot relayed by Metee, no sender name visible).
