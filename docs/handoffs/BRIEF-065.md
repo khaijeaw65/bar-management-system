@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **BLOCKED** — AC-7 (real Android device) not run; see below |
+| **Status** | **Implemented — pending audit** · AC-7 run on the Android emulator (Play Services, FCM v1), not a physical phone; local Sonar scan not run |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -22,7 +22,7 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-4 | ✅ | `more-push.test.tsx` — DELETE before auth logout; failed DELETE still logs out |
 | AC-5 | ✅ | `route-for-push.test.ts` · `tap-routing.test.ts` · `tables-push-seat.test.tsx` · cold start in `usePushBootstrap.test.tsx` |
 | AC-6 | ✅ | `push.test.ts` — handler returns no banner / list / sound |
-| AC-7 | **BLOCKED — not run** | Needs an Android dev build + EAS project + FCM v1 credentials. Steps for Metee below. |
+| AC-7 | ✅ (emulator) | Local `expo run:android` build, `Medium_Phone_API_36.1`, signed in against dev backend via ngrok. Locked screen: guest `call-staff` → push "C3 เรียกพนักงาน" shown; guest order → push "ออเดอร์ใหม่ · T3" shown; app in foreground → no banner (AC-6); tap call-staff push → Tables tab with T3 sheet open; tap order push → ticket detail; toggle off → `staff_push_token` 0 rows and no push on the next call; toggle on → 1 row. Screens: `.field-kit/proof/AC1-…`, `AC3-…`, `AC4-…`, `AC5-…` (×2), `AC7-…` (×2). **Not exercised on device:** cold-start tap, logout-removes-token (both covered by unit tests only), physical phone. |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
 ## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`
@@ -56,3 +56,9 @@ Not run: local Sonar scan (required for Metee's briefs), Android run proof / scr
 ## Known gaps
 - iOS not built (Android is the demo target).
 - No `expo-device` (not pre-decided) — emulators without Play Services will fail token fetch; `enablePush` returns `failed` and logs.
+
+## Run-proof findings (AC-7)
+- **Bug found and fixed on device** (`288bdc45`): channel creation used `sound: 'default'`; expo-notifications reads it as a custom file name and threw, so no token reached the backend. Unit tests mocked the module and could not see this. Fix: omit `sound`.
+- **EAS development build crashed on launch** on this emulator (`UnsatisfiedLinkError … NativeStatePropsGetter.clearAllContentOriginsImpl`, DevLauncherErrorActivity), root cause unknown. The proof used a local `expo run:android` build instead (`android/` is generated, gitignored, never committed).
+- A call-staff push for a seat with no open visit (e.g. empty C3) lands on the Tables tab with no sheet — the summary sheet only exists for seats with a visit (BRIEF-060 design). Not changed.
+- Dev DB now holds two extra guest orders on T3 and call-staff notifications from this run.
