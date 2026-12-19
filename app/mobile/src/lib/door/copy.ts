@@ -71,3 +71,8 @@ export function failureCard(error: unknown, code: string): DoorCard {
   }
   return { tone: 'danger', badge: 'ตรวจไม่สำเร็จ', code, body: 'ลองอีกครั้ง' };
 }
+
+/** A read that is not a ticket code never reaches the server: the same card as "unknown code", code shown as "—". */
+export function notFoundCard(code: string): DoorCard {
+  return failureCard(new ApiError(404, 'TICKET_NOT_FOUND', 'not a ticket code'), code);
+}

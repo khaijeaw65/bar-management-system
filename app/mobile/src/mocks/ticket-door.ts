@@ -63,8 +63,8 @@ export async function fetchMockDoorEvents(): Promise<PublicEvent[]> {
   return events;
 }
 
+/** No artificial delay: the counter hangs off the event list (300 ms) and must not double the wait; it renders nothing while loading. */
 export async function fetchMockDoorSummary(eventId: string): Promise<TicketDoorSummary> {
-  await delay();
   const base = eventId === VINYL_EVENT_ID ? BASE_CHECKED_IN : 0;
   return { sold: SOLD[eventId] ?? 0, checkedIn: base + used.size };
 }
