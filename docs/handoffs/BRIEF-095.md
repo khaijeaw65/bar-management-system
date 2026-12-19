@@ -37,6 +37,8 @@ Names used (never guessed): `MenuItem.unavailableReason` / `windows` / `isPromo`
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd | Date | Lesson |
 |---|---|---|---|---|
+| Field (session) | `d18f58b3` | brief owner + implementer back to Metee for Semester 2 (brief header + changelog); commit reworded to carry the trailer, branch force-pushed per Field | 2026-12-18 (change) · 2026-12-19 (trailer) | — |
+| Metee (session) | `c4c9c0f0` | brief Status row Revision 4 (audit round 2 #5); handoff header and approval row follow | 2026-12-19 | `BRIEF-095-L-2` |
 | Metee (session) | `7f7fc617` | AC 5 relaxed in the brief (Rev 4): emulator run proof accepted, ~2 s is a goal not a gate (§3 AC 5, §7, changelog) | 2026-12-19 | `BRIEF-095-L-3` |
 | Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | 2026-12-14 (commit date; approved in the earlier session) | `BRIEF-095-L-1` |
 
@@ -113,3 +115,10 @@ Environment notes: `adb input tap` did not open menu rows in the emulator (a han
 
 ### Branch history note — 2026-12-19
 Field (in session) had commit `1e4c59d` reworded to carry `Approved-by: Field (session)` and the branch force-pushed (`d71f17de` → `c4c9c0f0`; backup `backup/BRIEF-095-pre-reword`, local only). Tree identical; only commit SHAs from `1e4c59d` on changed (it is now `d18f58b3`). SHAs above were mapped to the new ones; `7d562c97` (lock) and `a3499999` (e2e-change) are unchanged. The CI run linked under *Work commit* ran on the old SHAs.
+
+### Fix round 3 — S pending (this commit)
+- Implementer: methee (Claude Code)
+- `#2 [P1] ✓` *Owner approvals* has a row for every `Approved-by:` commit after the seed: `d18f58b3` (Field), `c4c9c0f0` (Metee), `7f7fc617` (Metee), `a3499999` (Field e2e-change)
+- Found, not fixed (outside the FIX list): audit Suggest #6 — *Work commit* / *Status* still carry the old CI run and the "lock red" remark; to be updated when *Work commit* is appended for H
+- Gates re-run: none — handoff only, no file under `app/**` changed
+- Lessons: `BRIEF-095-L-2` (approval rows missing for brief edits)
