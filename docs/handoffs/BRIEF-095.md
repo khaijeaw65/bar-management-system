@@ -6,10 +6,10 @@
 | **Branch** | `feat/BRIEF-095-mobile-menu-live-promo` (worktree `.worktrees/BRIEF-095`) |
 | **Status** | Implemented — awaiting audit (re-audit after fix round 1; CI `lock` red until Field decides finding 2) |
 
-**Work commit:** `ac20ee7b` (audited S, branch head before this fix round) · **CI run:** [50448810769](https://github.com/khaijeaw65/bar-management-system/actions/runs/50448810769) — `checks` success · `lock` failure (commit `1e4c59d`, finding 2) · `ci` failure
+**Work commit:** `e1fb9329` (audited S, branch head before this fix round) · **CI run:** [50448810769](https://github.com/khaijeaw65/bar-management-system/actions/runs/50448810769) — `checks` success · `lock` failure (commit `1e4c59d`, finding 2) · `ci` failure
 
 ## Gates
-Re-run after merging `origin/main` (merge commit `77e1cfd5`), from `.worktrees/BRIEF-095`.
+Re-run after merging `origin/main` (merge commit `baef84c5`), from `.worktrees/BRIEF-095`.
 
 | Gate | Command | Exit | Result |
 |---|---|---|---|
@@ -37,14 +37,14 @@ Names used (never guessed): `MenuItem.unavailableReason` / `windows` / `isPromo`
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd | Date | Lesson |
 |---|---|---|---|---|
-| Metee (session) | `a3e5f390` | AC 5 relaxed in the brief (Rev 4): emulator run proof accepted, ~2 s is a goal not a gate (§3 AC 5, §7, changelog) | 2026-12-19 | `BRIEF-095-L-3` |
+| Metee (session) | `7f7fc617` | AC 5 relaxed in the brief (Rev 4): emulator run proof accepted, ~2 s is a goal not a gate (§3 AC 5, §7, changelog) | 2026-12-19 | `BRIEF-095-L-3` |
 | Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | 2026-12-14 (commit date; approved in the earlier session) | `BRIEF-095-L-1` |
 
 ## Pre-handoff review
 fresh subagent · standard · 0 Must fixed · 1 Suggest open (`cart.ts` 197 lines, already 184 on `main`) · 1 Suggest fixed (WHY comment at `cart.ts:87`) · 2026-12-19
 
 ## Brief check
-pass · 2026-12-14 — the brief's own §10 Dry Run (subagent, 19 findings, all closed in Rev 3). The executor's §1b check was not recorded by the first build session and was not re-run in this fix round. Gate baseline on `main` @ `820726f3`: green (merged into the branch at `77e1cfd5`).
+pass · 2026-12-14 — the brief's own §10 Dry Run (subagent, 19 findings, all closed in Rev 3). The executor's §1b check was not recorded by the first build session and was not re-run in this fix round. Gate baseline on `main` @ `820726f3`: green (merged into the branch at `baef84c5`).
 
 ## Builder's choices
 | Item | Chosen | Why (inside the bound) |
@@ -70,7 +70,7 @@ none
 Test files and `test/menu-live.ts` (acceptance set, §6) · `src/components/order-entry/PromoLine.tsx` (extracted so `MenuRow.tsx` stays ≤ 150 lines). `src/lib/order/cart.ts` is 197 lines (184 on `main` before this brief). Not re-checked against `mobile.md` beyond that.
 
 ## Run proof
-Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against branch `4cf5dc6d`, backend on a throwaway Postgres (port 5433, `seed:menu` + `seed:venue`), ngrok tunnel, web POS on `localhost:3010` as the Demo owner account. Not run on a real device — accepted by AC 5 Rev 4.
+Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against branch `f536cd7f`, backend on a throwaway Postgres (port 5433, `seed:menu` + `seed:venue`), ngrok tunnel, web POS on `localhost:3010` as the Demo owner account. Not run on a real device — accepted by AC 5 Rev 4.
 
 | Step (brief §7) | Result |
 |---|---|
@@ -92,7 +92,7 @@ Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against 
 
 Environment notes: `adb input tap` did not open menu rows in the emulator (a hand tap did), so the cart step was done by the owner by hand. The proof stack (throwaway Postgres 5433, API, ngrok, Metro, web) was started from this session and is stopped at the end.
 
-### Fix round 1 — S `a3e5f390`
+### Fix round 1 — S `7f7fc617`
 - Implementer: methee (Claude Code)
 - `#1 [T2] ✓` Step 0 red excerpt and *Names used* added to *Acceptance lock*; reproduced from a scratch extract of `7d562c97` (4 suites red, 9 tests failing)
 - `#2 [P1] — not done` — Field's decision (clear commit `1e4c59d` for CI `lock`); not a code or handoff change, so left to Field. `FIELD REVIEW NEEDED`
@@ -105,8 +105,11 @@ Environment notes: `adb input tap` did not open menu rows in the emulator (a han
 
 ### Fix round 2 — S pending (this commit)
 - Implementer: methee (Claude Code)
-- `#5 [D2] ✓` brief Status row Revision 4 (committed with `Approved-by: Metee (session)`); handoff *Brief revision* 4; Metee approval row names `a3e5f390`
+- `#5 [D2] ✓` brief Status row Revision 4 (committed with `Approved-by: Metee (session)`); handoff *Brief revision* 4; Metee approval row names `7f7fc617`
 - `#2 [P1] — not done` — Field's decision on commit `1e4c59d`, unchanged. `FIELD REVIEW NEEDED`
 - Found, not fixed (outside the FIX list): none · audit outside-checklist #4 (`check-handoff.sh` on bash 3.2) is Field's
 - Gates re-run: none — docs only, no file under `app/**` changed
 - Lessons: `BRIEF-095-L-2` (handoff header out of step with brief revision)
+
+### Branch history note — 2026-12-19
+Field (in session) had commit `1e4c59d` reworded to carry `Approved-by: Field (session)` and the branch force-pushed (`d71f17de` → `c4c9c0f0`; backup `backup/BRIEF-095-pre-reword`, local only). Tree identical; only commit SHAs from `1e4c59d` on changed (it is now `d18f58b3`). SHAs above were mapped to the new ones; `7d562c97` (lock) and `a3499999` (e2e-change) are unchanged. The CI run linked under *Work commit* ran on the old SHAs.
