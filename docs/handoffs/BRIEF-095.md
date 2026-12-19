@@ -4,9 +4,9 @@
 |---|---|
 | **Implementer** | methee (Claude Code, executor agent) · **Brief revision** 4 · **Date** 2026-12-19 |
 | **Branch** | `feat/BRIEF-095-mobile-menu-live-promo` (worktree `.worktrees/BRIEF-095`) |
-| **Status** | Implemented — awaiting audit (re-audit after fix round 1; CI `lock` red until Field decides finding 2) |
+| **Status** | Audit PASS |
 
-**Work commit:** `e1fb9329` (audited S, branch head before this fix round) · **CI run:** [50448810769](https://github.com/khaijeaw65/bar-management-system/actions/runs/50448810769) — `checks` success · `lock` failure (commit `1e4c59d`, finding 2) · `ci` failure
+**Work commit:** `cb2f68f5` · **CI run:** [50456500203](https://github.com/khaijeaw65/bar-management-system/actions/runs/50456500203) — `lock` · `checks` · `ci` all success (also green on `c4c9c0f0`, run 50456126075)
 
 ## Gates
 Re-run after merging `origin/main` (merge commit `baef84c5`), from `.worktrees/BRIEF-095`.
