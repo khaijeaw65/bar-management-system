@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **Fix round 1 — done; main merged after audit round 3, compact re-audit needed.** All six audit items closed; #5 rests on Field's LINE reply, relayed by Metee. Ready for re-audit. |
+| **Status** | **Audit PASS** (round 5, `40af868f`) — work commit `73125029`, branch head before this commit `40af868f` |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -95,3 +95,5 @@ No screenshot exists for AC-4 (logout removes the token) — unit tests only.
 - Round 4 — #8 [P1] ✓ Owner approvals row for `73125029` (`Metee (e2e-change)`, provider only) — in `10b034ad`.
 - Round 4 — #9 [D2] ✓ gates re-run on the merged head `73125029` (lint 0 · typecheck 0 · test 0, 96 suites / 421 tests · export:check 0) and the merge `7afc0021` recorded; branch pushed, `origin/feat/BRIEF-065-staff-push` = PR head. Later commits touch `docs/handoffs/BRIEF-065.md` only.
 - Round 4 — outside-checklist #7 (`more.tsx` JSX 43 lines vs the 40-line guideline; 42 already on `main` from BRIEF-148): accepted, not split here — splitting the More list belongs to the BRIEF-148 owner.
+
+Work commit: `40af868f` · Audit: `docs/audits/BRIEF-065.md` — PASS in round 5, no open Must fix.
