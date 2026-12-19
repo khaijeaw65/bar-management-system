@@ -46,6 +46,7 @@ Not run: local Sonar scan (required for Metee's briefs), Android run proof / scr
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
 
 ## Decisions / deviations
+- EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session; Field should confirm on review).
 - Branch name `feat/BRIEF-065-staff-push` (remote name taken by stale history; no force-push).
 - Dep `expo-notifications ~57.0.26` is the pre-decided item; lockfile regenerated from `main`'s so only that package is added (first `expo install` re-resolved ~850 lines and broke frontend typecheck — discarded).
 - Existing tests `tables.test`, `tables-live.test`, `table-summary-order.test` gained a `useLocalSearchParams` router-mock entry (tables tab now reads `seatId`).
