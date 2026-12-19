@@ -9,6 +9,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   android: {
     ...config.android,
     package: 'com.barmanagement.staff',
+    // FCM config for push. Never committed: EAS supplies it as a file env var, local runs point at a file outside the repo.
+    googleServicesFile: process.env.GOOGLE_SERVICES_JSON,
   },
   ios: {
     ...config.ios,

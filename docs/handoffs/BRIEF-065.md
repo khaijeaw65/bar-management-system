@@ -44,6 +44,7 @@ Not run: local Sonar scan (required for Metee's briefs), Android run proof / scr
 |---|---|---|
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
+| `eas.json` (EAS build profiles) + `android.googleServicesFile` in `app.config.ts` — needed to build a push-capable dev build (FCM); both inside `app/mobile/**` | Metee (decision) | approved by Metee in session; no secret committed — the file comes from env |
 
 ## Decisions / deviations
 - EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session; Field should confirm on review).
