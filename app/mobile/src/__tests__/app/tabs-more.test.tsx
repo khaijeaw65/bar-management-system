@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { HeroUINativeProvider } from 'heroui-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MoreScreen from '../../app/(tabs)/more';
 import { signIn, getSession, resetSession } from '../../lib/auth/session';
 import { saveTokens, readTokens, clearTokens } from '../../lib/auth/token-storage';
@@ -15,7 +16,12 @@ jest.mock('expo-router', () => ({
 }));
 
 async function renderWithProviders(ui: React.ReactElement) {
-  return await render(<HeroUINativeProvider>{ui}</HeroUINativeProvider>);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return await render(
+    <HeroUINativeProvider>
+      <QueryClientProvider client={client}>{ui}</QueryClientProvider>
+    </HeroUINativeProvider>,
+  );
 }
 
 describe('MoreScreen (AC-8)', () => {

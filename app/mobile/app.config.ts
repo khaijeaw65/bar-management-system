@@ -23,8 +23,9 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       'expo-camera',
       {
-        cameraPermission: 'ใช้กล้องเพื่อสแกน QR บนสลิปโอนเงิน',
+        cameraPermission: 'ใช้กล้องเพื่อสแกน QR บนสลิปโอนเงินและตั๋วเข้างาน',
         recordAudioAndroid: false,
+        microphonePermission: false,
       },
     ],
   ],
