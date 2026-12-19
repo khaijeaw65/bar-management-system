@@ -88,6 +88,7 @@ describe('logout (AC-4)', () => {
     });
     jest.spyOn(authApi, 'logout').mockImplementation(async () => {
       order.push('logout');
+      return { ok: true };
     });
     await confirmLogout();
     await waitFor(() => expect(order).toEqual(['push', 'logout']));
@@ -96,7 +97,7 @@ describe('logout (AC-4)', () => {
   it('a failed token DELETE still logs out', async () => {
     await saveTokens({ accessToken: 'a', refreshToken: 'r' });
     pushMock.unregisterPushForLogout.mockRejectedValue(new Error('offline'));
-    const logout = jest.spyOn(authApi, 'logout').mockResolvedValue(undefined);
+    const logout = jest.spyOn(authApi, 'logout').mockResolvedValue({ ok: true });
     await confirmLogout();
     await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
   });
