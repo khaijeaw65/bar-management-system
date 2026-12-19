@@ -10,7 +10,6 @@ import { BookingCards } from "./BookingCards";
 import { ContactSection } from "./ContactSection";
 import { EventsSection } from "./EventsSection";
 import { Hero } from "./Hero";
-import { HoursCard } from "./HoursCard";
 import { PrivateBanner } from "./PrivateBanner";
 
 export function PublicHome() {
@@ -36,8 +35,7 @@ export function PublicHome() {
       <EventsSection lineOaUrl={data.lineOaUrl} now={now} />
       <AboutSection aboutText={data.aboutText} photos={data.photos} />
       <BookingCards horizonMonths={data.bookingHorizonMonths} />
-      <ContactSection venue={data} />
-      {data.hours ? <HoursCard hours={data.hours} now={now} /> : null}
+      <ContactSection venue={data} now={now} />
     </>
   );
 }

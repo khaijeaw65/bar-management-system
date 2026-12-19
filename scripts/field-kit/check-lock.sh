@@ -7,7 +7,9 @@
 #   - locked = the lock commit's files + the test-runner configs present at the lock;
 #   - each locked file must equal its last approved version (the lock, or the newest commit touching it with
 #     `Approved-by: <owner> (e2e-change)`); reverts are fine, history is never rewritten;
-#   - no `.only` / `.skip` in test files changed on the branch.
+#   - no `.only` / `.skip` in test files changed on the branch;
+#   - e2e specs and runner configs that already exist on main (other briefs' locked specs) change only through a
+#     commit with `Approved-by: <owner> (e2e-change)` — narrowing an existing check is an e2e-change too.
 # Skips: main, auto/** or docs/** branches without a BRIEF id, and IDs in $LEGACY_BRIEFS (space-separated,
 # set in ci.yml — briefs seeded before the lock existed). Any other branch naming BRIEF-### is checked.
 set -euo pipefail
@@ -44,6 +46,23 @@ for C in $(own_commits "$SEED" "$BRIEF" --reverse); do
   if git log -1 --format=%B "$C" | grep -qE '^Approved-by: .+ \(session\)$'; then SOURCE="$C"
   else fail "${C:0:7} edits $BRIEF without 'Approved-by: <owner> (session)' — briefs are owner-only"; fi
 done
+# --- e2e specs / runner configs already on main: each must equal its last approved version (main's, or the newest
+#     commit touching it with the owner's e2e-change trailer)
+E2E_RE='\.e2e-spec\.[cm]?[jt]sx?$|(^|/)e2e/.*\.(spec|test)\.[cm]?[jt]sx?$'
+E2E_CONFIG_RE='(^|/)(playwright\.config\.[cm]?[jt]s|[^/]*e2e[^/]*\.(config\.[cm]?[jt]s|json))$'   # e2e runners only; unit runner configs are ordinary code
+for F in $(git diff --name-only --diff-filter=MD "$BASE" HEAD | grep -E "$E2E_RE|$E2E_CONFIG_RE" || true); do
+  REF="$BASE"
+  for C in $(git rev-list "$BASE..HEAD" -- "$F"); do
+    if grep -qE '^Approved-by: .+ \(e2e-change\)$' <<< "$(git log -1 --format=%B "$C")"; then REF="$C"; break; fi
+  done
+  if [ "$REF" = "$BASE" ]; then
+    fail "$F is an existing e2e spec / runner config on main and changed without 'Approved-by: <owner> (e2e-change)' — revert it, or get the owner's OK (brief §9 or in session) and commit it with that trailer"
+  elif [ -n "$(git diff --name-only "$REF" HEAD -- "$F")" ]; then
+    fail "$F differs from its last approved version ${REF:0:7} — revert the later change, or commit it with 'Approved-by: <owner> (e2e-change)'"
+  fi
+  echo "lock: existing $F changed with the owner's e2e-change (${REF:0:7})"
+done
+
 SECTIONS=$(git show "$SOURCE:$BRIEF" | grep -m1 -E '^\| \*\*Sections on\*\*' || true)
 if ! printf '%s' "$SECTIONS" | grep -qE '`(e2e|repro)`'; then echo "lock: pass — $ID has no e2e/repro section (brief @ ${SOURCE:0:7})"; exit 0; fi
 

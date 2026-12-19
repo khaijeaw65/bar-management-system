@@ -3,7 +3,9 @@ import { FlatList, ScrollView, Text, View } from 'react-native';
 import { Alert, Button, Chip, SearchField, Skeleton, cn } from 'heroui-native';
 import type { MenuCategory, MenuItem } from '@bar/contracts';
 import type { OrderMenu } from '../../hooks/useOrderMenu';
+import { useConnectionBanner } from '../../hooks/useConnectionBanner';
 import { filterItems } from '../../lib/order/menu-list';
+import { ConnectionBanner } from '../ui/ConnectionBanner';
 import { MenuRow } from './MenuRow';
 
 export interface MenuListProps {
@@ -12,6 +14,9 @@ export interface MenuListProps {
   cartCounts: Record<string, number>;
   onPickItem: (item: MenuItem) => void;
 }
+
+/** CD-14 menu·8: ordering still works; the server re-checks on send. */
+const MENU_STALE_NOTICE = 'สถานะเมนูอาจไม่ล่าสุด — ยังสั่งได้ ระบบตรวจของหมด / โปรหมดเวลาอีกครั้งตอนส่ง';
 
 interface CategoryChipsProps {
   categories: MenuCategory[];
@@ -62,6 +67,7 @@ function MenuMessage({ title, body }: Readonly<{ title: string; body: string }>)
 export function MenuList({ menu, cartCounts, onPickItem }: Readonly<MenuListProps>) {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const disconnected = useConnectionBanner();
   if (menu.isError) {
     return (
       <View className="p-4 gap-3">
@@ -101,6 +107,11 @@ export function MenuList({ menu, cartCounts, onPickItem }: Readonly<MenuListProp
         </SearchField>
       </View>
       <CategoryChips categories={menu.categories} selected={categoryId} onSelect={setCategoryId} />
+      {disconnected && (
+        <View className="px-4">
+          <ConnectionBanner testID="menu-disconnected" body={MENU_STALE_NOTICE} />
+        </View>
+      )}
       <FlatList
         data={rows}
         extraData={cartCounts}

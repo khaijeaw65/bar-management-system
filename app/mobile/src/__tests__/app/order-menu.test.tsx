@@ -134,7 +134,7 @@ describe('Order menu screen (AC-3, AC-4, AC-5)', () => {
     const outOfWindow = screen.getByTestId(`menu-row-${itemId('มาร์การิต้า โปร')}`);
     const charge = screen.getByTestId(`menu-row-${itemId('ค่าเปิดขวด')}`);
     expect(within(soldOut).getByText('หมด')).toBeTruthy();
-    expect(within(outOfWindow).getByText('ยังไม่เปิดขาย')).toBeTruthy();
+    expect(within(outOfWindow).getByText('โปร · เริ่ม 22:00')).toBeTruthy();
     expect(within(charge).getByText('ค่าบริการ')).toBeTruthy();
 
     for (const row of [soldOut, outOfWindow]) {

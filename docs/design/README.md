@@ -60,6 +60,7 @@ Read first: `docs/design/cd-template.md` (what a CD contains) · `docs/design/bo
 | CD-16 stock items + recipes | https://claude.ai/artifact/6hAmmjP792i7PnqafPs4wY | **approved rev 2 (15 Nov)** · snapshot pending · Lucide blob `/_blob/873b4332b4530deb49ddbeb6e61861c4` |
 | CD-17 stock loss + count | https://claude.ai/artifact/HhGhQQe3XrQWouuqAfVSjZ | **approved rev 2 (15 Nov)** · snapshot pending · Lucide blob `/_blob/a09319ec18f2172ce50e3c746a482f86` |
 | CD-18 purchasing | https://claude.ai/artifact/TFr5arFaRwatUC4rPnkgSB | rev 1 built 15 Nov · **question** (R1–R7 open → purchasing brief session) · Lucide blob `/_blob/1e78c1baad4ca80bc58e3d10a8ec7c71` |
+| CD-28 staff app stock | https://claude.ai/artifact/4WkFVNr4cVg5tp5TabEMy5 | rev 1 built 11 Dec · **review** — questions closed, waiting for approval · behaviour in `docs/features/stock/ui.md` CD-28 · Lucide blob `/_blob/2649d36cc83174a6f2724629a169623b` |
 | CD-14 staff new order | https://claude.ai/artifact/VXJCDCG4BLQrXvXMaBFPTW | **rev 3 approved 10 Oct — template reference** (images in docs/design/assets/CD-14/) |
 Handoffs: `docs/design/CD-##-handoff.md`. DS: https://claude.ai/artifact/AXVdDV921SWCiAxGJxD78D (version 1791561405-c72e). CD-14 Lucide blob `/_blob/55621ac7d8cfe40fb69092b2ed520365` (CD-14 only).
 

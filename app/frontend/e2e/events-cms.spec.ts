@@ -178,8 +178,8 @@ test.describe("AC 1 — nav and permission", () => {
     await booking.click();
     await expect(page).toHaveURL(/\/pos\/reservations$/);
     const tabs = page.getByRole("tablist", { name: "การจอง" }).getByRole("tab");
-    await expect(tabs).toHaveCount(2);
-    await expect(tabs).toHaveText(["การจอง", "อีเวนต์"]);
+    await expect(tabs).toHaveCount(3);
+    await expect(tabs).toHaveText(["การจอง", "อีเวนต์", "ตรวจตั๋ว"]);
     await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
     await tabs.nth(1).click();
     await expect(page.getByRole("heading", { level: 1, name: "อีเวนต์" })).toBeVisible();
