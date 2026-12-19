@@ -7,7 +7,7 @@
 | **Brief revision** | 2 |
 | **Branch** | `feat/BRIEF-065-staff-push` (the old remote `feat/BRIEF-065-mobile-push` holds stale Rev 1 history and was left untouched — name differs on purpose) |
 | **Acceptance lock** | `2befad0f` (red: modules did not exist yet → "Cannot find module" on all 5 suites) |
-| **Status** | **Implemented — pending audit** · AC-7 run on the Android emulator (Play Services, FCM v1), not a physical phone; local Sonar scan not run |
+| **Status** | **Fix round 1 — open items:** #2 needs Metee's e2e-change OK on one locked test line · #3 AC-7 not met as written (emulator, not a phone) — Metee decides · #5 needs Field's confirmation. Not ready for re-audit until these close. |
 
 ## Summary
 Push on the staff app: first-run permission screen, token registration on every signed-in start, อื่นๆ › การแจ้งเตือน toggle, logout removes the token first (failure ignored), tap routing (warm + cold start) via pure `routeForPush`, and no OS banner in foreground. Mocks mode never touches Expo (`isPushAvailable()`).
@@ -22,7 +22,7 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | AC-4 | ✅ | `more-push.test.tsx` — DELETE before auth logout; failed DELETE still logs out |
 | AC-5 | ✅ | `route-for-push.test.ts` · `tap-routing.test.ts` · `tables-push-seat.test.tsx` · cold start in `usePushBootstrap.test.tsx` |
 | AC-6 | ✅ | `push.test.ts` — handler returns no banner / list / sound |
-| AC-7 | ✅ (emulator) | Local `expo run:android` build, `Medium_Phone_API_36.1`, signed in against dev backend via ngrok. Locked screen: guest `call-staff` → push "C3 เรียกพนักงาน" shown; guest order → push "ออเดอร์ใหม่ · T3" shown; app in foreground → no banner (AC-6); tap call-staff push → Tables tab with T3 sheet open; tap order push → ticket detail; toggle off → `staff_push_token` 0 rows and no push on the next call; toggle on → 1 row. Screens: `.field-kit/proof/AC1-…`, `AC3-…`, `AC4-…`, `AC5-…` (×2), `AC7-…` (×2). **Not exercised on device:** cold-start tap, logout-removes-token (both covered by unit tests only), physical phone. |
+| AC-7 | **Partly met — not as written** | Run on an Android **emulator** (`Medium_Phone_API_36.1`, Play Services, FCM v1; local `expo run:android` build; dev backend via ngrok), **not a physical phone**; the emulator has **no screen lock** (the phone was off-screen, not locked); screenshots, **no screen recording**. Seen: guest call-staff → push "C3 เรียกพนักงาน" in the shade; guest order → push "ออเดอร์ใหม่ · T3"; app in foreground → no banner (AC-6); tap order push → ticket detail; tap call-staff push (T3 has an open visit) → Tables tab with the T3 sheet; a second push for T3 after closing the sheet → sheet opens again (fix #1); toggle off → `staff_push_token` 0 rows and no push on the next call; toggle on → 1 row. **Not exercised on device:** cold-start tap, logout-removes-token (unit tests only). Awaiting Metee: run on a phone as written, or revise AC-7 (Rev 3). |
 | AC-8 | ✅ | gates below; mocks mode disables push (`push.test.ts`, `usePushBootstrap.test.tsx`) |
 
 ## Gate Evidence (G1) — `app/mobile`, from `.worktrees/BRIEF-065`
@@ -32,25 +32,37 @@ Preference lives in SecureStore `push.enabled` (`true` / `false` / unset = first
 | `pnpm typecheck` | 0 | pass |
 | `pnpm test` | 0 | 81 suites · 371 tests passed |
 | `pnpm export:check` | 0 | exported |
-Not run: local Sonar scan (required for Metee's briefs), Android run proof / screenshots.
+Sonar: see the section below.
 
-## Owner steps for AC-7 (not done by the agent)
-1. `cd app/mobile && npx eas-cli login && npx eas-cli init` — writes the project id (or export `EAS_PROJECT_ID`).
-2. `npx eas-cli credentials` → Android → upload the FCM v1 service-account key (never commit it).
-3. `npx eas-cli build --profile development --platform android`, install, sign in, then run the AC-7 scenario and attach the screen recording.
+## Proof screenshots (`.field-kit/proof/`, untracked)
+| File | Shows | Proves |
+|---|---|---|
+| `AC1-notifications-onboarding-first-run.png` | first-run screen, buttons เปิดการแจ้งเตือน / ไว้ทีหลัง (**old copy — retake pending #2**) | AC-1 |
+| `AC3-more-toggle-on.png` | อื่นๆ › การแจ้งเตือน เปิดอยู่ | AC-3 |
+| `AC3-toggle-off-token-deleted.png` | same row, ปิดอยู่ (DB token rows 0) | AC-3 |
+| `AC5-tap-opens-t3-sheet.png` | after tapping the call-staff push: โต๊ะ T3 sheet | AC-5 |
+| `AC5-repeat-push-reopens-t3-sheet.png` | second push for T3 after closing the sheet: sheet open again (post-fix #1) | AC-5 |
+| `AC5-tap-opens-ticket-detail.png` | after tapping the order push: ticket detail (T3) — taken before the `sound` fix, shows a stale error toast | AC-5 |
+| `AC7-push-call-staff-received.png`, `AC7-push-order-new-received.png` | notification shade with the two pushes | AC-7 |
+No screenshot exists for AC-4 (logout removes the token) — unit tests only.
+
+## Sonar (local scan, `pnpm sonar`, scanned `12623041`)
+- Quality Gate **ERROR** for the whole repo: `new_violations` 175 > 0 and `new_coverage` 0.0 < 80 (no coverage report is imported). Issues by severity: BLOCKER 1 · HIGH 33 · MEDIUM 99 · LOW 74.
+- **Issues in the files this brief changed under `app/mobile`: 0** (API query by file). The 175 sit in frontend / backend files outside this brief; coverage is not imported for any package. Not fixed here — a gate change or exclusion is Field's call.
 
 ## Owner approvals
 | What | Approved-by | Note |
 |---|---|---|
 | Rev 2 brief refresh | Metee (session) | commit `219f1175` |
 | Locked `more-push.test.tsx` type-only fix | Metee (e2e-change) | commit `20d0f49e`, approved by Metee in session (type-only; no assertion changed) |
+| Brief edit (Owner approvals row) in `c0e0a574` | Metee (session) | Metee's OK in session; the commit carries no trailer (audit #6) — recorded here, history not rewritten |
 | `eas.json` (EAS build profiles) + `android.googleServicesFile` in `app.config.ts` — needed to build a push-capable dev build (FCM); both inside `app/mobile/**` | Metee (decision) | approved by Metee in session; no secret committed — the file comes from env |
 
 ## Decisions / deviations
-- EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session; Field should confirm on review).
+- EAS project is created under **Metee's Expo account**, not Field's as the brief says — Field replied "ใช้บัญชี metee ได้เลย" in LINE on 2026-12-19 (screenshot relayed by Metee in session). **Open: Field's own confirmation is not recorded yet (audit #5).**
 - Branch name `feat/BRIEF-065-staff-push` (remote name taken by stale history; no force-push).
 - Dep `expo-notifications ~57.0.26` is the pre-decided item; lockfile regenerated from `main`'s so only that package is added (first `expo install` re-resolved ~850 lines and broke frontend typecheck — discarded).
-- Existing tests `tables.test`, `tables-live.test`, `table-summary-order.test` gained a `useLocalSearchParams` router-mock entry (tables tab now reads `seatId`).
+- Existing tests `tables.test`, `tables-live.test`, `table-summary-order.test` gained router-mock entries (`useLocalSearchParams`, `useRouter().setParams`) — the tables tab reads and clears `seatId`.
 - Inside brief scope, not in its text: `useSeatSheet` hook (tables tab opens a seat from the `seatId` param), `app.config.ts` `extra.eas.projectId` from `EAS_PROJECT_ID`.
 - Denied permission → toggle opens OS settings (CD-08 flow table).
 
@@ -63,3 +75,12 @@ Not run: local Sonar scan (required for Metee's briefs), Android run proof / scr
 - **EAS development build crashed on launch** on this emulator (`UnsatisfiedLinkError … NativeStatePropsGetter.clearAllContentOriginsImpl`, DevLauncherErrorActivity), root cause unknown. The proof used a local `expo run:android` build instead (`android/` is generated, gitignored, never committed).
 - A call-staff push for a seat with no open visit (e.g. empty C3) lands on the Tables tab with no sheet — the summary sheet only exists for seats with a visit (BRIEF-060 design). Not changed.
 - Dev DB now holds two extra guest orders on T3 and call-staff notifications from this run.
+
+## Fix round 1 — audit `6958c38c`
+- #1 [A5] ✓ `12623041` — closing the sheet clears `seatId` (`router.setParams`), so the next push is a new navigation; test *a second push for the same seat opens the sheet again* (red before, green after) + on the emulator a second T3 push reopened the sheet.
+- #2 [A1] code done, **not committed** — heading/body now CD-08 copy; the heading equals the button label, so locked `notifications-onboarding.test.tsx` must select the button by `testID` (one line) → waits for `Approved-by: Metee (e2e-change)`.
+- #3 [A7] **open** — Metee decides: phone + recording, or AC-7 revised (Rev 3).
+- #4 [D2] ✓ this commit — Sonar run and reported; stale lines removed; screenshots described and renamed. AC-1 screenshot to be retaken after #2.
+- #5 [D2] **open** — needs Field.
+- #6 [P1] ✓ this commit — Owner approvals row for `c0e0a574`.
+- Found, not fixed: audit outside-checklist #4 (`getLastNotificationResponseAsync` can re-route an old cold-start push after logout → login in one process).
