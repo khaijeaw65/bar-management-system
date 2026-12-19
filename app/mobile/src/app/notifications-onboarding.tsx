@@ -22,9 +22,9 @@ export default function NotificationsOnboarding() {
   return (
     <View className="flex-1 bg-bg-app p-6 justify-center gap-6">
       <View className="items-center gap-4">
-        <Text className="text-2xl font-sans-bold text-text-body text-center">รู้ทันทุกออเดอร์</Text>
+        <Text className="text-2xl font-sans-bold text-text-body text-center">เปิดการแจ้งเตือน</Text>
         <Text className="text-base font-sans text-text-muted text-center">
-          รู้ทันทีเมื่อมีออเดอร์ใหม่หรือโต๊ะเรียกพนักงาน แม้ล็อกหน้าจอ
+          รับแจ้งเมื่อมีออเดอร์ใหม่หรือลูกค้าเรียกพนักงาน แม้ไม่ได้เปิดแอป
         </Text>
       </View>
       <View className="gap-3">

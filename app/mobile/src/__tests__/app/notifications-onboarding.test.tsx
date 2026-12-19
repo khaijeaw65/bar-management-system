@@ -27,7 +27,7 @@ async function renderScreen() {
 describe('notifications onboarding (AC-1)', () => {
   it('"เปิดการแจ้งเตือน" asks permission once, then goes to the app', async () => {
     await renderScreen();
-    fireEvent.press(screen.getByText('เปิดการแจ้งเตือน'));
+    fireEvent.press(screen.getByTestId('push-enable')); // the heading carries the same words (CD-08)
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/(tabs)/orders'));
     expect(push.enablePush).toHaveBeenCalledTimes(1);
     expect(push.skipPush).not.toHaveBeenCalled();
