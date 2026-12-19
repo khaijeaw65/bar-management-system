@@ -1,13 +1,19 @@
 import { useState } from 'react';
 import { View, Text, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Spinner } from 'heroui-native';
+import { Button, ListGroup, Spinner } from 'heroui-native';
+import { DoorShortcutCard } from '../../components/door/DoorShortcutCard';
+import { useDoorAccess } from '../../hooks/useDoorAccess';
+import { useDoorEvents } from '../../hooks/useDoorEvents';
 import { useSession } from '../../lib/auth/session';
+import { isTonight } from '../../lib/door/tonight';
 
 export default function MoreScreen() {
   const router = useRouter();
   const { session, signOut } = useSession();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const canCheckIn = useDoorAccess() === 'allowed';
+  const tonight = useDoorEvents().data?.find((e) => isTonight(e.startsAt, new Date()));
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -40,6 +46,20 @@ export default function MoreScreen() {
             {session?.staffName ?? 'พนักงาน'}
           </Text>
         </View>
+        {canCheckIn && tonight ? (
+          <DoorShortcutCard event={tonight} onOpen={() => router.push({ pathname: '/door/[eventId]', params: { eventId: tonight.id } })} />
+        ) : null}
+        {canCheckIn ? (
+          <ListGroup>
+            <ListGroup.Item onPress={() => router.push('/door')}>
+              <ListGroup.ItemContent>
+                <ListGroup.ItemTitle>ตรวจตั๋ว</ListGroup.ItemTitle>
+                <ListGroup.ItemDescription>สแกน QR ตั๋วที่ประตู</ListGroup.ItemDescription>
+              </ListGroup.ItemContent>
+              <ListGroup.ItemSuffix />
+            </ListGroup.Item>
+          </ListGroup>
+        ) : null}
       </View>
 
       <Button
