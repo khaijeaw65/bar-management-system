@@ -6,7 +6,7 @@
 | **Decisions** | Metee decides Guard triggers inside app/mobile/** and app/frontend/** (DR-064); merge per DR-070. |
 | **Type** | Feature |
 | **Link** | `Feature: staff-order-entry` → [requirements](../features/staff-order-entry/requirements.md) · design `docs/design/CD-14-handoff.md` rev 5 (menu·7–8, §9, §4 "Load menu" row) · split from BRIEF-076 Rev 3 (Field, 2026-12-11) · Backlog: none — DR-009 "take order S1"; DR-010 promo display |
-| **Status** | Ready · **Revision** 3 — brief check gaps, Field, in session, 2026-12-14 · Rev 2: Field "ready", in session, 2026-12-14 · Dry Run (fresh subagent, BR-1…BR-9) on `main` @ `672b52c` |
+| **Status** | Ready · **Revision** 4 — AC 5 relaxed, Metee, session, 2026-12-19 · Rev 3 — brief check gaps, Field, in session, 2026-12-14 · Rev 2: Field "ready", in session, 2026-12-14 · Dry Run (fresh subagent, BR-1…BR-9) on `main` @ `672b52c` |
 | **Depends on** | BRIEF-075 merged ✅ (#211, `e51d46f`) · BRIEF-059 merged ✅ (#158, `80133f4`) · BRIEF-060 merged ✅ (#206 — `onMenuAvailabilityChanged`) · BRIEF-076 merged ✅ (#223) · **Unblocks** none |
 | **Sections on** | `e2e` `ui` `runproof` |
 | **UI** | screens — CD-14 rev 5 menu·7–8 (approved 2026-10-10, snapshot `docs/design/source/CD-14/`) |

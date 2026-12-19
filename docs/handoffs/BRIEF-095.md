@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Implementer** | methee (Claude Code, executor agent) · **Brief revision** 3 · **Date** 2026-12-19 |
+| **Implementer** | methee (Claude Code, executor agent) · **Brief revision** 4 · **Date** 2026-12-19 |
 | **Branch** | `feat/BRIEF-095-mobile-menu-live-promo` (worktree `.worktrees/BRIEF-095`) |
 | **Status** | Implemented — awaiting audit (re-audit after fix round 1; CI `lock` red until Field decides finding 2) |
 
@@ -37,7 +37,7 @@ Names used (never guessed): `MenuItem.unavailableReason` / `windows` / `isPromo`
 ## Owner approvals
 | Trailer | Commit | What the owner OK'd | Date | Lesson |
 |---|---|---|---|---|
-| Metee (session) | fix round 1 commit | AC 5 relaxed in the brief (Rev 4): emulator run proof accepted, ~2 s is a goal not a gate (§3 AC 5, §7, changelog) | 2026-12-19 | `BRIEF-095-L-3` |
+| Metee (session) | `a3e5f390` | AC 5 relaxed in the brief (Rev 4): emulator run proof accepted, ~2 s is a goal not a gate (§3 AC 5, §7, changelog) | 2026-12-19 | `BRIEF-095-L-3` |
 | Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | 2026-12-14 (commit date; approved in the earlier session) | `BRIEF-095-L-1` |
 
 ## Pre-handoff review
@@ -92,7 +92,7 @@ Android emulator `Medium_Phone_API_36.1` (not a real phone), dev client against 
 
 Environment notes: `adb input tap` did not open menu rows in the emulator (a hand tap did), so the cart step was done by the owner by hand. The proof stack (throwaway Postgres 5433, API, ngrok, Metro, web) was started from this session and is stopped at the end.
 
-### Fix round 1 — S pending (this commit)
+### Fix round 1 — S `a3e5f390`
 - Implementer: methee (Claude Code)
 - `#1 [T2] ✓` Step 0 red excerpt and *Names used* added to *Acceptance lock*; reproduced from a scratch extract of `7d562c97` (4 suites red, 9 tests failing)
 - `#2 [P1] — not done` — Field's decision (clear commit `1e4c59d` for CI `lock`); not a code or handoff change, so left to Field. `FIELD REVIEW NEEDED`
@@ -102,3 +102,11 @@ Environment notes: `adb input tap` did not open menu rows in the emulator (a han
 - Found, not fixed (outside the FIX list): none
 - Gates re-run: no code changed in this round; the four locked suites run at the lock tree only
 - Lessons: `BRIEF-095-L-1` (G2 e2e-change) · `BRIEF-095-L-2` (handoff gaps, #1/#3/#4) · `BRIEF-095-L-3` (AC 5 timing gate)
+
+### Fix round 2 — S pending (this commit)
+- Implementer: methee (Claude Code)
+- `#5 [D2] ✓` brief Status row Revision 4 (committed with `Approved-by: Metee (session)`); handoff *Brief revision* 4; Metee approval row names `a3e5f390`
+- `#2 [P1] — not done` — Field's decision on commit `1e4c59d`, unchanged. `FIELD REVIEW NEEDED`
+- Found, not fixed (outside the FIX list): none · audit outside-checklist #4 (`check-handoff.sh` on bash 3.2) is Field's
+- Gates re-run: none — docs only, no file under `app/**` changed
+- Lessons: `BRIEF-095-L-2` (handoff header out of step with brief revision)
