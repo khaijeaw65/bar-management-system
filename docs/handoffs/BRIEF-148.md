@@ -29,8 +29,8 @@ Later locked-file change: `25ec0ea9` (`Approved-by: Metee (e2e-change)`).
 | Approved-by: Metee (e2e-change) | `25ec0ea9` | Harness bugs in my own locked tests, no expected value changed: `settle()` in `test/doorHarness.tsx` gets a second `act` flush (effects that need the event list start after `act` exits); `await fireEvent.press/changeText` (async in this RNTL); `useDoorEvents.test` leaves `queueMicrotask` real; `copy.test` drops a stray 3rd argument to `failureCard` | 2026-12-19 (in session) |
 | Approved-by: Metee (decision) | `324bba98` | §7 run proof accepted as the partial emulator run in mock mode: real backend, real QR read, ใช้ได้ / ใช้แล้ว cards, AC 9 on device not covered | 2026-12-19 |
 | Approved-by: Field (session) | `a23d642e` | Ready seed commit on the branch (instead of `LEGACY_BRIEFS`) so the `lock` job passes; brief Changelog row only | 2026-12-19 |
-| Approved-by: Metee (decision) | fix round 1 commit | Audit #3: the ตรวจตั๋ว row on อื่นๆ ships without the `scan-line` icon (P-3 icon dropped; lucide cannot load in the locked `tabs-more.test.tsx`); chevron stays from `ListGroup.ItemSuffix` | 2026-12-19 |
-| Approved-by: Metee (decision) | fix round 1 commit | Audit #4: `fetchMockDoorSummary` stays without the 300 ms delay (P-9 deviation; the locked tests wait one 400 ms step after the event list) | 2026-12-19 |
+| Approved-by: Metee (decision) | `6e924eff` | Audit #3: the ตรวจตั๋ว row on อื่นๆ ships without the `scan-line` icon (P-3 icon dropped; lucide cannot load in the locked `tabs-more.test.tsx`); chevron stays from `ListGroup.ItemSuffix` | 2026-12-19 |
+| Approved-by: Metee (decision) | `6e924eff` | Audit #4: `fetchMockDoorSummary` stays without the 300 ms delay (P-9 deviation; the locked tests wait one 400 ms step after the event list) | 2026-12-19 |
 
 ## Files outside the code map
 | File | Why |
@@ -82,7 +82,7 @@ Self-review of `git diff main...HEAD` against `docs/rules/bans.md` patterns and 
 Found on the device and fixed in the same session: the camera hint ("เล็ง QR บนหน้าจอลูกค้า") was unreadable over a bright picture; it now sits in a `bg-surface-card` pill (`ScanCamera.tsx`).
 **Not covered:** the real backend (`POST /tickets/check-in`, `GET /tickets/door-summary`), a real QR read by the camera (the emulator's virtual scene shows no QR), the ใช้ได้ and ใช้แล้ว cards (the mock's Vinyl Night event ended on the emulator's real date 2026-12-19, so only Jazz & Gin is listed and the mock accepts codes for Vinyl only), AC 5–7 timing on a device, AC 9 camera-denied (the system permission was already granted), AC 11 on a device, and dark + light shots for every state. Metee accepted this as enough (DR-064, 2026-12-19).
 
-### Fix round 1 — S (this commit)
+### Fix round 1 — 6e924eff
 Gates after the fix: lint 0 · typecheck 0 · `test` 84 suites / 376 tests (+1 suite, +3 tests) · `export:check` 0.
 - #1 [A9] ✓ `useDoorPermission.ts`: once the entry request is answered, a non-granted permission is `denied` even when `canAskAgain` is true (Android's first "Don't allow"). New `src/__tests__/hooks/useDoorPermission.test.tsx`: the canAskAgain-true case was red before (hook stayed `loading`, 1012 ms timeout) and green after; the door screen tests still pass.
 - #2 [P3] ✓ *Files outside the code map* above lists the three hooks with reasons.
