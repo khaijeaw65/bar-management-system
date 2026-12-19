@@ -2,6 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { HeroUINativeProvider } from 'heroui-native';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import MoreScreen from '../../app/(tabs)/more';
 import { signIn, resetSession } from '../../lib/auth/session';
 import { saveTokens, clearTokens } from '../../lib/auth/token-storage';
@@ -20,9 +21,13 @@ jest.mock('../../lib/push/push', () => ({
 const pushMock = jest.mocked(push);
 
 async function renderMore() {
+  // The screen now also reads door access / tonight's events (merged from main), which need a QueryClient.
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return await render(
     <HeroUINativeProvider>
-      <MoreScreen />
+      <QueryClientProvider client={client}>
+        <MoreScreen />
+      </QueryClientProvider>
     </HeroUINativeProvider>,
   );
 }
