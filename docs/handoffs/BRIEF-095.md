@@ -27,7 +27,7 @@ Lock commit `7d562c97` (`test(BRIEF-095): acceptance (red)`). One later e2e chan
 | Field (e2e-change) | `a3499999` | promo row shows its start time, not the not-on-sale chip (G2) | pre-merge, earlier session | — |
 
 ## Pre-handoff review
-Not yet run — to do in the session that finishes the run proof (`/review`, fresh subagent).
+fresh subagent · standard · 0 Must fixed · 1 Suggest open (`cart.ts` 197 lines, already 184 on `main`) · 1 Suggest fixed (WHY comment at `cart.ts:87`) · 2026-12-19
 
 ## Files outside the code map
 Test files and `test/menu-live.ts` (acceptance set, §6) · `src/components/order-entry/PromoLine.tsx` (extracted so `MenuRow.tsx` stays ≤ 150 lines). `src/lib/order/cart.ts` is 197 lines (184 on `main` before this brief). Not re-checked against `mobile.md` beyond that.

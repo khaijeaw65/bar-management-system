@@ -84,6 +84,7 @@ export function unavailableCartLines(lines: readonly CartLine[], items: readonly
   const byId = new Map(items.map((item) => [item.id, item]));
   return lines.flatMap((line) => {
     const item = byId.get(line.itemId);
+    // The contract sends a reason whenever availableNow is false; without one there is no void copy to show.
     if (line.unavailable !== null || !item || item.availableNow || !item.unavailableReason) return [];
     return [{ variantId: line.variantId, reason: item.unavailableReason }];
   });
