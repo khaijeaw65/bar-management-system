@@ -1,4 +1,4 @@
-# DR-071 — Metee writes his own briefs from the spec
+# DR-071 — Metee takes his work from spec to PR
 
 | | |
 |---|---|
@@ -7,7 +7,7 @@
 | **Brief / Feature** | none |
 | **Category** | Process (Field Guard) |
 
-Amends DR-064. DR-070 (merge) is unchanged.
+Amends DR-064. Replaces the merge step of DR-070. Revised before merge (Field, 2027-01-02).
 
 ## Context
 Under DR-064 Field writes both the brief and the first design for Metee's work. The brief step now waits on Field while the remaining work for Metee is frontend web and mobile with its own specs.
@@ -16,7 +16,10 @@ Under DR-064 Field writes both the brief and the first design for Metee's work. 
 | Question | Selected |
 |---|---|
 | Who writes Metee's briefs | Metee, from the spec — his frontend web and remaining mobile work only |
-| CD / first design | Field, as before; Metee may change it during implementation |
+| Field's part | The spec, with CD as part of it; Metee may change the design during implementation |
+| Execution | Metee: brief, build, audit |
+| Audit | Metee, in a fresh session / subagent |
+| Before merge | Field's side pulls the branch and reviews it like a tech lead reviewing a junior's work — not a spot-check |
 | Field review before Ready | Not needed unless a blocker applies |
 | Dependencies that need Field | Version / peer conflicts, or effects outside his app |
 | Backend, contracts, schema, auth / payment / personal data, FRD scope | Field, as before |
@@ -40,9 +43,10 @@ Under DR-064 Field writes both the brief and the first design for Metee's work. 
   - **Failure & cleanup:** none.
 
 ## Recommendation
-Option A. The independent audit and the existing boundary stay as the checks.
+Option A. Metee's fresh-session audit, Field's code review before merge and the existing boundary are the checks.
 
 ## If Approved — Locks
+- (added 2027-01-02) Metee audits his own briefs in a fresh session or subagent; Field's side pulls the branch and reviews it before merge as a tech lead reviews a junior's work — whole diff, tests, every AC, boundary and trailers; Field gives `approve merge` (proposed). DR-070's merge step no longer applies. An accepted oversize and an unlock of a protected file outside his app stay with Field (proposed).
 Field unlocks `CLAUDE.md` and `AGENTS.md`; in both, in the "Metee owns his briefs" paragraph:
 
 - Replace "Field writes the brief and the first design (CD board / `ui.md`) for briefs where Metee is the implementer." with:
@@ -63,3 +67,4 @@ Field unlocks `CLAUDE.md` and `AGENTS.md`; in both, in the "Metee owns his brief
 **Decision:** Approved: A (including the items marked proposed)
 **Why:** Metee briefs his own frontend and mobile work from the spec; important blockers still come to Field.
 **Date:** 2027-01-01 — Field, in session.
+**Revision 2027-01-02:** Metee audits on his side; Field's side does a full code review before merge.
